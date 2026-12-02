@@ -397,7 +397,9 @@ eval(src + `
       dnsrec: [["nslookup fileserver", "Non-existent domain"], ["ping 192.168.10.20", "TTL=128"], ["ping fileserver", "could not find host"], ["nslookup www.example.com", "198.51.100.80"], ["@srv", "deleted"], ["ipconfig /flushdns", "Successfully flushed"]],
       loop: [["ping 192.168.10.1", "Lost = 2"], ["@sw1", "flapping between port Gi0/7 and port Gi0/8"], ["@sw1", "DISABLED"], ["@sw1", "9813302 broadcasts"]],
       jumbo: [["ping 8.8.8.8", "Lost = 0"], ["ping -l 3000 8.8.8.8", "Request timed out"], ["curl https://www.example.com", "Operation timed out"], ["curl http://www.example.com", "301"], ["@pc", "9014"], ["@sw1", "18422 giants"]],
-      rogue: [["ipconfig /all", "DHCP Server . . . . . . . . . . . : 192.168.0.1"], ["ipconfig", "192.168.0.57"], ["ping 192.168.10.1", "Request timed out"], ["ping 192.168.0.1", "TTL=64"], ["nslookup www.example.com", "timed-out"], ["arp -a", "c0-56-27-aa-13-02"], ["@sw1", "snooping is disabled"], ["@srv", "declined"]] };
+      rogue: [["ipconfig /all", "DHCP Server . . . . . . . . . . . : 192.168.0.1"], ["ipconfig", "192.168.0.57"], ["ping 192.168.10.1", "Request timed out"], ["ping 192.168.0.1", "TTL=64"], ["nslookup www.example.com", "timed-out"], ["arp -a", "c0-56-27-aa-13-02"], ["@sw1", "snooping is disabled"], ["@srv", "declined"]],
+      psec: [["ipconfig", "Media disconnected"], ["ping 192.168.10.1", "General failure"], ["@sw1", "err-disabled"], ["@sw1", "PSECURE_VIOLATION"], ["@pc", "Link DOWN"]],
+      relay: [["ipconfig /all", "169.254"], ["@r1", "no ip helper-address"], ["@srv", "0 of 100 leases"], ["@sw1", "20   SALES     active   Gi0/5"]] };
     { nlStart(NL_SCEN.findIndex(s => s.id === "vlan")); const o1 = nlRun("ping -f -l 1472 192.168.10.1"), o2 = nlRun("ping -f -l 1500 192.168.10.1");
       nlStart(NL_SCEN.findIndex(s => s.id === "duplex")); const o3 = nlRun("ping -f -l 1472 192.168.10.1"), o4 = nlRun("ping -f -l 1600 192.168.10.1"), o5 = nlRun("ping -n 2 8.8.8.8");
       ok(o3.includes("Lost = 1") && o4.includes("fragmented but DF set") && o5.includes("Pinging 8.8.8.8"), "ping options (-l, -f, -n) parse correctly"); ok(o1.includes("General failure") && o2.includes("General failure"), "apipa ping with options"); }
@@ -448,6 +450,49 @@ eval(src + `
     home(); ok(els.app.innerHTML.includes("coachHome()") && els.app.innerHTML.includes("progressScreen()") && els.app.innerHTML.includes("Network Lab tickets"), "home links coach, progress, lab");
     { const o = Object.assign({}, S); delete o.cf; delete o.nlab; const m = Object.assign(fresh(), o); ok(m.cf.sure && m.nlab, "old saves get v23 fields"); }
     console.log("✔ v23 (4 new PBQs incl. unique firewall order, network lab x" + NL_SCEN.length + ", coach, progress + pass estimate, confidence, fever, boss phases, light theme/text size)"); }
+  // ---------- v33: Config Lab ----------
+  { const run = (id, cmds) => { clStart(id); for (const [dev, list] of cmds) { clSetDev(dev, true); for (const c of list) clCmd(c); } return clChecks(); };
+    ok(CL_LABS.length >= 16 && new Set(CL_LABS.map(l => l.id)).size === CL_LABS.length, "config labs present with unique ids");
+    for (const L of CL_LABS) { clStart(L.id); const c0 = clChecks(); ok(!c0.every(x => x[1]), "lab " + L.id + " must not start solved");
+      ok(L.hints.length >= 3 && L.tasks.length >= 3 && L.wrap.length > 200 && OBJS.some(o => o[0] === L.obj), "lab " + L.id + " content complete");
+      const ch = run(L.id, L.solution); const bad = ch.filter(x => !x[1]).map(x => x[0]); ok(!bad.length, "solution for " + L.id + " leaves tasks unfinished: " + bad.join(" | "));
+      ok(CL.done && S.clab[L.id] && S.clab[L.id].stars === 3, "lab " + L.id + " completes for 3 stars");
+      const out = CL.log[CL.dev].join(" "); ok(!/Invalid input|Ambiguous/.test(out), "solution for " + L.id + " produced an error: " + out.slice(-300)); }
+    // abbreviations, modes and errors
+    clStart("vlan20"); ok(clExec("conf t").includes("Invalid input") && clExec("conf t").includes("enable"), "conf t from user EXEC explains enable");
+    clExec("en"); ok(CL.mode === "priv", "en = enable"); ok(clExec("vlan 20").includes("configure terminal"), "config command in priv mode explains conf t");
+    clExec("conf t"); ok(CL.mode === "config", "conf t"); clExec("int gi0/3"); ok(CL.mode === "if" && CL.ctx[0] === "Gi0/3", "int gi0/3");
+    clExec("sw mo acc"); clExec("sw acc vl 20"); ok(clI(CL.devs[0], "Gi0/3").vlan === 20, "abbreviated switchport commands"); ok(CL.devs[0].vlans[20], "access vlan auto-creates the VLAN");
+    ok(clExec("do sh vl br").includes("Gi0/3"), "do show from interface mode"); clExec("interface gi0/4"); ok(CL.ctx[0] === "Gi0/4", "global command from a sub-mode falls back to config");
+    ok(clExec("foo bar").includes("Invalid input"), "unknown command"); ok(clExec("?").includes("switchport"), "help lists the mode's commands"); clExec("end"); ok(CL.mode === "priv", "end");
+    ok(clExec("sh run").includes("interface Gi0/3") && clExec("show ip int br").includes("Gi0/4"), "show commands"); clExec("exit"); ok(CL.mode === "exec", "exit to user EXEC");
+    clExec("en"); clExec("conf t"); clExec("int range gi0/1 - 2"); ok(CL.ctx.join() === "Gi0/1,Gi0/2", "interface range"); clExec("shut"); ok(clI(CL.devs[0], "Gi0/1").shut && clI(CL.devs[0], "Gi0/2").shut, "range applies to every port"); clExec("no shut"); ok(!clI(CL.devs[0], "Gi0/1").shut, "no shutdown");
+    // wrong configurations must not pass
+    let ch = run("acl", [[0, ["en", "conf t", "ip access-list extended PAYROLL", "permit ip any any", "interface gi0/2", "ip access-group PAYROLL out"]]]); ok(!ch[2][1] && !ch[1][1], "permit ip any any must fail the ACL lab");
+    ch = run("acl", [[0, ["en", "conf t", "ip access-list extended PAYROLL", "permit tcp 192.168.10.0 0.0.0.255 host 192.168.50.10 eq 443", "permit tcp 192.168.10.0 0.0.0.255 host 192.168.50.10 eq 22", "int gi0/2", "ip access-group PAYROLL out"]]]); ok(ch[0][1] && !ch[1][1], "SSH from the whole subnet fails");
+    ch = run("acl", [[0, ["en", "conf t", "access-list 101 permit tcp 192.168.10.0 0.0.0.255 host 192.168.50.10 eq https", "ip access-list extended PAYROLL", "10 permit tcp 192.168.10.0 0.0.0.255 host 192.168.50.10 eq https", "20 permit tcp host 192.168.10.5 host 192.168.50.10 eq ssh", "int gi0/2", "ip access-group PAYROLL out"]]]); ok(ch.every(x => x[1]), "named ports and sequence numbers work");
+    ch = run("lacp", [[0, ["en", "conf t", "int range gi0/23 - 24", "channel-group 1 mode passive", "int po1", "sw mode trunk"]]]); ok(!ch[0][1], "LACP passive against a passive partner must fail");
+    ch = run("trunk", [[0, ["en", "conf t", "vlan 99", "name NATIVE", "int gi0/24", "sw mode trunk", "sw trunk allowed vlan add 10,20,99", "sw trunk native vlan 99"]]]); ok(ch[2][1], "allowed vlan add builds the list from 'all' correctly");
+    ch = run("chan", [[0, ["ap AP1", "radio 2.4 channel 1", "radio 5 width 40", "radio 5 channel 36", "exit", "ap AP2", "radio 2.4 channel 6", "radio 5 width 40", "radio 5 channel 40", "exit", "ap AP3", "radio 2.4 channel 11", "radio 5 width 40", "radio 5 channel 149"]]]); ok(ch[1][1] && !ch[3][1], "36 and 40 at 40 MHz overlap");
+    ok(clExec("ap AP1") === "" && clExec("radio 2.4 width 40").includes("20 MHz"), "2.4 GHz width warning");
+    ch = run("vpc", [[0, ["security-group web-sg", "inbound allow tcp 443 0.0.0.0/0", "inbound allow tcp 22 198.51.100.7/32", "exit", "route-table public-rt", "route 0.0.0.0/0 igw", "exit", "route-table private-rt", "route 0.0.0.0/0 igw"]]]); ok(!ch[1][1] && !ch[3][1], "SSH from anywhere and private→igw must fail");
+    ch = run("wlan", [[0, ["wlan 2", "ssid GUEST", "security wpa3-personal", "passphrase short", "enable"]]]); ok(!CL.devs[0].wlans[2].on, "WLAN won't enable with a too-short passphrase");
+    ch = run("harden", [[0, ["en", "conf t", "crypto key generate rsa modulus 2048"]]]); ok(!CL.devs[0].ssh, "RSA keys need a domain name first");
+    ch = run("dnsrec", [[0, ["zone corp.local", "record cname mail mail2.corp.local", "record a mail 192.168.10.30"]]]); ok(!ch[0][1] || CL.devs[0].zones["corp.local"].recs.filter(r => r.name === "mail").length === 1, "CNAME can't share a name");
+    clStart("ospf"); clExec("en"); clExec("conf t"); clExec("router ospf 1"); clExec("network 10.0.0.0 0.0.0.255 area 0"); ok(clOspfArea(CL.devs[0], clI(CL.devs[0], "Gi0/0")) === 0 && clOspfArea(CL.devs[0], clI(CL.devs[0], "Gi0/1")) == null, "wildcard matching selects interfaces");
+    clStart("routes"); clExec("en"); clExec("conf t"); ok(clExec("ip route 172.16.20.5 255.255.255.0 10.0.0.2").includes("Inconsistent"), "route with host bits set is rejected");
+    clHome(); ok(els.app.innerHTML.includes("Config Lab") && els.app.innerHTML.includes("Services & cloud"), "config lab home"); labsHub(); ok(els.app.innerHTML.includes("clHome()") && els.app.innerHTML.includes("nlHome()"), "labs hub links config lab");
+    clStart("vlan20"); clHint(); clHint(); clSolution(); run("vlan20", CL_LABS[0].solution); ok(S.clab.vlan20.stars === 3, "best stars are kept");
+    clStart("trunk"); clHint(); for (const c of CL_LABS[1].solution[0][1]) clCmd(c); ok(CL.done, "lab with a hint completes");
+    // labs everywhere
+    ok(labsFor("4.3").some(x => x.k === "cl") && labsFor("2.3").length >= 2 && labsFor("1.3").length && labsFor("3.4").some(x => x.k === "nl"), "lab index covers the four areas");
+    studyObj("2.2"); ok(els.app.innerHTML.includes("Hands-on labs for 2.2") && els.app.innerHTML.includes("clStart("), "study page lists labs");
+    { const empty = OBJS.map(o => o[0]).find(o => !labsFor(o).length); if (empty) { studyObj(empty); ok(els.app.innerHTML.includes("Hands-on labs for Domain " + empty[0] + ".0"), "study page falls back to domain labs"); } console.log("  objectives without a direct lab:", OBJS.map(o => o[0]).filter(o => !labsFor(o).length).join(", ") || "none"); }
+    PC = { dom: "2", type: "mixed" }; practiceSetup(); ok(els.app.innerHTML.includes("Hands-on labs for Domain 2.0") && els.app.innerHTML.includes("labchip"), "practice setup lists labs");
+    PC = { dom: "all", type: "written" }; startPractice(); let tipped = false; for (let k = 0; k < 40 && !tipped; k++) { const q = R.qs[R.i]; const w = (q.cs[0] + 1) % q.opts.length; if (q.multi) { [0, 1, 2, 3].filter(j => !q.cs.includes(j)).slice(0, q.cs.length).forEach(j => answer(j)); submitMulti(); } else answer(w); if (labsFor(q.obj).filter(x => x.k !== "sub").length) { ok(els.after.innerHTML.includes("labtip") && q._lab, "missed practice question offers a lab"); tipped = true; } nextQ(); } ok(tipped, "found a practice question with a lab");
+    endRound(); ok(els.app.innerHTML.includes("Labs for what you missed"), "results suggest labs for misses");
+    S.obj = {}; coachHome(); ok(els.app.innerHTML.includes("🧪 Lab"), "coach shows lab buttons");
+    console.log("✔ config lab (" + CL_LABS.length + " labs solved by their solutions, wrong configs rejected, parser) + labs in study, practice, coach and results"); }
   // ---------- save system ----------
   const r = parseBackup(backupCode()); ok(r.xp === S.xp, "backup round-trip");
   await initCloud(); await new Promise(res => setImmediate(res)); ok(cloudDoc && JSON.parse(cloudDoc.s).xp === S.xp, "cloud save");

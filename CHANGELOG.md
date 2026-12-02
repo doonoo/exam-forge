@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.0 (2026-12-02): hands-on labs everywhere
+
+- **New Config Lab, with 19 labs where you type real commands.** A small device simulator with Cisco IOS-style switches and routers (modes, abbreviations like `conf t` and `int gi0/3`, `no`, `do`, `?` help, `show` commands), plus vendor-neutral wireless controller, cloud and DNS consoles. A live task checklist, hints, a solution, and stars for finishing without help.
+  - Routing & switching: VLANs/access ports, 802.1Q trunk + native VLAN, static/default routes, OSPF with passive interface, SVIs/inter-VLAN routing, LACP.
+  - Security: port security + BPDU guard, extended ACL (checked by real traffic tests), device hardening/SSH, DHCP snooping, AAA with RADIUS.
+  - Wireless: WPA3-Enterprise/Personal WLANs with guest isolation, 2.4/5 GHz channel plan.
+  - Services & cloud: DHCP relay, DNS records (A/MX/CNAME/TXT), cloud security groups + route tables, IPv6 dual stack.
+  - Management & monitoring: syslog/SNMPv3/NetFlow, management VLAN + VTY access-class.
+- **2 new Network Lab tickets** (15 total): port security err-disabled by a new dock, and a missing DHCP relay on a new VLAN.
+- **Labs appear wherever you study:** every Study Guide objective lists its labs, Practice setup shows labs for the chosen domain, a missed practice question suggests a matching lab, Coach rows get a 🧪 Lab button, and results screens suggest labs for what you missed.
+
 ## 1.1.0 (2026-12-02): more Network+ content
 
 - **50 new exam-style questions** (bank 397 → 447), aimed at the thinnest objectives: 1.1 OSI ×6, 1.2 ×5, 1.6 ×5, 1.3 ×3, 1.4 ×3, 1.5 ×2, 1.8 ×2, 2.2, 2.4 ×4, 3.1 ×3, 3.2 ×2, 3.3 ×3, 3.5 ×4, 5.1 ×4, 5.4 ×3. Each has a ~100-word explanation and a note on why every wrong answer is wrong.

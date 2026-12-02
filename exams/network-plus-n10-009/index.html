@@ -353,6 +353,14 @@ body.mlock{overflow:hidden}
 /* v32: sim dropdowns never push the page wider than the screen */
 .simrow{grid-template-columns:minmax(0,1fr) minmax(200px,45%)}.simrow>*{min-width:0}.sc select{width:100%;min-width:0;text-overflow:ellipsis}
 @media (max-width:560px){.simrow{grid-template-columns:minmax(0,1fr)}}
+/* v33: config lab + labs everywhere */
+.mode.mL .ic{background:#ffd166;color:#2a1d00}
+.cltask{padding:5px 0;border-bottom:1px dashed var(--line);font-size:14px;color:var(--muted)}.cltask:last-child{border-bottom:0}.cltask.ok{color:var(--green)}
+.cldev{font-family:var(--mono);font-size:12px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}.cldev.on{border-color:var(--accent);color:var(--accent)}
+.labchips{display:flex;flex-wrap:wrap;gap:8px}
+.labchip{font-family:var(--sans);font-size:13px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer;text-align:left}.labchip:hover{border-color:var(--accent)}.labchip.done{opacity:.7}.labchip .mono{font-size:11px;color:var(--muted)}
+@media (max-width:560px){.clin{flex-wrap:wrap}.clin #clprompt{flex-basis:100%;font-size:12px;color:var(--accent)}.clin input{flex:1;min-width:0}}
+.labtip{margin-top:10px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;font-size:14px}
 </style>
 </head>
 <body>
@@ -4617,7 +4625,7 @@ for(const o in CHK)CHK[o]=CHK[o].map(x=>CHKX[x[0]]?[x[0],x[1],CHKX[x[0]]]:x);
 
 /* ================= STATE ================= */
 const KEY="netplus-gm-v1";
-function fresh(){return {cf:{sure:{c:0,a:0},unsure:{c:0,a:0},guess:{c:0,a:0}},luck:{1:0,2:0,3:0,4:0,5:0},ex:[],rh:[],coach:{last:"",n:0},nlab:{},ui:{fs:1},conf:true,q:null,week:{start:"",xp:0,goal:1500},freezes:0,theme:"default",unl:{},stats:{},examDate:"",tutor:{},audio:{music:true,track:"autohype",v20:1,mv:0.35,sfx:true,sv:0.6,bg:true,fx:true},rapidBest:{},studied:{},simBest:{},simPerfect:0,fc:{},daily:{last:"",streak:0,best:0},obj:{},mockBest:0,ach:{},miss:[],bossBest:0,xp:0,dom:{1:{c:0,a:0},2:{c:0,a:0},3:{c:0,a:0},4:{c:0,a:0},5:{c:0,a:0}},bestDrill:0,snBest:0,ts:{}}}
+function fresh(){return {cf:{sure:{c:0,a:0},unsure:{c:0,a:0},guess:{c:0,a:0}},luck:{1:0,2:0,3:0,4:0,5:0},ex:[],rh:[],coach:{last:"",n:0},nlab:{},clab:{},ui:{fs:1},conf:true,q:null,week:{start:"",xp:0,goal:1500},freezes:0,theme:"default",unl:{},stats:{},examDate:"",tutor:{},audio:{music:true,track:"autohype",v20:1,mv:0.35,sfx:true,sv:0.6,bg:true,fx:true},rapidBest:{},studied:{},simBest:{},simPerfect:0,fc:{},daily:{last:"",streak:0,best:0},obj:{},mockBest:0,ach:{},miss:[],bossBest:0,xp:0,dom:{1:{c:0,a:0},2:{c:0,a:0},3:{c:0,a:0},4:{c:0,a:0},5:{c:0,a:0}},bestDrill:0,snBest:0,ts:{}}}
 let S=(function(){try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.dom)return Object.assign(fresh(),r)}catch(e){}return fresh()})();
 function save(){S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}queueCloud()}
 function record(d,ok,xp,obj){if(typeof qev==="function"){qev("ans");if(ok)qev("cor")}S.dom[d].a++;if(obj){const o=S.obj[obj]||(S.obj[obj]={c:0,a:0});o.a++;if(ok)o.c++}if(ok){S.dom[d].c++;S.xp+=xp;award("first")}if(level()>=4)award("lv5");save();hud()}
@@ -7151,7 +7159,27 @@ const NL_SCEN=[
   fix:[["Remove the rogue router, enable DHCP snooping (trust only SRV1 and the uplink), then renew leases",1,"Correct. Removing the device ends this incident, and DHCP snooping drops DHCP offers that arrive on untrusted ports, so the next rogue server can't hand out leases."],
    ["Give the three affected users static IP addresses on 192.168.10.0/24 so they can get back to work right away",0,"It's a workaround that leaves the rogue server running for everyone else. It also adds static addresses that can conflict with SRV1's scope."],
    ["Shorten SRV1's lease time to one hour so the PCs get a correct lease back sooner",0,"The rogue router keeps answering first, so shorter leases just let it hand out bad addresses more often."],
-   ["Block 192.168.0.0/16 with an ACL on R1 so the wrong network can't reach the internet",0,"The PCs still have the wrong address and gateway, so they still can't work. The rogue device stays on the network."]]}
+   ["Block 192.168.0.0/16 with an ACL on R1 so the wrong network can't reach the internet",0,"The PCs still have the wrong address and gateway, so they still can't work. The rogue device stays on the network."]]},
+ {id:"psec",obj:"4.3",title:"The Dock That Broke the Port",tag:"Port security · err-disabled",ticket:"Dana got a new USB-C docking station this morning. Since she plugged her laptop into it, the dock's network jack shows no link and she has no network at all. The wall jack worked fine yesterday with the laptop's own adapter.",
+  st:{errdis:true},
+  fault:[["Port security shut the port down when the dock's NIC showed up as a second MAC address",1,"Right. SW1 shows Gi0/5 err-disabled with a PSECURE_VIOLATION. The port allows 1 sticky MAC (the laptop's old adapter), and the dock brought a new MAC, so the default violation mode, shutdown, err-disabled the port."],
+   ["The new dock's network adapter is faulty and can't establish a link at all",0,"The switch saw frames from the dock's MAC address (it's listed as the violating source), so the dock's NIC works fine."],
+   ["DHCP failed for the dock, so the laptop has a self-assigned 169.254 address",0,"There's no link at all ('Media disconnected'), so the PC never got as far as DHCP. A failed DHCP lease would still show a link."],
+   ["Her switch port was moved to the wrong VLAN during last night's maintenance",0,"A wrong VLAN still gives a link light (and usually a 169.254 address). Here the port itself is err-disabled."]],
+  fix:[["If the dock is approved, clear the old sticky MAC (or allow 2), then shutdown / no shutdown the port",1,"Correct. Confirm the device is allowed first (port security did its job). Then update the secure MAC list and bounce the port to recover it from err-disabled."],
+   ["Disable port security on every access port so new docks never cause this again",0,"That removes a security control across the whole network to fix one approved device. Update this port's allowed MAC instead."],
+   ["Replace the dock with a different model that uses the same MAC as the old adapter",0,"Every NIC has its own MAC. Swapping hardware doesn't fix the port, which stays err-disabled until it's recovered."],
+   ["Reboot SW1 so that the err-disabled port comes back up after the restart",0,"A reboot might bring the port up, but it takes down everyone on the switch, and the sticky MAC still doesn't match, so it would trip again."]]},
+ {id:"relay",obj:"3.4",title:"Nobody in Sales Gets an Address",tag:"DHCP relay · VLAN 20",ticket:"The new Sales VLAN (VLAN 20, 192.168.20.0/24) went live this morning. Every PC moved into it gets a 169.254.x.x address. PCs still in VLAN 10 are fine, and SRV1 already has a scope for 192.168.20.0/24.",
+  st:{apipa:true,vlan:20,noHelper:true},
+  fault:[["R1's VLAN 20 interface has no DHCP relay, so the PCs' broadcasts never reach SRV1",1,"Right. DHCP Discover is a broadcast and routers don't forward broadcasts. VLAN 10 works because SRV1 is on that subnet. R1's Gi0/0.20 has no ip helper-address, so SRV1's 192.168.20.0 scope has never received a request."],
+   ["The Sales PCs' switch port is in the wrong VLAN and should be moved back to VLAN 10",0,"VLAN 20 is the plan in the ticket, and SW1 shows Gi0/5 in VLAN 20 as intended. The VLAN is right; DHCP just can't cross the router."],
+   ["SRV1's DHCP scope for 192.168.20.0/24 has run out of addresses already",0,"SRV1 shows 0 of 100 leases in that scope. It has never handed out a single address because no request ever arrived."],
+   ["SRV1's DNS service stopped, so the PCs can't find the DHCP server by name",0,"DHCP doesn't use DNS. Clients find a DHCP server by broadcasting, which is exactly the part that's failing."]],
+  fix:[["Add ip helper-address 192.168.10.5 to R1's Gi0/0.20, then renew the PCs' leases",1,"Correct. The relay agent turns each broadcast into a unicast to SRV1 and tags it with 192.168.20.1 (giaddr), so SRV1 picks the 192.168.20.0 scope."],
+   ["Move SRV1 into VLAN 20 so it can hear the Sales PCs' broadcasts directly",0,"Then VLAN 10 would lose DHCP instead. One relay command lets one server serve every VLAN."],
+   ["Give every Sales PC a static address from 192.168.20.0/24 until it's figured out",0,"A slow, error-prone workaround that's likely to cause IP conflicts once the relay is fixed. Fix the relay instead."],
+   ["Enable DHCP snooping on SW1 and trust the port facing the Sales PCs",0,"Snooping filters rogue DHCP servers. It doesn't forward broadcasts across a router, and trusting user ports defeats its purpose."]]}
 ];
 let NL=null;
 function nlState(s){const st=Object.assign({ip:NLN.pcIp,gw:NLN.gw,dns:NLN.dns},s.st);if(st.apipa){st.ip="169.254.71.12";st.gw="";}
@@ -7206,6 +7234,9 @@ function nlPing(ip,st,name,size,df){size=size||32;const tgt=name?`${name} [${ip}
 function nlRun(raw){const st=NL.st;const c=raw.trim().replace(/\s+/g," ");const lc=c.toLowerCase();const [cmd,...args]=lc.split(" ");
   if(cmd==="help"||cmd==="?")return "Commands: ipconfig, ipconfig /all, ipconfig /renew, ipconfig /flushdns, ping <host> (options: -l size, -f don't fragment), tracert <host>, nslookup <name> [server], arp -a, curl <url>, date, w32tm /query /status, w32tm /resync, hostname, cls\nHosts to try: 192.168.10.1 (gateway), 192.168.10.5 (SRV1), 192.168.10.20 (file server), 8.8.8.8, www.example.com\nClick SW1, R1, SRV1, ISP or the PC in the diagram to inspect them.";
   if(cmd==="cls"||cmd==="clear")return "__clear__";
+  if(st.errdis){if(cmd==="ipconfig")return "Ethernet adapter Ethernet:\n\n   Media State . . . . . . . . . . . : Media disconnected\n   Connection-specific DNS Suffix  . :";
+    if(["ping","tracert","traceroute"].includes(cmd))return "PING: transmit failed. General failure.";if(cmd==="nslookup")return "DNS request timed out.\n    timeout was 2 seconds.\n*** Can't find server address.";
+    if(["curl","wget","invoke-webrequest"].includes(cmd))return "curl: (6) Could not resolve host";if(cmd==="arp")return "No ARP Entries Found.";}
   if(cmd==="hostname")return "PC-3-07";
   if(cmd==="date"||cmd==="time")return st.clockSkew?"The current date is: Sun 03/01/2026\nThe current time is: 09:14:52.08":"The current date is: Mon 11/30/2026\nThe current time is: 14:20:11.37";
   if(cmd==="w32tm"){if(args[0]==="/resync")return st.clockSkew?"Sending resync command to local computer\nThe computer did not resync because no time data was available.":"Sending resync command to local computer\nThe command completed successfully.";
@@ -7246,10 +7277,13 @@ function nlRun(raw){const st=NL.st;const c=raw.trim().replace(/\s+/g," ");const 
     return m[1]==="https"?"HTTP/1.1 200 OK\nContent-Type: text/html; charset=UTF-8\n(page loaded in 0.31 s)":`HTTP/1.1 301 Moved Permanently\nLocation: https://${m[2]}/`}
   return `'${c.split(" ")[0]}' is not recognized as an internal or external command,\noperable program or batch file. Type help to see the lab's commands.`}
 function nlDevOut(id){const st=NL.st;
+  if(id==="r1"&&st.noHelper)return `R1# show running-config | section interface\ninterface GigabitEthernet0/0.10\n encapsulation dot1Q 10\n ip address 192.168.10.1 255.255.255.0\ninterface GigabitEthernet0/0.20\n encapsulation dot1Q 20\n ip address 192.168.20.1 255.255.255.0\n! (no ip helper-address configured)\ninterface GigabitEthernet0/1\n ip address 203.0.113.2 255.255.255.252`;
+  if(id==="pc"&&st.errdis)return "NIC: Realtek USB GbE (dock) · Link DOWN (no carrier)\nThe laptop's built-in adapter (MAC 3C-52-82-1A-77-0E) is no longer used since the dock was connected.";
   if(id==="pc")return `NIC: Intel I219-LM · Link up · ${st.duplex?"100 Mbps Full Duplex (manually set)":"1.0 Gbps Full Duplex (auto)"}\nIPv4: ${st.static?"static (manual)":"DHCP"}`+(st.jumbo?"\nAdvanced: Jumbo Packet = 9014 Bytes (changed 11/30 by user; default Disabled = 1514)":"")+(st.clockSkew?"\nSystem clock: Sun 03/01/2026 09:14 · Windows Time service: Local CMOS Clock (never synced)\nNote: motherboard replaced yesterday":"")+(st.dupip?"\nEvent 4199 (Tcpip): The system detected an address conflict for IP address 192.168.10.25 with the system having network hardware address 00-1B-A9-C4-10-FE.":"");
   if(id==="sw1"){const v=st.vlan||10,dp=st.duplex?"a-half  a-100 ":"a-full  a-1000";
-    return `SW1# show interfaces status\nPort    Name       Status     Vlan   Duplex  Speed\nGi0/1   uplink-R1  connected  10     a-full  a-1000\nGi0/2   srv1       connected  10     a-full  a-1000\nGi0/5   desk-3-07  connected  ${String(v).padEnd(6)} ${dp}\nGi0/6   desk-3-08  connected  10     a-full  a-1000${st.loop?"\nGi0/7   desk-3-12  connected  10     a-full  a-1000\nGi0/8   desk-3-13  connected  10     a-full  a-1000":""}${st.rogue?"\nGi0/9   desk-3-14  connected  10     a-full  a-1000":""}\n\nSW1# show interfaces gi0/5 | include duplex|CRC|collision|giants\n  ${st.duplex?"Half-duplex, 100Mb/s":"Full-duplex, 1000Mb/s"}, media type is 10/100/1000BaseTX\n  ${st.jumbo?"18422 input errors, 0 CRC, 0 frame, 18422 giants (MTU 1500)":"0 input errors, 0 CRC, 0 frame, 0 giants"}\n  ${st.duplex?"3912 late collision":"0 late collision"}, 0 deferred\n\nSW1# show vlan brief\nVLAN Name      Status   Ports\n10   USERS     active   Gi0/1, Gi0/2, ${v===10?"Gi0/5, ":""}Gi0/6\n99   PARKING   active   ${v===99?"Gi0/5":""}`+(st.loop?`\n\nSW1# show logging | include FLAP\n%SW_MATM-4-MACFLAP_NOTIF: Host 001a.2b3c.4d01 in vlan 10 is flapping between port Gi0/7 and port Gi0/8\n\nSW1# show spanning-tree vlan 10\nSpanning tree instance for VLAN 10 is DISABLED ('no spanning-tree vlan 10' entered 11/30 14:02)\n\nSW1# show interfaces gi0/7 | include broadcast\n  Received 9813302 broadcasts (in the last 5 minutes)`:"")+(st.rogue?`\n\nSW1# show ip dhcp snooping\nSwitch DHCP snooping is disabled\n\nSW1# show mac address-table interface gi0/9\n  10    c056.27aa.1302    DYNAMIC     Gi0/9   (OUI: consumer Wi-Fi router vendor)`:"")}
+    return `SW1# show interfaces status\nPort    Name       Status     Vlan   Duplex  Speed\nGi0/1   uplink-R1  connected  10     a-full  a-1000\nGi0/2   srv1       connected  10     a-full  a-1000\nGi0/5   desk-3-07  ${st.errdis?"err-disabled":"connected   ".slice(0,9)}  ${String(v).padEnd(6)} ${dp}\nGi0/6   desk-3-08  connected  10     a-full  a-1000${st.loop?"\nGi0/7   desk-3-12  connected  10     a-full  a-1000\nGi0/8   desk-3-13  connected  10     a-full  a-1000":""}${st.rogue?"\nGi0/9   desk-3-14  connected  10     a-full  a-1000":""}\n\nSW1# show interfaces gi0/5 | include duplex|CRC|collision|giants\n  ${st.duplex?"Half-duplex, 100Mb/s":"Full-duplex, 1000Mb/s"}, media type is 10/100/1000BaseTX\n  ${st.jumbo?"18422 input errors, 0 CRC, 0 frame, 18422 giants (MTU 1500)":"0 input errors, 0 CRC, 0 frame, 0 giants"}\n  ${st.duplex?"3912 late collision":"0 late collision"}, 0 deferred\n\nSW1# show vlan brief\nVLAN Name      Status   Ports\n10   USERS     active   Gi0/1, Gi0/2, ${v===10?"Gi0/5, ":""}Gi0/6\n99   PARKING   active   ${v===99?"Gi0/5":""}`+(st.loop?`\n\nSW1# show logging | include FLAP\n%SW_MATM-4-MACFLAP_NOTIF: Host 001a.2b3c.4d01 in vlan 10 is flapping between port Gi0/7 and port Gi0/8\n\nSW1# show spanning-tree vlan 10\nSpanning tree instance for VLAN 10 is DISABLED ('no spanning-tree vlan 10' entered 11/30 14:02)\n\nSW1# show interfaces gi0/7 | include broadcast\n  Received 9813302 broadcasts (in the last 5 minutes)`:"")+(st.errdis?`\n\nSW1# show port-security interface gi0/5\nPort Security              : Enabled\nPort Status                : Secure-shutdown\nViolation Mode             : Shutdown\nMaximum MAC Addresses      : 1\nSticky MAC Addresses       : 1 (3c52.821a.770e)\nLast Source Address:Vlan   : 00e0.4c68.0b21:10\nSecurity Violation Count   : 1\n\nSW1# show logging | include PSECURE\n%PORT_SECURITY-2-PSECURE_VIOLATION: Security violation occurred, caused by MAC address 00e0.4c68.0b21 on port GigabitEthernet0/5.`:"")+(st.noHelper?`\n\nSW1# show vlan brief | include 20\n20   SALES     active   Gi0/5`:"")+(st.rogue?`\n\nSW1# show ip dhcp snooping\nSwitch DHCP snooping is disabled\n\nSW1# show mac address-table interface gi0/9\n  10    c056.27aa.1302    DYNAMIC     Gi0/9   (OUI: consumer Wi-Fi router vendor)`:"")}
   if(id==="r1")return `R1# show ip interface brief\nInterface  IP-Address     Status  Protocol\nGi0/0      192.168.10.1   up      up\nGi0/1      203.0.113.2    up      up\n\nR1# show ip route | begin Gateway\n${st.noDefault?"Gateway of last resort is not set\n":"Gateway of last resort is 203.0.113.1 to network 0.0.0.0\nS*    0.0.0.0/0 [1/0] via 203.0.113.1\n"}C     192.168.10.0/24 is directly connected, Gi0/0\nC     203.0.113.0/30 is directly connected, Gi0/1\n\nR1# show access-lists\nExtended IP access list OUTBOUND\n${st.block443?"    10 deny tcp any any eq 443 (5121 matches)\n    20 permit ip 192.168.10.0 0.0.0.255 any (9811 matches)":"    10 permit ip 192.168.10.0 0.0.0.255 any (18234 matches)"}\n\nR1# show arp | include 192.168.10.25\n${st.dupip?"Internet  192.168.10.25   0   001b.a9c4.10fe  ARPA  Gi0/0\n(30 s earlier: 3c52.821a.770e; the entry keeps flipping)":st.apipa?"(no entry)":"Internet  192.168.10.25   2   3c52.821a.770e  ARPA  Gi0/0"}\n\nR1# ping 203.0.113.1\n!!!!!\nSuccess rate is 100 percent (5/5)\n\nR1# show clock\n14:20:11.402 CST Mon Nov 30 2026`;
+  if(id==="srv"&&st.noHelper)return `SRV1 (192.168.10.5)\nDHCP Server: Running\n  Scope 192.168.10.0/24 (VLAN 10): 37 of 100 leases in use\n  Scope 192.168.20.0/24 (VLAN 20): 0 of 100 leases in use · no DHCPDISCOVER ever received for this scope\nDNS Server: Running · zone corp.local`;
   if(id==="srv")return `SRV1 (192.168.10.5)\nDHCP Server: Running · scope 192.168.10.100–192.168.10.199 on VLAN 10 · ${st.poolFull?"100 of 100 leases in use (lease duration 8 days)\n  Event 1020: Scope 192.168.10.0 is 100 percent full with only 0 IP addresses remaining":"37 of 100 leases in use"}\n  Options: 003 Router 192.168.10.1 · 006 DNS 192.168.10.5 · 015 corp.local${st.rogue?"\n  Log: OFFER 192.168.10.142 to 3C-52-82-1A-77-0E was declined (client accepted another server's offer)":""}\nDNS Server: Running · zone corp.local · forwarder 8.8.8.8${st.noRecord?"\n  Zone corp.local audit: A record 'fileserver' (192.168.10.20) deleted 11/29 23:41 during server migration":""}${st.noDefault?" (forwarder unreachable: queries for external names fail)":""}`;
   if(id==="isp")return `ISP circuit 203.0.113.0/30: UP · provider status page: no outages reported in your area.`;
   return ""}
@@ -7762,6 +7796,547 @@ hq160:"'ss -tlnp' (socket statistics) lists TCP (-t) sockets in the listening st
 
 for(const k in EXPL){const i=+k.slice(2);if(k[0]==="c"&&CONCEPTS[i])CONCEPTS[i][4]=EXPL[k];else if(k[0]==="h"&&HARD[i])HARD[i][5]=EXPL[k]}
 /* EXPL-END */
+/* ================= v33: CONFIG LAB (type real commands) + LABS EVERYWHERE =================
+   A small device simulator: IOS-style switches/routers, plus vendor-neutral wireless controller,
+   cloud and DNS consoles. Each lab = devices built by init(), tasks checked live against device state. */
+const CL_PORTS={https:443,www:80,http:80,ssh:22,telnet:23,domain:53,ftp:21,smtp:25,ntp:123,snmp:161,rdp:3389,ldaps:636,ldap:389};
+function clIp(s){const m=String(s||"").match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);if(!m)return null;const p=m.slice(1).map(Number);if(p.some(x=>x>255))return null;return ((p[0]<<24)>>>0)+(p[1]<<16)+(p[2]<<8)+p[3]}
+function clMaskLen(m){const n=clIp(m);if(n==null)return -1;let c=0,seen0=false;for(let i=31;i>=0;i--){if(n&(1<<i)){if(seen0)return -1;c++}else seen0=true}return c}
+function clIfName(raw){const s=String(raw||"").toLowerCase().replace(/\s+/g,"");let m;
+  if((m=s.match(/^(g|gi|gig|giga|gigabit|gigabiteth|gigabitethernet)(\d+\/\d+)$/)))return "Gi"+m[2];
+  if((m=s.match(/^(vl|vla|vlan)(\d+)$/)))return "Vlan"+m[2];
+  if((m=s.match(/^(po|por|port|port-|port-c|port-ch|port-channel)(\d+)$/)))return "Po"+m[2];
+  if((m=s.match(/^(lo|loop|loopback)(\d+)$/)))return "Lo"+m[2];return null}
+function clIfRange(raw){const s=String(raw||"").toLowerCase().replace(/\s+/g,"");const out=[];
+  for(const part of s.split(",")){let m=part.match(/^([a-z-]+)(\d+)\/(\d+)-(?:[a-z-]+\d+\/)?(\d+)$/);
+    if(m){const base=clIfName(m[1]+m[2]+"/"+m[3]);if(!base)return null;const pre=base.replace(/\d+$/,"");for(let i=+m[3];i<=+m[4];i++)out.push(pre+i);continue}
+    const one=clIfName(part);if(!one)return null;out.push(one)}return out.length?out:null}
+function clVlist(s){const out=new Set();for(const p of String(s).split(",")){const m=p.match(/^(\d+)(?:-(\d+))?$/);if(!m)return null;for(let i=+m[1];i<=+(m[2]||m[1]);i++){if(i<1||i>4094)return null;out.add(i)}}return [...out].sort((a,b)=>a-b)}
+function clIf(o){return Object.assign({mode:null,vlan:1,allowed:"all",native:1,shut:false,ip:null,mask:null,ipv6:[],desc:"",ps:{on:false,max:1,viol:"shutdown",sticky:false},portfast:false,bpduguard:false,cg:null,cgMode:null,helper:[],accIn:null,accOut:null,trust:false},o||{})}
+function clIos(name,o){const d=Object.assign({kind:"ios",name,router:false,ifs:{},vlans:{1:"default"},routes:[],r6:[],ospf:null,acls:{},iprouting:false,ip6routing:false,ssh:false,rsa:false,domain:"",users:{},enableSecret:false,vty:{transport:"all",login:""},snoop:{on:false,vlans:[]},httpServer:true,saved:false},o||{});return d}
+function clSw(name,ports,o){const d=clIos(name,o);for(const p of ports)d.ifs[p]=clIf({mode:"access"});return d}
+function clWlc(o){return Object.assign({kind:"wlc",name:"WLC1",wlans:{},aps:{}},o||{})}
+function clCloud(o){return Object.assign({kind:"cloud",name:"cloud",sgs:{},rts:{},subnets:{}},o||{})}
+function clDns(o){return Object.assign({kind:"dns",name:"SRV1-DNS",zones:{}},o||{})}
+
+/* ---------- IOS command patterns. Tokens: keywords (prefix-matched), N number, W word, IP, REST (rest of line) ---------- */
+const CL_IOS=[
+ ["exec","enable",d=>{CL.mode="priv"}],
+ ["priv","disable",d=>{CL.mode="exec"}],
+ ["priv","configure terminal",d=>{CL.mode="config";return "Enter configuration commands, one per line.  End with CNTL/Z."}],
+ ["priv","copy running-config startup-config",d=>{d.saved=true;return "Destination filename [startup-config]? \nBuilding configuration...\n[OK]"}],
+ ["priv","write memory",d=>{d.saved=true;return "Building configuration...\n[OK]"}],
+ ["priv","write",d=>{d.saved=true;return "Building configuration...\n[OK]"}],
+ ["config","hostname W",(d,a)=>{d.name=a[0]}],
+ ["config","vlan N",(d,a,neg)=>{const v=+a[0];if(v<1||v>4094)return "% Bad VLAN list";if(neg){delete d.vlans[v];return}if(!d.vlans[v])d.vlans[v]="VLAN"+String(v).padStart(4,"0");CL.mode="vlan";CL.ctx=v}],
+ ["vlan","name W",(d,a)=>{d.vlans[CL.ctx]=a[0]}],
+ ["config","interface range REST",(d,a)=>{const l=clIfRange(a[0]);if(!l||l.some(x=>!d.ifs[x]))return "% Invalid interface range";CL.mode="if";CL.ctx=l}],
+ ["config","interface REST",(d,a,neg)=>{const n=clIfName(a[0]);if(!n)return "% Invalid interface type and number";
+   if(!d.ifs[n]){if(/^(Vlan|Po|Lo)/.test(n))d.ifs[n]=clIf({name:n,mode:/^Po/.test(n)?"access":null,shut:false});else return "% Invalid interface "+n}CL.mode="if";CL.ctx=[n]}],
+ ["config","ip routing",(d,a,neg)=>{d.iprouting=!neg}],
+ ["config","ipv6 unicast-routing",(d,a,neg)=>{d.ip6routing=!neg}],
+ ["config","ip route IP IP IP",(d,a,neg)=>clRoute(d,a,neg)],
+ ["config","ip route IP IP IP N",(d,a,neg)=>clRoute(d,a,neg)],
+ ["config","ipv6 route W W",(d,a,neg)=>{const k=a[0].toLowerCase(),nh=a[1].toLowerCase();d.r6=d.r6.filter(r=>r.net!==k);if(!neg)d.r6.push({net:k,nh})}],
+ ["config","ip default-gateway IP",(d,a)=>{d.dgw=a[0]}],
+ ["config","router ospf N",(d,a,neg)=>{if(neg){d.ospf=null;return}if(!d.ospf)d.ospf={pid:+a[0],nets:[],passive:[]};CL.mode="router"}],
+ ["router","network IP IP area N",(d,a,neg)=>{const o=d.ospf,k=a[0]+" "+a[1];o.nets=o.nets.filter(n=>n.k!==k);if(!neg)o.nets.push({k,net:clIp(a[0]),wild:clIp(a[1]),area:+a[2]})}],
+ ["router","passive-interface REST",(d,a,neg)=>{const n=clIfName(a[0]);if(!n||!d.ifs[n])return "% Invalid interface";const o=d.ospf;o.passive=o.passive.filter(x=>x!==n);if(!neg)o.passive.push(n)}],
+ ["router","router-id IP",(d,a)=>{d.ospf.rid=a[0]}],
+ ["config","ip access-list extended W",(d,a,neg)=>{if(neg){delete d.acls[a[0]];return}d.acls[a[0]]=d.acls[a[0]]||{type:"ext",aces:[]};CL.mode="acl";CL.ctx=a[0]}],
+ ["config","ip access-list standard W",(d,a,neg)=>{if(neg){delete d.acls[a[0]];return}d.acls[a[0]]=d.acls[a[0]]||{type:"std",aces:[]};CL.mode="acl";CL.ctx=a[0]}],
+ ["config","access-list N REST",(d,a,neg)=>{const n=a[0];if(neg){delete d.acls[n];return}const std=+n<100||(+n>=1300&&+n<2000);d.acls[n]=d.acls[n]||{type:std?"std":"ext",aces:[]};return clAce(d.acls[n],a[1])}],
+ ["acl","REST",(d,a,neg)=>{const L=d.acls[CL.ctx];if(/^remark/.test(a[0]))return;if(neg){const k=a[0].replace(/^\d+\s+/,"");L.aces=L.aces.filter(x=>x.raw!==k&&String(x.seq)!==a[0].trim());return}return clAce(L,a[0])}],
+ ["config","ip domain-name W",(d,a)=>{d.domain=a[0]}],
+ ["config","ip domain name W",(d,a)=>{d.domain=a[0]}],
+ ["config","crypto key generate rsa REST",(d,a)=>{if(!d.domain)return "% Please define a domain-name first.";const m=a[0].match(/modulus\s+(\d+)/);d.rsa=m?+m[1]:1024;d.ssh=true;return `The name for the keys will be: ${d.name}.${d.domain}\n% The key modulus size is ${d.rsa} bits\n% Generating ${d.rsa} bit RSA keys, keys will be non-exportable...[OK]\n*SSH-2.0 has been enabled`}],
+ ["config","crypto key generate rsa",(d)=>{if(!d.domain)return "% Please define a domain-name first.";d.rsa=1024;d.ssh=true;return "How many bits in the modulus [1024]: (using 1024 — add 'modulus 2048' for a stronger key)\n[OK]"}],
+ ["config","username W secret W",(d,a)=>{d.users[a[0]]="secret"}],
+ ["config","username W privilege N secret W",(d,a)=>{d.users[a[0]]="secret"}],
+ ["config","username W password W",(d,a)=>{d.users[a[0]]="password";return "% Warning: 'password' stores a weak, reversible password. Prefer 'secret'."}],
+ ["config","enable secret W",(d,a,neg)=>{d.enableSecret=!neg}],
+ ["config","enable password W",(d)=>{return "% 'enable password' is stored weakly. Use 'enable secret' instead."}],
+ ["config","service password-encryption",(d,a,neg)=>{d.pwEnc=!neg}],
+ ["config","line vty N N",(d)=>{CL.mode="line";CL.ctx="vty"}],
+ ["config","line console N",(d)=>{CL.mode="line";CL.ctx="con"}],
+ ["line","transport input W",(d,a)=>{if(CL.ctx!=="vty")return;const t=a[0].toLowerCase();if(!["ssh","telnet","all","none"].includes(t))return "% Invalid input: use ssh, telnet, all or none";d.vty.transport=t}],
+ ["line","transport input ssh telnet",(d)=>{if(CL.ctx==="vty")d.vty.transport="all"}],
+ ["line","login local",(d,a,neg)=>{if(CL.ctx==="vty")d.vty.login=neg?"":"local"}],
+ ["line","login",(d,a,neg)=>{if(CL.ctx==="vty")d.vty.login=neg?"":"line"}],
+ ["line","password W",(d)=>{}],
+ ["line","exec-timeout N N",(d)=>{}],
+ ["config","ip http server",(d,a,neg)=>{d.httpServer=!neg}],
+ ["config","ip http secure-server",(d,a,neg)=>{d.httpsServer=!neg}],
+ ["config","ip dhcp snooping",(d,a,neg)=>{d.snoop.on=!neg}],
+ ["config","ip dhcp snooping vlan W",(d,a,neg)=>{const l=clVlist(a[0]);if(!l)return "% Bad VLAN list";d.snoop.vlans=neg?d.snoop.vlans.filter(v=>!l.includes(v)):[...new Set(d.snoop.vlans.concat(l))]}],
+ ["config","ntp server IP",(d,a,neg)=>{d.ntp=neg?null:a[0]}],
+ ["config","spanning-tree mode W",(d,a)=>{d.stpMode=a[0]}],
+ ["if","description REST",(d,a,neg)=>clEachIf(d,i=>{i.desc=neg?"":a[0]})],
+ ["if","shutdown",(d,a,neg)=>clEachIf(d,i=>{i.shut=!neg})],
+ ["if","switchport mode access",(d,a)=>clEachIf(d,i=>{if(d.router)return "% Routed port: use 'switchport' only on switch ports";i.mode="access"})],
+ ["if","switchport mode trunk",(d,a)=>clEachIf(d,i=>{if(d.router)return "% Routed port";i.mode="trunk"})],
+ ["if","switchport access vlan N",(d,a,neg)=>clEachIf(d,i=>{const v=neg?1:+a[0];if(!d.vlans[v]){d.vlans[v]="VLAN"+String(v).padStart(4,"0");CL.note="% Access VLAN does not exist. Creating vlan "+v}i.vlan=v})],
+ ["if","switchport trunk allowed vlan add W",(d,a)=>clEachIf(d,i=>{const l=clVlist(a[0]);if(!l)return "% Bad VLAN list";const cur=i.allowed==="all"?[]:i.allowed;i.allowed=[...new Set(cur.concat(l))].sort((x,y)=>x-y)})],
+ ["if","switchport trunk allowed vlan remove W",(d,a)=>clEachIf(d,i=>{const l=clVlist(a[0]);if(!l)return "% Bad VLAN list";const cur=i.allowed==="all"?clVlist("1-4094"):i.allowed;i.allowed=cur.filter(v=>!l.includes(v))})],
+ ["if","switchport trunk allowed vlan all",(d)=>clEachIf(d,i=>{i.allowed="all"})],
+ ["if","switchport trunk allowed vlan W",(d,a,neg)=>clEachIf(d,i=>{if(neg){i.allowed="all";return}const l=clVlist(a[0]);if(!l)return "% Bad VLAN list";i.allowed=l})],
+ ["if","switchport trunk native vlan N",(d,a,neg)=>clEachIf(d,i=>{i.native=neg?1:+a[0]})],
+ ["if","switchport trunk encapsulation dot1q",(d)=>{}],
+ ["if","switchport port-security",(d,a,neg)=>clEachIf(d,i=>{if(!neg&&i.mode!=="access")return "Command rejected: "+i.name+" is not an access port (set 'switchport mode access' first).";i.ps.on=!neg})],
+ ["if","switchport port-security maximum N",(d,a,neg)=>clEachIf(d,i=>{i.ps.max=neg?1:+a[0]})],
+ ["if","switchport port-security violation W",(d,a)=>clEachIf(d,i=>{const v=a[0].toLowerCase();const m=["protect","restrict","shutdown"].find(x=>x.startsWith(v));if(!m)return "% Invalid input: protect, restrict or shutdown";i.ps.viol=m})],
+ ["if","switchport port-security mac-address sticky",(d,a,neg)=>clEachIf(d,i=>{i.ps.sticky=!neg})],
+ ["if","switchport",(d,a,neg)=>clEachIf(d,i=>{if(neg){i.mode=null;i.routed=true}else{i.mode="access";i.routed=false}})],
+ ["if","spanning-tree portfast",(d,a,neg)=>clEachIf(d,i=>{i.portfast=!neg})],
+ ["if","spanning-tree bpduguard enable",(d,a,neg)=>clEachIf(d,i=>{i.bpduguard=!neg})],
+ ["if","spanning-tree bpduguard disable",(d)=>clEachIf(d,i=>{i.bpduguard=false})],
+ ["if","channel-group N mode W",(d,a,neg)=>clEachIf(d,i=>{if(neg){i.cg=null;i.cgMode=null;return}const m=["active","passive","on","desirable","auto"].find(x=>x.startsWith(a[1].toLowerCase()));if(!m)return "% Invalid mode";i.cg=+a[0];i.cgMode=m;const po="Po"+a[0];if(!d.ifs[po])d.ifs[po]=clIf({name:po,mode:i.mode||"access"});return "Creating a port-channel interface Port-channel "+a[0]})],
+ ["if","ip address IP IP",(d,a,neg)=>clEachIf(d,i=>{if(neg){i.ip=null;i.mask=null;return}if(!d.router&&!/^(Vlan|Lo)/.test(i.name)&&!i.routed)return "% IP addresses go on SVIs (interface vlan N) or routed ports ('no switchport') on a switch.";if(clMaskLen(a[1])<0)return "% Bad mask "+a[1];i.ip=a[0];i.mask=a[1]})],
+ ["if","ipv6 address W",(d,a,neg)=>clEachIf(d,i=>{const v=a[0].toLowerCase();if(!/^[0-9a-f:]+\/\d{1,3}$/.test(v))return "% Invalid IPv6 prefix (example: 2001:db8:acad:10::1/64)";i.ipv6=i.ipv6.filter(x=>x!==v);if(!neg)i.ipv6.push(v)})],
+ ["if","ipv6 enable",(d)=>{}],
+ ["if","ip helper-address IP",(d,a,neg)=>clEachIf(d,i=>{i.helper=i.helper.filter(x=>x!==a[0]);if(!neg)i.helper.push(a[0])})],
+ ["if","ip access-group W W",(d,a,neg)=>clEachIf(d,i=>{const dir=a[1].toLowerCase();if(dir!=="in"&&dir!=="out")return "% Use 'in' or 'out'";if(dir==="in")i.accIn=neg?null:a[0];else i.accOut=neg?null:a[0]})],
+ ["if","ip dhcp snooping trust",(d,a,neg)=>clEachIf(d,i=>{i.trust=!neg})],
+ ["if","speed W",(d)=>{}],["if","duplex W",(d)=>{}],
+ ["config","logging host IP",(d,a,neg)=>{d.logHosts=(d.logHosts||[]).filter(x=>x!==a[0]);if(!neg)d.logHosts.push(a[0])}],
+ ["config","logging IP",(d,a,neg)=>{d.logHosts=(d.logHosts||[]).filter(x=>x!==a[0]);if(!neg)d.logHosts.push(a[0])}],
+ ["config","logging trap W",(d,a)=>{const L=["emergencies","alerts","critical","errors","warnings","notifications","informational","debugging"];const v=a[0].toLowerCase();const n=/^\d$/.test(v)?+v:L.findIndex(x=>x.startsWith(v));if(n<0||n>7)return "% Level 0-7 or a name (emergencies … debugging)";d.logTrap=n}],
+ ["config","snmp-server community W W",(d,a,neg)=>{d.snmpComm=d.snmpComm||{};if(neg)delete d.snmpComm[a[0]];else{d.snmpComm[a[0]]=a[1].toUpperCase();return "% Warning: SNMPv1/v2c communities are sent in clear text."}}],
+ ["config","snmp-server community W",(d,a,neg)=>{d.snmpComm=d.snmpComm||{};if(neg)delete d.snmpComm[a[0]];else d.snmpComm[a[0]]="RO"}],
+ ["config","snmp-server group W v3 W",(d,a,neg)=>{d.snmpGroups=d.snmpGroups||{};const lv=a[1].toLowerCase();if(!["noauth","auth","priv"].includes(lv))return "% Level: noauth, auth or priv";if(neg)delete d.snmpGroups[a[0]];else d.snmpGroups[a[0]]=lv}],
+ ["config","snmp-server user W W v3 auth W W priv W W W",(d,a,neg)=>{d.snmpUsers=d.snmpUsers||{};if(neg){delete d.snmpUsers[a[0]];return}d.snmpUsers[a[0]]={group:a[1],auth:a[2].toLowerCase(),priv:a[4].toLowerCase()+a[5]}}],
+ ["config","snmp-server user W W v3 auth W W",(d,a,neg)=>{d.snmpUsers=d.snmpUsers||{};if(neg){delete d.snmpUsers[a[0]];return}d.snmpUsers[a[0]]={group:a[1],auth:a[2].toLowerCase(),priv:null};return "% Note: no 'priv' means SNMP data isn't encrypted (authNoPriv)."}],
+ ["config","ip flow-export destination IP N",(d,a,neg)=>{d.flowDst=neg?null:{ip:a[0],port:+a[1]}}],
+ ["config","ip flow-export version N",(d,a)=>{d.flowVer=+a[0]}],
+ ["if","ip flow ingress",(d,a,neg)=>clEachIf(d,i=>{i.flowIn=!neg})],
+ ["if","ip flow egress",(d,a,neg)=>clEachIf(d,i=>{i.flowOut=!neg})],
+ ["line","access-class W in",(d,a,neg)=>{if(CL.ctx==="vty")d.vty.acl=neg?null:a[0]}],
+ ["config","aaa new-model",(d,a,neg)=>{d.aaa=!neg}],
+ ["config","radius-server host IP key W",(d,a,neg)=>{d.radius=(d.radius||[]).filter(r=>r.ip!==a[0]);if(!neg)d.radius.push({ip:a[0],key:true})}],
+ ["config","radius-server host IP",(d,a,neg)=>{d.radius=(d.radius||[]).filter(r=>r.ip!==a[0]);if(!neg){d.radius.push({ip:a[0],key:false});return "% Warning: no shared key set. Add 'key <secret>'."}}],
+ ["config","aaa authentication login W REST",(d,a,neg)=>{if(!d.aaa)return "% AAA commands need 'aaa new-model' first.";d.authLogin=d.authLogin||{};if(neg)delete d.authLogin[a[0]];else d.authLogin[a[0]]=a[1].toLowerCase().replace(/\s+/g," ").trim()}],
+ ["priv","show logging",d=>`Syslog logging: enabled\n    Trap logging: level ${["emergencies","alerts","critical","errors","warnings","notifications","informational","debugging"][d.logTrap==null?6:d.logTrap]}\n${(d.logHosts||[]).map(x=>"    Logging to "+x+" (udp port 514)").join("\n")||"    (no remote syslog hosts)"}`],
+ ["priv","show snmp user",d=>Object.entries(d.snmpUsers||{}).map(([u,x])=>`User name: ${u}\nGroup-name: ${x.group}\nAuthentication Protocol: ${x.auth.toUpperCase()}\nPrivacy Protocol: ${x.priv?x.priv.toUpperCase():"None"}`).join("\n\n")||"(no SNMPv3 users)"],
+ ["priv","show aaa servers",d=>(d.radius||[]).map(r=>`RADIUS: id 1, priority 1, host ${r.ip}, auth-port 1812, acct-port 1813, key ${r.key?"configured":"NOT SET"}`).join("\n")||"(no AAA servers)"],
+ ["priv","show running-config",d=>clShowRun(d)],
+ ["priv","show ip interface brief",d=>clShowIpBrief(d)],
+ ["priv","show ipv6 interface brief",d=>Object.values(d.ifs).filter(i=>i.ipv6.length).map(i=>`${i.name.padEnd(11)}[${i.shut?"administratively down/down":"up/up"}]\n    ${i.ipv6.join("\n    ")}`).join("\n")||"(no IPv6 addresses configured)"],
+ ["priv","show vlan brief",d=>clShowVlan(d)],
+ ["priv","show interfaces trunk",d=>{const t=Object.values(d.ifs).filter(i=>i.mode==="trunk");if(!t.length)return "(no trunking ports)";return "Port        Mode   Encapsulation  Status     Native vlan\n"+t.map(i=>`${i.name.padEnd(12)}on     802.1q         trunking   ${i.native}`).join("\n")+"\n\nPort        Vlans allowed on trunk\n"+t.map(i=>`${i.name.padEnd(12)}${i.allowed==="all"?"1-4094":i.allowed.join(",")}`).join("\n")}],
+ ["priv","show ip route",d=>clShowRoute(d)],
+ ["priv","show ipv6 route",d=>(d.r6.length?d.r6.map(r=>`S   ${r.net} [1/0]\n     via ${r.nh}`).join("\n"):"")+"\n"+Object.values(d.ifs).flatMap(i=>i.ipv6.map(v=>`C   ${v.replace(/::?[0-9a-f]*\/(\d+)$/,"::/$1")}  [0/0]\n     via ${i.name}, directly connected`)).join("\n")],
+ ["priv","show port-security",d=>{const p=Object.values(d.ifs).filter(i=>i.ps.on);return "Secure Port  MaxSecureAddr  CurrentAddr  SecurityViolation  Security Action\n"+(p.map(i=>`${i.name.padEnd(13)}${String(i.ps.max).padEnd(15)}${(i.ps.sticky?"1":"0").padEnd(13)}0                  ${i.ps.viol[0].toUpperCase()+i.ps.viol.slice(1)}`).join("\n")||"(none)")}],
+ ["priv","show access-lists",d=>Object.entries(d.acls).map(([n,L])=>`${L.type==="std"?"Standard":"Extended"} IP access list ${n}\n`+L.aces.map((x,j)=>`    ${(j+1)*10} ${x.raw}`).join("\n")).join("\n")||"(no access lists)"],
+ ["priv","show etherchannel summary",d=>{const g={};Object.values(d.ifs).filter(i=>i.cg).forEach(i=>(g[i.cg]=g[i.cg]||[]).push(i));if(!Object.keys(g).length)return "(no port-channels)";return "Flags: P - bundled, s - suspended\nGroup  Port-channel  Protocol    Ports\n"+Object.entries(g).map(([n,l])=>`${n.padEnd(7)}Po${n}(SU)       ${l[0].cgMode==="on"?"-   ":l[0].cgMode==="active"||l[0].cgMode==="passive"?"LACP":"PAgP"}        ${l.map(i=>i.name+"(P)").join(" ")}`).join("\n")}],
+ ["priv","show ip dhcp snooping",d=>`Switch DHCP snooping is ${d.snoop.on?"enabled":"disabled"}\nDHCP snooping is configured on following VLANs:\n${d.snoop.vlans.join(",")||"none"}\nInterface      Trusted\n`+Object.values(d.ifs).filter(i=>i.trust).map(i=>`${i.name.padEnd(15)}yes`).join("\n")],
+ ["priv","show ip ospf interface brief",d=>{if(!d.ospf)return "%OSPF: Router process not running";return "Interface    PID   Area   IP Address/Mask    State\n"+Object.values(d.ifs).filter(i=>i.ip&&clOspfArea(d,i)!=null).map(i=>`${i.name.padEnd(13)}${String(d.ospf.pid).padEnd(6)}${String(clOspfArea(d,i)).padEnd(7)}${(i.ip+"/"+clMaskLen(i.mask)).padEnd(19)}${d.ospf.passive.includes(i.name)?"PASSIVE":i.shut?"DOWN":"DR"}`).join("\n")}],
+ ["priv","show ssh",d=>d.ssh?`SSH Enabled - version 2.0 (RSA ${d.rsa} bits)\nvty transport input: ${d.vty.transport}, login: ${d.vty.login||"none"}`:"%SSH has not been enabled"],
+];
+function clEachIf(d,f){const msgs=[];for(const n of CL.ctx){const i=d.ifs[n];i.name=n;const r=f(i);if(r)msgs.push(r)}return [...new Set(msgs)].join("\n")}
+function clRoute(d,a,neg){const net=clIp(a[0]),m=clMaskLen(a[1]);if(net==null||m<0||clIp(a[2])==null)return "% Invalid route: ip route NETWORK MASK NEXT-HOP";if(m<32&&(net&~(m?(0xFFFFFFFF<<(32-m))>>>0:0))>>>0)return "% Inconsistent address and mask";
+  d.routes=d.routes.filter(r=>!(r.net===a[0]&&r.mask===a[1]));if(!neg)d.routes.push({net:a[0],mask:a[1],nh:a[2],ad:+a[3]||1})}
+function clAddr(tok,i){/* returns [{net,wild}|any, nextIndex] */const t=tok[i];if(!t)return [null,i];if(t==="any")return [{net:0,wild:0xFFFFFFFF},i+1];
+  if(t==="host"){const n=clIp(tok[i+1]);return n==null?[null,i]:[{net:n,wild:0},i+2]}const n=clIp(t);if(n==null)return [null,i];const w=clIp(tok[i+1]);if(w!=null&&/^0\./.test(tok[i+1]))return [{net:n,wild:w},i+2];return [{net:n,wild:0},i+1]}
+function clAce(L,raw){let s=raw.trim().toLowerCase().replace(/\s+/g," ");let seq=null;const sm=s.match(/^(\d+) (.*)$/);if(sm){seq=+sm[1];s=sm[2]}const tok=s.split(" ");const act=tok[0];
+  if(act!=="permit"&&act!=="deny")return "% Invalid input: start with permit or deny";let i=1,proto="ip";
+  if(L.type==="ext"){proto=tok[1];if(!["ip","tcp","udp","icmp"].includes(proto))return "% Use ip, tcp, udp or icmp";i=2}
+  const [src,j]=clAddr(tok,i);if(!src)return "% Invalid source (use any, host A.B.C.D, or A.B.C.D WILDCARD)";i=j;let dst={net:0,wild:0xFFFFFFFF},port=null;
+  if(L.type==="ext"){const [d2,k]=clAddr(tok,i);if(!d2)return "% Invalid destination";dst=d2;i=k;if(tok[i]==="eq"){const p=tok[i+1];port=CL_PORTS[p]||+p;if(!port)return "% Invalid port";i+=2}}
+  if(tok.slice(i).filter(x=>x!=="log").length)return "% Invalid input near '"+tok.slice(i).join(" ")+"'";
+  const ace={act,proto,src,dst,port,raw:s,seq};if(seq!=null){L.aces=L.aces.filter(x=>x.seq!==seq);L.aces.push(ace);L.aces.sort((x,y)=>(x.seq||1e9)-(y.seq||1e9))}else L.aces.push(ace)}
+function clAclEval(L,f){/* f={src,dst,proto,port}: returns 'permit'|'deny' */if(!L)return "permit";
+  for(const x of L.aces){const ms=a=>((clIp(a.v)&~x[a.k].wild)>>>0)===((x[a.k].net&~x[a.k].wild)>>>0);
+    if(!ms({v:f.src,k:"src"})||!ms({v:f.dst,k:"dst"}))continue;if(x.proto!=="ip"&&x.proto!==f.proto)continue;if(x.port!=null&&x.port!==f.port)continue;return x.act}return "deny"}
+function clOspfArea(d,i){if(!d.ospf||!i.ip)return null;const ip=clIp(i.ip);for(const n of d.ospf.nets)if(((ip&~n.wild)>>>0)===((n.net&~n.wild)>>>0))return n.area;return null}
+function clShowRun(d){const L=[`hostname ${d.name}`];if(d.enableSecret)L.push("enable secret 9 $9$hidden");Object.entries(d.users).forEach(([u,t])=>L.push(`username ${u} ${t==="secret"?"secret 9 $9$hidden":"password 0 ******"}`));
+  if(d.domain)L.push("ip domain name "+d.domain);if(d.iprouting)L.push("ip routing");if(d.ip6routing)L.push("ipv6 unicast-routing");if(d.snoop.on)L.push("ip dhcp snooping");if(d.snoop.vlans.length)L.push("ip dhcp snooping vlan "+d.snoop.vlans.join(","));
+  Object.entries(d.vlans).filter(([v])=>v!=="1").forEach(([v,n])=>L.push(`vlan ${v}\n name ${n}`));
+  for(const i of Object.values(d.ifs)){const n=Object.keys(d.ifs).find(k=>d.ifs[k]===i);const s=[`interface ${n}`];if(i.desc)s.push(" description "+i.desc);
+    if(i.mode==="access"&&!/^(Vlan|Lo)/.test(n)){s.push(" switchport mode access");if(i.vlan!==1)s.push(" switchport access vlan "+i.vlan)}
+    if(i.mode==="trunk"){s.push(" switchport mode trunk");if(i.native!==1)s.push(" switchport trunk native vlan "+i.native);if(i.allowed!=="all")s.push(" switchport trunk allowed vlan "+i.allowed.join(","))}
+    if(i.routed)s.push(" no switchport");if(i.ps.on){s.push(" switchport port-security");if(i.ps.max!==1)s.push(" switchport port-security maximum "+i.ps.max);if(i.ps.viol!=="shutdown")s.push(" switchport port-security violation "+i.ps.viol);if(i.ps.sticky)s.push(" switchport port-security mac-address sticky")}
+    if(i.ip)s.push(` ip address ${i.ip} ${i.mask}`);i.ipv6.forEach(v=>s.push(" ipv6 address "+v));i.helper.forEach(h=>s.push(" ip helper-address "+h));if(i.accIn)s.push(` ip access-group ${i.accIn} in`);if(i.accOut)s.push(` ip access-group ${i.accOut} out`);
+    if(i.flowIn)s.push(" ip flow ingress");if(i.cg)s.push(` channel-group ${i.cg} mode ${i.cgMode}`);if(i.trust)s.push(" ip dhcp snooping trust");if(i.portfast)s.push(" spanning-tree portfast");if(i.bpduguard)s.push(" spanning-tree bpduguard enable");if(i.shut)s.push(" shutdown");L.push(s.join("\n"))}
+  if(d.ospf){L.push(`router ospf ${d.ospf.pid}`+d.ospf.passive.map(p=>"\n passive-interface "+p).join("")+d.ospf.nets.map(n=>`\n network ${n.k} area ${n.area}`).join(""))}
+  d.routes.forEach(r=>L.push(`ip route ${r.net} ${r.mask} ${r.nh}${r.ad>1?" "+r.ad:""}`));d.r6.forEach(r=>L.push(`ipv6 route ${r.net} ${r.nh}`));
+  Object.entries(d.acls).forEach(([n,A])=>L.push(/^\d+$/.test(n)?A.aces.map(x=>`access-list ${n} ${x.raw}`).join("\n"):`ip access-list ${A.type==="std"?"standard":"extended"} ${n}\n`+A.aces.map(x=>" "+x.raw).join("\n")));
+  if(d.aaa)L.push("aaa new-model");Object.entries(d.authLogin||{}).forEach(([k,v])=>L.push(`aaa authentication login ${k} ${v}`));(d.radius||[]).forEach(r=>L.push(`radius-server host ${r.ip}${r.key?" key 7 ******":""}`));
+  (d.logHosts||[]).forEach(x=>L.push("logging host "+x));if(d.logTrap!=null)L.push("logging trap "+d.logTrap);Object.entries(d.snmpComm||{}).forEach(([c,m])=>L.push(`snmp-server community ${c} ${m}`));Object.entries(d.snmpGroups||{}).forEach(([g,l])=>L.push(`snmp-server group ${g} v3 ${l}`));
+  if(d.flowDst)L.push(`ip flow-export destination ${d.flowDst.ip} ${d.flowDst.port}`);if(d.ntp)L.push("ntp server "+d.ntp);
+  if(!d.httpServer)L.push("no ip http server");L.push(`line vty 0 15\n${d.vty.acl?" access-class "+d.vty.acl+" in\n":""}${d.vty.login==="local"?" login local\n":""} transport input ${d.vty.transport}`);return "Building configuration...\n\n"+L.join("\n!\n")+"\n!\nend"}
+function clShowIpBrief(d){return "Interface   IP-Address       OK? Method Status                 Protocol\n"+Object.entries(d.ifs).map(([n,i])=>`${n.padEnd(12)}${(i.ip||"unassigned").padEnd(17)}YES ${i.ip?"manual":"unset "} ${(i.shut?"administratively down":"up").padEnd(23)}${i.shut?"down":"up"}`).join("\n")}
+function clShowVlan(d){return "VLAN Name                 Status    Ports\n"+Object.entries(d.vlans).map(([v,n])=>`${String(v).padEnd(5)}${String(n).padEnd(21)}active    ${Object.entries(d.ifs).filter(([k,i])=>i.mode==="access"&&!/^(Vlan|Po|Lo)/.test(k)&&!i.cg&&String(i.vlan)===String(v)).map(([k])=>k).join(", ")}`).join("\n")}
+function clShowRoute(d){const L=["Codes: C - connected, S - static, O - OSPF, * - candidate default",""];const def=d.routes.find(r=>r.net==="0.0.0.0"&&r.mask==="0.0.0.0");L.push(def?`Gateway of last resort is ${def.nh} to network 0.0.0.0`:"Gateway of last resort is not set");L.push("");
+  d.routes.forEach(r=>L.push(`${r.net==="0.0.0.0"?"S*":"S "}    ${r.net}/${clMaskLen(r.mask)} [${r.ad}/0] via ${r.nh}`));
+  Object.entries(d.ifs).filter(([n,i])=>i.ip&&!i.shut).forEach(([n,i])=>{const m=clMaskLen(i.mask),net=(clIp(i.ip)&(m?(0xFFFFFFFF<<(32-m))>>>0:0))>>>0;L.push(`C     ${[net>>>24,net>>16&255,net>>8&255,net&255].join(".")}/${m} is directly connected, ${n}`)});
+  return L.join("\n")}
+
+/* ---------- generic matcher (prefix abbreviations, 'no' prefix, 'do' in config modes) ---------- */
+function clMatch(pats,mode,input){let toks=input.trim().split(/\s+/);let neg=false;if(toks[0]==="no"){neg=true;toks=toks.slice(1)}
+  const cands=[];for(const [md,pat,fn] of pats){const modes=md.split("|");const isShow=/^show /.test(pat);if(!modes.includes(mode)&&!isShow&&!(md==="priv"&&mode!=="exec"&&/^(write|copy)/.test(pat)))continue;
+    const P=pat.split(" ");const args=[];let ok=true,exact=0,ti=0;
+    for(let pi=0;pi<P.length;pi++){const p=P[pi];if(p==="REST"){const rest=toks.slice(ti).join(" ");if(!rest){ok=false;break}args.push(rest);ti=toks.length;break}
+      const t=toks[ti];if(t==null){ok=false;break}
+      if(p==="N"){if(!/^\d+$/.test(t)){ok=false;break}args.push(t)}else if(p==="IP"){if(clIp(t)==null){ok=false;break}args.push(t)}else if(p==="W"){args.push(t)}
+      else{const tl=t.toLowerCase();if(!p.startsWith(tl)){ok=false;break}if(tl===p)exact++}ti++}
+    if(ok&&ti===toks.length)cands.push({fn,args,exact,len:P.length,pat})}
+  if(!cands.length)return null;cands.sort((a,b)=>b.exact-a.exact||a.len-b.len);
+  const best=cands[0];const tie=cands.filter(c=>c.exact===best.exact&&c.len===best.len&&c.pat!==best.pat&&!/REST/.test(c.pat+best.pat));
+  if(tie.length)return {amb:true};return {fn:best.fn,args:best.args,neg}}
+
+/* ---------- WLC (vendor-neutral) ---------- */
+const CL_WLC=[
+ ["top","wlan N",(d,a,neg)=>{if(neg){delete d.wlans[a[0]];return}d.wlans[a[0]]=d.wlans[a[0]]||{ssid:"",sec:"open",psk:"",radius:"",vlan:1,band:"dual",iso:false,on:false,pmf:"optional",ft:false};CL.mode="wlan";CL.ctx=a[0]}],
+ ["wlan","ssid W",(d,a)=>{d.wlans[CL.ctx].ssid=a[0]}],
+ ["wlan","security W",(d,a)=>{const v=a[0].toLowerCase();const ok=["open","wpa2-personal","wpa2-enterprise","wpa3-personal","wpa3-enterprise","wpa3-transition","wep"];if(!ok.includes(v))return "% Options: "+ok.join(", ");if(v==="wep")return "% WEP is broken and not supported on this controller.";d.wlans[CL.ctx].sec=v}],
+ ["wlan","passphrase W",(d,a)=>{const w=d.wlans[CL.ctx];w.psk=a[0];if(a[0].length<8)return "% Passphrase must be 8–63 characters.";if(a[0].length<12)return "Saved. Tip: 12+ characters is far harder to crack."}],
+ ["wlan","radius-server IP",(d,a)=>{d.wlans[CL.ctx].radius=a[0]}],
+ ["wlan","vlan N",(d,a)=>{d.wlans[CL.ctx].vlan=+a[0]}],
+ ["wlan","band W",(d,a)=>{const v=a[0].toLowerCase().replace("ghz","");const m={"2.4":"2.4","5":"5","6":"6","dual":"dual","all":"all"}[v];if(!m)return "% Options: 2.4, 5, 6, dual, all";d.wlans[CL.ctx].band=m}],
+ ["wlan","client-isolation enable",(d)=>{d.wlans[CL.ctx].iso=true}],["wlan","client-isolation disable",(d)=>{d.wlans[CL.ctx].iso=false}],
+ ["wlan","client-isolation",(d,a,neg)=>{d.wlans[CL.ctx].iso=!neg}],
+ ["wlan","pmf W",(d,a)=>{d.wlans[CL.ctx].pmf=a[0].toLowerCase()}],
+ ["wlan","fast-transition enable",(d)=>{d.wlans[CL.ctx].ft=true}],
+ ["wlan","enable",(d)=>{const w=d.wlans[CL.ctx];if(!w.ssid)return "% Set an SSID first.";if(/personal|transition/.test(w.sec)&&w.psk.length<8)return "% Set a passphrase (8+ characters) first.";if(/enterprise/.test(w.sec)&&!w.radius)return "% Enterprise security needs a radius-server first.";w.on=true}],
+ ["wlan","shutdown",(d,a,neg)=>{d.wlans[CL.ctx].on=!!neg}],["wlan","disable",(d)=>{d.wlans[CL.ctx].on=false}],
+ ["top","ap W",(d,a)=>{const n=Object.keys(d.aps).find(k=>k.toLowerCase()===a[0].toLowerCase());if(!n)return "% Unknown AP. Try: show ap";CL.mode="ap";CL.ctx=n}],
+ ["ap","radio W channel N",(d,a)=>{const b=a[0].replace("ghz",""),c=+a[1],r=d.aps[CL.ctx];if(b==="2.4"){if(c<1||c>11)return "% 2.4 GHz channels in the US are 1–11";r.c24=c}else if(b==="5"){if(![36,40,44,48,52,56,60,64,100,104,108,112,116,120,124,128,132,136,140,144,149,153,157,161,165].includes(c))return "% Not a valid 5 GHz channel";r.c5=c}else return "% Radio is 2.4 or 5"}],
+ ["ap","radio W width N",(d,a)=>{const b=a[0].replace("ghz",""),w=+a[1],r=d.aps[CL.ctx];if(![20,40,80,160].includes(w))return "% Width is 20, 40, 80 or 160";if(b==="2.4"&&w!==20)return "% Keep 2.4 GHz at 20 MHz: wider channels overlap.";if(b==="5")r.w5=w;else r.w24=w}],
+ ["ap","radio W power N",(d,a)=>{const r=d.aps[CL.ctx],p=+a[1];if(p<1||p>8)return "% Power level 1 (max) to 8 (min)";if(a[0].startsWith("2"))r.p24=p;else r.p5=p}],
+ ["top","show wlan",d=>"ID  SSID            Security          VLAN  Band   Isolation  Status\n"+Object.entries(d.wlans).map(([k,w])=>`${k.padEnd(4)}${(w.ssid||"-").padEnd(16)}${w.sec.padEnd(18)}${String(w.vlan).padEnd(6)}${w.band.padEnd(7)}${(w.iso?"on":"off").padEnd(11)}${w.on?"enabled":"disabled"}${/enterprise/.test(w.sec)?"  radius "+w.radius:""}`).join("\n")],
+ ["top","show ap",d=>"AP      2.4 GHz ch  5 GHz ch  5 GHz width  Clients\n"+Object.entries(d.aps).map(([k,r])=>`${k.padEnd(8)}${String(r.c24).padEnd(12)}${String(r.c5).padEnd(10)}${String(r.w5+" MHz").padEnd(13)}${r.cl||0}`).join("\n")],
+];
+/* ---------- cloud console (vendor-neutral) ---------- */
+const CL_CLOUD=[
+ ["top","security-group W",(d,a)=>{if(!d.sgs[a[0]])return "% No such security group. Try: show security-groups";CL.mode="sg";CL.ctx=a[0]}],
+ ["sg","inbound allow W W W",(d,a,neg)=>{const p=a[0].toLowerCase(),port=a[1].toLowerCase(),src=a[2];if(!["tcp","udp","icmp","all"].includes(p))return "% Protocol: tcp, udp, icmp or all";if(!/^\d+\.\d+\.\d+\.\d+\/\d+$/.test(src)&&!/^sg-/.test(src))return "% Source must be a CIDR such as 198.51.100.7/32 or a security group";
+   const g=d.sgs[CL.ctx];const k=`${p} ${port} ${src}`;g.in=g.in.filter(r=>r!==k);if(!neg)g.in.push(k)}],
+ ["sg","inbound remove W W W",(d,a)=>{const g=d.sgs[CL.ctx];const k=`${a[0].toLowerCase()} ${a[1].toLowerCase()} ${a[2]}`;const n=g.in.length;g.in=g.in.filter(r=>r!==k);if(g.in.length===n)return "% No matching rule. Use: show security-groups"}],
+ ["top","route-table W",(d,a)=>{if(!d.rts[a[0]])return "% No such route table. Try: show route-tables";CL.mode="rt";CL.ctx=a[0]}],
+ ["rt","route W W",(d,a,neg)=>{const t=d.rts[CL.ctx];const cidr=a[0],tgt=a[1].toLowerCase();if(!["igw","nat-gw","vpn-gw","local"].includes(tgt))return "% Target: igw (internet gateway), nat-gw, vpn-gw or local";if(!/^\d+\.\d+\.\d+\.\d+\/\d+$/.test(cidr))return "% Destination must be a CIDR such as 0.0.0.0/0";
+   t.routes=t.routes.filter(r=>r.cidr!==cidr);if(!neg)t.routes.push({cidr,tgt})}],
+ ["rt","route remove W",(d,a)=>{const t=d.rts[CL.ctx];t.routes=t.routes.filter(r=>r.cidr!==a[0])}],
+ ["top","associate subnet W route-table W",(d,a)=>{if(!d.subnets[a[0]])return "% No such subnet";if(!d.rts[a[1]])return "% No such route table";d.subnets[a[0]].rt=a[1]}],
+ ["top","show security-groups",d=>Object.entries(d.sgs).map(([n,g])=>`${n} (attached to: ${g.att})\n  INBOUND  proto port  source\n`+(g.in.map(r=>"  allow    "+r.split(" ").map((x,i)=>i===0?x.padEnd(6):i===1?x.padEnd(6):x).join("")).join("\n")||"  (none: all inbound traffic denied)")+"\n  OUTBOUND allow all 0.0.0.0/0").join("\n\n")],
+ ["top","show route-tables",d=>Object.entries(d.rts).map(([n,t])=>`${n}\n  10.0.0.0/16  local\n`+t.routes.map(r=>`  ${r.cidr.padEnd(13)}${r.tgt}`).join("\n")).join("\n\n")],
+ ["top","show subnets",d=>Object.entries(d.subnets).map(([n,s])=>`${n.padEnd(16)}${s.cidr.padEnd(15)}route-table: ${s.rt}  ${s.note||""}`).join("\n")],
+];
+/* ---------- DNS console (vendor-neutral) ---------- */
+const CL_DNS=[
+ ["top","zone W",(d,a)=>{if(!d.zones[a[0]])return "% No such zone. Try: show zones";CL.mode="zone";CL.ctx=a[0]}],
+ ["zone","record W W REST",(d,a,neg)=>{const t=a[0].toUpperCase(),name=a[1].toLowerCase(),val=a[2].trim();const Z=d.zones[CL.ctx];if(!["A","AAAA","CNAME","MX","TXT","PTR","NS","SRV"].includes(t))return "% Type: A, AAAA, CNAME, MX, TXT, PTR, NS or SRV";
+   if(t==="A"&&clIp(val)==null)return "% An A record needs an IPv4 address";if(t==="AAAA"&&!/^[0-9a-f:]+$/i.test(val))return "% An AAAA record needs an IPv6 address";if(t==="MX"&&!/^\d+\s+\S+$/.test(val))return "% MX needs a preference and a host, e.g. record mx @ 10 mail.corp.local";
+   if(t==="CNAME"&&Z.recs.some(r=>r.name===name&&r.type!=="CNAME")&&!neg)return "% A CNAME can't share a name with other records";
+   if(t!=="CNAME"&&!neg&&Z.recs.some(r=>r.name===name&&r.type==="CNAME"))return "% '"+name+"' is a CNAME (alias). Remove it first: no record cname "+name+" ...";
+   const v=t==="TXT"?val.replace(/^"|"$/g,""):val.toLowerCase();Z.recs=Z.recs.filter(r=>!(r.type===t&&r.name===name&&(t!=="MX"&&t!=="TXT"||r.val===v)));if(!neg)Z.recs.push({type:t,name,val:v})}],
+ ["top","show zones",d=>Object.keys(d.zones).join("\n")],
+ ["top|zone","show zone W",(d,a)=>{const Z=d.zones[a[0]];if(!Z)return "% No such zone";return `$ORIGIN ${a[0]}.\nNAME            TYPE   VALUE\n`+Z.recs.map(r=>`${r.name.padEnd(16)}${r.type.padEnd(7)}${r.type==="TXT"?'"'+r.val+'"':r.val}`).join("\n")}],
+];
+
+/* ---------- lab runner ---------- */
+let CL=null;
+function clPats(d){return d.kind==="ios"?CL_IOS:d.kind==="wlc"?CL_WLC:d.kind==="cloud"?CL_CLOUD:CL_DNS}
+function clPrompt(){const d=CL.devs[CL.dev];if(d.kind!=="ios")return d.name+({top:">",wlan:"(wlan "+CL.ctx+")>",ap:"(ap "+CL.ctx+")>",sg:"(sg "+CL.ctx+")>",rt:"(rt "+CL.ctx+")>",zone:"(zone "+CL.ctx+")>"}[CL.mode]||">");
+  return d.name+({exec:">",priv:"#",config:"(config)#",if:CL.ctx&&CL.ctx.length>1?"(config-if-range)#":"(config-if)#",router:"(config-router)#",acl:"(config-"+(d.acls[CL.ctx]&&d.acls[CL.ctx].type==="std"?"std":"ext")+"-nacl)#",vlan:"(config-vlan)#",line:"(config-line)#"}[CL.mode])}
+function clExec(raw){const d=CL.devs[CL.dev];let c=String(raw||"").trim();if(!c)return "";CL.note="";
+  if(/^(\?|help)$/i.test(c))return clHelp(d);
+  const lc=c.toLowerCase();
+  if(d.kind==="ios"){if(/^end$/.test(lc)||lc==="\u001a"){if(CL.mode!=="exec")CL.mode="priv";return ""}
+    if(/^exit$/.test(lc)){CL.mode={if:"config",router:"config",acl:"config",vlan:"config",line:"config",config:"priv",priv:"exec",exec:"exec"}[CL.mode];return ""}
+    if(/^do\s+/.test(lc)&&!["exec","priv"].includes(CL.mode)){const save=CL.mode;CL.mode="priv";const r=clExec(c.replace(/^do\s+/i,""));CL.mode=save;return r}}
+  else{if(/^(exit|end)$/.test(lc)){CL.mode="top";return ""}}
+  if(d.kind==="ios"&&CL.mode==="acl"&&!/^(no\s+)?(\d+\s+)?(permit|deny|remark)\b/i.test(c)){const sv=CL.mode;CL.mode=/^(sh|show)\b/i.test(c)?"priv":"config";const g=clMatch(CL_IOS,CL.mode,c);if(!g){CL.mode=sv;return "% Invalid input: ACL entries start with permit or deny"}if(CL.mode==="priv")CL.mode=sv}
+  const mode=CL.mode;let m=clMatch(clPats(d),mode,c);
+  if(!m&&d.kind!=="ios"&&CL.mode!=="top"){const g=clMatch(clPats(d),"top",c);if(g){CL.mode="top";m=g}}
+  if(!m&&d.kind==="ios"&&!["exec","priv","config"].includes(CL.mode)){/* IOS falls back to global config for global commands typed in a sub-mode */const g=clMatch(CL_IOS,"config",c);if(g&&!/show/.test(c)){CL.mode="config";m=g}}
+  if(!m){if(d.kind==="ios"&&CL.mode==="exec"&&/^conf/.test(lc))return "% Invalid input. You're in user EXEC mode: type 'enable' first.";if(d.kind==="ios"&&CL.mode==="priv"&&/^(int|vlan|ip |host|router|line|access|user|enable sec|crypto)/.test(lc))return "% Invalid input. Enter 'configure terminal' first.";
+    return "% Invalid input detected. Type ? to see what this mode accepts."}
+  if(m.amb)return `% Ambiguous command: "${c}"`;const r=m.fn(d,m.args,m.neg);return [CL.note,r].filter(Boolean).join("\n")}
+function clHelp(d){const mode=CL.mode;const L=clPats(d).filter(([md])=>md.split("|").includes(mode)||(md==="priv"&&mode!=="exec"&&d.kind==="ios")).map(([,p])=>p.replace(/\bN\b/g,"<number>").replace(/\bW\b/g,"<word>").replace(/\bIP\b/g,"A.B.C.D").replace(/\bREST\b/g,"…"));
+  return "Commands in this mode (keywords can be abbreviated, e.g. 'conf t', 'int gi0/3', 'sw mode acc'):\n  "+[...new Set(L)].slice(0,40).join("\n  ")+(d.kind==="ios"?"\n  exit · end · do <show command> · no <command>":"\n  exit · no <command>")}
+function clStart(id){const L=CL_LABS.find(x=>x.id===id);const devs=L.init();devs.forEach(d=>{if(d.ifs)for(const k in d.ifs)d.ifs[k].name=k});CL={L,devs,dev:0,mode:null,ctx:null,log:{},hist:[],hi:0,cmds:0,hint:-1,sol:false,done:false};
+  CL.devs.forEach((d,i)=>{CL.log[i]=[`${d.kind==="ios"?"Connected to "+d.name+" console. Type ? for help.":d.kind==="wlc"?"Wireless controller "+d.name+" (vendor-neutral CLI). Type ? for help.":d.kind==="cloud"?"Cloud network console (vendor-neutral). Type ? for help.":"DNS server console (vendor-neutral). Type ? for help."}`]});clSetDev(0,true);clShow()}
+function clSetDev(i,silent){CL.dev=i;const d=CL.devs[i];CL.mode=d.kind==="ios"?(d.startMode||"exec"):"top";CL.ctx=null;if(!silent)clShow()}
+function clChecks(){return CL.L.tasks.map(([t,f])=>{let ok=false;try{ok=!!f(CL.devs)}catch(e){ok=false}return [t,ok]})}
+function clShow(){window.scrollTo(0,0);const L=CL.L,ch=clChecks();
+  app.innerHTML=`<div class="topline"><button class="back" onclick="clHome()">← Config Lab</button><span class="tag">Obj ${L.obj}</span><span class="tag">${L.tag}</span><span class="counter" id="clcount">${ch.filter(x=>x[1]).length}/${ch.length} done</span></div>
+  <div class="ticket"><div class="h">TASK · ${L.title.toUpperCase()}</div>${L.brief}</div>
+  ${CL.devs.length>1?`<div class="row" style="margin:0 0 6px">${CL.devs.map((d,i)=>`<button class="cldev ${i===CL.dev?"on":""}" onclick="clSetDev(${i})">${d.kind==="ios"?"🖥️":d.kind==="wlc"?"📶":d.kind==="cloud"?"☁️":"🗂️"} ${d.name}</button>`).join("")}</div>`:""}
+  <div class="nlterm" id="clterm">${(CL.log[CL.dev]||[]).map(x=>`<div class="e">${x}</div>`).join("")}</div>
+  <div class="nlin clin"><span class="mono" id="clprompt">${tEsc(clPrompt())}</span><input id="clcmd" class="ans" placeholder="type a command, ? for help" autocomplete="off" autocapitalize="off" spellcheck="false" onkeydown="clKey(event)"><button class="btn" onclick="clCmd()">Run</button></div>
+  <div class="card" id="cltasks">${clTasksHtml(ch)}</div>
+  <div class="row"><button class="btn ghost" onclick="clHint()">💡 Hint</button><button class="btn ghost" onclick="clSolution()">📜 Show solution</button><button class="btn ghost" onclick="clStart('${L.id}')">↺ Reset lab</button></div>
+  <div id="clhint"></div><div id="cldone"></div>`;keyHandler=null;clScroll()}
+function clTasksHtml(ch){return `<h3 style="margin-top:0">✅ Tasks</h3>${ch.map(([t,ok])=>`<div class="cltask ${ok?"ok":""}">${ok?"✔":"○"} ${t}</div>`).join("")}`}
+function clScroll(){const t=document.getElementById("clterm");if(t&&t.scrollHeight!=null)t.scrollTop=t.scrollHeight}
+function clKey(e){const el=document.getElementById("clcmd");if(e.key==="Enter"){clCmd();return}
+  if(e.key==="ArrowUp"&&CL.hist.length){CL.hi=Math.max(0,CL.hi-1);el.value=CL.hist[CL.hi]||"";e.preventDefault()}else if(e.key==="ArrowDown"&&CL.hist.length){CL.hi=Math.min(CL.hist.length,CL.hi+1);el.value=CL.hist[CL.hi]||""}}
+function clCmd(c){const el=document.getElementById("clcmd");if(c==null){c=(el&&el.value||"");if(el)el.value=""}if(!String(c).trim())return;CL.hist.push(c);CL.hi=CL.hist.length;
+  const p=clPrompt();const out=clExec(c);CL.cmds++;(CL.log[CL.dev]=CL.log[CL.dev]||[]).push(`<span class="pr">${tEsc(p)} ${tEsc(c)}</span>${out?"\n"+tEsc(out):""}`);
+  const t=document.getElementById("clterm");if(t)t.innerHTML=CL.log[CL.dev].map(x=>`<div class="e">${x}</div>`).join("");const pr=document.getElementById("clprompt");if(pr)pr.textContent=clPrompt();
+  const ch=clChecks();const tk=document.getElementById("cltasks");if(tk)tk.innerHTML=clTasksHtml(ch);const cc=document.getElementById("clcount");if(cc)cc.textContent=`${ch.filter(x=>x[1]).length}/${ch.length} done`;
+  clScroll();if(el&&el.focus)el.focus();if(!CL.done&&ch.every(x=>x[1]))clFinish();return out}
+function clHint(){const H=CL.L.hints;CL.hint=Math.min(H.length-1,CL.hint+1);const e=document.getElementById("clhint");if(e)e.innerHTML=`<div class="fb"><b class="v">Hint ${CL.hint+1}/${H.length}</b>${H.slice(0,CL.hint+1).map(h=>`<div>• ${h}</div>`).join("")}</div>`}
+function clSolution(){CL.sol=true;const e=document.getElementById("clhint");if(e)e.innerHTML=`<div class="fb"><b class="v">One working solution</b>${CL.L.solution.map(([dev,cmds])=>`<div class="sub" style="margin:6px 0 2px">On ${CL.devs[dev].name}:</div><pre class="mono" style="white-space:pre-wrap;margin:0">${cmds.map(tEsc).join("\n")}</pre>`).join("")}<p class="sub" style="font-size:12px">Type it yourself; reading isn't the same as doing. Other correct answers count too.</p></div>`}
+function clFinish(){CL.done=true;const L=CL.L,stars=CL.sol?1:CL.hint>=0?2:3,prev=S.clab[L.id],first=!prev;const xp=first?40:10;S.xp+=xp;record(+L.obj[0],true,0,L.obj);
+  if(!prev||stars>prev.stars)S.clab[L.id]={stars,cmds:CL.cmds};qev("case");if(stars===3&&Object.values(S.clab).filter(x=>x.stars===3).length>=5)award("cfgpro");save();hud();if(stars===3){sfx("perfect");confetti(120)}else sfx("correct");
+  const e=document.getElementById("cldone");if(e)e.innerHTML=`<div class="card" style="text-align:center;margin-top:14px"><p class="sub">Lab complete · ${L.title}</p><div class="big">${"★".repeat(stars)}${"☆".repeat(3-stars)}</div>
+   <p>${stars===3?"No hints, no solution. That's exam-ready.":stars===2?"Done with a hint. Replay it without one for 3 stars.":"Done with the solution shown. Replay it from memory for 3 stars."}</p><p class="mono">+${xp} XP · ${CL.cmds} commands</p>
+   <div class="lesson" style="text-align:left">${L.wrap}</div>
+   <div class="row" style="justify-content:center"><button class="btn" onclick="clHome()">More config labs</button><button class="btn ghost" onclick="clStart('${L.id}')">Replay</button></div></div>`}
+function clHome(){stopTimer();keyHandler=null;window.scrollTo(0,0);const groups=[["Routing & switching",["2.1","2.2"]],["Security",["4.1","4.2","4.3"]],["Wireless",["2.3"]],["Services & cloud",["1.3","1.8","3.4"]],["Management & monitoring",["3.2","3.5"]]];
+  app.innerHTML=`<div class="topline"><button class="back" onclick="labsHub()">← Labs</button></div><h1>⌨️ Config Lab</h1>
+  <p class="sub">Type real commands to build or fix a configuration. The task list ticks off live as each requirement is met. Switches and routers use Cisco IOS-style commands (abbreviations like <code>conf t</code> and <code>int gi0/3</code> work). The wireless, cloud and DNS consoles use simple vendor-neutral commands. Type <code>?</code> any time.</p>
+  ${groups.map(([g,objs])=>{const l=CL_LABS.filter(x=>objs.includes(x.obj));return `<h2>${g}</h2><div class="slist">${l.map(x=>{const b=S.clab[x.id];return `<button class="scen" onclick="clStart('${x.id}')"><div><div class="t">${x.title} <span class="tag">Obj ${x.obj}</span></div><div class="d">${x.tag}</div></div><span class="badge ${b?"done":""}">${b?"★".repeat(b.stars)+"☆".repeat(3-b.stars):"new"}</span></button>`}).join("")}</div>`}).join("")}`}
+
+/* ---------- Config Lab content ---------- */
+const clI=(d,n)=>d.ifs[n]||{};
+const clR=(d,n,m,h)=>d.routes.some(r=>r.net===n&&r.mask===m&&r.nh===h);
+const clFlowOK=(d,acl,f,want)=>!!d.acls[acl]&&d.acls[acl].aces.length>0&&clAclEval(d.acls[acl],f)===want;
+function clRouter(name,ifs,o){const d=clIos(name,Object.assign({router:true},o||{}));for(const [n,ip,mask,shut] of ifs)d.ifs[n]=clIf({ip,mask,shut:!!shut});return d}
+const CL_LABS=[
+/* ===== Routing & switching ===== */
+{id:"vlan20",obj:"2.2",title:"Sales Gets Its Own VLAN",tag:"VLANs · access ports",
+ brief:"Sales is moving to its own broadcast domain. On <b>SW1</b>: create <b>VLAN 20</b> named <b>SALES</b>, make <b>Gi0/3</b> and <b>Gi0/4</b> access ports in VLAN 20, and save the configuration so it survives a reboot.",
+ init:()=>[clSw("SW1",["Gi0/1","Gi0/2","Gi0/3","Gi0/4","Gi0/5","Gi0/24"],{vlans:{1:"default",10:"USERS"}})],
+ tasks:[["VLAN 20 exists and is named SALES",D=>String(D[0].vlans[20]).toUpperCase()==="SALES"],
+  ["Gi0/3 is an access port in VLAN 20",D=>clI(D[0],"Gi0/3").mode==="access"&&clI(D[0],"Gi0/3").vlan===20],
+  ["Gi0/4 is an access port in VLAN 20",D=>clI(D[0],"Gi0/4").mode==="access"&&clI(D[0],"Gi0/4").vlan===20],
+  ["Configuration saved to startup-config",D=>D[0].saved&&String(D[0].vlans[20]).toUpperCase()==="SALES"]],
+ hints:["Start with enable, then configure terminal.","Create the VLAN with 'vlan 20', then 'name SALES' inside it.","'interface range gi0/3 - 4' lets you configure both ports at once: switchport mode access, then switchport access vlan 20.","Save with 'end' then 'copy running-config startup-config' (or 'write memory')."],
+ solution:[[0,["enable","configure terminal","vlan 20"," name SALES","interface range gi0/3 - 4"," switchport mode access"," switchport access vlan 20","end","copy running-config startup-config","show vlan brief"]]],
+ wrap:"<b>Why it matters:</b> each VLAN is its own broadcast domain and usually its own subnet. Access ports carry one untagged VLAN for end devices. Changes live in the running-config (RAM) until you copy them to startup-config (NVRAM). <code>show vlan brief</code> is the fastest way to confirm port membership."},
+{id:"trunk",obj:"2.2",title:"Trunk to the Second Floor",tag:"802.1Q trunk · native VLAN",
+ brief:"<b>Gi0/24</b> on <b>SW1</b> connects to the second-floor switch. Make it an <b>802.1Q trunk</b> that carries only VLANs <b>10, 20 and 99</b>, and set the native VLAN to the unused VLAN <b>99</b> (a VLAN-hopping defense). VLAN 99 should be named <b>NATIVE</b>.",
+ init:()=>[clSw("SW1",["Gi0/1","Gi0/2","Gi0/23","Gi0/24"],{vlans:{1:"default",10:"USERS",20:"SALES"}})],
+ tasks:[["VLAN 99 exists and is named NATIVE",D=>String(D[0].vlans[99]).toUpperCase()==="NATIVE"],
+  ["Gi0/24 is a trunk",D=>clI(D[0],"Gi0/24").mode==="trunk"],
+  ["The trunk allows only VLANs 10, 20 and 99",D=>{const a=clI(D[0],"Gi0/24").allowed;return Array.isArray(a)&&a.join()==="10,20,99"}],
+  ["The native VLAN is 99",D=>clI(D[0],"Gi0/24").native===99]],
+ hints:["Create VLAN 99 and name it, just like any other VLAN.","On the interface: switchport mode trunk.","'switchport trunk allowed vlan 10,20,99' replaces the list; 'add' appends to it.","'switchport trunk native vlan 99'. Then check with 'show interfaces trunk'."],
+ solution:[[0,["enable","conf t","vlan 99"," name NATIVE","interface gi0/24"," switchport mode trunk"," switchport trunk allowed vlan 10,20,99"," switchport trunk native vlan 99","end","show interfaces trunk"]]],
+ wrap:"<b>Why it matters:</b> a trunk tags frames with an 802.1Q VLAN ID so many VLANs share one link. Pruning the allowed list limits where broadcasts and attackers can reach. Moving the native (untagged) VLAN to an unused VLAN, and tagging it on both ends, blocks double-tagging VLAN-hopping attacks. The native VLAN must match on both sides or you'll see native VLAN mismatch errors."},
+{id:"routes",obj:"2.1",title:"Routes to the Branch and the Internet",tag:"Static & default routes",
+ brief:"<b>R1</b> connects the LAN (Gi0/0), the ISP (Gi0/1, 203.0.113.2/30) and a branch router (Gi0/2, 10.0.0.1/30). Users can't reach the internet or the branch LAN <b>172.16.20.0/24</b>. Bring up the ISP interface, add a <b>default route</b> to the ISP at <b>203.0.113.1</b>, and add a <b>static route</b> to the branch LAN through <b>10.0.0.2</b>.",
+ init:()=>[clRouter("R1",[["Gi0/0","192.168.10.1","255.255.255.0"],["Gi0/1","203.0.113.2","255.255.255.252",1],["Gi0/2","10.0.0.1","255.255.255.252"]],{startMode:"exec"})],
+ tasks:[["Gi0/1 (ISP link) is up",D=>clI(D[0],"Gi0/1").shut===false],
+  ["Default route 0.0.0.0/0 via 203.0.113.1",D=>clR(D[0],"0.0.0.0","0.0.0.0","203.0.113.1")],
+  ["Static route 172.16.20.0/24 via 10.0.0.2",D=>clR(D[0],"172.16.20.0","255.255.255.0","10.0.0.2")]],
+ hints:["'show ip interface brief' shows which interfaces are administratively down.","Router interfaces start shut down: 'interface gi0/1' then 'no shutdown'.","Default route: ip route 0.0.0.0 0.0.0.0 NEXT-HOP.","Branch route: ip route 172.16.20.0 255.255.255.0 10.0.0.2. Confirm with 'show ip route' (look for S and S*)."],
+ solution:[[0,["enable","conf t","interface gi0/1"," no shutdown"," exit","ip route 0.0.0.0 0.0.0.0 203.0.113.1","ip route 172.16.20.0 255.255.255.0 10.0.0.2","end","show ip route"]]],
+ wrap:"<b>Why it matters:</b> a router only knows connected networks until you add routes. The default route (0.0.0.0/0, the 'gateway of last resort') catches everything without a more specific match, which is why it points to the ISP. Longest prefix match means the /24 branch route wins over the /0 default for 172.16.20.x traffic. Static routes have an administrative distance of 1."},
+{id:"ospf",obj:"2.1",title:"Bring Up OSPF",tag:"OSPF · passive interface",
+ brief:"Replace static routes on branch router <b>R2</b> with OSPF. Start <b>OSPF process 1</b> and advertise both connected networks in <b>area 0</b>: the WAN link <b>10.0.0.0/30</b> (Gi0/0) and the branch LAN <b>172.16.20.0/24</b> (Gi0/1). Make <b>Gi0/1 passive</b> so no OSPF hellos are sent toward users.",
+ init:()=>[clRouter("R2",[["Gi0/0","10.0.0.2","255.255.255.252"],["Gi0/1","172.16.20.1","255.255.255.0"]])],
+ tasks:[["OSPF process 1 is running",D=>D[0].ospf&&D[0].ospf.pid===1],
+  ["Gi0/0 (10.0.0.2) is in OSPF area 0",D=>clOspfArea(D[0],clI(D[0],"Gi0/0"))===0],
+  ["Gi0/1 (172.16.20.1) is in OSPF area 0",D=>clOspfArea(D[0],clI(D[0],"Gi0/1"))===0],
+  ["Gi0/1 is a passive interface",D=>D[0].ospf&&D[0].ospf.passive.includes("Gi0/1")]],
+ hints:["'router ospf 1' enters router configuration mode.","OSPF network statements use wildcard masks: the inverse of the subnet mask. /30 → 0.0.0.3, /24 → 0.0.0.255.","network 10.0.0.0 0.0.0.3 area 0 and network 172.16.20.0 0.0.0.255 area 0.","'passive-interface gi0/1', then check 'show ip ospf interface brief'."],
+ solution:[[0,["enable","conf t","router ospf 1"," network 10.0.0.0 0.0.0.3 area 0"," network 172.16.20.0 0.0.0.255 area 0"," passive-interface gi0/1","end","show ip ospf interface brief"]]],
+ wrap:"<b>Why it matters:</b> OSPF is a link-state interior gateway protocol: routers flood link-state advertisements and each runs SPF (Dijkstra) to build its table. Network statements use <b>wildcard masks</b> to select which interfaces join which area, and every multi-area design connects to backbone area 0. A passive interface still advertises its subnet but sends no hellos, so no neighbor forms on the user LAN, which saves overhead and stops rogue routers from peering."},
+{id:"svi",obj:"2.2",title:"Inter-VLAN Routing on a Layer 3 Switch",tag:"SVIs · ip routing",
+ brief:"Users in VLAN 10 and VLAN 20 can't talk to each other. On the Layer 3 switch <b>CORE1</b>, turn on routing and create SVIs as each VLAN's default gateway: <b>VLAN 10 → 192.168.10.1/24</b> and <b>VLAN 20 → 192.168.20.1/24</b>. Make sure both SVIs are up.",
+ init:()=>[clSw("CORE1",["Gi0/1","Gi0/2","Gi0/3","Gi0/4"],{vlans:{1:"default",10:"USERS",20:"SALES"}})],
+ tasks:[["IP routing is enabled",D=>D[0].iprouting],
+  ["Interface Vlan10 is 192.168.10.1 255.255.255.0 and up",D=>{const i=clI(D[0],"Vlan10");return i.ip==="192.168.10.1"&&i.mask==="255.255.255.0"&&!i.shut}],
+  ["Interface Vlan20 is 192.168.20.1 255.255.255.0 and up",D=>{const i=clI(D[0],"Vlan20");return i.ip==="192.168.20.1"&&i.mask==="255.255.255.0"&&!i.shut}]],
+ hints:["A Layer 3 switch doesn't route between VLANs until you enter 'ip routing'.","'interface vlan 10' creates the SVI.","Inside it: ip address 192.168.10.1 255.255.255.0, then no shutdown.","Repeat for VLAN 20, then check 'show ip interface brief' and 'show ip route'."],
+ solution:[[0,["enable","conf t","ip routing","interface vlan 10"," ip address 192.168.10.1 255.255.255.0"," no shutdown","interface vlan 20"," ip address 192.168.20.1 255.255.255.0"," no shutdown","end","show ip route"]]],
+ wrap:"<b>Why it matters:</b> a switched virtual interface (SVI) is a virtual Layer 3 interface for a VLAN. It's the default gateway for hosts in that VLAN. With 'ip routing' on, the switch routes between its SVIs in hardware, which is faster than router-on-a-stick. An SVI only comes up when the VLAN exists and at least one port in it is up."},
+{id:"lacp",obj:"2.2",title:"Double the Uplink with LACP",tag:"Link aggregation · port-channel",
+ brief:"The single uplink from <b>SW1</b> to the distribution switch is saturated. The distribution switch is already set to LACP <b>passive</b> on its side. Bundle <b>Gi0/23 and Gi0/24</b> into <b>channel-group 1</b> so they negotiate LACP, and make the resulting <b>Port-channel 1</b> a trunk.",
+ init:()=>[clSw("SW1",["Gi0/1","Gi0/2","Gi0/23","Gi0/24"],{vlans:{1:"default",10:"USERS",20:"SALES"}})],
+ tasks:[["Gi0/23 is in channel-group 1 using LACP active",D=>clI(D[0],"Gi0/23").cg===1&&clI(D[0],"Gi0/23").cgMode==="active"],
+  ["Gi0/24 is in channel-group 1 using LACP active",D=>clI(D[0],"Gi0/24").cg===1&&clI(D[0],"Gi0/24").cgMode==="active"],
+  ["Port-channel 1 is a trunk",D=>clI(D[0],"Po1").mode==="trunk"]],
+ hints:["Both member ports need identical settings. 'interface range gi0/23 - 24' helps.","LACP modes are active and passive. passive + passive never forms a bundle, so this side must be active.","'channel-group 1 mode active' creates Port-channel 1.","Then 'interface port-channel 1' and 'switchport mode trunk'. Check 'show etherchannel summary'."],
+ solution:[[0,["enable","conf t","interface range gi0/23 - 24"," channel-group 1 mode active","interface port-channel 1"," switchport mode trunk","end","show etherchannel summary"]]],
+ wrap:"<b>Why it matters:</b> LACP (802.3ad/802.1AX) bundles several physical links into one logical link for more bandwidth and redundancy. STP sees one link, so nothing gets blocked. At least one side must be <b>active</b>: active+active or active+passive forms a bundle, but passive+passive never does. Configure trunking on the port-channel, and keep member ports' speed, duplex and VLAN settings identical."},
+/* ===== Security ===== */
+{id:"psec",obj:"4.3",title:"Lock Down the Lobby Port",tag:"Port security · BPDU guard",
+ brief:"The lobby kiosk on <b>SW1 Gi0/10</b> must be the only device that can use that port. Make Gi0/10 an access port in <b>VLAN 30</b>, enable <b>port security</b> with a maximum of <b>1</b> MAC address learned <b>sticky</b>, use violation mode <b>restrict</b> (drop and log, don't shut the port), and add <b>PortFast</b> and <b>BPDU guard</b>.",
+ init:()=>[clSw("SW1",["Gi0/1","Gi0/9","Gi0/10","Gi0/11"],{vlans:{1:"default",10:"USERS",30:"KIOSK"}})],
+ tasks:[["Gi0/10 is an access port in VLAN 30",D=>clI(D[0],"Gi0/10").mode==="access"&&clI(D[0],"Gi0/10").vlan===30],
+  ["Port security is on with a maximum of 1 MAC",D=>{const p=clI(D[0],"Gi0/10").ps;return p&&p.on&&p.max===1}],
+  ["The MAC address is learned sticky",D=>clI(D[0],"Gi0/10").ps.sticky],
+  ["Violation mode is restrict",D=>clI(D[0],"Gi0/10").ps.viol==="restrict"],
+  ["PortFast and BPDU guard are enabled",D=>clI(D[0],"Gi0/10").portfast&&clI(D[0],"Gi0/10").bpduguard]],
+ hints:["Port security only works on access ports, so set 'switchport mode access' first.","Turn it on with 'switchport port-security', then add maximum, violation and mac-address sticky.","Violation modes: protect (drop silently), restrict (drop + log + count), shutdown (err-disable the port, the default).","'spanning-tree portfast' and 'spanning-tree bpduguard enable'. Check 'show port-security'."],
+ solution:[[0,["enable","conf t","interface gi0/10"," switchport mode access"," switchport access vlan 30"," switchport port-security"," switchport port-security maximum 1"," switchport port-security mac-address sticky"," switchport port-security violation restrict"," spanning-tree portfast"," spanning-tree bpduguard enable","end","show port-security"]]],
+ wrap:"<b>Why it matters:</b> port security limits which and how many MAC addresses can use a port, stopping someone from unplugging the kiosk and plugging in a laptop or a switch. Sticky learning saves the first MAC into the running-config. <b>Shutdown</b> err-disables the port, while <b>restrict</b> drops and logs. BPDU guard err-disables an edge port if a switch is plugged in, preventing loops and rogue root bridges."},
+{id:"acl",obj:"4.3",title:"Write the Server ACL",tag:"Extended ACL",
+ brief:"The payroll server <b>192.168.50.10</b> sits behind <b>R1 Gi0/2</b>. Create an extended ACL named <b>PAYROLL</b> that allows <b>HTTPS (TCP 443)</b> from the user subnet <b>192.168.10.0/24</b>, allows <b>SSH (TCP 22)</b> only from the admin PC <b>192.168.10.5</b>, and blocks everything else to the server. Apply it <b>outbound on Gi0/2</b>.",
+ init:()=>[clRouter("R1",[["Gi0/0","192.168.10.1","255.255.255.0"],["Gi0/1","203.0.113.2","255.255.255.252"],["Gi0/2","192.168.50.1","255.255.255.0"]])],
+ tasks:[["Users can reach the server on HTTPS",D=>clFlowOK(D[0],"PAYROLL",{src:"192.168.10.77",dst:"192.168.50.10",proto:"tcp",port:443},"permit")],
+  ["Only the admin PC can SSH to the server",D=>clFlowOK(D[0],"PAYROLL",{src:"192.168.10.5",dst:"192.168.50.10",proto:"tcp",port:22},"permit")&&clFlowOK(D[0],"PAYROLL",{src:"192.168.10.77",dst:"192.168.50.10",proto:"tcp",port:22},"deny")],
+  ["Telnet, HTTP and everything else are blocked",D=>["tcp:23","tcp:80","udp:161","tcp:3389"].every(x=>{const [p,n]=x.split(":");return clFlowOK(D[0],"PAYROLL",{src:"192.168.10.77",dst:"192.168.50.10",proto:p,port:+n},"deny")})&&clFlowOK(D[0],"PAYROLL",{src:"203.0.113.9",dst:"192.168.50.10",proto:"tcp",port:443},"deny")],
+  ["PAYROLL is applied outbound on Gi0/2",D=>clI(D[0],"Gi0/2").accOut==="PAYROLL"]],
+ hints:["'ip access-list extended PAYROLL' enters ACL configuration mode.","Format: permit tcp SOURCE WILDCARD DESTINATION eq PORT. A /24 source is 192.168.10.0 0.0.0.255; one host is 'host 192.168.50.10'.","Every ACL ends with an implicit deny any, so you only need the permits (an explicit 'deny ip any any' is fine too).","Apply it: interface gi0/2, then 'ip access-group PAYROLL out'. Check 'show access-lists'."],
+ solution:[[0,["enable","conf t","ip access-list extended PAYROLL"," permit tcp 192.168.10.0 0.0.0.255 host 192.168.50.10 eq 443"," permit tcp host 192.168.10.5 host 192.168.50.10 eq 22"," deny ip any any","interface gi0/2"," ip access-group PAYROLL out","end","show access-lists"]]],
+ wrap:"<b>Why it matters:</b> ACLs are processed top-down, first match wins, with an <b>implicit deny</b> at the end, so order matters: a broad permit above a specific deny makes the deny useless. Extended ACLs match source, destination, protocol and port, and are usually placed close to the source. Here, applying it outbound on the server-facing interface protects the server from every direction with one ACL."},
+{id:"harden",obj:"4.3",title:"Harden the New Switch",tag:"SSH only · device hardening",
+ brief:"A new access switch <b>SW9</b> still has factory-style settings. Harden it: set an <b>enable secret</b>, create a local user <b>netadmin</b> with a <b>secret</b>, set domain <b>corp.local</b> and generate a <b>2048-bit RSA key</b> for SSH, allow <b>only SSH with local login</b> on the VTY lines, <b>disable the HTTP server</b>, and <b>shut down the unused ports Gi0/20–24</b>.",
+ init:()=>[clSw("SW9",["Gi0/1","Gi0/2","Gi0/20","Gi0/21","Gi0/22","Gi0/23","Gi0/24"])],
+ tasks:[["An enable secret is set",D=>D[0].enableSecret],
+  ["Local user netadmin exists with a secret (not a password)",D=>D[0].users.netadmin==="secret"],
+  ["SSH is enabled with an RSA key of at least 2048 bits",D=>D[0].ssh&&D[0].rsa>=2048],
+  ["VTY lines accept only SSH and use local login",D=>D[0].vty.transport==="ssh"&&D[0].vty.login==="local"],
+  ["The HTTP server is disabled",D=>!D[0].httpServer],
+  ["Unused ports Gi0/20–24 are shut down",D=>["Gi0/20","Gi0/21","Gi0/22","Gi0/23","Gi0/24"].every(n=>clI(D[0],n).shut)]],
+ hints:["'enable secret' and 'username netadmin secret ...' store hashes. Avoid 'password', which is weak.","RSA keys need a domain name first: 'ip domain-name corp.local', then 'crypto key generate rsa modulus 2048'.","'line vty 0 15', then 'transport input ssh' and 'login local'.","'no ip http server', then 'interface range gi0/20 - 24' and 'shutdown'."],
+ solution:[[0,["enable","conf t","enable secret Str0ng!Enable","username netadmin secret Adm1n!Pass","ip domain-name corp.local","crypto key generate rsa modulus 2048","line vty 0 15"," transport input ssh"," login local"," exit","no ip http server","interface range gi0/20 - 24"," shutdown","end","show ssh"]]],
+ wrap:"<b>Why it matters:</b> device hardening shrinks the attack surface. Use hashed secrets, individual accounts (for accountability, ideally via TACACS+/RADIUS), encrypted management (SSH instead of Telnet, HTTPS instead of HTTP), and shut unused ports so nobody can plug in. These steps appear on the exam as 'disable unused services and ports' and 'change default credentials'."},
+{id:"snoop",obj:"4.3",title:"Stop Rogue DHCP for Good",tag:"DHCP snooping",
+ brief:"Last week a home router handed out bad addresses on VLAN 10. On <b>SW1</b>, enable <b>DHCP snooping</b> globally and for <b>VLAN 10</b>, and trust only <b>Gi0/1</b>, the uplink toward the real DHCP server. All user ports must stay untrusted.",
+ init:()=>[clSw("SW1",["Gi0/1","Gi0/2","Gi0/3","Gi0/4","Gi0/9"],{vlans:{1:"default",10:"USERS"}})],
+ tasks:[["DHCP snooping is enabled globally",D=>D[0].snoop.on],["DHCP snooping is enabled for VLAN 10",D=>D[0].snoop.vlans.includes(10)],
+  ["Gi0/1 is trusted",D=>clI(D[0],"Gi0/1").trust],["No user port is trusted",D=>["Gi0/2","Gi0/3","Gi0/4","Gi0/9"].every(n=>!clI(D[0],n).trust)]],
+ hints:["Two global commands: 'ip dhcp snooping' and 'ip dhcp snooping vlan 10'.","By default every port is untrusted, so DHCP offers arriving on them get dropped.","Trust only the port that leads to the legitimate server: interface gi0/1, then 'ip dhcp snooping trust'.","Check with 'show ip dhcp snooping'."],
+ solution:[[0,["enable","conf t","ip dhcp snooping","ip dhcp snooping vlan 10","interface gi0/1"," ip dhcp snooping trust","end","show ip dhcp snooping"]]],
+ wrap:"<b>Why it matters:</b> DHCP snooping drops server messages (OFFER, ACK) that arrive on untrusted ports, so a rogue DHCP server, malicious or accidental, can't hand out leases. It also builds a binding table (MAC, IP, port, VLAN) that Dynamic ARP Inspection and IP Source Guard use to stop ARP spoofing and IP spoofing."},
+/* ===== Wireless ===== */
+{id:"wlan",obj:"2.3",title:"Secure the Staff and Guest Wi-Fi",tag:"WPA3 · 802.1X · guest isolation",
+ brief:"On the wireless controller: create <b>WLAN 1</b> with SSID <b>STAFF</b> using <b>WPA3-Enterprise</b> with RADIUS server <b>192.168.10.5</b> on <b>VLAN 10</b>, and <b>WLAN 2</b> with SSID <b>GUEST</b> using <b>WPA3-Personal</b> with a passphrase of at least 12 characters, on <b>VLAN 40</b> with <b>client isolation</b> on. Enable both WLANs.",
+ init:()=>[clWlc({aps:{AP1:{c24:6,c5:36,w5:40},AP2:{c24:6,c5:36,w5:40}}})],
+ tasks:[["WLAN 1: SSID STAFF, WPA3-Enterprise",D=>{const w=D[0].wlans[1];return w&&w.ssid==="STAFF"&&w.sec==="wpa3-enterprise"}],
+  ["WLAN 1 uses RADIUS 192.168.10.5 on VLAN 10",D=>{const w=D[0].wlans[1];return w&&w.radius==="192.168.10.5"&&w.vlan===10}],
+  ["WLAN 2: SSID GUEST, WPA3-Personal, 12+ character passphrase",D=>{const w=D[0].wlans[2];return w&&w.ssid==="GUEST"&&w.sec==="wpa3-personal"&&w.psk.length>=12}],
+  ["WLAN 2 is on VLAN 40 with client isolation",D=>{const w=D[0].wlans[2];return w&&w.vlan===40&&w.iso}],
+  ["Both WLANs are enabled",D=>D[0].wlans[1]&&D[0].wlans[1].on&&D[0].wlans[2]&&D[0].wlans[2].on]],
+ hints:["'wlan 1' enters WLAN mode. Inside: ssid, security, radius-server, vlan, then enable.","Security options: open, wpa2-personal, wpa2-enterprise, wpa3-personal, wpa3-enterprise, wpa3-transition.","Enterprise mode needs a RADIUS server; personal mode needs a passphrase (8–63 characters, 12+ recommended).","Guest: wlan 2, then client-isolation enable. Check 'show wlan'."],
+ solution:[[0,["wlan 1"," ssid STAFF"," security wpa3-enterprise"," radius-server 192.168.10.5"," vlan 10"," enable"," exit","wlan 2"," ssid GUEST"," security wpa3-personal"," passphrase Welcome2OurLobby!"," vlan 40"," client-isolation enable"," enable"," exit","show wlan"]]],
+ wrap:"<b>Why it matters:</b> Enterprise (802.1X) authenticates each user through RADIUS, so access can be revoked per person. Personal mode shares one passphrase; WPA3-Personal uses SAE, which resists offline dictionary attacks against the captured handshake. Guests go on their own VLAN with client isolation so their devices can't attack each other or reach internal networks."},
+{id:"chan",obj:"2.3",title:"Fix the Channel Plan",tag:"2.4 & 5 GHz channels",
+ brief:"Three neighboring APs are all on 2.4 GHz channel 6 and 5 GHz channel 36, so they interfere with each other. Give <b>AP1, AP2 and AP3</b> the three <b>non-overlapping 2.4 GHz channels (1, 6, 11)</b>, one each, and give each AP a <b>different 5 GHz channel</b>. Keep 5 GHz at <b>40 MHz or narrower</b> for this dense office.",
+ init:()=>[clWlc({aps:{AP1:{c24:6,c5:36,w5:80},AP2:{c24:6,c5:36,w5:80},AP3:{c24:6,c5:36,w5:80}}})],
+ tasks:[["2.4 GHz uses channels 1, 6 and 11, one per AP",D=>{const c=Object.values(D[0].aps).map(a=>a.c24).sort((x,y)=>x-y);return c.join()==="1,6,11"}],
+  ["Each AP has a different 5 GHz channel",D=>new Set(Object.values(D[0].aps).map(a=>a.c5)).size===3],
+  ["5 GHz width is 40 MHz or less on every AP",D=>Object.values(D[0].aps).every(a=>a.w5<=40)],
+  ["5 GHz channels don't overlap at their width",D=>{const A=Object.values(D[0].aps),pk=c=>c<=144?Math.floor((c-36)/8):100+Math.floor((c-149)/8);
+    for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){const a=A[i],b=A[j];if(pk(a.c5)===pk(b.c5)&&(a.w5>=40||b.w5>=40||a.c5===b.c5))return false}return true}]],
+ hints:["'show ap' lists every AP's channels and width.","'ap AP1' enters AP mode, then 'radio 2.4 channel 1'.","In the US 2.4 GHz band, only channels 1, 6 and 11 don't overlap.","For 5 GHz: 'radio 5 width 40', then pick channels in different 40 MHz pairs, e.g. 36, 44 and 149."],
+ solution:[[0,["ap AP1"," radio 2.4 channel 1"," radio 5 width 40"," radio 5 channel 36"," exit","ap AP2"," radio 2.4 channel 6"," radio 5 width 40"," radio 5 channel 44"," exit","ap AP3"," radio 2.4 channel 11"," radio 5 width 40"," radio 5 channel 149"," exit","show ap"]]],
+ wrap:"<b>Why it matters:</b> APs on the same or overlapping channels contend for airtime (co-channel and adjacent-channel interference), which kills throughput. 2.4 GHz has only three non-overlapping 20 MHz channels: 1, 6 and 11. 5 GHz has many more, but wider channels use up more of them. Narrower widths (20/40 MHz) give more reuse in dense spaces, while 80/160 MHz suits sparse, high-throughput areas."},
+/* ===== Services & cloud ===== */
+{id:"relay",obj:"3.4",title:"DHCP for the New VLANs",tag:"DHCP relay · ip helper-address",
+ brief:"The new VLANs 20 and 30 on <b>CORE1</b> already have SVIs, but their PCs get 169.254 addresses because the DHCP server <b>192.168.10.5</b> lives in VLAN 10 and DHCP discovers are broadcasts. Configure <b>DHCP relay</b> on the <b>Vlan20</b> and <b>Vlan30</b> SVIs, pointing to the server. Don't add relay to Vlan10, which is the server's own VLAN.",
+ init:()=>{const d=clSw("CORE1",["Gi0/1","Gi0/2","Gi0/3"],{vlans:{1:"default",10:"USERS",20:"SALES",30:"LAB"},iprouting:true});d.ifs.Vlan10=clIf({ip:"192.168.10.1",mask:"255.255.255.0"});d.ifs.Vlan20=clIf({ip:"192.168.20.1",mask:"255.255.255.0"});d.ifs.Vlan30=clIf({ip:"192.168.30.1",mask:"255.255.255.0"});return [d]},
+ tasks:[["Vlan20 relays DHCP to 192.168.10.5",D=>clI(D[0],"Vlan20").helper.includes("192.168.10.5")],["Vlan30 relays DHCP to 192.168.10.5",D=>clI(D[0],"Vlan30").helper.includes("192.168.10.5")],
+  ["Vlan10 has no helper (the server is local there)",D=>!clI(D[0],"Vlan10").helper.length]],
+ hints:["Routers and Layer 3 switches don't forward broadcasts between subnets, so DHCP discovers stop at the SVI.","The relay goes on the SVI that receives the clients' broadcasts: the clients' gateway.","interface vlan 20, then ip helper-address 192.168.10.5. Repeat for vlan 30.","Check with 'show running-config'."],
+ solution:[[0,["enable","conf t","interface vlan 20"," ip helper-address 192.168.10.5","interface vlan 30"," ip helper-address 192.168.10.5","end","show running-config"]]],
+ wrap:"<b>Why it matters:</b> DHCP Discover is a broadcast, and routers don't forward broadcasts. A DHCP relay agent (ip helper-address) on the clients' gateway catches the broadcast and forwards it as unicast to the server, adding its own interface IP (giaddr) so the server knows which scope to use. One server can then serve many VLANs. The server still needs a scope for each subnet."},
+{id:"dnsrec",obj:"3.4",title:"DNS Records for the New Mail Server",tag:"A · MX · CNAME · TXT",
+ brief:"A new mail server is at <b>192.168.10.30</b>. In zone <b>corp.local</b>: add an <b>A</b> record <b>mail → 192.168.10.30</b>, an <b>MX</b> record for the domain (<b>@</b>) with preference <b>10</b> pointing to <b>mail.corp.local</b>, a <b>CNAME</b> <b>webmail → mail.corp.local</b>, and an SPF <b>TXT</b> record on <b>@</b> with the value <b>v=spf1 mx -all</b>.",
+ init:()=>[clDns({zones:{"corp.local":{recs:[{type:"A",name:"@",val:"192.168.10.5"},{type:"NS",name:"@",val:"srv1.corp.local"},{type:"A",name:"srv1",val:"192.168.10.5"},{type:"A",name:"fileserver",val:"192.168.10.20"}]}}})],
+ tasks:[["A record: mail → 192.168.10.30",D=>D[0].zones["corp.local"].recs.some(r=>r.type==="A"&&r.name==="mail"&&r.val==="192.168.10.30")],
+  ["MX record: @ → 10 mail.corp.local",D=>D[0].zones["corp.local"].recs.some(r=>r.type==="MX"&&r.name==="@"&&/^10\s+mail\.corp\.local\.?$/.test(r.val))],
+  ["CNAME record: webmail → mail.corp.local",D=>D[0].zones["corp.local"].recs.some(r=>r.type==="CNAME"&&r.name==="webmail"&&/^mail\.corp\.local\.?$/.test(r.val))],
+  ["TXT (SPF) record on @: v=spf1 mx -all",D=>D[0].zones["corp.local"].recs.some(r=>r.type==="TXT"&&r.name==="@"&&r.val.trim()==="v=spf1 mx -all")]],
+ hints:["'zone corp.local' enters the zone. Format: record TYPE NAME VALUE.","record a mail 192.168.10.30","MX values include a preference: record mx @ 10 mail.corp.local. MX must point to a name (A record), never a CNAME or IP.","record cname webmail mail.corp.local, and record txt @ \"v=spf1 mx -all\". Check 'show zone corp.local'."],
+ solution:[[0,["zone corp.local"," record a mail 192.168.10.30"," record mx @ 10 mail.corp.local"," record cname webmail mail.corp.local"," record txt @ \"v=spf1 mx -all\""," show zone corp.local"]]],
+ wrap:"<b>Why it matters:</b> A maps a name to IPv4 (AAAA to IPv6). MX tells other mail servers where to deliver mail for the domain; lower preference = higher priority, and it must point to a hostname with an A record. A CNAME is an alias and can't share its name with other records. TXT records carry SPF (which servers may send mail for the domain), DKIM and DMARC data."},
+{id:"vpc",obj:"1.3",title:"Lock Down the Cloud Web Tier",tag:"Security groups · route tables",
+ brief:"In the cloud VPC: security group <b>web-sg</b> must allow <b>HTTPS (443) from anywhere</b> and <b>SSH (22) only from the admin IP 198.51.100.7/32</b>. Remove the risky rule that allows SSH from 0.0.0.0/0. Then give route table <b>public-rt</b> a default route to the <b>internet gateway (igw)</b>, and <b>private-rt</b> a default route to the <b>NAT gateway (nat-gw)</b>.",
+ init:()=>[clCloud({sgs:{"web-sg":{att:"web servers (public subnet)",in:["tcp 22 0.0.0.0/0","tcp 80 0.0.0.0/0"]},"db-sg":{att:"database (private subnet)",in:["tcp 5432 sg-web"]}},rts:{"public-rt":{routes:[]},"private-rt":{routes:[]}},subnets:{"public-a":{cidr:"10.0.1.0/24",rt:"public-rt",note:"web servers"},"private-a":{cidr:"10.0.2.0/24",rt:"private-rt",note:"database"}}})],
+ tasks:[["web-sg allows TCP 443 from 0.0.0.0/0",D=>D[0].sgs["web-sg"].in.includes("tcp 443 0.0.0.0/0")],
+  ["web-sg allows SSH only from 198.51.100.7/32",D=>{const r=D[0].sgs["web-sg"].in.filter(x=>/^(tcp|all) (22|all) /.test(x));return r.length===1&&r[0]==="tcp 22 198.51.100.7/32"}],
+  ["public-rt: 0.0.0.0/0 → igw",D=>D[0].rts["public-rt"].routes.some(r=>r.cidr==="0.0.0.0/0"&&r.tgt==="igw")],
+  ["private-rt: 0.0.0.0/0 → nat-gw (not igw)",D=>{const r=D[0].rts["private-rt"].routes.find(x=>x.cidr==="0.0.0.0/0");return r&&r.tgt==="nat-gw"}]],
+ hints:["'show security-groups' and 'show route-tables' show the current state.","'security-group web-sg', then 'inbound allow tcp 443 0.0.0.0/0'.","Remove a rule with 'inbound remove tcp 22 0.0.0.0/0' (or 'no inbound allow ...'), then add 'inbound allow tcp 22 198.51.100.7/32'.","'route-table public-rt' → 'route 0.0.0.0/0 igw'; 'route-table private-rt' → 'route 0.0.0.0/0 nat-gw'."],
+ solution:[[0,["security-group web-sg"," inbound allow tcp 443 0.0.0.0/0"," inbound remove tcp 22 0.0.0.0/0"," inbound allow tcp 22 198.51.100.7/32"," exit","route-table public-rt"," route 0.0.0.0/0 igw"," exit","route-table private-rt"," route 0.0.0.0/0 nat-gw"," exit","show security-groups"]]],
+ wrap:"<b>Why it matters:</b> security groups are stateful, instance-level allow lists: return traffic is allowed automatically, and anything not allowed is denied. Network ACLs are stateless subnet-level lists. A subnet is 'public' only because its route table sends 0.0.0.0/0 to an internet gateway. Private subnets reach out through a NAT gateway, which allows outbound connections but blocks unsolicited inbound ones. SSH open to the world is one of the most common cloud mistakes."},
+{id:"ipv6",obj:"1.8",title:"Turn On IPv6",tag:"Dual stack · IPv6 routing",
+ brief:"Add IPv6 alongside IPv4 on <b>R1</b> (dual stack). Enable <b>IPv6 unicast routing</b>, give the LAN interface <b>Gi0/0</b> the address <b>2001:db8:acad:10::1/64</b>, the ISP interface <b>Gi0/1</b> the address <b>2001:db8:acad:ffff::2/64</b>, and add an IPv6 default route <b>::/0</b> via the ISP at <b>2001:db8:acad:ffff::1</b>.",
+ init:()=>[clRouter("R1",[["Gi0/0","192.168.10.1","255.255.255.0"],["Gi0/1","203.0.113.2","255.255.255.252"]])],
+ tasks:[["IPv6 unicast routing is enabled",D=>D[0].ip6routing],
+  ["Gi0/0 has 2001:db8:acad:10::1/64 (and keeps its IPv4 address)",D=>clI(D[0],"Gi0/0").ipv6.includes("2001:db8:acad:10::1/64")&&clI(D[0],"Gi0/0").ip==="192.168.10.1"],
+  ["Gi0/1 has 2001:db8:acad:ffff::2/64",D=>clI(D[0],"Gi0/1").ipv6.includes("2001:db8:acad:ffff::2/64")],
+  ["IPv6 default route ::/0 via 2001:db8:acad:ffff::1",D=>D[0].r6.some(r=>r.net==="::/0"&&r.nh==="2001:db8:acad:ffff::1")]],
+ hints:["Global command: ipv6 unicast-routing (without it the router won't forward IPv6 or send router advertisements).","Interface command: ipv6 address 2001:db8:acad:10::1/64. The IPv4 address stays, which is dual stack.","Default route: ipv6 route ::/0 NEXT-HOP.","Check 'show ipv6 interface brief' and 'show ipv6 route'."],
+ solution:[[0,["enable","conf t","ipv6 unicast-routing","interface gi0/0"," ipv6 address 2001:db8:acad:10::1/64","interface gi0/1"," ipv6 address 2001:db8:acad:ffff::2/64"," exit","ipv6 route ::/0 2001:db8:acad:ffff::1","end","show ipv6 route"]]],
+ wrap:"<b>Why it matters:</b> dual stack runs IPv4 and IPv6 side by side and is the most common migration path. With ipv6 unicast-routing on, the router sends router advertisements so hosts can use SLAAC to build their own addresses from the /64 prefix. ::/0 is the IPv6 default route. 2001:db8::/32 is reserved for documentation, which is why labs and exams use it."},
+{id:"monitor",obj:"3.2",title:"Set Up Monitoring on the Core Router",tag:"Syslog · SNMPv3 · NetFlow",
+ brief:"The new monitoring server is <b>192.168.10.50</b>. On <b>R1</b>: send syslog to it at severity <b>warnings (4)</b> and more severe, remove the insecure SNMP community <b>public</b>, create SNMPv3 group <b>NMS</b> with <b>priv</b> security and a user <b>monitor</b> in it using <b>SHA</b> authentication and <b>AES-128</b> encryption, and export <b>NetFlow</b> to the server on UDP <b>2055</b> for traffic entering <b>Gi0/1</b>.",
+ init:()=>[clRouter("R1",[["Gi0/0","192.168.10.1","255.255.255.0"],["Gi0/1","203.0.113.2","255.255.255.252"]],{snmpComm:{public:"RO"}})],
+ tasks:[["Syslog goes to 192.168.10.50",D=>(D[0].logHosts||[]).includes("192.168.10.50")],["Syslog trap level is warnings (4)",D=>D[0].logTrap===4],
+  ["The 'public' community is gone (no SNMPv1/v2c)",D=>!Object.keys(D[0].snmpComm||{}).length],
+  ["SNMPv3 group NMS uses priv, with user monitor (SHA + AES-128)",D=>{const g=(D[0].snmpGroups||{}).NMS,u=(D[0].snmpUsers||{}).monitor;return g==="priv"&&u&&u.group==="NMS"&&/^sha/.test(u.auth)&&u.priv==="aes128"}],
+  ["NetFlow exports to 192.168.10.50:2055 for Gi0/1 ingress",D=>D[0].flowDst&&D[0].flowDst.ip==="192.168.10.50"&&D[0].flowDst.port===2055&&clI(D[0],"Gi0/1").flowIn]],
+ hints:["Syslog: 'logging host 192.168.10.50', then 'logging trap warnings' (levels 0 emergencies … 7 debugging; a trap level sends that level and everything more severe).","Remove the community with 'no snmp-server community public'.","SNMPv3: 'snmp-server group NMS v3 priv', then 'snmp-server user monitor NMS v3 auth sha AUTHPASS priv aes 128 PRIVPASS'.","NetFlow: 'ip flow-export destination 192.168.10.50 2055', then on Gi0/1 'ip flow ingress'."],
+ solution:[[0,["enable","conf t","logging host 192.168.10.50","logging trap warnings","no snmp-server community public","snmp-server group NMS v3 priv","snmp-server user monitor NMS v3 auth sha Mon1tor!Auth priv aes 128 Mon1tor!Priv","ip flow-export destination 192.168.10.50 2055","interface gi0/1"," ip flow ingress","end","show logging"]]],
+ wrap:"<b>Why it matters:</b> syslog severities run from 0 (emergencies) to 7 (debugging), and a trap level sends that level plus everything more severe. SNMPv1/v2c send community strings in clear text, while SNMPv3 with <b>authPriv</b> authenticates (SHA) and encrypts (AES). NetFlow records who talked to whom, on which ports and how much, which is ideal for top talkers, capacity planning and spotting exfiltration."},
+{id:"mgmt",obj:"3.5",title:"Secure Management Access",tag:"Management VLAN · VTY ACL",
+ brief:"<b>SW1</b> already has SSH keys. Put its management on the dedicated <b>VLAN 99</b>: give interface <b>Vlan99</b> the address <b>10.99.0.11/24</b>, set the switch's <b>default gateway to 10.99.0.1</b>, create <b>standard ACL 10</b> that permits only the management subnet <b>10.99.0.0/24</b>, and apply it <b>inbound on the VTY lines</b> with <b>SSH only</b>.",
+ init:()=>[clSw("SW1",["Gi0/1","Gi0/2","Gi0/24"],{vlans:{1:"default",10:"USERS",99:"MGMT"},domain:"corp.local",rsa:2048,ssh:true,users:{netadmin:"secret"},vty:{transport:"all",login:"local"}})],
+ tasks:[["Vlan99 is 10.99.0.11 255.255.255.0 and up",D=>{const i=clI(D[0],"Vlan99");return i.ip==="10.99.0.11"&&i.mask==="255.255.255.0"&&!i.shut}],
+  ["Default gateway is 10.99.0.1",D=>D[0].dgw==="10.99.0.1"],
+  ["ACL 10 permits 10.99.0.0/24 and nothing else",D=>{const A=D[0].acls["10"];return !!A&&clAclEval(A,{src:"10.99.0.25",dst:"10.99.0.11",proto:"tcp",port:22})==="permit"&&clAclEval(A,{src:"192.168.10.25",dst:"10.99.0.11",proto:"tcp",port:22})==="deny"}],
+  ["VTY lines use access-class 10 in and allow only SSH",D=>D[0].vty.acl==="10"&&D[0].vty.transport==="ssh"]],
+ hints:["A Layer 2 switch is managed through an SVI: 'interface vlan 99', then 'ip address ...' and 'no shutdown'.","Without routing enabled, a switch needs 'ip default-gateway 10.99.0.1' to reply to remote admins.","Standard ACL: 'access-list 10 permit 10.99.0.0 0.0.0.255' (implicit deny for everything else).","'line vty 0 15', then 'access-class 10 in' and 'transport input ssh'."],
+ solution:[[0,["enable","conf t","interface vlan 99"," ip address 10.99.0.11 255.255.255.0"," no shutdown"," exit","ip default-gateway 10.99.0.1","access-list 10 permit 10.99.0.0 0.0.0.255","line vty 0 15"," access-class 10 in"," transport input ssh","end","show running-config"]]],
+ wrap:"<b>Why it matters:</b> putting management on its own VLAN or out-of-band network keeps admin access away from user traffic. An <b>access-class</b> on the VTY lines limits who can even attempt to log in, and SSH-only keeps credentials encrypted. A Layer 2 switch uses <code>ip default-gateway</code> (not routes) to reach admins on other subnets. Jump boxes and OOB consoles add more layers on top."},
+{id:"aaa",obj:"4.1",title:"Central Logins with RADIUS",tag:"AAA · RADIUS · local fallback",
+ brief:"Admins log in to <b>R1</b> with a shared local account. Move to centralized AAA: enable <b>AAA</b>, add the RADIUS server <b>192.168.10.6</b> with a shared key, make the default login method <b>RADIUS first, then the local database</b> as a fallback if RADIUS is unreachable, and create a local fallback user <b>breakglass</b> with a <b>secret</b>.",
+ init:()=>[clRouter("R1",[["Gi0/0","192.168.10.1","255.255.255.0"]],{users:{admin:"password"}})],
+ tasks:[["AAA is enabled (aaa new-model)",D=>D[0].aaa],["RADIUS server 192.168.10.6 has a shared key",D=>(D[0].radius||[]).some(r=>r.ip==="192.168.10.6"&&r.key)],
+  ["Default login: group radius, then local",D=>(D[0].authLogin||{}).default==="group radius local"],["Local user breakglass exists with a secret",D=>D[0].users.breakglass==="secret"]],
+ hints:["Everything starts with 'aaa new-model'.","'radius-server host 192.168.10.6 key YOURSECRET'. RADIUS uses UDP 1812 for authentication and 1813 for accounting.","Method lists are tried in order: 'aaa authentication login default group radius local'.","'local' only falls back when RADIUS doesn't answer, so create 'username breakglass secret ...' first."],
+ solution:[[0,["enable","conf t","aaa new-model","radius-server host 192.168.10.6 key R4dius!Key","username breakglass secret Br3akGl4ss!","aaa authentication login default group radius local","end","show aaa servers"]]],
+ wrap:"<b>Why it matters:</b> AAA means <b>authentication</b> (who are you), <b>authorization</b> (what may you do) and <b>accounting</b> (what did you do). A central RADIUS or TACACS+ server gives every admin an individual account that can be disabled in one place, with logs for accountability. RADIUS (UDP 1812/1813) encrypts only the password; TACACS+ (TCP 49) encrypts the whole payload and separates authorization, which suits device administration. A local 'break-glass' account keeps you in if the server is down."}
+];
+
+
+/* ---------- labs everywhere: one index of hands-on work per objective ---------- */
+ACH.push(["cfgpro","Config Pro","Finish 5 Config Labs for 3 stars"]);
+function labsFor(o){const L=[];const dom=String(o)[0];
+  CL_LABS.forEach(x=>{if(x.obj===o)L.push({k:"cl",ic:"⌨️",t:x.title,go:`clStart('${x.id}')`,done:!!S.clab[x.id]})});
+  NL_SCEN.forEach((x,i)=>{if(x.obj===o)L.push({k:"nl",ic:"🖧",t:x.title,go:`nlStart(${i})`,done:!!S.nlab[x.id]})});
+  SCEN.forEach((x,i)=>{if(x.obj===o)L.push({k:"case",ic:"🛠️",t:x.title,go:`playScen(${i})`,done:S.ts[x.id]!=null})});
+  SIMS.forEach(x=>{if(x.obj===o)L.push({k:"sim",ic:"🧪",t:x.title,go:`startSim('${x.id}')`,done:!!(S.simBest&&S.simBest[x.id])})});
+  if(o==="1.7")L.push({k:"sub",ic:"🧮",t:"Subnetting trainer",go:"startSubnet()",done:!!S.snBest});return L}
+function labsForDomain(d){return OBJS.filter(([o])=>o[0]===String(d)).flatMap(([o])=>labsFor(o).map(x=>Object.assign({o},x)))}
+function labBtns(list,max){return list.slice(0,max||99).map(x=>`<button class="labchip ${x.done?"done":""}" onclick="${x.go}">${x.ic} ${x.t}${x.o?` <span class="mono">${x.o}</span>`:""}${x.done?" ✔":""}</button>`).join("")}
+const LAB_KIND={cl:"Config Lab",nl:"Network Lab",case:"Case",sim:"PBQ sim",sub:"Trainer"};
+
+/* Labs hub: Config Lab card first */
+const _labs33=labsHub;
+labsHub=function(){_labs33();const d=CL_LABS.filter(x=>S.clab[x.id]).length;
+  app.innerHTML=app.innerHTML.replace(`<div class="modes" style="margin-top:14px">`,`<div class="modes" style="margin-top:14px">
+   <button class="mode mL" onclick="clHome()"><span class="ic">⌨️ CONFIG LAB</span><h3>Config Lab</h3><p>Type real commands to build VLANs, trunks, routes, OSPF, ACLs, port security, Wi-Fi, cloud and DNS.<br><span class="mono">${d}/${CL_LABS.length} done</span></p></button>`)};
+
+/* Study Guide: hands-on labs for this objective */
+const _study33=studyObj;
+studyObj=function(o){_study33(o);const L=labsFor(o),D=L.length?L:labsForDomain(o[0]).slice(0,6);
+  const card=`<div class="card lesson"><h3 style="margin-top:0">🧪 Hands-on labs for ${L.length?o:"Domain "+o[0]+".0"}</h3>
+   <p class="sub" style="font-size:13px;margin-top:0">${L.length?"Practice this objective by doing it, not just reading it.":"No lab targets "+o+" directly yet. These cover the same domain."}</p><div class="labchips">${labBtns(D)}</div></div>`;
+  app.innerHTML=app.innerHTML.replace(`<div class="row" style="justify-content:space-between;margin-top:22px">`,card+`<div class="row" style="justify-content:space-between;margin-top:22px">`)};
+
+/* Practice setup: labs for the chosen domain */
+const _prac33=practiceSetup;
+practiceSetup=function(){_prac33();const doms=PC.dom==="all"?["1","2","3","4","5"]:[PC.dom];
+  const list=doms.flatMap(d=>labsForDomain(d)).filter(x=>x.k==="cl"||x.k==="nl").sort((a,b)=>a.done-b.done);
+  app.innerHTML+=`<div class="card"><h3 style="margin-top:0">🧪 Hands-on labs ${PC.dom==="all"?"for every domain":"for Domain "+PC.dom+".0"}</h3>
+   <p class="sub" style="font-size:13px;margin-top:0">Mix doing with answering: configure it in the Config Lab or troubleshoot it in the Network Lab. Missed a practice question? You'll get a matching lab right under the explanation.</p>
+   <div class="labchips">${labBtns(list,12)}</div>${list.length>12?`<div class="row"><button class="btn ghost" onclick="labsHub()">All labs →</button></div>`:""}</div>`};
+
+/* Practice questions: after a miss, offer a lab on the same objective */
+const _grade33=grade;
+grade=function(q,picks){_grade33(q,picks);try{if(q.ok||!R||R.noFb||R.nav||R.rapid||!q.obj)return;const L=labsFor(q.obj).filter(x=>x.k!=="sub");if(!L.length)return;
+  const pickL=L.find(x=>x.k==="cl"&&!x.done)||L.find(x=>x.k==="nl"&&!x.done)||L.find(x=>!x.done)||L[0];const a=document.getElementById("after");
+  if(a&&typeof a.innerHTML==="string")a.innerHTML+=`<div class="labtip">🧪 Learn ${q.obj} hands-on: <button class="labchip" onclick="${pickL.go}">${pickL.ic} ${pickL.t}</button> <span class="sub" style="font-size:12px">${LAB_KIND[pickL.k]}</span></div>`;q._lab=pickL.go}catch(e){}};
+
+/* Coach: a lab button next to each weak objective */
+const _coach33=coachHome;
+coachHome=function(){_coach33();app.innerHTML=app.innerHTML.replace(/<button class="toggle" onclick="startRound\('obj','([\d.]+)'\)">🎯 Drill<\/button>/g,(m,o)=>{const L=labsFor(o).filter(x=>x.k!=="sub");if(!L.length)return m;const p=L.find(x=>!x.done)||L[0];return m+`<button class="toggle" onclick="${p.go}">🧪 Lab</button>`})};
+
+/* Results: labs for the objectives you missed */
+const _end33=endRound;
+endRound=function(t){_end33(t);try{if(!R||!R.qs||R.kind==="speed")return;const miss=[...new Set(R.qs.filter(q=>q.answered&&!q.ok&&q.obj).map(q=>q.obj))];if(!miss.length)return;
+  const L=[];miss.forEach(o=>labsFor(o).filter(x=>x.k==="cl"||x.k==="nl"||x.k==="case").forEach(x=>{if(!L.some(y=>y.go===x.go))L.push(Object.assign({o},x))}));if(!L.length)return;
+  app.innerHTML+=`<div class="card"><h3 style="margin-top:0">🧪 Labs for what you missed</h3><div class="labchips">${labBtns(L.sort((a,b)=>a.done-b.done),6)}</div></div>`}catch(e){}};
+
 /* ================= BOOT ================= */
 {const a=audCfg();if(document.body&&document.body.classList)document.body.classList.toggle("nofx",!a.fx);bgSet(a.bg&&a.fx)}
 if("serviceWorker"in navigator&&/^https?:$/.test(location.protocol)&&!window.Capacitor)navigator.serviceWorker.register("../../sw.js").catch(()=>{});
