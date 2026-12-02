@@ -1,74 +1,92 @@
-# Exam Forge
+<p align="center">
+  <img src="https://doonoo.github.io/exam-forge/assets/icons/icon-192.png" width="96" alt="Exam Forge icon">
+</p>
 
-Free, open-source study games for IT certification exams. They work **offline** and install like an app on your phone or computer.
+<h1 align="center">Exam Forge</h1>
 
-**Play:** https://doonoo.github.io/exam-forge/ · **Android app:** [download the APK](https://doonoo.github.io/exam-forge/downloads/exam-forge.apk)
+<p align="center">
+  Free, open-source study games for IT certification exams.<br>
+  They work <b>offline</b> and install like an app on your phone or computer.
+</p>
 
-> **Unofficial.** Exam Forge is a non-commercial study aid. It is not affiliated with, sponsored by or endorsed by CompTIA or any other certification body. CompTIA, Network+ and other certification names are trademarks of their respective owners. They're used here only to say which exam the material helps you prepare for.
+<p align="center">
+  <a href="https://doonoo.github.io/exam-forge/"><b>▶ Play in your browser</b></a> &nbsp;·&nbsp;
+  <a href="https://doonoo.github.io/exam-forge/downloads/exam-forge.apk"><b>⬇ Android app (APK)</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/doonoo/exam-forge/tree/main"><b>Source code</b></a>
+</p>
+
+> **Unofficial.** Exam Forge is a free, non-commercial study aid. It is not affiliated with, sponsored by or endorsed by CompTIA or any other certification body. CompTIA, Network+ and other certification names are trademarks of their respective owners, used here only to say which exam the material helps you prepare for.
 
 ## Exams
 
-| Exam | Status | What's inside |
-|---|---|---|
-| CompTIA Network+ (N10-009) | ✅ Ready | Study guide for all 25 objectives (every official bullet covered), 397 original questions with detailed explanations of every option, exam-style PBQs, a 90-question mock exam with a navigator, Boss Battles, Rapid Fire, subnetting trainer, troubleshooting cases, Network Lab tickets, flashcards with spaced repetition, Coach, progress tracking, daily quests and music |
+| Exam | Status |
+|---|---|
+| **CompTIA Network+ (N10-009)** | ✅ Ready |
+| More exams (for example CompTIA Security+ and A+) | Planned: [help add one](https://github.com/doonoo/exam-forge/blob/main/CONTRIBUTING.md) |
 
-More exams can be added (see [CONTRIBUTING.md](CONTRIBUTING.md)).
+### What's in the Network+ game
 
-## Use it
+- **Study guide** for all 25 official objectives. Every bullet in the objectives is taught, with scenarios and common traps.
+- **397 original practice questions.** Each one has a detailed explanation, including why every wrong answer is wrong.
+- **Exam-style practice:** exhibits, "Choose two" questions, performance-based questions (PBQs), and a 90-question mock exam with flag-and-review.
+- **Hands-on labs:** subnetting trainer, troubleshooting cases, and Network Lab tickets with a simulated terminal.
+- **Game modes:** Boss Battles, Rapid Fire, Daily Challenge, quests, streaks, achievements and music.
+- **Tracking:** Coach that targets your weakest objectives, flashcards with spaced repetition, and a readiness and progress view.
 
-**Android app (APK).** Download [exam-forge.apk](https://doonoo.github.io/exam-forge/downloads/exam-forge.apk) on your phone, open it, and allow "install unknown apps" for your browser when Android asks. Everything is inside the app, so it works with no internet.
+## How to use it
 
-**Website, then offline.** Open https://doonoo.github.io/exam-forge/ once. After that it works with no internet.
-- **iPhone:** open the site in Safari, tap Share, then **Add to Home Screen**.
-- **Computer:** click **Install app** on the home page, or the install icon in Chrome/Edge's address bar.
+**📱 Android.** On your phone, download [exam-forge.apk](https://doonoo.github.io/exam-forge/downloads/exam-forge.apk) and open it. If Android asks, allow your browser to install unknown apps. Everything is inside the app, so it works with no internet.
 
-**Fully offline from the download.** Download the repo as a ZIP, unzip it and double-click `exams/network-plus-n10-009/index.html`. The game runs straight from the file. Only the app-install feature needs a web address.
+**🍎 iPhone.** Open the [website](https://doonoo.github.io/exam-forge/) in Safari, tap **Share**, then tap **Add to Home Screen**.
 
-**Your progress** is saved in your browser on that device. Nothing is sent anywhere. Each game has **Save & Backup**, where you can download a backup file or copy a backup code to move to another device.
+**💻 Computer.** Open the [website](https://doonoo.github.io/exam-forge/) and click **Install app**, or click the install icon in the Chrome or Edge address bar.
 
-## How publishing works
+**🔌 No internet at all.** Download the [source ZIP](https://github.com/doonoo/exam-forge/archive/refs/heads/main.zip), unzip it, and double-click `exams/network-plus-n10-009/index.html`.
 
-- **Website:** every push to `main` runs `.github/workflows/pages.yml`, which runs the tests and publishes the site to the `gh-pages` branch. GitHub Pages serves that branch (**Settings → Pages → Deploy from a branch → gh-pages / root**).
-- **Android app:** built with [Capacitor](https://capacitorjs.com), which wraps the same files in an Android app. Run **Actions → Build Android APK → Run workflow** (or push a tag like `v1.0.1`) to build it in the cloud, or build locally with `npm run android:apk` (needs the Android SDK and Java 21). To publish a new APK, put it on the `gh-pages` branch as `downloads/exam-forge.apk`.
-- **Signing:** release APKs are signed with the project key, which is **not** in the repo. Keep `exam-forge-release.jks` and its password private and backed up. Without that key, phones can't update over the existing app. To sign in the cloud, add the secrets listed at the top of `android.yml`.
-- **Updates:** when you change files, bump `VERSION` in `sw.js` so installed web copies refresh. For the app, also raise `versionCode` and `versionName` in `android/app/build.gradle`.
+After the first visit, the website also works offline.
 
-## Project layout
-
-```
-index.html              Home page: lists the exams from exams.js
-exams.js                Exam registry (add one entry per exam)
-exams/<exam-id>/        One self-contained game per exam
-sw.js                   Service worker (offline cache; list every file here)
-android/                Android app project (Capacitor)
-capacitor.config.json   Android app id and name
-scripts/                build-www.sh (copies the site for the app), android-icons.py
-manifest.webmanifest    App name, icons and colors for installing
-assets/fonts/           Bundled fonts (SIL Open Font License)
-assets/icons/           App icons
-tests/                  Headless tests (npm test)
-docs/DEV_GUIDE.md       How the Network+ game is built and how to add content
-```
-
-## Develop
-
-You need [Node.js](https://nodejs.org). There's nothing to install or build.
-
-```bash
-npm test        # plays every mode headlessly and validates all content
-npm start       # serves the site at http://localhost:3000 to test offline/install
-```
+**Your progress** is saved on your device only. Nothing is sent anywhere. To move to another device, or to keep a backup, use **Save & Backup** inside the game.
 
 ## Content rules
 
-Every question is **original**: written for this project and mapped to the vendor's **public** exam objectives. Never add questions or text copied from real exams ("brain dumps"), practice tests, books, courses or videos. It infringes copyright, and certification bodies can revoke the certification of anyone who uses brain-dump material. Full rules are in [CONTRIBUTING.md](CONTRIBUTING.md).
+Every question is **original**. It's written for this project and mapped to the vendor's **public** exam objectives. Never add questions or text copied from real exams ("brain dumps"), practice tests, books, courses or videos. Copying infringes copyright, and certification bodies can revoke the certification of anyone who uses brain-dump material. The full rules are in [CONTRIBUTING.md](https://github.com/doonoo/exam-forge/blob/main/CONTRIBUTING.md).
 
-The official objectives PDFs are **not** included. Download them from the vendor (for Network+: comptia.org → Network+ → exam objectives).
+The official objectives PDFs aren't included. You can download them from the vendor (for Network+, go to comptia.org → Network+ → Exam objectives).
+
+## For developers
+
+The source code is on the [`main` branch](https://github.com/doonoo/exam-forge/tree/main). The `gh-pages` branch is the published website, and a workflow builds it automatically.
+
+```bash
+npm install         # only needed for the Android app (Capacitor)
+npm test            # plays every mode headlessly and validates all content
+npm start           # serves the site at http://localhost:3000
+npm run android:apk # builds the Android APK (needs the Android SDK + Java 21)
+```
+
+```
+index.html              Home page, which lists the exams from exams.js
+exams.js                Exam registry (one entry per exam)
+exams/<exam-id>/        One self-contained game per exam
+sw.js                   Service worker (offline cache: list every file here)
+manifest.webmanifest    App name, icons and colors
+android/                Android app project (Capacitor)
+assets/                 Fonts and icons
+tests/                  Headless tests
+docs/DEV_GUIDE.md       How the game is built and how to add content
+```
+
+**Publishing:**
+- **Website.** Every push to `main` runs the tests and publishes the site to `gh-pages`, using `.github/workflows/pages.yml`.
+- **Android.** Go to **Actions → Build Android APK → Run workflow**, or push a tag like `v1.0.1`. Release builds are signed with a private key that isn't in this repo.
+- **Updates.** Bump `VERSION` in `sw.js` so installed copies refresh. For the app, also raise `versionCode` and `versionName` in `android/app/build.gradle`.
+
+For more detail, see [docs/DEV_GUIDE.md](https://github.com/doonoo/exam-forge/blob/main/docs/DEV_GUIDE.md) and [CONTRIBUTING.md](https://github.com/doonoo/exam-forge/blob/main/CONTRIBUTING.md).
 
 ## License
 
-- **Code:** [MIT](LICENSE)
-- **Study content** (questions, explanations, lessons): [CC BY-SA 4.0](LICENSE-CONTENT.md)
-- **Fonts:** Space Grotesk and JetBrains Mono, [SIL Open Font License 1.1](assets/fonts/)
+- **Code:** [MIT](https://github.com/doonoo/exam-forge/blob/main/LICENSE)
+- **Study content** (questions, explanations and lessons): [CC BY-SA 4.0](https://github.com/doonoo/exam-forge/blob/main/LICENSE-CONTENT.md)
+- **Fonts:** Space Grotesk and JetBrains Mono, under the [SIL Open Font License 1.1](https://github.com/doonoo/exam-forge/tree/main/assets/fonts)
 
 Created by Emmanuel Davis.

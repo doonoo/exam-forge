@@ -19,6 +19,7 @@ jobs:
         run: |
           sh scripts/build-www.sh
           touch www/.nojekyll
+          cp README.md LICENSE LICENSE-CONTENT.md CONTRIBUTING.md www/
           git fetch origin gh-pages --depth=1 || true
           mkdir -p www/downloads
           git show origin/gh-pages:downloads/exam-forge.apk > www/downloads/exam-forge.apk 2>/dev/null || rm -f www/downloads/exam-forge.apk
