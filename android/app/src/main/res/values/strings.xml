@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Exam Forge</string>
+    <string name="title_activity_main">Exam Forge</string>
+    <string name="package_name">io.github.doonoo.examforge</string>
+    <string name="custom_url_scheme">io.github.doonoo.examforge</string>
+</resources>

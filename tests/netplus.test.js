@@ -1,0 +1,438 @@
+// Exam Forge — Network+ N10-009 game: headless smoke test.
+// Usage (from the repo root):  npm test   or   node tests/netplus.test.js [path-to-game.html]
+// Extracts the page's <script>, stubs the DOM/browser APIs, validates all content,
+// then plays every mode. Exits non-zero on the first failure.
+const fs = require("fs");
+const file = process.argv[2] || require("path").join(__dirname, "..", "exams", "network-plus-n10-009", "index.html");
+const html = fs.readFileSync(file, "utf8");
+const m = html.match(/<script>([\s\S]*)<\/script>/);
+if (!m) { console.error("FAIL: no <script> block found"); process.exit(1); }
+const src = m[1].replace(/hud\(\);home\(\);initCloud\(\);\s*$/, "");
+
+// ---- browser stubs ----
+const vals = {};
+const mkEl = id => ({ id, innerHTML: "", textContent: "", style: {}, disabled: false, dataset: {},
+  focus() {}, select() {}, setSelectionRange() {}, get value() { return vals[id] || ""; }, set value(v) { vals[id] = v; },
+  classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } } });
+const els = {};
+global.document = { getElementById: id => els[id] || (els[id] = mkEl(id)), addEventListener() {}, querySelector: () => mkEl(), querySelectorAll: () => [] };
+const store = {}; let cloudDoc = null; let now = 0; const timers = [];
+global.localStorage = { getItem: k => store[k] || null, setItem: (k, v) => { store[k] = v; } };
+global.performance = { now: () => now };
+global.setInterval = f => { timers.push(f); return timers.length; }; global.clearInterval = () => {};
+global.setTimeout = (f, ms) => { if (ms <= 2500) Promise.resolve().then(f); return 1; }; global.clearTimeout = () => {};
+global.btoa = s => Buffer.from(s, "binary").toString("base64"); global.atob = s => Buffer.from(s, "base64").toString("binary");
+global.navigator = { clipboard: { writeText: async () => {} } };
+global.window = { scrollTo() {}, claude: { use: async n => n === "db" ? { doc: () => ({ get: async () => ({ exists: !!cloudDoc, data: () => cloudDoc }), set: async d => { cloudDoc = d; } }) }
+  : n === "user" ? { id: async () => "test-user" } : n === "downloads" ? { save: async () => ({ status: "saved" }) } : null } };
+
+
+// ---- fake Web Audio so music/SFX code paths execute ----
+const P = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, setTargetAtTime() {}, exponentialRampToValueAtTime() {}, cancelScheduledValues() {} });
+class FakeAC { constructor() { this.t = 0; this.state = "running"; this.sampleRate = 8000; this.destination = {}; this.nodes = 0; }
+  get currentTime() { return this.t; } resume() { return Promise.resolve(); }
+  createGain() { this.nodes++; return { gain: P(), connect() {} }; }
+  createOscillator() { this.nodes++; return { type: "", frequency: P(), detune: P(), connect() {}, start() {}, stop() {} }; }
+  createBiquadFilter() { return { type: "", frequency: P(), Q: P(), connect() {} }; }
+  createBuffer(c, n) { return { getChannelData: () => new Float32Array(n) }; }
+  createBufferSource() { this.nodes++; return { buffer: null, connect() {}, start() {}, stop() {} }; }
+  createWaveShaper() { this.shapers = (this.shapers || 0) + 1; return { curve: null, oversample: "", connect() {} }; } }
+const ok = (c, msg) => { if (!c) throw new Error(msg); };
+eval(src + `
+(async () => {
+  const ans = q => { if (q.multi) { q.cs.forEach(j => answer(j)); submitMulti(); } else answer(Math.random() < .7 ? q.cs[0] : (q.cs[0] + 1) % q.opts.length); };
+
+  // ---------- content validation ----------
+  ok(CONCEPTS.length === CONCEPT_OBJ.length, "CONCEPT_OBJ length mismatch");
+  ok(HARD.length === HARD_OBJ.length, "HARD_OBJ length mismatch");
+  CONCEPTS.forEach((x, i) => { ok(new Set([x[2], ...x[3]]).size === x[3].length + 1, "duplicate option in cq" + i);
+    ok(WHY["cq" + i] && WHY["cq" + i].length === x[3].length, "WHY missing/misaligned for cq" + i); });
+  HARD.forEach((x, i) => { const all = [...[].concat(x[3]), ...x[4]]; ok(new Set(all).size === all.length, "duplicate option in hq" + i);
+    ok(WHY["hq" + i] && WHY["hq" + i].length === x[4].length, "WHY missing/misaligned for hq" + i); });
+  const ac = ACR.map(a => a[0]); ok(new Set(ac).size === ac.length, "duplicate acronym");
+  ok(new Set(ACR.map(a => a[1])).size === ACR.length, "duplicate acronym meaning");
+  ACR.forEach(a => ok(ACR_DESC[a[0]], "ACR_DESC missing for " + a[0]));
+  PORTS.forEach(p => ok(PORT_INFO[p.p], "PORT_INFO missing for " + p.p));
+  OBJS.forEach(([o]) => { ok(STUDY[o], "STUDY missing for " + o); ok(objPool(o).length || OBJ_GEN[o], "no questions for objective " + o); });
+  SCEN.forEach(s => s.steps.forEach((t, j) => ok(t.o.filter(o => o[1]).length === 1, "case " + s.id + " step " + j + " needs exactly 1 correct")));
+  for (const L of [MEDIA, ATTACKS, CMDS, DNSREC]) ok(new Set(L.map(x => x[1])).size === L.length, "duplicate sim choice");
+  // ---------- exam-style stems: every written question is a scenario ----------
+  { const wc = s => String(s).replace(/<[^>]+>/g, "").split(/\\s+/).filter(Boolean).length;
+    ok(Object.keys(STEMS).length === CONCEPTS.length, "every written question needs a scenario stem");
+    CONCEPTS.forEach((x, i) => { ok(x[1] === STEMS["cq" + i], "stem not applied cq" + i); ok(wc(x[1]) >= 15, "stem too short cq" + i); ok(/\\?$/.test(x[1].trim()), "stem must end with a question cq" + i); });
+    const all = CONCEPTS.map(x => x[1]).concat(HARD.map(x => x[1]));
+    const avg = all.reduce((a, s) => a + wc(s), 0) / all.length; ok(avg >= 22, "average stem too short: " + avg.toFixed(1));
+    const q = all.filter(s => /\\b(BEST|FIRST|NEXT|MOST|LEAST|MINIMUM|HIGHEST|PRIMARY|MAIN)\\b/.test(s)).length / all.length;
+    console.log("✔ scenario stems: avg", avg.toFixed(1), "words,", Math.round(q * 100) + "% qualifier wording"); }
+  { const ks = Object.keys(EXPL); ks.forEach(k => { const i = +k.slice(2), arr = k[0] === "c" ? CONCEPTS : HARD; ok(arr[i], "EXPL key out of range " + k); ok((k[0] === "c" ? arr[i][4] : arr[i][5]) === EXPL[k], "EXPL not applied " + k); ok(EXPL[k].split(/\\s+/).length >= 80, "explanation too short " + k); ok(k[0] === "c" ? i < 181 : i < 161, "EXPL should only cover the original questions " + k); });
+    console.log("✔ verbose explanations:", ks.length, "of 342 original questions"); }
+  console.log("✔ content:", CONCEPTS.length, "written,", HARD.length, "exam-style,", ACR.length, "acronyms,", SCEN.length, "cases,", SIMS.length, "sims");
+
+  // ---------- difficulty: answer length must not give answers away ----------
+  { const strip = s => String(s).replace(/<[^>]+>/g, "");
+    const rate = (items) => { let l = 0, t = 0; for (const [c, w] of items) { const m = Math.max(...w.map(s => s.length)); if (c > m) l++; if (c > m * 1.3 && c - m >= 10) t++; } return { l: l / items.length, t: t / items.length }; };
+    const banks = { written: CONCEPTS.map(x => [strip(x[2]).length, x[3].map(strip)]),
+      examstyle: HARD.map(x => [Math.min(...[].concat(x[3]).map(s => strip(s).length)), x[4].map(strip)]),
+      cases: SCEN.flatMap(s => s.steps.map(st => [st.o.find(o => o[1])[0].length, st.o.filter(o => !o[1]).map(o => o[0])])) };
+    for (const k in banks) { const r = rate(banks[k]);
+      ok(r.l >= 0.10 && r.l <= 0.40, k + ": correct answer is the longest option " + Math.round(r.l * 100) + "% of the time (keep 10–40%)");
+      ok(r.t <= 0.03, k + ": " + Math.round(r.t * 100) + "% have a clearly-longer correct answer (keep ≤3%)"); }
+    console.log("✔ answer-length balance (no length tells)"); }
+
+  // ---------- screens ----------
+  home(); objMap(); domainPick(); simList(); fcHome(); studyHome(); studyHome("dhcp"); portRef(); glossary(); glossary("vlan");
+  practiceSetup(); rapidSetup(); customSetup(); saveScreen(); scenList(); labsHub();
+  home(); for (const t of ["Learn", "Practice", "Test yourself", "labsHub()", "startRound('mock')"]) ok(els.app.innerHTML.includes(t), "home missing " + t);
+  ok(!els.app.innerHTML.includes("domainPick()") && !els.app.innerHTML.includes("startRound('hard')"), "redundant modes should be gone from home");
+  { let total = 0; OBJS.forEach(([o]) => { const D = DEEP[o]; ok(D && D.s.length >= 3 && D.sc.length >= 3 && D.tr.length >= 3, "deep dive incomplete for " + o);
+      const n = (D.s.flat().join(" ") + D.sc.flat().join(" ") + D.tr.join(" ")).replace(/<[^>]+>/g, "").length; ok(n >= 2700, "deep dive too thin for " + o + ": " + n); total += n;
+      studyObj(o); ok(els.app.innerHTML.includes("Deep dive") && els.app.innerHTML.includes("Common traps"), "deep dive not rendered " + o); });
+    studyHome("spine"); ok(els.app.innerHTML.includes("1.6"), "study search should cover deep-dive text");
+    // every official N10-009 item has a checklist entry AND is taught in the lesson text
+    { const strip = x => String(x).replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&"); let items = 0;
+      OBJS.forEach(([o]) => { ok(CHK[o] && CHK[o].length >= 7, "official checklist missing for " + o); const D = DEEP[o];
+        const txt = strip(D.s.flat().join(" ") + " " + D.sc.flat().join(" ") + " " + D.tr.join(" ")).toLowerCase();
+        CHK[o].forEach(([t, k, d]) => { items++; ok(d && d.length >= 60, "checklist description too thin: " + t); ok(k.split("|").some(w => txt.includes(w.toLowerCase())), "lesson " + o + " never teaches official item: " + t); });
+        studyObj(o); ok(els.app.innerHTML.includes("Official objective checklist"), "checklist not rendered " + o); });
+      ok(items >= 400, "expected 400+ official items, got " + items); studyHome("band steering"); ok(els.app.innerHTML.includes("2.3"), "search covers checklist");
+      console.log("✔ official objective coverage:", items, "items, all taught in the lessons"); }
+    console.log("✔ study deep dives:", Math.round(total / 1000) + "k characters across 25 objectives"); }
+  console.log("✔ screens render");
+
+  // ---------- classic rounds ----------
+  for (let k = 0; k < 40; k++) for (const kind of ["speed", "domain", "hard", "boss", "daily", "obj"]) {
+    startRound(kind, kind === "obj" ? pick(OBJS)[0] : String(k % 5 + 1));
+    for (const q of R.qs) { ok(q.cs.every(i => i >= 0) && new Set(q.opts).size === q.opts.length, "bad question " + q.key); ok(q.why && q.why.length === q.ds.length, "no why for " + q.key); }
+    for (let i = 0; i < R.qs.length; i++) { ans(R.qs[R.i]); nextQ(); }
+  }
+  if (S.miss.length) { startRound("review"); for (let i = 0; i < R.qs.length; i++) { ans(R.qs[R.i]); nextQ(); } }
+  // Mock exam: real-test navigation (pick, change, flag, navigate, review, submit)
+  for (let run = 0; run < 5; run++) {
+    startRound("mock"); ok(R.nav && R.qs.length === 90, "mock should be 90 nav questions");
+    ok(R.qs.slice(0, 3).every(q => q.pbq) && R.qs.slice(3, 8).every(q => q.exhibit), "mock should open with 3 PBQs then exhibit items");
+    ok(R.qs.filter(q => q.pbq).length === 3, "mock should have 3 PBQs");
+    ok(R.qs.filter(q => q.d === 1).length === 21 && R.qs.filter(q => q.d === 4).length === 13, "mock domain weights changed");
+    ok(new Set(R.qs.map(q => q.key)).size === 90, "mock has duplicate questions");
+    const want = [];
+    let pbqPts = 0;
+    R.qs.forEach((q, i) => { navGo(i); if (q.pbq) { // fill a PBQ: row 0 wrong, rest right, then fix row 0 on the first PBQ only
+        const d = q.data, base = q.s.vlsm ? ip2i([...d.base, 0]) : 0;
+        d.rows.forEach((r, j) => { if (q.s.vlsm) { pbqSet("p", j, "/" + r.p); pbqSet("n", j, i2ip(base + r.net)); } else pbqSet("p", j, r.a); });
+        navPick(0); ok(!q.sel.length, "navPick must ignore PBQs"); ok(qDone(q), "PBQ should count as answered");
+        if (i > 0) { pbqSet("p", 0, q.s.vlsm ? "/24" : "__wrong__"); pbqPts += (d.rows.length - 1) / d.rows.length; } else pbqPts += 1;
+        return; }
+      if (i % 10 === 9) return; // leave some blank
+      const wrong = (q.cs[0] + 1) % q.opts.length; navPick(wrong); // first a wrong pick...
+      if (i % 3) { if (q.multi) { q.sel.slice().forEach(s => navPick(s)); ok(!q.sel.length, "deselect"); } q.cs.forEach(c => navPick(c)); want[i] = true; } else want[i] = q.multi ? q.sel.slice().sort().join() === q.cs.join() : false; // ...then change answer
+      if (i % 7 === 0) navFlag(); });
+    navGo(1); navFlag(); ok(R.qs[1].flag && R.qs[7].flag && !R.qs[8].flag, "flagging"); ok(R.score === 0, "mock must not grade before submit");
+    navGo(0); navGo(-1); navGo(999); navReview(); ok(els.app.innerHTML.includes("Review your answers"), "review screen"); navSubmitAsk(9); closeModal();
+    endRound(); const exp = want.filter(Boolean).length;
+    ok(R.score === exp, "mock graded " + R.score + " expected " + exp);
+    const credit = R.qs.filter(q => q.pbq).reduce((t, q) => t + q.credit, 0); ok(Math.abs(credit - pbqPts) < 1e-9, "PBQ partial credit " + credit + " vs " + pbqPts);
+    ok(els.app.innerHTML.includes("PBQs:") && els.app.innerHTML.includes("Practice this sim"), "PBQ results shown");
+    ok(!S.miss.some(m => String(m.key).startsWith("pbq_")), "PBQs must not enter the mistakes pile"); ok(els.app.innerHTML.includes("Estimated scaled score"), "scaled score shown");
+  }
+  ok(scaledEst(0) === 100 && scaledEst(100) === 900 && scaledEst(78) >= 720 && scaledEst(76) < 720, "scaled estimate mapping");
+  startRound("mock"); navGo(3); navPick(R.qs[3].cs[0]); R.deadline = Date.now() - 1; tickExam(); ok(els.app.innerHTML.includes("time's up"), "mock time-up submits");
+  // test-yourself modes must be exam-level only (no recall drills)
+  { const recall = /^(pn|pp|os|ic|am|ma|sn|sh)/;
+    for (let k = 0; k < 20; k++) { for (const kind of ["boss", "mock"]) { startRound(kind); ok(!R.qs.some(q => !q.pbq && recall.test(q.key)), kind + " contains a recall drill"); }
+      startRapid("blitz", 15); ok(!R.qs.some(q => recall.test(q.key)), "rapid contains a recall drill"); }
+    const shares = { hard: 0, concept: 0, sub: 0 }; for (let i = 0; i < 3000; i++) { const q = genTest(); if (q.key[0] === "h") shares.hard++; else if (q.key[0] === "c") shares.concept++; else shares.sub++; }
+    ok(shares.hard > 1600 && shares.sub > 30, "genTest mix off: " + JSON.stringify(shares));
+    for (let i = 0; i < 3000; i++) { const q = G.subHard(); ok(q.cs.length === 1 && new Set(q.opts).size === 4 && q.why.length === 3, "bad subHard " + q.key);
+      if (q.key.startsWith("sx")) { const m = q.key.slice(2).split("/"); const ip = ip2i(m[0].split(".").map(Number)), p = +m[1], c = calc(ip, p), pick = ip2i(q.opts[q.cs[0]].split(".").map(Number));
+        ok(pick >= c.first && pick <= c.last && pick !== ip, "subHard picked an invalid host " + q.key); } }
+    startRapid("blitz", 15); const lq = R.qs.find(q => String(q.prompt).split(" ").length > 25); if (lq) { R.i = R.qs.indexOf(lq); ok(qLimit(lq) > 15, "rapid should add reading time for long questions"); }
+    console.log("✔ test modes exam-level only:", JSON.stringify(shares)); }
+  console.log("✔ classic rounds + mock exam");
+
+  // ---------- practice / rapid / custom ----------
+  for (const t of ["mixed", "written", "hard", "drills"]) for (const d of ["all", "1", "4"]) { PC = { dom: d, type: t }; startPractice(); if (!R || R.kind !== "practice") continue;
+    for (let i = 0; i < 30; i++) { ans(R.qs[R.i]); nextQ(); } endRound(); }
+  startRapid("blitz", 15); for (let i = 0; i < 20; i++) { if (i === 2) { now += 60000; timers[timers.length - 1](); } else ans(R.qs[R.i]); nextQ(); }
+  startRapid("survival", 10); let g = 0; while (g++ < 50 && R.lives > 0) { answer((R.qs[R.i].cs[0] + 1) % R.qs[R.i].opts.length); nextQ(); }
+  for (const k in PRESETS) { cusPreset(k); if (k === "weak" && !S.miss.length) continue; startCustom(); for (let i = 0, n = R.qs.length; i < n; i++) { ans(R.qs[R.i]); if (!R.noFb) nextQ(); } }
+  for (const t of ["mixed", "written", "hard", "drills"]) for (const d of ["all", "2", "5"]) { PC = { dom: d, type: t }; const before = R; startQuick(); if (R === before) continue;
+    ok(R.qs.length === 10, "quick 10 length " + t + d); for (let i = 0; i < 10; i++) { ans(R.qs[R.i]); nextQ(); } }
+  console.log("✔ practice (endless + quick 10), rapid fire, custom");
+
+  // ---------- subnetting, cases, sims, flashcards ----------
+  startSubnet(); for (let i = 0; i < 200; i++) { vals.snin = sn.q.ans; checkSubnet(); nextSubnet(); }
+  SCEN.forEach((s, i) => { playScen(i); s.steps.forEach(() => { const k = sc.opts.findIndex(o => o.ok); pickStep(k); advanceStep(); }); });
+  for (let k = 0; k < 50; k++) for (const s of SIMS) { startSim(s.id); const d = SM.data;
+    d.rows.forEach((r, i) => { if (s.vlsm) { const base = ip2i([...d.base, 0]); vals["p" + i] = "/" + r.p; vals["n" + i] = i2ip(base + r.net); } else vals["p" + i] = r.a; });
+    submitSim(); ok(els.simafter.innerHTML.includes("100%"), "sim not perfect: " + s.id); }
+  for (const id in DECKS) { startFC(id, true); for (let i = 0; i < 10 && FC && FC.cards[FC.i]; i++) { flipFC(); rateFC(true); } }
+  console.log("✔ subnetting, cases, sims, flashcards");
+
+
+  // ---------- music & sound ----------
+  window.AudioContext = FakeAC; audWake(); ok(AUD.ctx, "audio init");
+  for (const id in TRACKS) { setAudio("track", id); AUD.trackId = id; AUD.track = TRACKS[id]; for (let i = 0; i < 200; i++) { AUD.ctx.t += 0.05; audSched(); } }
+  ok(HYPE.length >= 5 && ["dubstep", "techno", "epic", "dnb", "trance"].every(k => TRACKS[k] && TRACKS[k].hype), "hype tracks present");
+  for (const k of HYPE) { const n0 = AUD.ctx.nodes; AUD.track = TRACKS[k]; for (let st = 0; st < 16 * 8; st++) TRACKS[k].play(st, AUD.ctx.t + st * .1, .1); ok(AUD.ctx.nodes - n0 > 150, k + " should schedule plenty of notes across its 8-bar phrase"); }
+  ok(AUD.ctx.nodes > 200, "tracks scheduled notes");
+  { const rock = Object.keys(TRACKS).filter(k => TRACKS[k].genre === "rock"), hh = Object.keys(TRACKS).filter(k => TRACKS[k].genre === "hiphop");
+    ok(rock.length >= 3 && hh.length >= 3, "rock and hip-hop tracks present"); ok(Object.keys(TRACKS).every(k => TRACKS[k].genre), "every track has a genre");
+    for (const k of [...rock, ...hh]) { const n0 = AUD.ctx.nodes; for (let st = 0; st < 16 * 12; st++) TRACKS[k].play(st, AUD.ctx.t + st * .1, .1); ok(AUD.ctx.nodes - n0 > 120, k + " should schedule plenty of notes"); }
+    ok(AUD.ctx.shapers === 1, "distortion bus built once per audio context"); ok(distBus() === distBus(), "distortion bus cached");
+    const mus0 = S.audio.music; S.audio.music = false;
+    for (const [mode, pool] of [["shufrock", rock], ["shufhiphop", hh]]) { setAudio("track", mode); for (let i = 0; i < 20; i++) { AUD.shufPick = true; audScene(true); ok(pool.includes(AUD.trackId), mode + " stays in its genre"); } }
+    ok(rock.some(k => HYPE.includes(k)) && hh.some(k => HYPE.includes(k)) && hh.some(k => CHILL.includes(k)), "genre tracks join hype/chill pools");
+    soundPanel(); ok(["Shuffle rock", "Shuffle hip-hop", "🎸 Rock", "🎤 Hip-hop", "Arena Rock", "Trap Banger"].every(x => els.modal.innerHTML.includes(x)), "panel lists genres"); closeModal();
+    // v26: scene maps, Auto: Mix, favorites, tempo
+    for (const k in SCENE_HYPE) ok(TRACKS[SCENE_HYPE[k]] && TRACKS[SCENE_HYPE[k]].hype, "hype scene " + k + " must be a hype track");
+    for (const k in SCENE_CHILL) ok(TRACKS[SCENE_CHILL[k]] && !TRACKS[SCENE_CHILL[k]].hype, "chill scene " + k + " must be a chill track");
+    for (const k in SCENE_MIX) ok(SCENE_MIX[k].length >= 4 && SCENE_MIX[k].every(t => TRACKS[t]), "mix pool " + k);
+    ok(Object.keys(SCENE_LABEL).every(k => SCENE_HYPE[k] && SCENE_CHILL[k] && SCENE_MIX[k]), "every scene mapped in all three autos");
+    ok(new Set(Object.values(SCENE_MIX).flat()).size >= 14, "mix uses nearly every track");
+    setAudio("track", "automix"); home(); ok(sceneKey() === "home", "scene key home"); audScene(true); ok(SCENE_MIX.home.includes(AUD.trackId), "mix home pool");
+    startRound("boss"); ok(sceneKey() === "boss", "scene key boss"); audScene(); ok(SCENE_MIX.boss.includes(AUD.trackId), "mix boss pool: " + AUD.trackId);
+    { const seen = new Set(); for (let i = 0; i < 30; i++) { const b = AUD.trackId; AUD.shufPick = true; audScene(true); ok(AUD.trackId !== b && SCENE_MIX.boss.includes(AUD.trackId), "mix rotates within the scene pool"); seen.add(AUD.trackId); } ok(seen.size >= 4, "mix covers the pool"); }
+    { const b = AUD.trackId; audNext(); ok(AUD.trackId !== b && SCENE_MIX.boss.includes(AUD.trackId), "next track in mix"); }
+    { AUD.trackId = "rock"; AUD.track = TRACKS.rock; home(); audScene(); ok(AUD.trackId === "rock", "mix keeps the song when the new screen's pool includes it"); }
+    startRapid("blitz", 15); ok(sceneKey() === "rapid", "scene key rapid"); audScene(); ok(SCENE_MIX.rapid.includes(AUD.trackId), "mix rapid pool");
+    audToggle("dnb", false); audToggle("punk", false); for (let i = 0; i < 15; i++) { AUD.shufPick = true; audScene(true); ok(!["dnb", "punk"].includes(AUD.trackId), "mix respects the playlist"); } audToggle("dnb", true); audToggle("punk", true);
+    { for (let i = 0; i < 5; i++) await new Promise(r => setImmediate(r)); S.audio.bars = 16; audScene(true); const b = AUD.trackId; S.audio.music = true; AUD.ctx.state = "running"; AUD.step = 16 * 16 - 1; AUD.next = AUD.ctx.t; AUD.t0 = AUD.next - 1000; audSched(); S.audio.music = false; for (let i = 0; i < 5; i++) await new Promise(r => setImmediate(r)); ok(AUD.trackId !== b, "mix rotates on the bar timer"); }
+    S.audio.fav = {}; audFav("rock"); audFav("trap"); ok(S.audio.fav.rock && S.audio.fav.trap, "favorites saved"); setAudio("track", "shuffav"); for (let i = 0; i < 15; i++) { AUD.shufPick = true; audScene(true); ok(["rock", "trap"].includes(AUD.trackId), "shuffle favorites"); }
+    audFav("rock"); audFav("trap"); ok(!Object.keys(S.audio.fav).length && audPool("shuffav").length === Object.keys(TRACKS).length, "no favorites = everything");
+    startRapid("blitz", 15); R.fever = true; ok(audTempo() === 1.08, "fever speeds music up"); S.audio.intense = false; ok(audTempo() === 1, "intensity toggle"); S.audio.intense = true; endRound(); ok(audTempo() === 1, "tempo back to normal after the round");
+    soundPanel(); ok(["Auto: Mix", "Shuffle favorites", "Which track plays where", "Favorite", "speeds up"].every(x => els.modal.innerHTML.includes(x)), "panel shows v26 controls"); closeModal();
+    { const o = S.audio; S.audio = { music: true, track: "autohype", v20: 1, mv: .3, sfx: true, sv: .5, bg: true, fx: true }; ok(audCfg().track === "automix" && audCfg().intense === true, "autohype users move to Auto: Mix once"); S.audio.track = "autohype"; ok(audCfg().track === "autohype", "and can switch back"); S.audio = o; }
+    // v27: shuffle chill fixes
+    { setAudio("track", "auto"); home(); audScene(true); const cur = AUD.trackId; ok(CHILL.includes(cur), "auto chill plays a chill track");
+      for (let i = 0; i < 10; i++) { AUD.trackId = cur; AUD.track = TRACKS[cur]; setAudio("track", "shufchill"); ok(AUD.trackId !== cur && CHILL.includes(AUD.trackId), "choosing Shuffle chill always switches songs"); setAudio("track", "auto"); } }
+    for (let i = 0; i < 5; i++) await new Promise(r => setImmediate(r));
+    for (const id of ["ambient", "rain", "dnb"]) { setAudio("track", id.length > 3 && !TRACKS[id].hype ? "shufchill" : "shufhype"); for (let i = 0; i < 5; i++) await new Promise(r => setImmediate(r));
+      AUD.trackId = id; AUD.track = TRACKS[id]; S.audio.bars = 32; S.audio.music = true; AUD.ctx.state = "running";
+      AUD.t0 = AUD.ctx.t - 20; AUD.step = 16 * 8 - 1; AUD.next = AUD.ctx.t; audSched(); for (let i = 0; i < 5; i++) await new Promise(r => setImmediate(r)); ok(AUD.trackId === id, id + " must not switch before the timer");
+      AUD.t0 = AUD.ctx.t - 61; AUD.step = 16 * 30 - 1; AUD.next = AUD.ctx.t; audSched(); S.audio.music = false; for (let i = 0; i < 5; i++) await new Promise(r => setImmediate(r)); ok(AUD.trackId !== id, id + " switches after 1 minute regardless of tempo"); }
+    // v28: shuffle = real playlist (no repeats until all played), previous, rapid taps
+    { S.audio.music = false; S.audio.off = {}; setAudio("track", "shufchill"); AUD.trackId = "boombap"; AUD.track = TRACKS.boombap; AUD.q = null; AUD.hist = [];
+      const seen = ["boombap"]; for (let i = 0; i < CHILL.length - 1; i++) { audNext(); seen.push(AUD.trackId); }
+      ok(new Set(seen).size === CHILL.length, "Next plays every chill track once before repeating: " + seen.join(","));
+      const last = AUD.trackId; audNext(); ok(AUD.trackId !== last && CHILL.includes(AUD.trackId), "after a full cycle it reshuffles without repeating the last song");
+      for (let k = 0; k < 3; k++) { const s2 = []; for (let i = 0; i < CHILL.length; i++) { audNext(); s2.push(AUD.trackId); } for (let i = 1; i < s2.length; i++) ok(s2[i] !== s2[i - 1], "never the same song twice in a row"); }
+      const a1 = AUD.trackId; audNext(); const a2 = AUD.trackId; audPrev(); ok(AUD.trackId === a1, "Previous goes back"); audNext(); ok(AUD.trackId !== a1, "Next after Previous moves on");
+      soundPanel(); ok(els.modal.innerHTML.includes("⏮ Previous"), "panel has Previous"); closeModal();
+      // rapid taps while a crossfade is pending (music on): each tap advances from the pending pick
+      S.audio.music = true; AUD.ctx.state = "running"; for (let i = 0; i < 5; i++) await new Promise(r => setImmediate(r));
+      const st = AUD.trackId, picks = []; for (let i = 0; i < 3; i++) { audNext(); picks.push(AUD.pend); }
+      ok(new Set(picks).size === 3 && !picks.includes(st), "fast taps each advance to a new song: " + picks.join(","));
+      for (let i = 0; i < 6; i++) await new Promise(r => setImmediate(r)); ok(AUD.trackId === picks[2] && !AUD.pend, "the last tap wins after the fade");
+      S.audio.music = false;
+      // auto: mix uses the queue too
+      setAudio("track", "automix"); startRound("boss"); audScene(true); const m = [AUD.trackId]; for (let i = 0; i < SCENE_MIX.boss.length - 1; i++) { audNext(); m.push(AUD.trackId); }
+      ok(new Set(m).size === SCENE_MIX.boss.length, "Auto: Mix Next cycles the scene pool without repeats"); }
+    setAudio("track", "autohype"); S.audio.music = mus0; }
+  for (const s of ["click","correct","wrong","timeout","tick","flip","neutral","levelup","achieve","perfect","gameover"]) sfx(s, 3);
+  setAudio("track", "auto"); home(); ok(sceneFor() === "lofi", "home scene lofi");
+  startRapid("blitz", 15); ok(sceneFor() === "chip", "rapid scene chip"); startRound("boss"); ok(sceneFor() === "synth", "boss scene synth");
+  home(); ok(sceneHype() === "trance", "hype home"); startRapid("blitz", 15); ok(sceneHype() === "dnb", "hype rapid"); startRound("boss"); ok(sceneHype() === "rock", "hype boss = Arena Rock");
+  startRound("mock"); ok(sceneHype() === "epic", "hype mock"); PC = { dom: "all", type: "mixed" }; startPractice(); ok(sceneHype() === "techno", "hype practice");
+  S.audio.music = false;
+  ok(CHILL.length >= 5 && CHILL.includes("rain") && !CHILL.some(k => HYPE.includes(k)), "chill list incl. Piano Rain");
+  const allT = Object.keys(TRACKS), AT = () => AUD.trackId;
+  for (const [mode, pool] of [["shufhype", HYPE], ["shufchill", CHILL], ["shufall", allT]]) { setAudio("track", mode); audScene(true); ok(pool.includes(AT()), mode + " picks from its pool");
+    const seen = new Set(); for (let i = 0; i < 40; i++) { const b = AT(); AUD.shufPick = true; audScene(true); ok(AT() !== b && pool.includes(AT()), mode + " rotates to a different track"); seen.add(AT()); } ok(seen.size >= Math.min(pool.length, 4), mode + " covers the playlist"); }
+  setAudio("track", "shufall"); const seenAll = new Set(); for (let i = 0; i < 80; i++) { AUD.shufPick = true; audScene(true); seenAll.add(AT()); } ok(HYPE.some(k => seenAll.has(k)) && CHILL.some(k => seenAll.has(k)), "shuffle everything mixes hype and chill");
+  // playlist exclusions
+  setAudio("track", "shufchill"); audToggle("lofi", false); audToggle("ambient", false); for (let i = 0; i < 30; i++) { AUD.shufPick = true; audScene(true); ok(AT() !== "lofi" && AT() !== "ambient", "excluded tracks are skipped"); }
+  CHILL.forEach(k => audToggle(k, false)); AUD.shufPick = true; audScene(true); ok(CHILL.includes(AT()), "all-excluded group falls back to the whole group"); CHILL.forEach(k => audToggle(k, true));
+  setAudio("track", "autohype"); audToggle("trance", false); home(); audScene(true); const st1 = AT(); for (let i = 0; i < 10; i++) { home(); audScene(); } ok(AT() === st1 && AT() !== "trance", "auto mode with an excluded scene track stays put"); audToggle("trance", true);
+  // shuffle timing: scheduler rotates after N bars
+  setAudio("bars", "16"); ok(S.audio.bars === 16, "bars numeric"); setAudio("track", "shufhype"); for (let i = 0; i < 5; i++) await new Promise(r => setImmediate(r)); audScene(true); { const b = AT(); S.audio.music = true; AUD.track = TRACKS[b]; AUD.ctx.state = "running"; AUD.step = 16 * 16 - 1; AUD.next = AUD.ctx.t; AUD.t0 = AUD.next - 1000; audSched(); S.audio.music = false; for (let i = 0; i < 5; i++) await new Promise(r => setImmediate(r)); ok(AT() !== b, "scheduler rotates after the chosen bars"); }
+  // next track in every mode
+  for (const m of ["autohype", "auto", "shufall", "shufhype", "shufchill"]) { setAudio("track", m); home(); audScene(true); const b = AT(); audNext(); ok(AT() !== b, "next track works in " + m); }
+  setAudio("track", "auto"); home(); audScene(true); audNext(); const o1 = AT(); audScene(); ok(AT() === o1, "skipped track sticks within the same screen"); startRapid("blitz", 15); audScene(); ok(AT() === "chip", "new screen returns to auto choice");
+  setAudio("track", "dnb"); audScene(true); audNext(); ok(S.audio.track !== "dnb" && TRACKS[S.audio.track], "next in single-track mode moves to the next track");
+  { const old = S.audio; S.audio = Object.assign({}, old, { track: "shuffle" }); ok(audCfg().track === "shufhype", "old shuffle setting migrates"); S.audio = old; }
+  soundPanel(); ok(els.modal.innerHTML.includes("sndhead") && els.modal.innerHTML.includes("Done"), "settings panel has a sticky header with Done"); soundPanel(); ok(els.modal.innerHTML.includes("Shuffle everything") && els.modal.innerHTML.includes("Next track") && els.modal.innerHTML.includes("Playlist"), "panel shows new controls"); closeModal(); S.audio.music = true;
+  { const old = S.audio; S.audio = { music: true, track: "auto", mv: .3, sfx: true, sv: .5, bg: true, fx: true }; ok(audCfg().track === "automix", "old saves migrate (auto → hype → mix) once"); S.audio.track = "auto"; ok(audCfg().track === "auto", "migration only once"); S.audio = old; }
+  setAudio("track", "auto");
+  soundPanel(); setAudio("music", false); setAudio("sfx", false); setAudio("fx", false); setAudio("music", true); setAudio("sfx", true); setAudio("fx", true);
+  confetti(50); levelUp(3); hudFx(); home();
+  console.log("✔ music (" + Object.keys(TRACKS).length + " tracks incl. rock + hip-hop), sound effects, scenes, settings panel");
+  // ---------- interactive tutor ----------
+  { const flush = async () => { for (let i = 0; i < 8; i++) await new Promise(r => setImmediate(r)); };
+    tutorHome(); await flush(); ok(els.tutmode.innerHTML.includes("Offline tutor"), "tutor should report offline when sample is unavailable");
+    // offline lesson: answer every check correctly, then the final check
+    await tutorStart("2.2"); ok(!T.ai && T.cur && T.cur.type === "mc", "offline tutor should start with a check question");
+    let guard = 0; while (!T.done && guard++ < 80) { await flush(); if (T.cur) (T.cur.final ? tutorFinalPick : tutorAnswer)(T.cur.ci); }
+    ok(T.done && S.tutor["2.2"] && S.tutor["2.2"].m === S.tutor["2.2"].n, "offline tutor lesson should complete with all concepts mastered"); ok(S.ach.tutor, "tutor achievement");
+    // offline: wrong 3x marks review
+    await tutorStart("1.1"); for (let k = 0; k < 3; k++) tutorAnswer((T.cur.ci + 1) % T.cur.opts.length); ok(T.res[0] === "review", "3 wrong answers should mark review");
+    tutorHint(); tutorSkip(); ok(T.res[1] === "review", "skip marks review");
+    // AI tutor with a fake Claude
+    const calls = []; let mode = "ok";
+    const fake = async () => { throw new Error("use json"); };
+    fake.json = async (prompt) => { calls.push(prompt); if (mode === "deny") throw { code: "not_granted" };
+      if (prompt.includes('"hint"')) return { hint: "Think about which MAC the switch learns." };
+      if (prompt.includes('"verdict"')) { const q = prompt.includes('3): "idk'), wrong = prompt.includes('3): "wrong');
+        return q ? { verdict: "question", feedback: "Good question: <b>x</b>", reteach: "", question: "Now, why?", type: "free", options: [], correct_index: -1, answer_key: "k" }
+          : wrong ? { verdict: "incorrect", feedback: "Not quite.", reteach: "Think of it like a mail room.", question: "Try again: why?", type: "free", options: [], correct_index: -1, answer_key: "k" }
+          : { verdict: "correct", feedback: "Exactly right.", reteach: "" }; }
+      const mc = calls.length % 3 === 0;
+      return { teach: "**Switches** learn MACs. <img src=x onerror=alert(1)>", question: "Why does a switch flood unknown frames?", type: mc ? "mc" : "free",
+        options: mc ? ["A <script>", "B", "C", "D"] : [], correct_index: mc ? 1 : -1, answer_key: "Because it doesn't know the port yet." }; };
+    const realUse = window.claude.use; window.claude.use = async n => n === "sample" ? fake : realUse(n);
+    tutorHome(); await flush(); ok(els.tutmode.innerHTML.includes("AI tutor ready"), "AI tutor detected");
+    await tutorStart("2.2"); await flush(); ok(T.ai && T.cur, "AI tutor asked a question");
+    ok(!els.app.innerHTML.includes("<img src=x") && !els.app.innerHTML.includes("<script>") && els.app.innerHTML.includes("<b>Switches</b>"), "tutor must escape Claude output but keep **bold**");
+    guard = 0; let step = 0;
+    while (!T.done && guard++ < 120) { await flush(); if (!T.cur || T.busy) continue; if (T.cur.final) { tutorFinalPick(T.cur.ci); continue; }
+      if (T.cur.type === "mc") { tutorAnswer(T.cur.ci); continue; }
+      step++; const el = document.getElementById("tutin");
+      el.value = step === 1 ? "idk what flooding is" : step === 2 ? "wrong guess" : step === 3 ? "wrong again" : "because the destination MAC isn't in its table";
+      if (step === 4) { tutorHint(); await flush(); ok(T.log.some(m => m.h.includes("Think about which MAC")), "hint shown"); }
+      if (step === 5) { tutorTeach("diff"); await flush(); ok(calls[calls.length - 1].includes("DIFFERENT explanation"), "explain differently re-teaches"); continue; }
+      tutorAnswer(); }
+    ok(T.done && S.tutor["2.2"].n === DEEP["2.2"].s.length + 1 && T.plan[T.plan.length - 1] === "Official checklist sweep", "AI tutor lesson completes"); ok(calls.some(c => c.includes("Learner's reply")), "AI graded free text");
+    ok(calls.every(c => c.includes("N10-009") && c.includes("LESSON NOTES")), "every AI call is grounded in the lesson notes");
+    mode = "deny"; await tutorStart("3.4"); await flush(); ok(!T.ai && T.cur && T.cur.qq, "not_granted falls back to the offline tutor");
+    window.claude.use = realUse; home(); ok(els.app.innerHTML.includes("tutorHome()"), "tutor card on home");
+    console.log("✔ interactive tutor (offline lesson, AI lesson with fake Claude, escaping, fallback)"); }
+  // ---------- game loop: quests, chest, streak freeze, themes, weekly goal, continue ----------
+  { S.q = null; const Q = questsToday(); ok(Q.list.length === 3 && new Set(Q.list.map(x => x.id)).size === 3, "3 distinct daily quests");
+    const Q2 = questsToday(); ok(Q2 === Q, "quests stable within a day");
+    // complete every quest by firing its event
+    const xp0 = S.xp; for (const it of Q.list) { const q = QUESTS.find(x => x.id === it.id); if (q.max) qev(q.ev, q.g, true); else for (let i = 0; i < q.g; i++) qev(q.ev); }
+    ok(Q.list.every(x => x.done) && Q.chest && S.xp > xp0, "quests complete and award XP"); ok(S.ach.quests, "quest master achievement");
+    const xp1 = S.xp; openChest(); ok(Q.opened && S.xp >= xp1 + 75 && S.stats.chests >= 1, "chest gives XP"); openChest(); ok(S.stats.chests === 1, "chest opens once");
+    // streak + freeze
+    const D = 86400000; S.daily = { streak: 6, best: 6, last: dayStr(Date.now() - D) }; S.freezes = 0; markActive(); ok(S.daily.streak === 7 && S.freezes === 1, "7-day streak earns a freeze");
+    S.daily.last = dayStr(Date.now() - 2 * D); ok(streakNow() === 7, "freeze keeps streak visible after a missed day"); markActive(); ok(S.daily.streak === 8 && S.freezes === 0, "freeze consumed");
+    S.daily.last = dayStr(Date.now() - 3 * D); markActive(); ok(S.daily.streak === 1, "streak resets without a freeze");
+    ok(!dailyDone() || S.daily.done, "quest activity must not mark the Daily Challenge done"); S.daily.done = null; S.daily.last = dayStr(Date.now()); S.daily.done = "x"; ok(!dailyDone(), "daily uses its own flag");
+    // themes
+    S.theme = "default"; setTheme("gold"); ok(S.stats.chests >= 10 ? S.theme === "gold" : S.theme === "default", "locked themes can't be equipped"); S.unl.ice = 1; setTheme("ice"); ok(S.theme === "ice", "unlocked theme equips"); themesScreen(); applyTheme();
+    // weekly xp
+    S.week = { start: "", xp: 0, goal: 100 }; S.lastXp = S.xp; S.xp += 150; hud(); ok(S.week.xp === 150 && S.ach.week, "weekly XP tracked and goal awarded");
+    // exam countdown + mission + continue
+    S.examDate = dayStr(Date.now() + 30 * D); ok(examDays() >= 29 && examDays() <= 31, "exam countdown"); home(); ok(els.app.innerHTML.includes("Today's quests") && els.app.innerHTML.includes("days left") && els.app.innerHTML.includes("Continue"), "mission panel renders");
+    for (let k = 0; k < 6; k++) { S.q = null; S.q = { day: dayStr(Date.now()), list: [{ id: QUESTS[k * 2].id, p: 0, done: false }], chest: false }; const nx = nextStep(); ok(nx && nx.a && typeof eval(nx.a.split("(")[0].split(";").pop()) === "function", "nextStep action must be a real function: " + nx.a); }
+    S.q = null; startRound("boss"); for (let i = 0; i < R.qs.length; i++) { const q = R.qs[R.i]; if (q.multi) { q.cs.forEach(j => answer(j)); submitMulti(); } else answer(q.cs[0]); nextQ(); }
+    ok(els.app.innerHTML.includes("qstrip"), "results show the quest strip"); ok(questsToday().list.some(x => x.id === "boss80") ? questsToday().list.find(x => x.id === "boss80").done : true, "boss 80% quest fires");
+    setExamAsk(); closeModal();
+    console.log("✔ game loop (quests, chest, streak freezes, themes, weekly goal, exam countdown, continue)"); }
+  // ---------- arcade game FX (v22) ----------
+  { const right = () => { const q = R.qs[R.i]; if (q.multi) { q.cs.forEach(j => answer(j)); submitMulti(); } else answer(q.cs[0]); nextQ(); };
+    const wrong = () => { const q = R.qs[R.i]; if (q.multi) { [0, 1, 2, 3].filter(j => !q.cs.includes(j)).slice(0, q.cs.length).forEach(j => answer(j)); submitMulti(); } else answer((q.cs[0] + 1) % q.opts.length); nextQ(); };
+    S.audio.fx = true; S.audio.arcade = true; S.audio.shake = true; GFX.log = [];
+    PC = { dom: "all", type: "mixed" }; startPractice(); ok(GFX.log.includes("call intro") && GFX.streak === 0, "round intro callout");
+    for (let i = 0; i < 10; i++) right(); ok(GFX.streak === 10, "streak counts correct answers: " + GFX.streak);
+    ok(GFX.log.filter(c => c === "call").length >= 3 && GFX.log.filter(c => c.startsWith("pop good") || c.startsWith("pop crit")).length >= 8, "hit pops + streak callouts at 3/5/10");
+    GFX.log = []; wrong(); ok(GFX.streak === 0 && GFX.log.includes("pop miss") && GFX.log.includes("call lost") && GFX.log.includes("shake2"), "miss pops, big shake, streak lost callout");
+    // boss fight: HP = 80% of questions, your HP = misses you can afford
+    startRound("boss"); const B = GFX.boss; ok(B && B.r === R && B.max === Math.ceil(R.qs.length * .8) && B.pmax === R.qs.length - B.max + 1, "boss init");
+    ok(GFX.log.includes("call intro boss"), "boss FIGHT intro"); for (let i = 0; i < R.qs.length; i++) right();
+    ok(B.dead && B.hp === 0 && B.php === B.pmax, "boss defeated at the pass mark"); ok(GFX.lastRank && GFX.lastRank.rk === "S" && GFX.lastRank.st === 3, "perfect boss = S rank, 3 stars");
+    startRound("boss"); const B2 = GFX.boss; ok(B2 !== B, "new boss each battle"); for (let i = 0; i < R.qs.length; i++) wrong(); ok(B2.down && B2.php === 0 && !B2.dead && GFX.lastRank.rk === "D", "player goes down when 80% is out of reach");
+    { const n = R.qs.length, need = Math.ceil(n * .8); startRound("boss"); const B3 = GFX.boss; for (let i = 0; i < n; i++) (i < need ? right : wrong)(); ok(B3.dead && B3.php === B3.pmax - (n - need), "boss falls exactly at 80%"); }
+    // no-feedback modes must never reveal correctness
+    startRound("mock"); GFX.log = []; const s0 = GFX.streak; R.qs.forEach((q, i) => { if (q.pbq) return; navGo(i); navPick(q.cs[0]); }); ok(GFX.log.every(c => c.startsWith("call intro")) && GFX.streak === s0, "mock picks must not trigger hit FX");
+    cusPreset(Object.keys(PRESETS)[0]); CUS.fb = "end"; startCustom(); if (R && R.noFb) { GFX.log = []; for (let i = 0, n = R.qs.length; i < n && R.qs[R.i] && !R.qs[R.i].answered; i++) answer(R.qs[R.i].cs[0]); ok(GFX.log.every(c => !/^(pop|flash [gr]|call lost|call$)/.test(c)), "answers-at-end custom must not show hit FX"); }
+    { const lv = [], real = levelUp; levelUp = l => lv.push(l); cusPreset(Object.keys(PRESETS)[0]); CUS.fb = "end"; startCustom(); if (R && R.noFb) { S.xp = 0; hud(); for (let i = 0; i < 5 && R.qs[R.i] && !R.qs[R.i].answered; i++) { S.xp += 5000; answer(R.qs[R.i].cs[0]); } ok(!lv.length, "no level-up banner mid no-feedback round"); } levelUp = real; }
+    // cases get hit FX too
+    GFX.log = []; playScen(0); { const k = sc.opts.findIndex(o => o.ok), w = sc.opts.findIndex(o => !o.ok); els["s" + w].disabled = false; pickStep(w); els["s" + k].disabled = false; pickStep(k); }
+    ok(GFX.log.includes("pop miss") && GFX.log.some(c => c.startsWith("pop good")), "case steps get hit and miss pops");
+    // rank mapping
+    const rk = p => gfxRank({ qs: Array.from({ length: 100 }, (_, i) => ({ answered: true, ok: i < p })) }).rk; ok(rk(100) === "S" && rk(90) === "A" && rk(80) === "B" && rk(65) === "C" && rk(40) === "D", "rank letters");
+    // toggles: arcade off or animations off = no FX; settings panel shows the toggles
+    setAudio("arcade", false); GFX.log = []; PC = { dom: "all", type: "mixed" }; startPractice(); right(); wrong(); ok(!GFX.log.length, "arcade off means no FX");
+    setAudio("arcade", true); setAudio("fx", false); GFX.log = []; startPractice(); right(); ok(!GFX.log.length, "animations off means no FX"); setAudio("fx", true);
+    setAudio("shake", false); GFX.log = []; startPractice(); wrong(); ok(!GFX.log.some(c => c.startsWith("shake")), "shake toggle"); setAudio("shake", true);
+    soundPanel(); ok(els.modal.innerHTML.includes("Arcade effects") && els.modal.innerHTML.includes("Screen shake"), "fx toggles in panel"); closeModal();
+    { const o = S.audio; S.audio = { music: true, track: "auto", fx: true }; ok(audCfg().arcade === true && audCfg().shake === true, "old saves get arcade defaults"); S.audio = o; }
+    // DOM path with a fake body (elements created, appended, removed; badge + arena + rank stamp markup)
+    const made = []; const mkDiv = () => { const e = mkEl("d" + made.length); e.remove = () => { e.removed = true; }; made.push(e); return e; };
+    const ins = []; const tl = Object.assign(mkEl("tl"), { insertAdjacentHTML: (w, h) => ins.push(h) }); const card = Object.assign(mkEl("card"), { insertAdjacentHTML: (w, h) => ins.push(h), querySelector: () => null });
+    document.body = { appendChild() {} }; document.createElement = mkDiv; app.querySelector = s => s === ".topline" ? tl : s === ".card" ? card : null;
+    startRound("boss"); ok(made.length > 0 && ins.some(h => h.includes('id="arena"') && h.includes("HP 100%")) && ins.some(h => h.includes('id="gstreak"')), "arena + badge injected");
+    right(); right(); ok(made.some(e => e.className.includes("pop dmg")), "boss damage numbers"); ok(els.bhp.style.width && parseFloat(els.bhp.style.width) < 100, "boss HP bar drops");
+    for (let i = 2; i < R.qs.length; i++) right(); ok(ins.some(h => h.includes("rstamp rk-S") && h.includes("rstars")), "rank stamp injected on results");
+    for (let i = 0; i < 8; i++) await new Promise(r => setImmediate(r)); ok(made.length > 10 && made.filter(e => String(e.className).startsWith("gfx")).every(e => e.removed), "fx elements clean themselves up"); award("lv5"); levelUp(4); sfx("tick");
+    delete document.body; delete document.createElement; delete app.querySelector; home();
+    console.log("✔ arcade FX (hit pops, streak callouts, boss fight, rank stamps, no reveals in mock/no-feedback, toggles)"); }
+  // ---------- v23: new sims, network lab, coach, progress, confidence, fever, boss phases, display ----------
+  { for (const L of [RACK, SHOWOUT]) ok(new Set(L.map(x => x[1])).size === L.length, "duplicate sim answer in v23 list");
+    // firewall order puzzle must have exactly one valid order (brute-force all 120 permutations)
+    for (let k = 0; k < 30; k++) { const F = fwSet(), P = F.svc[1], srv = "10.0." + F.s + ".40", oth = "10.0." + (F.a + 40) + ".9";
+      const tests = [[{ src: "10.0." + F.a + "." + F.q, dst: srv, proto: "tcp", port: P }, "DENY"], [{ src: "10.0." + F.a + "." + F.q, dst: srv, proto: "tcp", port: 443 }, "DENY"],
+        [{ src: "10.0." + F.a + ".20", dst: srv, proto: "tcp", port: P }, "PERMIT"], [{ src: oth, dst: srv, proto: "tcp", port: P }, "DENY"], [{ src: oth, dst: srv, proto: "tcp", port: 443 }, "PERMIT"],
+        [{ src: "10.0." + F.a + ".20", dst: srv, proto: "tcp", port: 443 }, "PERMIT"], [{ src: "203.0.113.50", dst: srv, proto: "tcp", port: 443 }, "DENY"]];
+      const perms = a => a.length < 2 ? [a] : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map(p => [x, ...p]));
+      const good = perms(F.R).filter(R => tests.every(([f, want]) => { const i = fwMatch(R, f); return (i < 0 ? "DENY" : R[i].act) === want; }));
+      ok(good.length === 1 && good[0].every((r, i) => r === F.R[i]), "firewall order must have exactly one valid answer, found " + good.length); }
+    for (let k = 0; k < 30; k++) { const d = SIMS.find(s => s.id === "fwflow").build(); ok(d.rows.every(r => d.choices.includes(r.a)), "fwflow answer not in choices"); }
+    ok(SIMS.length >= 12 && SCEN.length >= 16, "new sims and cases present");
+    { let l = 0, n = 0; NL_SCEN.forEach(s => ["fault", "fix"].forEach(k => { const o = s[k], c = o.find(x => x[1])[0].length, m = Math.max(...o.filter(x => !x[1]).map(x => x[0].length)); n++; if (c > m) l++; })); ok(l / n <= .4, "network lab: correct answer is the longest option in " + l + "/" + n + " sets (keep ≤40%)"); }
+    // network lab
+    const expect = { vlan: [["ipconfig /all", "169.254"], ["ping 8.8.8.8", "General failure"], ["@sw1", "Gi0/5   desk-3-07  connected  99"]],
+      dnsbad: [["nslookup www.example.com", "timed-out"], ["nslookup www.example.com 192.168.10.5", "198.51.100.80"], ["ping 8.8.8.8", "Received = 4, Lost = 0"], ["ping www.example.com", "could not find host"]],
+      gwbad: [["ping 8.8.8.8", "Destination host unreachable"], ["ping 192.168.10.20", "TTL=128"], ["nslookup www.example.com", "198.51.100.80"]],
+      noroute: [["ping 8.8.8.8", "Destination net unreachable"], ["@r1", "Gateway of last resort is not set"], ["nslookup www.example.com", "Server failed"], ["tracert 8.8.8.8", "reports: Destination net unreachable"]],
+      acl443: [["curl https://www.example.com", "port 443"], ["curl http://www.example.com", "301"], ["@r1", "deny tcp any any eq 443"], ["ping www.example.com", "Lost = 0"]],
+      duplex: [["@sw1", "Half-duplex"], ["@pc", "manually set"], ["ping 192.168.10.1", "Lost = 1"]],
+      dupip: [["@pc", "address conflict"], ["@r1", "001b.a9c4.10fe"], ["ping 192.168.10.1", "Lost = 2"]],
+      poolfull: [["ipconfig /all", "169.254"], ["@srv", "100 of 100 leases"], ["@sw1", "Gi0/5   desk-3-07  connected  10"]],
+      clock: [["curl https://www.example.com", "not yet valid"], ["curl http://www.example.com", "301"], ["date", "03/01/2026"], ["w32tm /query /status", "Local CMOS Clock"], ["@r1", "Nov 30 2026"], ["nslookup www.example.com", "198.51.100.80"]],
+      dnsrec: [["nslookup fileserver", "Non-existent domain"], ["ping 192.168.10.20", "TTL=128"], ["ping fileserver", "could not find host"], ["nslookup www.example.com", "198.51.100.80"], ["@srv", "deleted"], ["ipconfig /flushdns", "Successfully flushed"]] };
+    ok(Object.keys(expect).length === NL_SCEN.length, "every lab ticket has expected outputs in the harness");
+    { nlStart(NL_SCEN.findIndex(s => s.id === "duplex")); ok(nlRun("nslookup fileserver").includes("192.168.10.20") && !nlRun("curl https://www.example.com").includes("not yet valid"), "healthy tickets aren't affected by the new flags"); }
+    const allCmds = ["help", "date", "w32tm /query /status", "w32tm /resync", "ipconfig /flushdns", "ipconfig", "ipconfig /all", "ipconfig /renew", "ipconfig /release", "ping 192.168.10.1", "ping 192.168.10.5", "ping 192.168.10.99", "ping 8.8.8.8", "ping www.example.com", "ping nosuchhost", "tracert 8.8.8.8", "tracert 192.168.10.20",
+      "nslookup www.example.com", "nslookup fileserver", "nslookup bad.name", "nslookup www.example.com 8.8.8.8", "arp -a", "curl https://www.example.com", "curl http://www.example.com", "hostname", "show ip route", "foo", "cls"];
+    NL_SCEN.forEach((s, i) => { ok(s.fault.filter(o => o[1]).length === 1 && s.fix.filter(o => o[1]).length === 1, "lab " + s.id + " needs exactly 1 correct fault and fix");
+      nlStart(i); for (const c of allCmds) { const out = nlRun(c); ok(typeof out === "string" && out.length, "lab command produced nothing: " + c); nlCmd(c); }
+      for (const d of ["pc", "sw1", "r1", "srv", "isp"]) { ok(nlDevOut(d).length > 10, "device output empty " + d); nlDev(d); }
+      for (const [c, want] of expect[s.id] || []) { const out = c[0] === "@" ? nlDevOut(c.slice(1)) : nlRun(c); ok(out.includes(want), "lab " + s.id + ": '" + c + "' should include '" + want + "' but got: " + out); }
+      ok(els.app.innerHTML.includes("nltopo") && els.app.innerHTML.includes("nlterm"), "lab screen renders");
+      const fo = NL.fo.findIndex(k => s.fault[k][1]), wrongF = NL.fo.findIndex(k => !s.fault[k][1]); if (i === 0) { document.getElementById("nl" + wrongF).disabled = false; nlPick(wrongF); ok(NL.stage === "fault", "wrong fault keeps you on fault"); }
+      document.getElementById("nl" + fo).disabled = false; nlPick(fo); ok(NL.stage === "fix", "correct fault moves to fix"); nlNext();
+      const xo = NL.xo.findIndex(k => s.fix[k][1]); document.getElementById("nl" + xo).disabled = false; nlPick(xo); ok(NL.done && S.nlab[s.id], "lab completes");
+      ok(S.nlab[s.id].stars === (i === 0 ? 1 : 2), "lab stars (probes were many): " + s.id + " " + S.nlab[s.id].stars); });
+    { nlStart(1); NL.probes = 0; nlRun("ipconfig /all"); const s = NL.s; const fo = NL.fo.findIndex(k => s.fault[k][1]); document.getElementById("nl" + fo).disabled = false; nlPick(fo); const xo = NL.xo.findIndex(k => s.fix[k][1]); document.getElementById("nl" + xo).disabled = false; nlPick(xo);
+      ok(S.nlab[s.id].stars === 3 && S.ach.netlab, "efficient perfect lab = 3 stars + achievement"); }
+    nlHome(); ok(els.app.innerHTML.includes("Network Lab"), "lab list"); labsHub(); ok(els.app.innerHTML.includes("nlHome()"), "labs hub links the network lab");
+    // coach
+    coachHome(); ok(els.app.innerHTML.includes("Start Coach round") && els.app.innerHTML.includes("heat"), "coach screen");
+    const W = coachWeak(3); ok(W.length === 3 && W[0].score <= W[2].score, "coach picks weakest");
+    startCoach(); ok(R.kind === "coach" && R.qs.length === 12 && R.qs.every(q => W.some(w => w.o === q.obj) || !q.obj), "coach round from weak objectives"); const n0 = S.coach.n || 0;
+    for (let i = 0; i < 12; i++) { const q = R.qs[R.i]; if (q.multi) { q.cs.forEach(j => answer(j)); submitMulti(); } else answer(q.cs[0]); nextQ(); }
+    ok(S.coach.n === n0 + 1 && S.coach.last === dayKey(), "coach round logged");
+    // progress + pass estimate
+    S.ex = []; ok(passEst() === null, "no estimate without exams"); S.ex = [{ k: "mock", p: 90 }, { k: "mock", p: 88 }, { k: "boss", p: 86 }]; const pe = passEst(); ok(pe && pe.p > 80 && pe.mocks === 2, "high scores → high pass estimate " + JSON.stringify(pe));
+    S.ex = [{ k: "mock", p: 55 }, { k: "boss", p: 60 }]; ok(passEst().p < 20, "low scores → low estimate"); ok(Math.abs(ncdf(0) - .5) < 1e-6 && Math.abs(ncdf(1.96) - .975) < .002, "normal CDF");
+    startRound("boss"); for (let i = 0; i < R.qs.length; i++) { const q = R.qs[R.i]; if (q.multi) { q.cs.forEach(j => answer(j)); submitMulti(); } else answer(q.cs[0]); nextQ(); } ok(S.ex[S.ex.length - 1].k === "boss" && S.ex[S.ex.length - 1].p === 100, "boss result logged for the estimate");
+    progressScreen(); ok(["Pass estimate", "Exam scores over time", "Confidence calibration", "heat", "<svg"].every(t => els.app.innerHTML.includes(t)), "progress screen");
+    S.rh = [{ d: "2026-11-01", p: 60 }, { d: "2026-11-02", p: 66 }]; progressScreen(); ok(els.app.innerHTML.includes("goal 80%"), "readiness chart");
+    // confidence tagging
+    S.conf = true; PC = { dom: "all", type: "written" }; startPractice(); { const q = R.qs[R.i]; ok(q._cf && q.conf === "sure", "confidence default sure"); setConf("guess"); const before = S.cf.guess.a, lk = S.luck[q.d] || 0;
+      if (q.multi) { q.cs.forEach(j => answer(j)); submitMulti(); } else answer(q.cs[0]); ok(S.cf.guess.a === before + 1 && S.miss.some(m => m.key === q.key) && S.luck[q.d] === lk + 1, "guessed-correct goes to review and counts as luck"); nextQ();
+      const q2 = R.qs[R.i]; if (q2.multi) { q2.cs.forEach(j => answer(j)); submitMulti(); } else answer(q2.cs[0]); ok(S.cf.sure.a >= 1, "sure answers counted"); }
+    { const d0 = Object.assign({}, S.dom[1]), l0 = S.luck[1]; S.dom[1] = { c: 50, a: 100 }; S.luck[1] = 0; const r1 = readiness().pct; S.luck[1] = 20; const r2 = readiness().pct; ok(r2 < r1, "lucky guesses lower readiness"); S.dom[1] = d0; S.luck[1] = l0; }
+    S.conf = false; startPractice(); ok(!R.qs[R.i]._cf, "confidence off"); S.conf = true;
+    startRapid("blitz", 15); ok(!R.qs[R.i]._cf, "no confidence chips in rapid fire");
+    // fever mode
+    { let gotFever = false, p10 = 0, d10 = 0, d11 = 0; for (let i = 0; i < 14 && R.i < R.qs.length; i++) { const q = R.qs[R.i], p = R.points; if (q.multi) { q.cs.forEach(j => answer(j)); submitMulti(); } else answer(q.cs[0]); if (i === 9) d10 = R.points - p; if (i === 10) { d11 = R.points - p; d10 = Math.round((100 + qLimit(q) * 10) * 4); } if (R.fever) gotFever = true; nextQ(); }
+      ok(gotFever && S.ach.fever && d11 === 2 * d10, "fever after 10 in a row doubles points: base " + d10 + " → " + d11); if (R.rapid && R.qs[R.i] && !R.qs[R.i].answered) { const q = R.qs[R.i]; if (q.multi) { [0, 1, 2, 3].filter(j => !q.cs.includes(j)).slice(0, q.cs.length).forEach(j => answer(j)); submitMulti(); } else answer((q.cs[0] + 1) % q.opts.length); ok(!R.fever, "a miss ends fever"); } }
+    // boss phases
+    S.audio.fx = true; S.audio.arcade = true; startRound("boss"); { const B = GFX.boss; const q0 = R.qs[R.i]; answer(q0.multi ? [0, 1, 2, 3].find(j => !q0.cs.includes(j)) : (q0.cs[0] + 1) % q0.opts.length); if (q0.multi) { [0, 1, 2, 3].filter(j => !q0.cs.includes(j)).slice(0, q0.cs.length).forEach(j => { if (!q0.sel.includes(j)) answer(j); }); submitMulti(); }
+      ok(B.taunt, "boss taunts on a miss"); nextQ(); while (!B.rage && R.i < R.qs.length - 1) { const q = R.qs[R.i]; if (q.multi) { q.cs.forEach(j => answer(j)); submitMulti(); } else answer(q.cs[0]); nextQ(); }
+      ok(B.rage, "boss enrages at half HP"); ok(gfxArena().includes("arena rage") && gfxArena().includes("btaunt"), "arena shows rage + taunt"); }
+    // display
+    setTheme("light"); ok(S.theme === "light" && THEME_VARS.includes("--text"), "light theme"); themesScreen(); ok(els.app.innerHTML.includes("Text size"), "text size controls"); setFs(1.15); ok(S.ui.fs === 1.15, "text size saved"); setFs(1); setTheme("default");
+    home(); ok(els.app.innerHTML.includes("coachHome()") && els.app.innerHTML.includes("progressScreen()") && els.app.innerHTML.includes("Network Lab tickets"), "home links coach, progress, lab");
+    { const o = Object.assign({}, S); delete o.cf; delete o.nlab; const m = Object.assign(fresh(), o); ok(m.cf.sure && m.nlab, "old saves get v23 fields"); }
+    console.log("✔ v23 (4 new PBQs incl. unique firewall order, network lab x" + NL_SCEN.length + ", coach, progress + pass estimate, confidence, fever, boss phases, light theme/text size)"); }
+  // ---------- save system ----------
+  const r = parseBackup(backupCode()); ok(r.xp === S.xp, "backup round-trip");
+  await initCloud(); await new Promise(res => setImmediate(res)); ok(cloudDoc && JSON.parse(cloudDoc.s).xp === S.xp, "cloud save");
+  cloudDoc = { s: JSON.stringify(Object.assign(fresh(), { xp: 424242, t: Date.now() + 1e6 })), t: Date.now() + 1e6 };
+  await initCloud(); ok(S.xp === 424242, "cloud load of newer save");
+  console.log("✔ save system (local, backup code, cloud)");
+  console.log("\\nALL TESTS PASSED");
+})().catch(e => { console.error("FAIL:", e.stack); process.exit(1); });
+`);

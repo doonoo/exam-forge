@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exam Forge — free offline IT certification study games</title>
+<meta name="description" content="Free, open-source, offline study games for IT certification exams. Unofficial; not affiliated with any exam vendor.">
+<meta name="theme-color" content="#0a0f1d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icons/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<style>
+@font-face{font-family:'Space Grotesk';font-weight:400;font-display:swap;src:url(assets/fonts/space-grotesk-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Space Grotesk';font-weight:600;font-display:swap;src:url(assets/fonts/space-grotesk-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Space Grotesk';font-weight:700;font-display:swap;src:url(assets/fonts/space-grotesk-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'JetBrains Mono';font-weight:700;font-display:swap;src:url(assets/fonts/jetbrains-mono-latin-700-normal.woff2) format('woff2')}
+:root{--bg:#0a0f1d;--panel:#111a2e;--line:#25334f;--text:#e7ecf5;--muted:#8a98b4;--accent:#3ee6c4;--accent2:#5aa9ff;--amber:#ffb547;
+  --mono:'JetBrains Mono',ui-monospace,monospace;--sans:'Space Grotesk',system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);line-height:1.5}
+body{background:radial-gradient(1200px 600px at 20% -10%,#14244a 0,transparent 60%),radial-gradient(900px 500px at 110% 10%,#0e3a3a 0,transparent 55%),var(--bg);min-height:100vh}
+.wrap{max-width:860px;margin:0 auto;padding:28px 18px 40px}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header img{width:52px;height:52px;border-radius:12px}
+.logo{font-family:var(--mono);font-weight:700;font-size:22px;letter-spacing:.5px}.logo span{color:var(--accent)}
+.tag{color:var(--muted);font-size:15px;margin:2px 0 0}
+.pills{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.pill{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:5px 11px;color:var(--muted);background:var(--panel)}
+.pill.ok{color:var(--accent);border-color:#1f5c53}
+button.pill{cursor:pointer;color:var(--text);border-color:var(--accent);font-family:inherit}
+h2{font-size:15px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin:34px 0 12px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+a.card{display:block;text-decoration:none;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;transition:transform .15s,border-color .15s}
+a.card:hover{transform:translateY(-2px);border-color:var(--accent)}
+.card .code{font-family:var(--mono);font-size:12px;color:var(--bg);background:var(--accent);border-radius:6px;padding:2px 8px;font-weight:700}
+.card .st{float:right;font-size:12px;color:var(--muted)}
+.card h3{margin:12px 0 6px;font-size:20px}
+.card p{margin:0;color:var(--muted);font-size:14.5px}
+.card .prog{margin-top:12px;font-family:var(--mono);font-size:12.5px;color:var(--amber)}
+.card.planned{opacity:.55;pointer-events:none}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px;color:var(--muted);font-size:14.5px}
+.box b{color:var(--text)}
+.box ul{margin:6px 0 0;padding-left:20px}
+footer{margin-top:36px;color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padding-top:14px}
+footer a,.box a{color:var(--accent2)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="assets/icons/icon-192.png" alt="">
+    <div><div class="logo">EXAM<span>·</span>FORGE</div><p class="tag">Free, offline study games for IT certification exams.</p></div>
+    <div class="pills"><span class="pill" id="net">…</span><button class="pill" id="install" hidden>⬇ Install app</button></div>
+  </header>
+
+  <h2>Pick an exam</h2>
+  <div class="grid" id="exams"></div>
+
+  <div id="getapp" hidden>
+  <h2>Get the app</h2>
+  <div class="box"><b>Android:</b> <a href="downloads/exam-forge.apk" download>⬇ Download Exam Forge for Android (APK)</a>. Open the file on your phone and allow "install unknown apps" for your browser when asked. It works fully offline.<br>
+  <b>iPhone / computer:</b> open this site and use <b>Install app</b> or <b>Add to Home Screen</b>.</div>
+  </div>
+
+  <h2>Good to know</h2>
+  <div class="box">
+    <ul>
+      <li><b>Works offline.</b> After your first visit everything is stored on your device. Use <b>Install app</b> (or your browser's "Add to Home Screen") to get an app icon.</li>
+      <li><b>Your progress stays on this device</b>, in this browser. Nothing is sent anywhere. Use <b>Save &amp; Backup</b> inside each game to download a backup file or move to another device.</li>
+      <li><b>Original content.</b> Every question is written for this project and mapped to the exam vendor's public objectives. No real exam questions and no copied practice-test material.</li>
+    </ul>
+  </div>
+
+  <footer>
+    Exam Forge is an unofficial, non-commercial study aid. It is not affiliated with, sponsored by or endorsed by CompTIA or any other certification body.
+    CompTIA, Network+ and other certification names are trademarks of their respective owners and are used here only to describe which exam the material helps you prepare for.
+    Code: MIT License · Study content: CC BY-SA 4.0 · Fonts: SIL Open Font License.
+  </footer>
+</div>
+<script src="exams.js"></script>
+<script>
+(function(){
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const prog = key => { try { const s = JSON.parse(localStorage.getItem(key) || "null"); if (!s) return "";
+      const n = Object.values(s.dom || {}).reduce((t, d) => t + (d.a || 0), 0);
+      return `▶ Continue · ${(s.xp || 0).toLocaleString()} XP · ${n.toLocaleString()} answered`; } catch (e) { return ""; } };
+  document.getElementById("exams").innerHTML = (window.EXAMS || []).map(x =>
+    `<a class="card ${x.status === "planned" ? "planned" : ""}" href="${esc(x.path)}">
+       <span class="code">${esc(x.code)}</span><span class="st">${x.status === "ready" ? "" : esc(x.status)}</span>
+       <h3>${esc(x.title)}</h3><p>${esc(x.blurb)}</p>
+       ${x.saveKey && prog(x.saveKey) ? `<div class="prog">${esc(prog(x.saveKey))}</div>` : ""}</a>`).join("");
+
+  if (!window.Capacitor) document.getElementById("getapp").hidden = false;
+  const net = document.getElementById("net");
+  const showNet = () => { net.textContent = navigator.onLine ? "● Online" : "● Offline: still works"; net.className = "pill" + (navigator.onLine ? "" : " ok"); };
+  addEventListener("online", showNet); addEventListener("offline", showNet); showNet();
+
+  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !window.Capacitor) {
+    navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(() => {
+      if (navigator.onLine) { net.textContent = "✔ Ready for offline use"; net.className = "pill ok"; }
+    }).catch(() => {});
+  }
+  let deferred = null; const btn = document.getElementById("install");
+  addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; btn.hidden = false; });
+  btn.onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice.catch(() => {}); deferred = null; btn.hidden = true; };
+  addEventListener("appinstalled", () => { btn.hidden = true; });
+})();
+</script>
+</body>
+</html>

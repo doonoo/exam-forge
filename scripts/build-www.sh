@@ -1,0 +1,7 @@
+#!/usr/bin/env sh
+# Copies the website into www/ so Capacitor can package it into the Android app.
+set -e
+cd "$(dirname "$0")/.."
+rm -rf www && mkdir www
+cp -r index.html exams.js manifest.webmanifest sw.js assets exams www/
+echo "www/ ready"
