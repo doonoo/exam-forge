@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.0 (2026-12-02): lab PBQs in the mock exam + thin objectives filled
+
+- **The mock exam now includes a Config Lab PBQ.** One of its 3 PBQs is a live terminal task (matched to that PBQ's domain so exam weights stay the same). Requirements aren't ticked until you submit, each requirement is worth partial credit, your work is kept when you move between questions, and the results show a working solution plus a "Practice this lab" button.
+- **22 new exam-style questions** (469 total) for the thinnest objectives: 1.5 ×6 (MPO for SR4, plenum CMP, SR vs LR optics, 6 GHz = Wi-Fi 6E/7, F-type RG-6, Cat 6 vs Cat 6a distance), 1.8 ×6 (zero trust, SSE vs SASE, IaC in Git, SDN southbound API, IPv6-in-IPv4 tunneling, configuration drift), 2.2 ×5 (STP root election exhibit, PortFast, DTP switch spoofing, unknown unicast flooding, LACP per-flow hashing), 3.2 ×5 (baselines, MIBs/OIDs, packet capture vs flow data, configuration monitoring, scheduled discovery).
+
 ## 1.2.0 (2026-12-02): hands-on labs everywhere
 
 - **New Config Lab, with 19 labs where you type real commands.** A small device simulator with Cisco IOS-style switches and routers (modes, abbreviations like `conf t` and `int gi0/3`, `no`, `do`, `?` help, `show` commands), plus vendor-neutral wireless controller, cloud and DNS consoles. A live task checklist, hints, a solution, and stars for finishing without help.

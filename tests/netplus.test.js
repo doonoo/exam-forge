@@ -107,7 +107,8 @@ eval(src + `
   }
   if (S.miss.length) { startRound("review"); for (let i = 0; i < R.qs.length; i++) { ans(R.qs[R.i]); nextQ(); } }
   // Mock exam: real-test navigation (pick, change, flag, navigate, review, submit)
-  for (let run = 0; run < 5; run++) {
+  let clMock = 0;
+  for (let run = 0; run < 6; run++) {
     startRound("mock"); ok(R.nav && R.qs.length === 90, "mock should be 90 nav questions");
     ok(R.qs.slice(0, 3).every(q => q.pbq) && R.qs.slice(3, 8).every(q => q.exhibit), "mock should open with 3 PBQs then exhibit items");
     ok(R.qs.filter(q => q.pbq).length === 3, "mock should have 3 PBQs");
@@ -115,7 +116,9 @@ eval(src + `
     ok(new Set(R.qs.map(q => q.key)).size === 90, "mock has duplicate questions");
     const want = [];
     let pbqPts = 0;
-    R.qs.forEach((q, i) => { navGo(i); if (q.pbq) { // fill a PBQ: row 0 wrong, rest right, then fix row 0 on the first PBQ only
+    R.qs.forEach((q, i) => { navGo(i); if (q.cl) { clMock++; ok(!qDone(q) && els.app.innerHTML.includes("mterm") && !/cltask ok|✔/.test(els.app.innerHTML), "config lab PBQ shows a terminal and no ticks before submit");
+        for (const [dev, cmds] of q.L.solution) { if (q.st.devs.length > 1) mockClDev(dev); for (const c of cmds) mockClRun(c); } ok(qDone(q), "config lab PBQ counts as answered"); pbqPts += 1; return; }
+      if (q.pbq) { // fill a PBQ: row 0 wrong, rest right, then fix row 0 on the first PBQ only
         const d = q.data, base = q.s.vlsm ? ip2i([...d.base, 0]) : 0;
         d.rows.forEach((r, j) => { if (q.s.vlsm) { pbqSet("p", j, "/" + r.p); pbqSet("n", j, i2ip(base + r.net)); } else pbqSet("p", j, r.a); });
         navPick(0); ok(!q.sel.length, "navPick must ignore PBQs"); ok(qDone(q), "PBQ should count as answered");
@@ -133,6 +136,13 @@ eval(src + `
     ok(els.app.innerHTML.includes("PBQs:") && els.app.innerHTML.includes("Practice this sim"), "PBQ results shown");
     ok(!S.miss.some(m => String(m.key).startsWith("pbq_")), "PBQs must not enter the mistakes pile"); ok(els.app.innerHTML.includes("Estimated scaled score"), "scaled score shown");
   }
+  ok(clMock >= 1, "mock exams include config lab PBQs");
+  { // config lab PBQ: partial credit, state kept per question, results show solution + practice link
+    startRound("mock"); const L = CL_LABS.find(x => x.id === "trunk"); const q = mkClPbq(L); const j = R.qs.findIndex(x => x.pbq); R.qs[j] = q; navGo(j);
+    ["en", "conf t", "vlan 99", "name NATIVE", "int gi0/24", "sw mode trunk"].forEach(c => mockClRun(c)); navGo(j + 1); navGo(j); ok(q.st.log[0].join(" ").includes("sw mode trunk") && els.app.innerHTML.includes("sw mode trunk"), "lab state survives navigation");
+    ok(els.mprompt.textContent.includes("(config-if)#"), "prompt restored"); ok(CL === null || CL.L !== L || CL !== q.st, "exam lab doesn't hijack the Config Lab screen state");
+    endRound(); ok(Math.abs(q.credit - 0.5) < 1e-9 && q.rowRes.length === 4, "half the requirements = 50% credit: " + q.credit); ok(els.app.innerHTML.includes("Practice this lab") && els.app.innerHTML.includes("switchport trunk native vlan 99"), "results show the lab solution");
+    const q2 = mkClPbq(CL_LABS.find(x => x.id === "vpc")); ok(!qDone(q2) && q2.d === 1 && q2.data.rows.length === 4, "fresh lab PBQ"); }
   ok(scaledEst(0) === 100 && scaledEst(100) === 900 && scaledEst(78) >= 720 && scaledEst(76) < 720, "scaled estimate mapping");
   startRound("mock"); navGo(3); navPick(R.qs[3].cs[0]); R.deadline = Date.now() - 1; tickExam(); ok(els.app.innerHTML.includes("time's up"), "mock time-up submits");
   // test-yourself modes must be exam-level only (no recall drills)
