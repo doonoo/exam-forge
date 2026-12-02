@@ -147,6 +147,19 @@ eval(src + `
     startRapid("blitz", 15); const lq = R.qs.find(q => String(q.prompt).split(" ").length > 25); if (lq) { R.i = R.qs.indexOf(lq); ok(qLimit(lq) > 15, "rapid should add reading time for long questions"); }
     console.log("✔ test modes exam-level only:", JSON.stringify(shares)); }
   console.log("✔ classic rounds + mock exam");
+  // ---------- v32: spaced repetition in the mistakes pile ----------
+  { const D = 864e5, q = mk(1, "cq0", CONCEPTS[0][1], CONCEPTS[0][2], CONCEPTS[0][3], CONCEPTS[0][4], { obj: CONCEPT_OBJ[0] });
+    S.miss = S.miss.filter(m => m.key !== "cq0"); addMiss(q); const m = () => S.miss.find(x => x.key === "cq0");
+    ok(m() && m().box === 0 && missIsDue(m()), "new miss is due now"); addMiss(q); ok(S.miss.filter(x => x.key === "cq0").length === 1, "no duplicates in the pile");
+    ok(missHit("cq0") === "step" && m().box === 1 && m().due > Date.now() + D * 0.9 && m().due < Date.now() + D * 1.1, "1st right answer → back in 1 day");
+    ok(missHit("cq0") === false && m().box === 1, "answering early doesn't advance it");
+    m().due = Date.now() - 1; ok(missHit("cq0") === "step" && m().box === 2 && m().due > Date.now() + D * 2.9, "2nd → back in 3 days");
+    m().due = Date.now() - 1; addMiss(q); ok(m().box === 0 && missIsDue(m()), "a miss resets it to due now");
+    m().box = 2; m().due = Date.now() - 1; ok(missHit("cq0") === "grad" && !m(), "3rd spaced right answer graduates it");
+    const keep = S.miss; S.miss = [{ key: "zz1", d: 1, due: Date.now() + 5 * D, box: 1 }, { key: "zz2", d: 1, due: 0, box: 0 }]; ok(missPick(10)[0].key !== "zz1" && missPick(10).some(x => x.key === "zz1"), "due items come first in Review"); S.miss = keep;
+    S.miss = S.miss.filter(x => !String(x.key).startsWith("zz")); const old = { key: "cq1", d: 1, prompt: "p", c: "a", ds: ["b", "c", "d"], ex: "e" }; S.miss.push(old); ok(missIsDue(old), "old saves' entries (no box/due) count as due");
+    S.miss = S.miss.filter(x => x !== old); home(); ok(els.app.innerHTML.includes("graduates"), "review card explains spacing");
+    console.log("✔ spaced-repetition mistakes pile"); }
 
   // ---------- practice / rapid / custom ----------
   for (const t of ["mixed", "written", "hard", "drills"]) for (const d of ["all", "1", "4"]) { PC = { dom: d, type: t }; startPractice(); if (!R || R.kind !== "practice") continue;
@@ -357,7 +370,9 @@ eval(src + `
     delete document.body; delete document.createElement; delete app.querySelector; home();
     console.log("✔ arcade FX (hit pops, streak callouts, boss fight, rank stamps, no reveals in mock/no-feedback, toggles)"); }
   // ---------- v23: new sims, network lab, coach, progress, confidence, fever, boss phases, display ----------
-  { for (const L of [RACK, SHOWOUT]) ok(new Set(L.map(x => x[1])).size === L.length, "duplicate sim answer in v23 list");
+  { for (const L of [RACK, SHOWOUT, IPV6T, DRT, APPL]) ok(new Set(L.map(x => x[1])).size === L.length, "duplicate sim answer in a sim list");
+    ok(new Set(TSTEPS).size === 7 && ["ipv6types", "drterms", "tsteps", "appliances"].every(id => SIMS.some(s => s.id === id)), "v32 sims present");
+    { startSim("tsteps"); ok(SM.data.rows.map(r => r.a).join("|") === TSTEPS.join("|") && SM.data.rows[0].a === "Identify the problem" && SM.data.rows[6].a.startsWith("Document"), "troubleshooting order sim"); }
     // firewall order puzzle must have exactly one valid order (brute-force all 120 permutations)
     for (let k = 0; k < 30; k++) { const F = fwSet(), P = F.svc[1], srv = "10.0." + F.s + ".40", oth = "10.0." + (F.a + 40) + ".9";
       const tests = [[{ src: "10.0." + F.a + "." + F.q, dst: srv, proto: "tcp", port: P }, "DENY"], [{ src: "10.0." + F.a + "." + F.q, dst: srv, proto: "tcp", port: 443 }, "DENY"],
@@ -379,7 +394,13 @@ eval(src + `
       dupip: [["@pc", "address conflict"], ["@r1", "001b.a9c4.10fe"], ["ping 192.168.10.1", "Lost = 2"]],
       poolfull: [["ipconfig /all", "169.254"], ["@srv", "100 of 100 leases"], ["@sw1", "Gi0/5   desk-3-07  connected  10"]],
       clock: [["curl https://www.example.com", "not yet valid"], ["curl http://www.example.com", "301"], ["date", "03/01/2026"], ["w32tm /query /status", "Local CMOS Clock"], ["@r1", "Nov 30 2026"], ["nslookup www.example.com", "198.51.100.80"]],
-      dnsrec: [["nslookup fileserver", "Non-existent domain"], ["ping 192.168.10.20", "TTL=128"], ["ping fileserver", "could not find host"], ["nslookup www.example.com", "198.51.100.80"], ["@srv", "deleted"], ["ipconfig /flushdns", "Successfully flushed"]] };
+      dnsrec: [["nslookup fileserver", "Non-existent domain"], ["ping 192.168.10.20", "TTL=128"], ["ping fileserver", "could not find host"], ["nslookup www.example.com", "198.51.100.80"], ["@srv", "deleted"], ["ipconfig /flushdns", "Successfully flushed"]],
+      loop: [["ping 192.168.10.1", "Lost = 2"], ["@sw1", "flapping between port Gi0/7 and port Gi0/8"], ["@sw1", "DISABLED"], ["@sw1", "9813302 broadcasts"]],
+      jumbo: [["ping 8.8.8.8", "Lost = 0"], ["ping -l 3000 8.8.8.8", "Request timed out"], ["curl https://www.example.com", "Operation timed out"], ["curl http://www.example.com", "301"], ["@pc", "9014"], ["@sw1", "18422 giants"]],
+      rogue: [["ipconfig /all", "DHCP Server . . . . . . . . . . . : 192.168.0.1"], ["ipconfig", "192.168.0.57"], ["ping 192.168.10.1", "Request timed out"], ["ping 192.168.0.1", "TTL=64"], ["nslookup www.example.com", "timed-out"], ["arp -a", "c0-56-27-aa-13-02"], ["@sw1", "snooping is disabled"], ["@srv", "declined"]] };
+    { nlStart(NL_SCEN.findIndex(s => s.id === "vlan")); const o1 = nlRun("ping -f -l 1472 192.168.10.1"), o2 = nlRun("ping -f -l 1500 192.168.10.1");
+      nlStart(NL_SCEN.findIndex(s => s.id === "duplex")); const o3 = nlRun("ping -f -l 1472 192.168.10.1"), o4 = nlRun("ping -f -l 1600 192.168.10.1"), o5 = nlRun("ping -n 2 8.8.8.8");
+      ok(o3.includes("Lost = 1") && o4.includes("fragmented but DF set") && o5.includes("Pinging 8.8.8.8"), "ping options (-l, -f, -n) parse correctly"); ok(o1.includes("General failure") && o2.includes("General failure"), "apipa ping with options"); }
     ok(Object.keys(expect).length === NL_SCEN.length, "every lab ticket has expected outputs in the harness");
     { nlStart(NL_SCEN.findIndex(s => s.id === "duplex")); ok(nlRun("nslookup fileserver").includes("192.168.10.20") && !nlRun("curl https://www.example.com").includes("not yet valid"), "healthy tickets aren't affected by the new flags"); }
     const allCmds = ["help", "date", "w32tm /query /status", "w32tm /resync", "ipconfig /flushdns", "ipconfig", "ipconfig /all", "ipconfig /renew", "ipconfig /release", "ping 192.168.10.1", "ping 192.168.10.5", "ping 192.168.10.99", "ping 8.8.8.8", "ping www.example.com", "ping nosuchhost", "tracert 8.8.8.8", "tracert 192.168.10.20",

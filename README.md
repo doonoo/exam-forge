@@ -27,7 +27,7 @@
 ### What's in the Network+ game
 
 - **Study guide** for all 25 official objectives. Every bullet in the objectives is taught, with scenarios and common traps.
-- **397 original practice questions.** Each one has a detailed explanation, including why every wrong answer is wrong.
+- **447 original practice questions.** Each one has a detailed explanation, including why every wrong answer is wrong.
 - **Exam-style practice:** exhibits, "Choose two" questions, performance-based questions (PBQs), and a 90-question mock exam with flag-and-review.
 - **Hands-on labs:** subnetting trainer, troubleshooting cases, and Network Lab tickets with a simulated terminal.
 - **Game modes:** Boss Battles, Rapid Fire, Daily Challenge, quests, streaks, achievements and music.
