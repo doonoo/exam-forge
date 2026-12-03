@@ -138,6 +138,12 @@ function runPage(file) {
       if (labById("linux")) { tryBad("linux", { tr: true, tx: true }, 1); tryBad("linux", { hosts: "intranet.corp 10.0.5.20" }, 2); }
       if (labById("backup")) { tryBad("backup", { offsite: "USB drive kept in the same office" }, 2); tryBad("backup", { nightly: "Differential" }, 1); }
       if (labById("winsec")) { tryBad("winsec", { uac: "Never notify" }, 6); tryBad("winsec", { tleeExp: "Never" }, 3); }
+      const runT = (id, cmds) => { const L = labById(id), s = labState(L); cmds.forEach(x => x === "@elevate" ? (s.admin = true, s.cwd = "C:\\Windows\\system32") : termExec(s, x)); return labChecks(L, s); };
+      if (labById("t1-disk")) { const r = runT("t1-disk", ["@elevate", "chkdsk D: /r", "robocopy D:\\Projects \\\\fs01\\backup\\Projects /E"]); ok(!r[2][1], "t1-disk: repair before backup is flagged"); }
+      if (labById("t1-wifi")) { const r = runT("t1-wifi", ["netsh wlan connect name=Cafe-Guest", "ping 192.168.10.1"]); ok(!r[3][1], "t1-wifi: joining the cafe network is flagged"); }
+      if (labById("t1-spool")) { const r = runT("t1-spool", ["@elevate", "del C:\\Windows\\System32\\spool\\PRINTERS\\*.*"]); ok(!r[2][1], "t1-spool: files stay locked while the spooler runs"); }
+      if (labById("t1-static")) { const r = runT("t1-static", ["@elevate", 'netsh interface ip set address "Ethernet" static 192.168.10.21 255.255.255.0 192.168.10.1']); ok(!r[0][1], "t1-static: a taken address is rejected"); }
+      if (labById("t-diskpart")) { const r = runT("t-diskpart", ["@elevate", "diskpart", "select disk 0", "clean"]); ok(!r[4][1], "t-diskpart: wiping the system disk is flagged"); }
       if (labById("phone")) { tryBad("phone", { wifi: "CORP-GUEST (WPA2-Personal)" }, 0); tryBad("phone", { lock: "4-digit PIN" }, 2); }
       // labs appear where you study
       studyObj(EXAM.labs[0].obj); ok(app.innerHTML.includes("startLab("), "study page links its lab");

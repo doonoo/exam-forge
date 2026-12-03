@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.0 (2026-12-03): Command line and cases for A+ Core 1
+
+- **6 Core 1 command-line labs:** Fix a Hand-Typed Static IP (netsh), Find Where the Internet Breaks (ping/tracert/nslookup), Work Around a Dead DNS Server (nslookup against a specific server, netsh DNS order), A Data Drive Is Failing (wmic SMART status, back up with robocopy before chkdsk), Clear a Stuck Print Queue (net stop/start spooler, del), Fix a Weak Wi-Fi Connection (netsh wlan). Core 1 now has 14 labs.
+- **10 Core 1 troubleshooting cases** covering POST beep codes, backlight failure, degraded RAID, laser print defects, swollen batteries, Wi-Fi interference, overheating, ISP outages, VM virtualization settings and multi-monitor setup.
+- **Simulator:** new Windows commands `netsh interface ip set/add/show`, `netsh wlan show/connect`, `net stop`/`net start`, `del` with wildcards and locked files, and `wmic diskdrive get model,status`; models IP conflicts, dead DNS servers, WAN outages and Wi-Fi signal strength.
+
 ## 1.7.0 (2026-12-03): A+ Core 2 expanded: command line, cases and more
 
 - **Command-line simulator** (`engine/terminal.js`): Windows cmd and Linux shell labs checked against what you actually do. 11 Core 2 terminal labs: get a PC off APIPA, clear a stale DNS cache, repair system files (sfc → DISM → sfc, chkdsk), apply Group Policy and map drives, hunt a suspicious connection (netstat/tasklist/taskkill), prepare a USB drive with diskpart, move files with robocopy, fix Linux permissions, free up a full disk (df/du), install and start a service (apt/systemctl/curl), add a hosts entry with sudo tee. Terminal labs can appear as mock-exam PBQs.

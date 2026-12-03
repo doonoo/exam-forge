@@ -1,0 +1,77 @@
+/* ----- Command-line labs for Core 1 troubleshooting (original scenarios). Appended to EXAM.labs. ----- */
+{
+const clone=o=>JSON.parse(JSON.stringify(o));
+const ran=(st,re)=>(st.hist||[]).some(h=>re.test(h));
+const idx=(st,re)=>{let i=-1;(st.hist||[]).forEach((h,k)=>{if(re.test(h))i=k});return i};
+const first=(st,re)=>(st.hist||[]).findIndex(h=>re.test(h));
+const merge=(a,b)=>{for(const k in b){if(b[k]&&typeof b[k]==="object"&&!Array.isArray(b[k])&&a[k]&&typeof a[k]==="object")merge(a[k],b[k]);else a[k]=b[k]}return a};
+const BASE=()=>({shell:"win",host:"FRONT-DESK",user:"OFFICE\\reception",home:"C:\\Users\\reception",admin:false,cwd:"C:\\Users\\reception",groups:[],
+ dirs:["C:\\","C:\\Users","C:\\Users\\reception","C:\\Windows","C:\\Windows\\System32","D:\\"],files:{},
+ net:{dhcp:false,ip:"192.168.10.40",mask:"255.255.255.0",gw:"192.168.10.1",dns:["192.168.10.5"]},
+ env:{linkUp:true,dhcpUp:true,suffix:"office.local",gwIp:"192.168.10.1",dcIp:"192.168.10.5",internalDns:["192.168.10.5","192.168.10.6"],
+  up:["192.168.10.1","192.168.10.5","192.168.10.6","192.168.10.8","192.168.10.12","192.168.10.30","8.8.8.8","1.1.1.1","93.184.215.14"],
+  names:{"intranet.office.local":"192.168.10.8","fs01.office.local":"192.168.10.12","printer.office.local":"192.168.10.30"},
+  publicNames:{"www.example.com":"93.184.215.14","dns.google":"8.8.8.8"},
+  lease:{dhcp:true,ip:"192.168.10.140",mask:"255.255.255.0",gw:"192.168.10.1",dns:["192.168.10.5","192.168.10.6"]},
+  shares:{"\\\\fs01\\backup":1,"\\\\fs01\\shared":1}},
+ dnsCache:{},users:{reception:{active:true}},procs:[{pid:1888,name:"msedge.exe"}],conns:[],drives:{},gp:{applied:[],pending:[]},sys:{}});
+const W=o=>()=>merge(BASE(),clone(o));
+
+EXAM.labs.push(
+{id:"t1-static",obj:"2.6",also:["5.5"],icon:"⌨️",term:"win",elev:true,title:"Command Line: Fix a Hand-Typed Static IP",
+ device:"COMMAND PROMPT · FRONT-DESK · Windows 11 Pro · Ethernet",
+ brief:"Someone typed static settings on the front-desk PC: IP <b>192.168.10.30</b>, mask <b>255.255.0.0</b>, gateway <b>192.168.11.1</b>, DNS <b>8.8.8.8</b>. Now nothing works and the printer keeps dropping off. Office network: <b>192.168.10.0/24</b>, router <b>.1</b>, internal DNS <b>.5</b>, static range <b>.20–.49</b>. The printer uses <b>.30</b> and the time clock <b>.21</b>. Fix it from the command line with <b>netsh</b>.",
+ init:W({net:{ip:"192.168.10.30",mask:"255.255.0.0",gw:"192.168.11.1",dns:["8.8.8.8"]},env:{taken:["192.168.10.30","192.168.10.21"]}}),
+ tasks:[["A free static address in .20–.49 with a /24 mask",s=>{const o=ip4n(s.net.ip);return !s.net.dhcp&&o&&s.net.ip.startsWith("192.168.10.")&&o[3]>=20&&o[3]<=49&&!["192.168.10.30","192.168.10.21"].includes(s.net.ip)&&s.net.mask==="255.255.255.0"}],
+  ["Gateway 192.168.10.1, and it answers a ping",s=>s.net.gw==="192.168.10.1"&&(s.flags.pingOk||[]).includes("192.168.10.1")],
+  ["Internal DNS 192.168.10.5, and intranet resolves",s=>s.net.dns[0]==="192.168.10.5"&&(s.flags.pingOk||[]).includes("192.168.10.8")],
+  ["Verified the final settings with ipconfig /all",s=>idx(s,/^ipconfig\s+\/all/i)>Math.max(idx(s,/netsh .*set address/i),idx(s,/netsh .*set dns/i))&&s.flags.setIp]],
+ hints:["Changing IP settings needs an elevated prompt.","netsh interface ip set address \"Ethernet\" static 192.168.10.32 255.255.255.0 192.168.10.1","netsh interface ip set dns \"Ethernet\" static 192.168.10.5, then ping intranet."],
+ solution:["ipconfig /all","@elevate","netsh interface ip set address \"Ethernet\" static 192.168.10.32 255.255.255.0 192.168.10.1","netsh interface ip set dns \"Ethernet\" static 192.168.10.5","ping 192.168.10.1","ping intranet","ipconfig /all"],
+ wrap:"A static IPv4 config needs a unique address (outside the DHCP pool and not used by another device), the right mask, a gateway on the same subnet and DNS servers that know internal names. Duplicate addresses knock both devices off; a wrong mask or gateway breaks off-subnet traffic; public DNS can't resolve internal names."},
+{id:"t1-trace",obj:"5.5",also:["2.7"],icon:"⌨️",term:"win",title:"Command Line: Find Where the Internet Breaks",
+ device:"COMMAND PROMPT · FRONT-DESK · Windows 11 Pro",
+ brief:"Nobody in the office can reach websites, but the file server and printer work. Prove where the problem is, step by step: this PC's address, the local router, the internet by IP, the path out, and DNS for local names. (You'll report your findings to the ISP.)",
+ init:W({env:{wanDown:true}}),
+ tasks:[["Checked this PC's IP configuration",s=>s.flags.ipconfig||s.flags.ipall],["The router (192.168.10.1) answers",s=>(s.flags.pingOk||[]).includes("192.168.10.1")],["Tested an internet address by IP (8.8.8.8 or 1.1.1.1)",s=>ran(s,/^ping\s+(8\.8\.8\.8|1\.1\.1\.1)/)],["Traced the route to the internet",s=>!!s.flags.trace&&ran(s,/^(tracert|pathping)\s+(8\.8\.8\.8|1\.1\.1\.1|www\.example\.com|dns\.google)/i)],["Confirmed local names still resolve",s=>(s.flags.nslookup||[]).some(n=>/intranet|fs01|printer/.test(n))]],
+ hints:["Work outward: your address, then the gateway, then the internet.","Pinging an IP skips DNS, so a failure there is about connectivity, not names.","tracert shows the last hop that answers."],
+ solution:["ipconfig","ping 192.168.10.1","ping 8.8.8.8","tracert 8.8.8.8","nslookup intranet"],
+ wrap:"Replies from the router but nothing beyond it, while local resources and local DNS work, point to the WAN link: the modem/ONT or the ISP. Check the modem's lights, power-cycle it, then call the ISP with your test results."},
+{id:"t1-dns",obj:"5.5",also:["2.4","2.3"],icon:"⌨️",term:"win",elev:true,title:"Command Line: Work Around a Dead DNS Server",
+ device:"COMMAND PROMPT · FRONT-DESK · Windows 11 Pro",
+ brief:"Users can reach servers by IP address but not by name. The office has two internal DNS servers: <b>192.168.10.5</b> (which crashed) and <b>192.168.10.6</b>. This PC only lists .5. Prove DNS is the problem, test the second server directly, and point this PC at a working DNS server (keep .5 as the backup).",
+ init:W({env:{deadDns:["192.168.10.5"]}}),
+ tasks:[["Reached a server by IP address",s=>(s.flags.pingOk||[]).includes("192.168.10.8")||(s.flags.pingOk||[]).includes("192.168.10.12")],["Tested 192.168.10.6 directly with nslookup",s=>ran(s,/^nslookup\s+\S+\s+192\.168\.10\.6/i)],["DNS order is .6 first, then .5",s=>s.net.dns[0]==="192.168.10.6"&&s.net.dns[1]==="192.168.10.5"],["Reached intranet by name",s=>(s.flags.pingOk||[]).includes("192.168.10.8")&&idx(s,/^ping\s+intranet/i)>idx(s,/netsh .*dns/i)&&idx(s,/netsh .*dns/i)>=0]],
+ hints:["ping 192.168.10.8 tests connectivity without DNS.","nslookup intranet 192.168.10.6 asks a specific server.","set dns ... static 192.168.10.6, then add dns ... 192.168.10.5 index=2."],
+ solution:["ping intranet","ping 192.168.10.8","nslookup intranet","nslookup intranet 192.168.10.6","@elevate","netsh interface ip set dns \"Ethernet\" static 192.168.10.6","netsh interface ip add dns \"Ethernet\" 192.168.10.5 index=2","ping intranet"],
+ wrap:"When IP works but names don't, it's DNS. nslookup with a server argument tests a specific DNS server. Clients should always have a secondary DNS server; the real fix is to restore the failed server and correct DHCP's DNS options."},
+{id:"t1-disk",obj:"5.2",also:["3.4"],icon:"⌨️",term:"win",elev:true,title:"Command Line: A Data Drive Is Failing",
+ device:"COMMAND PROMPT · FRONT-DESK · Windows 11 Pro · D: = 2 TB hard drive",
+ brief:"Opening files on <b>D:</b> is slow, and some show read errors. Check the drives' SMART status, save the important data in <b>D:\\Projects</b> (with all subfolders) to <b>\\\\fs01\\backup</b> before stressing the drive, then run a read-only file system check of D: to document the damage.",
+ init:W({dirs:["C:\\","C:\\Users","C:\\Users\\reception","C:\\Windows","C:\\Windows\\System32","D:\\","D:\\Projects","D:\\Projects\\Clients","D:\\Projects\\Clients\\Acme"],
+  files:{"D:\\Projects\\schedule.xlsx":42000,"D:\\Projects\\Clients\\Acme\\contract.pdf":380000,"D:\\Projects\\Clients\\Acme\\invoice.pdf":120000},
+  physDisks:[{model:"Samsung SSD 870 EVO 500GB",status:"OK"},{model:"WDC WD20EZRZ 2TB",status:"Pred Fail"}],sys:{diskErr:true}}),
+ tasks:[["Checked SMART status",s=>!!s.flags.smart],["D:\\Projects copied with all subfolders to \\\\fs01\\backup",s=>s.flags.robocopy&&s.flags.robocopy.src==="d:\\projects"&&/^\\\\fs01\\backup/.test(s.flags.robocopy.dst)&&s.flags.robocopy.sub],["Backed up before any repair run on D:",s=>{const b=first(s,/^robocopy/i),r=first(s,/^chkdsk\s+d:.*\/(f|r)/i);return b>=0&&(r<0||b<r)}],["Read-only check of D: run",s=>s.flags.chkdskRO==="D:"]],
+ hints:["wmic diskdrive get model,status shows 'Pred Fail' for a drive SMART expects to fail.","On a failing drive, copy data off first; chkdsk /r reads every sector and can finish it off.","chkdsk D: without /f only reports problems."],
+ solution:["wmic diskdrive get model,status","robocopy D:\\Projects \\\\fs01\\backup\\Projects /E","chkdsk D:"],
+ wrap:"SMART 'Pred Fail', slow reads and read errors mean the drive is dying: back up first, then document and replace it. Heavy repair scans like chkdsk /r can push a failing drive over the edge."},
+{id:"t1-spool",obj:"5.6",also:["3.7"],icon:"⌨️",term:"win",elev:true,title:"Command Line: Clear a Stuck Print Queue",
+ device:"COMMAND PROMPT · FRONT-DESK · Windows 11 Pro",
+ brief:"A corrupted job is stuck at the top of the front-desk print queue, and nothing prints. Restarting the printer didn't help. Clear the queue on this PC from the command line and get printing working again.",
+ init:W({dirs:["C:\\","C:\\Users","C:\\Users\\reception","C:\\Windows","C:\\Windows\\System32","C:\\Windows\\System32\\spool","C:\\Windows\\System32\\spool\\PRINTERS"],
+  files:{"C:\\Windows\\System32\\spool\\PRINTERS\\00014.SHD":4096,"C:\\Windows\\System32\\spool\\PRINTERS\\00014.SPL":2400000,"C:\\Windows\\System32\\spool\\PRINTERS\\00015.SHD":4096,"C:\\Windows\\System32\\spool\\PRINTERS\\00015.SPL":51000},
+  services:{spooler:{running:true,display:"Print Spooler",locks:"C:\\Windows\\System32\\spool\\PRINTERS"}}}),
+ tasks:[["Worked from an elevated prompt",s=>s.admin===true],["Stopped the Print Spooler",s=>(s.flags.stopped||[]).includes("spooler")],["Deleted the stuck spool files",s=>!Object.keys(s.files).some(f=>/spool\\printers\\/i.test(f))],["The Print Spooler is running again",s=>s.services.spooler.running===true&&(s.flags.started||[]).includes("spooler")]],
+ hints:["Spool files can't be deleted while the spooler service has them open.","net stop spooler, then delete C:\\Windows\\System32\\spool\\PRINTERS\\*.*","Don't forget net start spooler."],
+ solution:["@elevate","net stop spooler","del C:\\Windows\\System32\\spool\\PRINTERS\\*.*","net start spooler"],
+ wrap:"A stuck job blocks the whole queue. Stop the Print Spooler, clear the spool folder, start the spooler, then print a test page. If jobs keep corrupting, reinstall or update the printer driver."},
+{id:"t1-wifi",obj:"5.5",also:["2.2"],icon:"⌨️",term:"win",title:"Command Line: Fix a Weak Wi-Fi Connection",
+ device:"COMMAND PROMPT · CONF-ROOM-LAPTOP · Windows 11 Pro · Wi-Fi",
+ brief:"A conference room laptop keeps timing out on Wi-Fi. Check the current connection's signal and band, see which networks are available, and move it to the office's <b>5 GHz</b> network (its password is already saved). Don't join any network the company doesn't own. Then prove the gateway answers.",
+ init:W({host:"CONF-ROOM-LAPTOP",wlan:{connected:"Office",networks:[{ssid:"Office",band:"2.4 GHz",ch:6,signal:24,radio:"802.11n",auth:"WPA2-Personal",profile:true},{ssid:"Office-5G",band:"5 GHz",ch:44,signal:78,radio:"802.11ax",auth:"WPA3-Personal",profile:true},{ssid:"Cafe-Guest",band:"2.4 GHz",ch:6,signal:66,radio:"802.11n",auth:"Open",profile:true}]}}),
+ tasks:[["Checked the connection's signal",s=>!!s.flags.wlanIf],["Listed nearby networks",s=>!!s.flags.wlanNets],["Connected to Office-5G",s=>s.wlan.connected==="Office-5G"],["Never joined Cafe-Guest",s=>!(s.flags.wlanConnect||[]).includes("Cafe-Guest")],["The gateway answers on the new connection",s=>s.wlan.connected==="Office-5G"&&(s.flags.pingOk||[]).includes("192.168.10.1")]],
+ hints:["netsh wlan show interfaces shows SSID, band, channel and signal.","netsh wlan show networks lists what's in range.","netsh wlan connect name=Office-5G"],
+ solution:["netsh wlan show interfaces","netsh wlan show networks","netsh wlan connect name=Office-5G","netsh wlan show interfaces","ping 192.168.10.1"],
+ wrap:"A 24% signal on a crowded 2.4 GHz channel causes timeouts. 5 GHz has more channels and less interference (shorter range, but fine inside the room). Never join an open café network on a company laptop."}
+);
+}
