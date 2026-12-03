@@ -20,6 +20,15 @@ window.EXAMS = [
     status: "ready",
     blurb: "Study guide for all 27 objectives, 250 original practice questions, 8 hands-on labs (UEFI setup, PC build, SOHO router, phone setup, printer, sandbox VM, RAID, IPv4 fix), 10 PBQ sims, flashcards and a 90-question mock exam with a lab PBQ.",
     saveKey: "aplus1-220-1201-v1"
+  },
+  {
+    id: "a-plus-core2-220-1202",
+    path: "exams/a-plus-core2-220-1202/index.html",
+    title: "CompTIA A+ Core 2",
+    code: "220-1202",
+    status: "ready",
+    blurb: "Study guide for all 36 objectives, 250 original practice questions, 8 hands-on labs (Windows hardening, NTFS and share permissions, malware cleanup, client networking, MDM policy, browser security, backups, Linux permissions), 10 PBQ sims, tool and acronym flashcards and a 90-question mock exam.",
+    saveKey: "aplus2-220-1202-v1"
   }
   // { id: "security-plus-sy0-701", path: "exams/security-plus-sy0-701/index.html", title: "CompTIA Security+", code: "SY0-701", status: "planned", blurb: "..." }
 ];

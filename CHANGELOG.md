@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.0 (2026-12-03): CompTIA A+ Core 2 (220-1202)
+
+- **New exam: CompTIA A+ Core 2 (220-1202).** Lessons for all 36 objectives (summary, key points, deep dives, scenarios, traps and the official checklist), 250 original questions weighted 28/28/23/21, 10 PBQ sims, flashcards for Windows/macOS/Linux tools, acronyms and key facts, and a 90-question mock exam with 3 PBQs including a hands-on lab.
+- **8 Core 2 hands-on labs:** Lock Down a Shared Office PC, Set Share and NTFS Permissions (live effective access), Clean Up a Malware Infection (CompTIA's step order), Configure a Traveling Laptop's Networking, Build a Mobile Security Policy, Harden a Web Browser, Plan a Backup Schedule (restore-chain preview), Fix Linux Permissions and Name Resolution (live ls -l and chmod value).
+- **Engine:** tool/command drills (`EXAM.tools`) for practice, Rapid Fire and flashcards; exams without ports simply skip port drills; per-exam lab blurb.
+
 ## 1.5.0 (2026-12-03): A+ Core 1 doubled + hands-on labs
 
 - **130 new A+ Core 1 questions (250 total)**, weighted like the exam: mobile devices ×17, networking ×30, hardware ×32, virtualization and cloud ×14, troubleshooting ×37. Every question explains why each wrong answer is wrong; the correct answer is the longest option in only 27% of questions.

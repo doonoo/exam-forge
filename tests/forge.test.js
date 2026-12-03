@@ -3,7 +3,7 @@
 // Validates the EXAM content, renders every screen and plays every mode. Exits non-zero on failure.
 const fs = require("fs"), path = require("path");
 const files = process.argv.slice(2);
-if (!files.length) files.push(...["a-plus-core1-220-1201"].map(d => path.join(__dirname, "..", "exams", d, "index.html")).filter(fs.existsSync));
+if (!files.length) files.push(...["a-plus-core1-220-1201", "a-plus-core2-220-1202"].map(d => path.join(__dirname, "..", "exams", d, "index.html")).filter(fs.existsSync));
 
 function runPage(file) {
   const html = fs.readFileSync(file, "utf8");
@@ -57,6 +57,9 @@ function runPage(file) {
     EXAM.sims.forEach(s => { ok(s.id && s.title && s.obj && s.pairs.length >= (s.n || 5), "sim " + s.id + " pairs");
       ok(new Set(s.pairs.map(p => p[0])).size === s.pairs.length, "sim " + s.id + " duplicate row"); ok(objIds.includes(s.obj), "sim " + s.id + " objective"); });
     ok(new Set(EXAM.acr.map(a => a[0])).size === EXAM.acr.length, "duplicate acronym");
+    const TL = EXAM.tools || []; ok(new Set(TL.map(t => t[0])).size === TL.length && new Set(TL.map(t => t[1])).size === TL.length, "tools unique");
+    TL.forEach(t => ok(objIds.includes(t[2]) && /^[a-z]/.test(t[1]), "tool " + t[0] + " objective and lowercase purpose"));
+    if (TL.length) for (let i = 0; i < 20; i++) { const q = genTool(); ok(q.opts.length === 4 && new Set(q.opts).size === 4, "genTool makes 4 distinct options"); }
     ok(new Set(EXAM.ports.map(p => p[0] + p[2])).size === EXAM.ports.length, "duplicate port");
     ok(EXAM.questions && EXAM.minutes && EXAM.pass, "exam format");
 
@@ -86,7 +89,7 @@ function runPage(file) {
     const d = {}; R.qs.filter(q => !q.pbq).forEach(q => d[q.d] = (d[q.d] || 0) + 1);
     ok(Object.keys(d).length === Object.keys(EXAM.domains).length, "mock covers every domain");
     R.qs.forEach((q, i) => { navGo(i); ok(app.innerHTML.length > 100, "mock item " + i + " renders");
-      if (q.lab) { ok(app.innerHTML.includes("lbscreen"), "lab PBQ renders its console"); const sol = q.L.solution; sol.slice(0, Math.ceil(sol.length / 2)).forEach(([id, v]) => labSet(id, v)); ok(qDone(q), "lab PBQ counts as answered after a change"); q.L.panels.forEach((p, t) => { labTab(t); ok(app.innerHTML.includes(p.name), "lab PBQ tab " + p.name); }); }
+      if (q.lab) { ok(app.innerHTML.includes("lbscreen"), "lab PBQ renders its console"); const sol = q.L.solution; sol.slice(0, Math.ceil(sol.length / 2)).forEach(([id, v]) => labSet(id, v)); ok(qDone(q), "lab PBQ counts as answered after a change"); q.L.panels.forEach((p, t) => { labTab(t); ok(app.innerHTML.includes(esc(p.name)), "lab PBQ tab " + p.name); }); }
       else if (q.pbq) q.data.rows.forEach((r, j) => pbqSet(j, j % 2 ? r.a : q.data.choices[0]));
       else if (i % 9) { (Math.random() < .75 ? q.cs : q.opts.map((o, k) => k).filter(k => !q.cs.includes(k)).slice(0, q.cs.length)).forEach(j => answer(j)); } });
     navFlag(); navReview(); ok(app.innerHTML.length > 100, "mock review grid");
@@ -128,6 +131,11 @@ function runPage(file) {
         ok(/conflict/i.test(L.panels[1].fields[1].fn(labState(L))), "ipfix shows the IP conflict at the start"); }
       if (labById("vm")) { tryBad("vm", { net: "Bridged" }, 3); tryBad("vm", { ram: "16 GB" }, 1); }
       if (labById("mfp")) { tryBad("mfp", { ip: "192.168.20.150" }, 0); tryBad("mfp", { path: "\\\\fs02\\scans" }, 5); }
+      if (labById("ntfs")) { tryBad("ntfs", { inherit: true }, 2); tryBad("ntfs", { share: "Read" }, 0); tryBad("ntfs", { nFinance: "Full Control", share: "Full Control" }, 0); }
+      if (labById("malware")) { const L = labById("malware"), s = labState(L); L.solution.forEach(([k, v]) => s[k] = v); [s.s1, s.s2] = [s.s2, s.s1]; ok(!labChecks(L, s)[0][1], "malware lab rejects swapped first steps"); }
+      if (labById("linux")) { tryBad("linux", { tr: true, tx: true }, 1); tryBad("linux", { hosts: "intranet.corp 10.0.5.20" }, 2); }
+      if (labById("backup")) { tryBad("backup", { offsite: "USB drive kept in the same office" }, 2); tryBad("backup", { nightly: "Differential" }, 1); }
+      if (labById("winsec")) { tryBad("winsec", { uac: "Never notify" }, 6); tryBad("winsec", { tleeExp: "Never" }, 3); }
       if (labById("phone")) { tryBad("phone", { wifi: "CORP-GUEST (WPA2-Personal)" }, 0); tryBad("phone", { lock: "4-digit PIN" }, 2); }
       // labs appear where you study
       studyObj(EXAM.labs[0].obj); ok(app.innerHTML.includes("startLab("), "study page links its lab");

@@ -24,7 +24,7 @@
 |---|---|
 | **CompTIA Network+ (N10-009)** | ✅ Ready |
 | **CompTIA A+ Core 1 (220-1201)** | ✅ Ready |
-| CompTIA A+ Core 2 (220-1202) | 🛠️ Next |
+| **CompTIA A+ Core 2 (220-1202)** | ✅ Ready |
 | More exams (for example CompTIA Security+) | Planned: [help add one](https://github.com/doonoo/exam-forge/blob/main/CONTRIBUTING.md) |
 
 ### What's in the Network+ game
@@ -35,6 +35,13 @@
 - **Hands-on labs:** 19 **Config Labs** where you type real commands on Cisco IOS-style switches and routers (VLANs, trunks, static routes, OSPF, LACP, ACLs, port security, hardening, DHCP snooping, AAA, monitoring, IPv6), plus vendor-neutral wireless, cloud and DNS consoles. 15 Network Lab troubleshooting tickets with a simulated terminal, 18 troubleshooting cases and a subnetting trainer. Labs also appear in the Study Guide, Practice and Coach, and after a missed question.
 - **Game modes:** Boss Battles, Rapid Fire, Daily Challenge, quests, streaks, achievements and music.
 - **Tracking:** Coach that targets your weakest objectives, flashcards with spaced repetition, and a readiness and progress view.
+
+### What's in the A+ Core 2 game
+
+- **Study guide** for all 36 official 220-1202 objectives: operating systems, security, software troubleshooting and operational procedures.
+- **250 original practice questions**, weighted like the exam (28/28/23/21), each explaining why every wrong answer is wrong.
+- **8 hands-on labs:** lock down a shared Windows PC, set share and NTFS permissions with live effective-access results, put the SOHO malware removal steps in order, configure a traveling laptop's networking, build an MDM policy, harden a browser, plan a backup schedule, and fix Linux permissions and /etc/hosts.
+- **10 PBQ sims** (Windows tools, commands, Linux commands, file systems, malware, social engineering, data destruction, backups, remote access, script types), flashcards for Windows/macOS/Linux tools, acronyms and key facts, and a 90-question mock exam with a lab PBQ.
 
 ### What's in the A+ Core 1 game
 

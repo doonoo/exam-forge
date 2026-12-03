@@ -2397,11 +2397,15 @@ function genPort(){const p=pick(EXAM.ports);const rev=Math.random()<.5;const oth
 function genAcr(){const a=pick(EXAM.acr);const others=sample(EXAM.acr.filter(x=>x!==a),3);
   return mk({key:"ac"+a[0],obj:a[2]||EXAM.portObj,prompt:`On the exam, what does the acronym <b>${esc(a[0])}</b> stand for?`,c:a[1],w:others.map(o=>o[1]),ex:`${a[0]} = ${a[1]}.${a[3]?" "+a[3]:""}`,why:others.map(o=>`That's ${o[0]}.`),gen:true})}
 function poolFor(f){return WRITTEN.filter(q=>(!f.dom||f.dom==="all"||domOf(q.obj)==f.dom)&&(!f.obj||q.obj===f.obj))}
+function genTool(){const T=EXAM.tools,t=pick(T);const rev=Math.random()<.5;const others=sample(T.filter(x=>x!==t&&x[1]!==t[1]&&x[0]!==t[0]),3);
+  return rev?mk({key:"tl"+t[0],obj:t[2],prompt:`A technician needs to <b>${t[1]}</b>. Which tool or command should be used?`,c:t[0],w:others.map(o=>o[0]),ex:`${t[0]}: ${t[1]}. ${t[3]||""}`,why:others.map(o=>`${o[0]} is used to ${o[1]}.`),gen:true})
+   :mk({key:"tn"+t[0],obj:t[2],prompt:`What is <b>${esc(t[0])}</b> used for?`,c:t[1][0].toUpperCase()+t[1].slice(1),w:others.map(o=>o[1][0].toUpperCase()+o[1].slice(1)),ex:`${t[0]}: ${t[1]}. ${t[3]||""}`,why:others.map(o=>`That's ${o[0]}.`),gen:true})}
+function genDrill(){const r=Math.random(),P=(EXAM.ports||[]).length,T=(EXAM.tools||[]).length;if(P&&(r<.6||!EXAM.acr.length))return genPort();if(T&&(r<.6||!EXAM.acr.length))return genTool();return genAcr()}
 function genQ(f){f=f||{};const pool=poolFor(f);const drills=f.drills!==false&&!f.obj&&(!f.dom||f.dom==="all"||EXAM.drillDoms.includes(+f.dom));
-  if(drills&&Math.random()<(f.drillShare||.12))return Math.random()<.6?genPort():genAcr();return mk(pick(pool.length?pool:WRITTEN))}
+  if(drills&&Math.random()<(f.drillShare||.12))return genDrill();return mk(pick(pool.length?pool:WRITTEN))}
 function examSet(n){/* domain-weighted, no repeats */const out=[],used=new Set();const ds=Object.keys(DOMS);const counts={};let tot=0;
   ds.forEach(d=>{counts[d]=Math.round(n*DOMS[d][1]/100);tot+=counts[d]});counts[ds[ds.length-1]]+=n-tot;
-  ds.forEach(d=>{const pool=shuffle(WRITTEN.filter(q=>domOf(q.obj)==d));for(let i=0;i<counts[d];i++){const b=pool.find(q=>!used.has(q.key));if(b){used.add(b.key);out.push(mk(b))}else out.push(genPort())}});return shuffle(out)}
+  ds.forEach(d=>{const pool=shuffle(WRITTEN.filter(q=>domOf(q.obj)==d));for(let i=0;i<counts[d];i++){const b=pool.find(q=>!used.has(q.key));if(b){used.add(b.key);out.push(mk(b))}else out.push(genDrill())}});return shuffle(out)}
 
 /* ---------- round engine ---------- */
 let R=null;
@@ -2497,7 +2501,7 @@ const isDue=(m,n)=>!(m.due>(n||Date.now()));function missDueN(){return S.miss.fi
 function missPick(n){const now=Date.now();return shuffle(S.miss.filter(m=>isDue(m,now))).concat(S.miss.filter(m=>!isDue(m,now)).sort((a,b)=>a.due-b.due)).slice(0,n)}
 function addMiss(q){if(q.pbq||q.gen)return;const e=S.miss.find(m=>m.key===q.key);if(e){e.box=0;e.due=0;return}S.miss.push({key:q.key,box:0,due:0});if(S.miss.length>80)S.miss.shift()}
 function missHit(k){const m=S.miss.find(x=>x.key===k);if(!m||!isDue(m))return false;m.box++;if(m.box>=GRAD){S.miss=S.miss.filter(x=>x!==m);return "grad"}m.due=Date.now()+GAP[m.box-1]*DAY;return "step"}
-function fromMiss(m){const b=WRITTEN.find(q=>q.key===m.key);return b?mk(b):genPort()}
+function fromMiss(m){const b=WRITTEN.find(q=>q.key===m.key);return b?mk(b):genDrill()}
 
 /* ---------- practice setup ---------- */
 let PF={dom:"all",obj:"",drills:true};
@@ -2525,9 +2529,10 @@ function submitSim(){const d=SM.data;let ok=0;const res=d.rows.map((r,i)=>{const
 
 /* ---------- flashcards (Leitner boxes) ---------- */
 const FC_INT=[0,1,3,7,14];
-function decks(){return {ports:{t:"Ports & protocols",cards:EXAM.ports.map(p=>({k:"p"+p[0],f:`Port ${p[0]} ${p[1]||""}`,b:`<b>${p[2]}</b><br>${p[3]}`}))},
+function decks(){const D={ports:{t:"Ports & protocols",cards:(EXAM.ports||[]).map(p=>({k:"p"+p[0],f:`Port ${p[0]} ${p[1]||""}`,b:`<b>${p[2]}</b><br>${p[3]}`}))},
   acr:{t:"Acronyms",cards:EXAM.acr.map(a=>({k:"a"+a[0],f:a[0],b:`<b>${a[1]}</b>${a[3]?"<br>"+a[3]:""}`}))},
-  facts:{t:"Key facts",cards:(EXAM.facts||[]).map((x,i)=>({k:"f"+i,f:x[0],b:x[1]}))}}}
+  tools:{t:EXAM.toolsTitle||"Tools & commands",cards:(EXAM.tools||[]).map(t=>({k:"t"+t[0],f:t[0],b:`<b>${t[1][0].toUpperCase()+t[1].slice(1)}</b>${t[3]?"<br>"+t[3]:""}`}))},
+  facts:{t:"Key facts",cards:(EXAM.facts||[]).map((x,i)=>({k:"f"+i,f:x[0],b:x[1]}))}};for(const k in D)if(!D[k].cards.length)delete D[k];return D}
 let FC=null;
 function fcHome(){stopTimer();keyHandler=null;window.scrollTo(0,0);const D=decks(),now=Date.now();
   app.innerHTML=`<div class="topline"><button class="back" onclick="home()">← Home</button></div><h1>🃏 Flashcards</h1><p class="sub">Spaced repetition: cards you know come back less often (1, 3, 7, 14 days).</p>
@@ -2604,10 +2609,10 @@ function home(){stopTimer();keyHandler=null;R=null;window.scrollTo(0,0);const r=
    <div class="row" style="font-size:14px"><span>🔥 Streak <b>${st}</b> day${st===1?"":"s"}</span><span>📚 Studied <b>${Object.keys(S.studied).length}/${OBJS.length}</b></span><span>🩹 Review <b>${missDueN()}</b> due</span><span>🎯 Readiness <b>${r.pct==null?"—":r.pct+"%"}</b> <a href="#" onclick="progressScreen();return false">details</a></span></div></div>
   <h2>📚 Learn</h2><div class="modes">
    <button class="mode" onclick="studyHome()"><span class="ic">📖 STUDY</span><h3>Study Guide</h3><p>All ${OBJS.length} objectives: notes, deep dives, scenarios, traps and the official checklist.</p></button>
-   <button class="mode m3" onclick="fcHome()"><span class="ic">🃏 CARDS</span><h3>Flashcards</h3><p>Ports, acronyms and key facts with spaced repetition.</p></button></div>
+   <button class="mode m3" onclick="fcHome()"><span class="ic">🃏 CARDS</span><h3>Flashcards</h3><p>${Object.values(decks()).map(d=>d.t).join(", ")} with spaced repetition.</p></button></div>
   <h2>🎯 Practice</h2><div class="modes">
    <button class="mode" onclick="practiceSetup()"><span class="ic">🎯 PRACTICE</span><h3>Practice Questions</h3><p>${WRITTEN.length} original questions, untimed, with every answer explained. Filter by domain or objective.</p></button>
-   ${(EXAM.labs||[]).length?`<button class="mode" onclick="labList()"><span class="ic">🛠️ LABS</span><h3>Hands-On Labs</h3><p>${EXAM.labs.length} labs where you configure firmware, routers, phones, printers, VMs and RAID like on the job.</p></button>`:""}
+   ${(EXAM.labs||[]).length?`<button class="mode" onclick="labList()"><span class="ic">🛠️ LABS</span><h3>Hands-On Labs</h3><p>${EXAM.labs.length} ${EXAM.labsBlurb||"labs where you configure firmware, routers, phones, printers, VMs and RAID like on the job."}</p></button>`:""}
    <button class="mode m2" onclick="simList()"><span class="ic">🧪 PBQ</span><h3>Sim Lab</h3><p>${EXAM.sims.length} performance-based matching tasks.</p></button>
    <button class="mode m3" onclick="startRound('review')" ${S.miss.length?"":"disabled"}><span class="ic">🩹 REVIEW</span><h3>Review Mistakes</h3><p>${S.miss.length?`${missDueN()} due · ${S.miss.length} in the pile`:"Nothing yet."} Missed questions come back after 1 day, then 3 days.</p></button></div>
   <h2>⏱️ Test yourself</h2><div class="modes">
