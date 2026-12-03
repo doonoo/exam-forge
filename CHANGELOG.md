@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.1 (2026-12-03): one look for every exam
+
+- The A+ Core 1 and Core 2 home screens now use the same layout as Network+: "Training Grounds" title with content counts, the big Continue banner, Streak / This week / Exam day tiles (tap to set your date), quests with XP rewards, the Daily Challenge banner, Learn / Practice / Test sections, Domain readiness and the achievements grid (new `engine/ui.js`).
+- Same top bar on every exam: 💾 Device, ⏭ next track and 🎵 sound buttons.
+- New Interactive Tutor page listing every objective; each finished quest now pays XP (+50 to +90).
+- Fixed: the animated network background was hidden behind the page on A+.
+
 ## 1.9.0 (2026-12-03): Network+ features come to A+
 
 Both A+ games now have the learning, practice and game features that were only in the Network+ game (new engine modules `engine/plus.js` and `engine/fx.js`).

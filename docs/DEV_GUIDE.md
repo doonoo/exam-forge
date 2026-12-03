@@ -96,4 +96,5 @@ Loaded after `cases.js`. Both modules wrap engine functions (`const _x=fn; fn=fu
 - **Themes:** `THEMES` sets CSS variables; unlock rules are `lvl`, `streak`, `labsN` or `chest`.
 - **Music:** `TRACKS` are parameters for a small Web Audio sequencer (`bpm`, `root`, scale, chord degrees, drum pattern). Auto mode picks a track by scene (`home`, `study`, `round`, `rapid`, `boss`). Music never starts without a tap.
 - Everything guards missing browser APIs (AudioContext, matchMedia, canvas), so the headless test can run it.
+- **engine/ui.js** (loaded last) replaces `home()` with the Network+ layout and adds `missionHtml()`, `tutorHome()`, `setExamAsk()`, `confirmReset()`, quest XP (`QXP`, paid once per quest via `q.paid`) and quest-first `nextStep()`. Keep A+ and Network+ home screens visually in step when changing either.
 

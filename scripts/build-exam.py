@@ -35,7 +35,8 @@ def build(d):
   <header class="hud">
     <div class="logo" onclick="home()">EXAM<span>·</span>FORGE <span class="lsub">{e(cfg['badge'])}</span></div>
     <div class="rank"><div id="rank"></div><div class="xpbar"><i id="xpfill"></i></div></div>
-    <button class="sync local" onclick="saveScreen()" title="Saved on this device">💾 Save</button>
+    <button id="sync" class="sync local" onclick="saveScreen()" title="Saved on this device only">💾 Device</button>
+    <button class="sync snd skip" onclick="muNext()" title="Next track" aria-label="Next track">⏭</button><button id="sndbtn" class="sync snd" onclick="fxPanel()" title="Sound &amp; effects"><span class="eq"><i></i><i></i><i></i><i></i></span>🎵</button>
   </header>
   <main id="app"></main>
   <div class="foot">{e(cfg['footer'])} · <a href="../../index.html">All exams</a> · Free &amp; open source</div>
@@ -52,6 +53,7 @@ def build(d):
 {r('engine/cases.js')}
 {r('engine/plus.js')}
 {r('engine/fx.js')}
+{r('engine/ui.js')}
 /* ================= BOOT ================= */
 if("serviceWorker"in navigator&&/^https?:$/.test(location.protocol)&&!window.Capacitor)navigator.serviceWorker.register("../../sw.js").catch(()=>{{}});
 hud();home();
