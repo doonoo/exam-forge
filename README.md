@@ -79,7 +79,7 @@ docs/DEV_GUIDE.md       How the game is built and how to add content
 
 **Publishing:**
 - **Website.** Every push to `main` runs the tests and publishes the site to `gh-pages`, using `.github/workflows/pages.yml`.
-- **Android releases.** Push a version tag (for example `git tag v1.4.0 && git push origin v1.4.0`). The Release workflow publishes a GitHub Release with the APK and that version's CHANGELOG notes. It builds and signs the APK itself if the signing secrets are set, and otherwise attaches the signed APK already on the website. **Actions → Build Android APK** makes a quick test build.
+- **Android releases.** Raise `version` in `package.json` (and add a `## x.y.z` section to CHANGELOG.md), put the new signed APK on gh-pages, then push to `main`. The Release workflow publishes a GitHub Release `vx.y.z` with the APK and that version's CHANGELOG notes. Pushing a `v1.2.3` tag or running the workflow by hand also works. It builds and signs the APK itself if the signing secrets are set, and otherwise attaches the signed APK already on the website. **Actions → Build Android APK** makes a quick test build.
 - **Updates.** Bump `VERSION` in `sw.js` so installed copies refresh. For the app, also raise `versionCode` and `versionName` in `android/app/build.gradle`.
 
 For more detail, see [docs/DEV_GUIDE.md](https://github.com/doonoo/exam-forge/blob/main/docs/DEV_GUIDE.md) and [CONTRIBUTING.md](https://github.com/doonoo/exam-forge/blob/main/CONTRIBUTING.md).
