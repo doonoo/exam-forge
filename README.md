@@ -12,6 +12,7 @@
 <p align="center">
   <a href="https://doonoo.github.io/exam-forge/"><b>▶ Play in your browser</b></a> &nbsp;·&nbsp;
   <a href="https://doonoo.github.io/exam-forge/downloads/exam-forge.apk"><b>⬇ Android app (APK)</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/doonoo/exam-forge/releases"><b>📦 Releases</b></a> &nbsp;·&nbsp;
   <a href="https://github.com/doonoo/exam-forge/tree/main"><b>Source code</b></a>
 </p>
 
@@ -35,7 +36,7 @@
 
 ## How to use it
 
-**📱 Android.** On your phone, download [exam-forge.apk](https://doonoo.github.io/exam-forge/downloads/exam-forge.apk) and open it. If Android asks, allow your browser to install unknown apps. Everything is inside the app, so it works with no internet.
+**📱 Android.** On your phone, download [exam-forge.apk](https://doonoo.github.io/exam-forge/downloads/exam-forge.apk) (or pick a version from [Releases](https://github.com/doonoo/exam-forge/releases)) and open it. If Android asks, allow your browser to install unknown apps. Everything is inside the app, so it works with no internet.
 
 **🍎 iPhone.** Open the [website](https://doonoo.github.io/exam-forge/) in Safari, tap **Share**, then tap **Add to Home Screen**.
 
@@ -78,7 +79,7 @@ docs/DEV_GUIDE.md       How the game is built and how to add content
 
 **Publishing:**
 - **Website.** Every push to `main` runs the tests and publishes the site to `gh-pages`, using `.github/workflows/pages.yml`.
-- **Android.** Go to **Actions → Build Android APK → Run workflow**, or push a tag like `v1.0.1`. Release builds are signed with a private key that isn't in this repo.
+- **Android releases.** Push a version tag (for example `git tag v1.4.0 && git push origin v1.4.0`). The Release workflow publishes a GitHub Release with the APK and that version's CHANGELOG notes. It builds and signs the APK itself if the signing secrets are set, and otherwise attaches the signed APK already on the website. **Actions → Build Android APK** makes a quick test build.
 - **Updates.** Bump `VERSION` in `sw.js` so installed copies refresh. For the app, also raise `versionCode` and `versionName` in `android/app/build.gradle`.
 
 For more detail, see [docs/DEV_GUIDE.md](https://github.com/doonoo/exam-forge/blob/main/docs/DEV_GUIDE.md) and [CONTRIBUTING.md](https://github.com/doonoo/exam-forge/blob/main/CONTRIBUTING.md).

@@ -1,12 +1,10 @@
-# Builds the Android APK. Run it from the Actions tab ("Run workflow") or by pushing a tag like v1.0.1.
+# Builds a test APK on demand (Actions tab → "Run workflow"). Tagged releases are handled by release.yml.
 # For a release-signed APK (so phones can update over the old one), add these repository secrets:
 #   EF_KEYSTORE_BASE64 (base64 of exam-forge-release.jks), EF_STORE_PASSWORD, EF_KEY_ALIAS, EF_KEY_PASSWORD
 # Without them it builds a debug APK, which works but can't install over a release-signed one.
 name: Build Android APK
 on:
   workflow_dispatch:
-  push:
-    tags: ["v*"]
 jobs:
   apk:
     runs-on: ubuntu-latest
