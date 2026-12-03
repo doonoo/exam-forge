@@ -50,6 +50,8 @@ def build(d):
 {r('engine/terminal.js')}
 {r('engine/labs.js')}
 {r('engine/cases.js')}
+{r('engine/plus.js')}
+{r('engine/fx.js')}
 /* ================= BOOT ================= */
 if("serviceWorker"in navigator&&/^https?:$/.test(location.protocol)&&!window.Capacitor)navigator.serviceWorker.register("../../sw.js").catch(()=>{{}});
 hud();home();

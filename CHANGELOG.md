@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.9.0 (2026-12-03): Network+ features come to A+
+
+Both A+ games now have the learning, practice and game features that were only in the Network+ game (new engine modules `engine/plus.js` and `engine/fx.js`).
+
+- **Learn smarter:** Coach (your 3 weakest objectives, with study/tutor/drill/lab/case links and a 12-question coached round), a step-by-step offline **Tutor** for every objective (lesson cards with quick checks and a final check), **Reference** cheat sheets (5 per exam plus tools, ports, acronym glossary with filter and key facts) and an **Objectives Map** that shows each objective's questions, labs, cases and your accuracy.
+- **Confidence tags:** mark each answer Sure, Unsure or Guessing (keys S/U/G). Right-but-unsure answers go to Review, lucky guesses are subtracted from readiness, and Progress shows your calibration.
+- **Progress:** pass-chance estimate from recent Boss Battles and mocks, score-history and readiness-by-day charts, objective heatmap, exam-day countdown, weekly XP goal.
+- **New ways to play:** Custom Game (domains, source incl. mistakes only, length, per-question and overall timers, answers at the end like the real exam, presets), Daily Challenge (same 10 for everyone each day, with its own streak and +50 XP), and Rapid Fire variants: Classic, Blitz (15 s), Survival (3 lives) and Sprint (drills). Ten in a row starts **Fever** for double points.
+- **Rewards:** 3 daily quests with a chest (XP, theme unlocks, streak freezes), streak freezes that save a missed day (earn one every 7 days, max 2), and 9 new achievements.
+- **Look and sound:** 8 themes (unlock by level, streak, labs or chests), 4 text sizes, offline music (8 generated tracks, auto mode that follows what you're doing, shuffle, volume), arcade effects (hit pops, combo callouts, screen shake, Boss HP bar with enrage and taunts, rank stamps, confetti) and an animated background. All effects respect reduced-motion settings.
+- **24 exhibit questions** (12 per exam): ipconfig, ping, netstat, Event Viewer, Disk Management, NTFS permissions, firewall and security logs, RAID status, printer status pages, Wi-Fi analyzer, hosts file, backup schedules, `ls -l` and a PowerShell script. Core 1 has 262 questions, Core 2 has 362.
+
 ## 1.8.0 (2026-12-03): Command line and cases for A+ Core 1
 
 - **6 Core 1 command-line labs:** Fix a Hand-Typed Static IP (netsh), Find Where the Internet Breaks (ping/tracert/nslookup), Work Around a Dead DNS Server (nslookup against a specific server, netsh DNS order), A Data Drive Is Failing (wmic SMART status, back up with robocopy before chkdsk), Clear a Stuck Print Queue (net stop/start spooler, del), Fix a Weak Wi-Fi Connection (netsh wlan). Core 1 now has 14 labs.

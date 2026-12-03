@@ -387,6 +387,36 @@ body.mlock{overflow:hidden}
 .lbcalc{font-family:var(--mono);white-space:pre-wrap;background:var(--bg);border-radius:8px;padding:8px 10px;margin:6px 0;color:var(--text)}
 .lbf .toggle{flex:0 0 auto;min-width:118px;border:1px solid var(--line);border-radius:999px;padding:7px 14px;background:var(--panel);color:var(--muted);font-family:var(--mono);font-size:13px;cursor:pointer}
 .lbf .toggle::before{content:"○ "}.lbf .toggle.on{border-color:var(--green);color:var(--green);background:rgba(62,230,138,.10)}.lbf .toggle.on::before{content:"● "}
+/* ---- plus.js: confidence chips, heatmap, themes ---- */
+.conf{align-items:center;margin:10px 0 4px;gap:6px}
+.conf .toggle{padding:6px 10px;font-size:13px}
+.heat{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;margin:6px 0}
+.hc{border:1px solid var(--line);border-radius:8px;padding:8px 0;font:600 12px var(--mono);color:#0b0f1a;cursor:pointer}
+.hc[style*="panel2"]{color:var(--muted)}
+.mode[disabled]{opacity:.65;cursor:not-allowed}
+input[type=date].ans{max-width:200px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:7px 13px;background:var(--panel);color:var(--muted);font:500 13px var(--sans);cursor:pointer}
+.chip.on{border-color:var(--accent);color:var(--accent);background:var(--panel2)}
+.conf .chip{padding:6px 10px}
+/* ---- fx.js: arcade effects ---- */
+#fxbg{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.6}
+#fxl{position:fixed;inset:0;pointer-events:none;z-index:20;overflow:hidden}
+.fxpop{position:fixed;transform:translate(-50%,-50%);font:800 20px var(--mono);color:var(--accent);text-shadow:0 2px 8px rgba(0,0,0,.5);animation:fxup 1s ease-out forwards;white-space:nowrap}
+.fxpop.bad{color:var(--red)}.fxpop.taunt{font:600 14px var(--sans);color:var(--amber);max-width:80vw;white-space:normal;text-align:center}
+@keyframes fxup{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}20%{opacity:1;transform:translate(-50%,-60%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-160%) scale(1)}}
+.fxban{position:fixed;left:50%;top:32%;transform:translate(-50%,-50%);font:900 42px var(--mono);letter-spacing:2px;color:var(--accent2);text-shadow:0 0 18px var(--accent2);animation:fxban 1.2s ease-out forwards;white-space:nowrap}
+.fxban.boss{color:var(--red);text-shadow:0 0 22px var(--red)}.fxban.combo{font-size:28px;color:var(--amber);text-shadow:0 0 14px var(--amber);top:22%}
+@keyframes fxban{0%{opacity:0;transform:translate(-50%,-50%) scale(2.2)}25%{opacity:1;transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(.9)}}
+.shake{animation:shake .4s}@keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.cf{position:fixed;top:-12px;width:8px;height:12px;border-radius:2px;animation:cf 2.6s linear forwards}@keyframes cf{to{top:105vh;transform:rotate(720deg) translateX(40px)}}
+.bosshp{display:flex;align-items:center;gap:8px;margin:6px 0 10px;font:700 13px var(--mono);color:var(--red)}.bosshp .bar{flex:1;height:12px}.bosshp .bar i{background:linear-gradient(90deg,var(--red),var(--amber))}
+.bosshp.enrage{animation:pulse .8s infinite}@keyframes pulse{50%{opacity:.6}}
+.stamp{display:inline-block;font:900 54px var(--mono);border:5px solid currentColor;border-radius:12px;padding:0 18px;transform:rotate(-8deg);margin:4px 0 6px;animation:stamp .5s ease-out}
+.stamp.rS{color:var(--amber)}.stamp.rA{color:var(--green)}.stamp.rB{color:var(--accent2)}.stamp.rC{color:var(--muted)}.stamp.rD{color:var(--red)}
+@keyframes stamp{0%{transform:rotate(-8deg) scale(2.5);opacity:0}100%{transform:rotate(-8deg) scale(1);opacity:1}}
+.stars{font-size:28px;color:var(--amber);letter-spacing:4px}
+input[type=range]{accent-color:var(--accent);flex:1}
+@media (prefers-reduced-motion:reduce){.fxpop,.fxban,.stamp,.cf{animation-duration:.01s}}
 
 </style>
 </head>
@@ -2505,6 +2535,229 @@ EXAM.cases=[
  wrap:"Display troubleshooting: right port (GPU vs motherboard), right input source, then display mode (Duplicate/Extend) and native resolution."}
 ];
 
+/* ----- Reference cheat sheets (original summaries) ----- */
+EXAM.refs=(EXAM.refs||[]).concat([
+{id:"cables",t:"Cables & connectors",html:`
+<h3>Copper network cable (twisted pair)</h3>
+<table class="cheat"><tr><th>Category</th><th>Typical speed</th><th>Max length</th><th>Notes</th></tr>
+<tr><td><b>Cat 5</b></td><td>100 Mbps</td><td>100 m</td><td>Legacy Fast Ethernet</td></tr>
+<tr><td><b>Cat 5e</b></td><td>1 Gbps</td><td>100 m</td><td>Most common minimum for Gigabit</td></tr>
+<tr><td><b>Cat 6</b></td><td>1 Gbps (10 Gbps to ~55 m)</td><td>100 m</td><td>Tighter twists, often a spline</td></tr>
+<tr><td><b>Cat 6a</b></td><td>10 Gbps</td><td>100 m</td><td>Thicker; best choice for 10GBASE-T runs</td></tr></table>
+<ul><li><b>Plenum</b> jacket (fire-retardant, low smoke) is required in air-handling spaces; <b>PVC</b> is fine elsewhere. <b>Direct burial</b> cable is rated for underground runs.</li>
+<li><b>STP/shielded</b> cable resists EMI near motors and fluorescent lighting; <b>UTP</b> is standard office cable.</li>
+<li>Wiring standards: <b>T568A</b> and <b>T568B</b>. Same standard on both ends = straight-through; A on one end, B on the other = crossover.</li></ul>
+<h3>Other cable types</h3>
+<table class="cheat"><tr><th>Cable</th><th>Use</th></tr>
+<tr><td><b>Coaxial RG6</b></td><td>Cable TV/cable internet with an <b>F-type</b> connector (RG59 is older and thinner)</td></tr>
+<tr><td><b>Single-mode fiber</b></td><td>Laser light, long distances (kilometers), narrow core</td></tr>
+<tr><td><b>Multimode fiber</b></td><td>LED/VCSEL light, shorter runs (hundreds of meters), wider core, cheaper optics</td></tr></table>
+<h3>Connectors</h3>
+<table class="cheat"><tr><td><b>RJ45</b></td><td>8P8C twisted-pair Ethernet</td></tr><tr><td><b>RJ11</b></td><td>6P2C/4C phone line, DSL</td></tr>
+<tr><td><b>F-type</b></td><td>Threaded coax connector</td></tr><tr><td><b>LC / SC / ST</b></td><td>Fiber: LC small push-latch (SFP), SC square push-pull, ST round bayonet twist</td></tr>
+<tr><td><b>Punchdown block</b></td><td>Terminates cable runs on a patch panel or 110/66 block with a punchdown tool</td></tr></table>
+<h3>Peripheral and video</h3>
+<table class="cheat"><tr><th>Interface</th><th>Notes</th></tr>
+<tr><td><b>USB 2.0</b></td><td>480 Mbps</td></tr><tr><td><b>USB 3.x (5/10/20 Gbps)</b></td><td>3.2 Gen 1 = 5, Gen 2 = 10, Gen 2x2 = 20 Gbps; blue or labeled SS ports</td></tr>
+<tr><td><b>USB4 / Thunderbolt 3/4</b></td><td>Up to 40 Gbps over USB-C; carries display, data and power (USB PD)</td></tr>
+<tr><td><b>HDMI</b></td><td>Digital video + audio; TVs, monitors, projectors</td></tr><tr><td><b>DisplayPort</b></td><td>Digital video + audio; daisy-chaining (MST); common on PCs</td></tr>
+<tr><td><b>DVI</b></td><td>Digital (DVI-D), analog (DVI-A) or both (DVI-I); no audio</td></tr><tr><td><b>VGA</b></td><td>Analog DE-15; older projectors; quality drops with length</td></tr>
+<tr><td><b>SATA / eSATA</b></td><td>SATA III = 6 Gbps internal; eSATA = external version</td></tr></table>`},
+{id:"raid",t:"RAID & storage",html:`
+<table class="cheat"><tr><th>Level</th><th>Method</th><th>Min drives</th><th>Usable capacity</th><th>Survives</th></tr>
+<tr><td><b>RAID 0</b></td><td>Striping</td><td>2</td><td>100%</td><td>No drive failure (fastest, no redundancy)</td></tr>
+<tr><td><b>RAID 1</b></td><td>Mirroring</td><td>2</td><td>50%</td><td>1 drive</td></tr>
+<tr><td><b>RAID 5</b></td><td>Striping + single parity</td><td>3</td><td>n − 1 drives</td><td>1 drive</td></tr>
+<tr><td><b>RAID 6</b></td><td>Striping + double parity</td><td>4</td><td>n − 2 drives</td><td>2 drives</td></tr>
+<tr><td><b>RAID 10</b></td><td>Stripe of mirrors</td><td>4</td><td>50%</td><td>1 drive per mirror pair</td></tr></table>
+<p><b>RAID is not a backup.</b> It protects against drive failure, not deletion, ransomware or a dead controller.</p>
+<p><b>Example:</b> four 2 TB drives = 8 TB in RAID 0, 6 TB in RAID 5, 4 TB in RAID 6 or RAID 10.</p>
+<h3>Drive types</h3>
+<table class="cheat"><tr><td><b>HDD</b></td><td>Spinning platters; 5,400/7,200 rpm (desktop), 10,000/15,000 rpm (enterprise); clicking or grinding = failing</td></tr>
+<tr><td><b>SATA SSD</b></td><td>2.5-inch or M.2 form factor, limited by SATA's 6 Gbps</td></tr>
+<tr><td><b>NVMe SSD</b></td><td>M.2 (M key) or add-in card over PCIe lanes; much faster than SATA</td></tr>
+<tr><td><b>M.2 keys</b></td><td>M key = PCIe x4/NVMe (and some SATA); B+M key = SATA or PCIe x2; check the motherboard manual</td></tr>
+<tr><td><b>Flash</b></td><td>USB drives, SD/microSD cards</td></tr></table>
+<h3>Drive and RAID trouble signs</h3>
+<ul><li>S.M.A.R.T. warnings, clicking, slow reads and bootable-device-not-found errors point at the drive.</li><li>A degraded array still serves data: replace the failed member and let it rebuild before a second drive fails.</li><li>Check cables and the controller/BIOS mode (AHCI vs RAID) when a new drive or array isn't detected.</li></ul>`},
+{id:"printer",t:"Printers",html:`
+<h3>Laser printing process (in order)</h3>
+<table class="cheat"><tr><td>1</td><td><b>Processing</b></td><td>The page is rendered into a bitmap in memory</td></tr>
+<tr><td>2</td><td><b>Charging</b></td><td>The primary charge roller/corona gives the drum a uniform negative charge</td></tr>
+<tr><td>3</td><td><b>Exposing</b></td><td>The laser discharges the drum where the image goes</td></tr>
+<tr><td>4</td><td><b>Developing</b></td><td>Toner sticks to the discharged areas of the drum</td></tr>
+<tr><td>5</td><td><b>Transferring</b></td><td>The transfer roller/belt pulls toner from the drum onto the paper</td></tr>
+<tr><td>6</td><td><b>Fusing</b></td><td>Heat and pressure melt toner into the paper</td></tr>
+<tr><td>7</td><td><b>Cleaning</b></td><td>Leftover toner is scraped off and the drum charge is erased</td></tr></table>
+<p>Memory trick: <b>P</b>lease <b>C</b>harge <b>E</b>very <b>D</b>evice <b>T</b>o <b>F</b>ull <b>C</b>apacity.</p>
+<h3>Symptoms to parts</h3>
+<table class="cheat"><tr><th>Symptom</th><th>Likely cause</th></tr>
+<tr><td>Toner rubs off / smears</td><td>Fuser not heating</td></tr><tr><td>Repeating marks at fixed intervals</td><td>Damaged drum or roller (measure the spacing)</td></tr>
+<tr><td>Ghost images</td><td>Drum not cleaned/erased, or worn drum</td></tr><tr><td>Vertical white line</td><td>Blocked or scratched drum/toner path</td></tr>
+<tr><td>Faded prints</td><td>Low toner or economy mode</td></tr><tr><td>Paper jams / multiple sheets</td><td>Worn pickup rollers or separation pad, wrong paper</td></tr>
+<tr><td>Garbled text</td><td>Wrong or corrupt driver</td></tr><tr><td>Speckled output</td><td>Leaking toner cartridge</td></tr></table>
+<h3>Other printer types</h3>
+<ul><li><b>Inkjet:</b> clogged nozzles → run cleaning and alignment; replace cartridges or printhead.</li><li><b>Thermal:</b> heated printhead on heat-sensitive paper (receipts); clean the head, replace the paper roll.</li><li><b>Impact:</b> pins strike a ribbon for multipart forms; replace the ribbon and printhead.</li>
+<li><b>Maintenance kits</b> (laser) replace the fuser, rollers and pads at the page count the vendor specifies.</li></ul>`},
+{id:"wifi",t:"Wi-Fi & internet connections",html:`
+<table class="cheat"><tr><th>Standard</th><th>Name</th><th>Bands</th><th>Notes</th></tr>
+<tr><td>802.11a</td><td></td><td>5 GHz</td><td>Up to 54 Mbps</td></tr><tr><td>802.11b</td><td></td><td>2.4 GHz</td><td>Up to 11 Mbps</td></tr>
+<tr><td>802.11g</td><td></td><td>2.4 GHz</td><td>Up to 54 Mbps</td></tr><tr><td>802.11n</td><td>Wi-Fi 4</td><td>2.4 / 5 GHz</td><td>MIMO, up to 600 Mbps</td></tr>
+<tr><td>802.11ac</td><td>Wi-Fi 5</td><td>5 GHz</td><td>MU-MIMO (downlink), gigabit-class</td></tr><tr><td>802.11ax</td><td>Wi-Fi 6 / 6E</td><td>2.4 / 5 GHz (+6 GHz for 6E)</td><td>OFDMA, better in crowded areas</td></tr>
+<tr><td>802.11be</td><td>Wi-Fi 7</td><td>2.4 / 5 / 6 GHz</td><td>Wider channels, multi-link operation</td></tr></table>
+<ul><li><b>2.4 GHz:</b> longer range, better through walls, only 3 non-overlapping channels (1, 6, 11), more interference.</li><li><b>5 / 6 GHz:</b> more channels and speed, shorter range.</li>
+<li>Other wireless: <b>Bluetooth</b> (PAN, pairing), <b>NFC</b> (centimeters, tap to pay), <b>RFID</b> (badges and tags).</li></ul>
+<h3>Internet connection types</h3>
+<table class="cheat"><tr><td><b>Fiber</b></td><td>Fastest and most symmetric; ONT at the premises</td></tr><tr><td><b>Cable</b></td><td>Coax with a DOCSIS cable modem; bandwidth shared in the neighborhood</td></tr>
+<tr><td><b>DSL</b></td><td>Phone line; speed drops with distance from the provider</td></tr><tr><td><b>Satellite</b></td><td>Rural reach; high latency for geostationary, lower for LEO constellations; weather sensitive</td></tr>
+<tr><td><b>Cellular</b></td><td>4G/5G hotspots and fixed wireless</td></tr><tr><td><b>WISP</b></td><td>Fixed wireless from a local provider's tower</td></tr></table>
+<h3>Network types</h3><p><b>PAN</b> (personal) · <b>LAN</b> (building) · <b>WLAN</b> (wireless LAN) · <b>MAN</b> (city) · <b>WAN</b> (wide area) · <b>SAN</b> (storage network)</p>`},
+{id:"tshoot",t:"Troubleshooting & hardware quick facts",html:`
+<h3>CompTIA troubleshooting methodology</h3>
+<table class="cheat"><tr><td>1</td><td><b>Identify the problem</b>: gather information from the user, identify changes, duplicate the problem, back up data before making changes</td></tr>
+<tr><td>2</td><td><b>Establish a theory of probable cause</b>: question the obvious; research if needed</td></tr>
+<tr><td>3</td><td><b>Test the theory</b>: if confirmed, move on; if not, form a new theory or escalate</td></tr>
+<tr><td>4</td><td><b>Establish a plan of action</b> and implement the solution (follow vendor instructions)</td></tr>
+<tr><td>5</td><td><b>Verify full system functionality</b> and implement preventive measures</td></tr>
+<tr><td>6</td><td><b>Document</b> findings, actions and outcomes</td></tr></table>
+<h3>RAM</h3>
+<table class="cheat"><tr><th>Type</th><th>Desktop DIMM</th><th>Laptop SODIMM</th></tr><tr><td>DDR3</td><td>240-pin</td><td>204-pin</td></tr><tr><td>DDR4</td><td>288-pin</td><td>260-pin</td></tr><tr><td>DDR5</td><td>288-pin (different notch)</td><td>262-pin</td></tr></table>
+<ul><li>Generations are keyed differently and are <b>not</b> interchangeable.</li><li>Install matched pairs in the slots the manual marks for <b>dual-channel</b>.</li><li><b>ECC</b> RAM corrects single-bit errors (servers); it needs board and CPU support.</li></ul>
+<h3>Power and POST</h3>
+<ul><li>PSU rails: <b>+3.3 V, +5 V, +12 V</b>. Main connector is 24-pin ATX; CPU 4/8-pin; PCIe 6/8-pin or 12V-2x6 (16-pin) for GPUs.</li>
+<li>Size the PSU above the total load and match 115/230 V input (most are auto-switching).</li>
+<li>No power at all → outlet, PSU switch, PSU; power but no POST → RAM, CPU, motherboard, beep codes/debug LEDs.</li>
+<li>Random reboots/BSOD → overheating, failing RAM (test it), bad PSU, driver issue.</li></ul>
+<h3>Virtualization and cloud</h3>
+<table class="cheat"><tr><td><b>Type 1 hypervisor</b></td><td>Bare metal (servers)</td></tr><tr><td><b>Type 2 hypervisor</b></td><td>Runs as an app on a host OS</td></tr>
+<tr><td><b>IaaS</b></td><td>You manage the OS and up (VMs, networks)</td></tr><tr><td><b>PaaS</b></td><td>You manage apps and data on a provider's platform</td></tr><tr><td><b>SaaS</b></td><td>Finished application (web email, office suites)</td></tr>
+<tr><td><b>Deployment</b></td><td>Public, private, hybrid, community</td></tr><tr><td><b>Traits</b></td><td>Shared resources, metered utilization, rapid elasticity, high availability, file synchronization</td></tr></table>`}
+]);
+
+/* ----- Exhibit questions (appended; keep order stable). All original. ----- */
+EXAM.qs.push(
+["5.5","A user reports no network access. The technician runs a command on the user's PC and sees the exhibit. What is the MOST likely cause?",
+`C:\\> ipconfig
+
+Ethernet adapter Ethernet:
+   Connection-specific DNS Suffix  . :
+   Link-local IPv6 Address . . . . . : fe80::4c1a:9b2e:71d0:3a5f%12
+   Autoconfiguration IPv4 Address. . : 169.254.88.17
+   Subnet Mask . . . . . . . . . . . : 255.255.0.0
+   Default Gateway . . . . . . . . . :`,
+"The PC could not get a lease from a DHCP server",["The DNS server address is set to the wrong value","The default gateway router has a failed WAN link","The network adapter driver needs a rollback"],
+"A 169.254.x.x address with a 255.255.0.0 mask is APIPA (Automatic Private IP Addressing). Windows assigns it to itself when it asks for a DHCP lease and nobody answers. The adapter has link (it has an address at all), so check the cable/switch port, then the DHCP server or scope, then run ipconfig /release and /renew. There is no default gateway, which also fits a failed DHCP lease.",
+["DNS problems don't change the IPv4 address. The PC has no DHCP-assigned settings at all, including DNS.","A WAN outage leaves the PC with a normal DHCP address from the local router; it doesn't produce APIPA.","A bad driver usually shows a missing or disabled adapter. Here the adapter works and self-assigned an address."]],
+["2.4","A PC can print to a local printer at 192.168.1.20 but can't reach any website. Based on the exhibit, which setting should the technician correct?",
+`IPv4 Address. . . . . . . . . . . : 192.168.1.57
+Subnet Mask . . . . . . . . . . . : 255.255.255.0
+Default Gateway . . . . . . . . . : 192.168.2.1
+DNS Servers . . . . . . . . . . . : 192.168.1.1`,
+"The default gateway",["The subnet mask","The IPv4 address","The DNS server"],
+"With a /24 mask (255.255.255.0) the PC's network is 192.168.1.0, so its gateway must be on that network (for example 192.168.1.1). 192.168.2.1 is on a different subnet, so the PC can't reach it: local traffic (the printer) works, but nothing can leave the subnet. The DNS server 192.168.1.1 is probably the router, which suggests the gateway should be 192.168.1.1 too.",
+["255.255.255.0 is a normal mask for this network and local printing works, so the mask is fine.","192.168.1.57 is a valid host address on the same network as the printer.","DNS can't be tested until the PC can reach a router; the gateway on the wrong subnet is the clear error."]],
+["5.5","Users can reach websites by IP address but not by name. Based on the exhibit, what should the technician check FIRST?",
+`C:\\> ping 8.8.8.8
+Reply from 8.8.8.8: bytes=32 time=14ms TTL=117
+Reply from 8.8.8.8: bytes=32 time=13ms TTL=117
+
+C:\\> ping www.example.com
+Ping request could not find host www.example.com. Please check the name and try again.`,
+"Name resolution (DNS) settings and the DNS server",["The patch cable and switch port link lights","The default gateway address on the PC","The proxy settings in the web browser"],
+"Replies from 8.8.8.8 prove the cable, IP address, gateway and internet link all work. Only the name lookup fails ('could not find host'), which points at DNS: check the DNS server address in ipconfig /all, test with nslookup, and flush the cache with ipconfig /flushdns.",
+["A bad cable would stop the ping to 8.8.8.8 too.","The gateway must be working, or the ping to an internet IP address would fail.","A proxy affects browsers only; the ping command fails here too, so the issue is below the browser."]],
+["2.1","A firewall log shows the entries in the exhibit. Which service is the remote host trying to reach on the server?",
+`ACTION  PROTO  SRC              DST            DPORT
+ALLOW   TCP    203.0.113.40     10.0.0.15      3389
+ALLOW   TCP    203.0.113.40     10.0.0.15      3389
+DENY    TCP    203.0.113.40     10.0.0.15      445`,
+"Remote Desktop Protocol (RDP)",["Secure Shell (SSH)","Server Message Block (SMB) only","Simple Network Management Protocol (SNMP)"],
+"TCP 3389 is RDP, Windows Remote Desktop. The allowed sessions go to 3389; the denied attempt to 445 (SMB file sharing) was blocked. Exposing RDP straight to the internet is risky; it should sit behind a VPN or RD Gateway with strong authentication.",
+["SSH uses TCP 22.","SMB is TCP 445; those attempts were denied, while the allowed traffic is RDP.","SNMP uses UDP 161/162."]],
+["5.2","A file server shows the status in the exhibit. What should the technician do NEXT?",
+`RAID Controller 0 - Virtual Disk 0
+Level ........ RAID 5      State ..... DEGRADED
+Disk 0 ....... Online      Disk 1 .... Online
+Disk 2 ....... FAILED      Disk 3 .... Online
+Rebuild ...... Not started (no hot spare)`,
+"Replace Disk 2 with a matching drive and let the array rebuild",["Delete the array and recreate it as RAID 0 for speed","Reinitialize all four disks to clear the error state","Shut the server down until a new controller is shipped"],
+"RAID 5 survives one failed disk, so the array is degraded but still serving data with no redundancy left. Confirm backups are current, then hot-swap Disk 2 with a compatible drive (same size or larger, same type) and let the controller rebuild. A second failure before the rebuild finishes would lose the array.",
+["Deleting and recreating the array destroys the data, and RAID 0 has no redundancy at all.","Reinitializing wipes the disks and the data on them.","The controller reports the disk, not itself, as failed; the array can keep running while the drive is replaced."]],
+["5.1","A desktop shuts down by itself after about ten minutes of gaming. The technician checks firmware and sees the exhibit. What is the MOST likely cause?",
+`PC Health Status
+CPU Temperature ........ 97 °C   (WARNING)
+System Temperature ..... 41 °C
+CPU Fan Speed .......... 0 RPM
+System Fan 1 ........... 1180 RPM
++12V ................... 12.096 V`,
+"The CPU cooler fan has stopped or is unplugged",["The +12 V rail from the power supply is failing","The case fans are spinning too fast","The system RAM is running at the wrong speed"],
+"A CPU at 97 °C with its fan at 0 RPM means the cooler isn't moving air. The CPU throttles and then the board shuts down to protect itself. Check that the fan is plugged into the CPU_FAN header, clear dust, and replace the fan or cooler (reapply thermal paste if the heatsink is removed).",
+["+12.096 V is well within the ±5% tolerance, so the rail looks healthy.","1180 RPM is a normal case fan speed and doesn't cause overheating.","Wrong RAM speed causes instability or no POST, not a CPU temperature warning."]],
+["3.6","A technician is choosing a power supply for the build in the exhibit. Which PSU is the BEST choice?",
+`Estimated peak power draw
+CPU (125 W TDP, boost) ....... 180 W
+Graphics card ................ 285 W
+Motherboard, RAM, fans ....... 60 W
+Two NVMe SSDs, USB devices ... 25 W
+------------------------------------
+Total ........................ 550 W`,
+"750 W, 80 Plus Gold",["550 W, 80 Plus Bronze","500 W, 80 Plus Platinum","1600 W, 80 Plus Titanium"],
+"Size the PSU above the peak load with headroom, roughly 20–40%, for spikes, aging and efficiency. 550 W × 1.3 ≈ 715 W, so a quality 750 W unit fits well, and an efficient Gold rating keeps heat down. Also make sure it has the GPU's power connectors.",
+["A 550 W unit would run at 100% at peak, with no headroom for power spikes.","500 W is below the peak load no matter how efficient it is.","1600 W works but costs far more and runs inefficiently at this low load; it isn't the best choice."]],
+["2.6","After a new network printer was installed, users report it sometimes stops responding and an IP conflict warning appears on one PC. Based on the exhibit, what is the cause?",
+`Router - LAN settings
+LAN IP ............. 192.168.0.1 /24
+DHCP server ........ Enabled
+DHCP pool .......... 192.168.0.100 - 192.168.0.199
+Reservations ....... (none)
+
+Printer - TCP/IP
+Mode ............... Manual (static)
+IP address ......... 192.168.0.150`,
+"The printer's static IP is inside the DHCP pool",["The router's LAN IP is outside the pool","The DHCP pool is too small for the office","The printer should use a /16 subnet mask"],
+"DHCP doesn't know about addresses set by hand, so it can lease 192.168.0.150 to a PC as well, causing a duplicate-IP conflict. Fix it by giving the printer a static address outside the pool (for example 192.168.0.20) or by creating a DHCP reservation for the printer's MAC address.",
+["The router's own address is normally outside the pool, which is correct.","Pool size doesn't cause a conflict with one specific address.","Changing the mask wouldn't stop DHCP from handing out the printer's address."]],
+["5.6","Printed pages from a laser printer smear when touched. The technician prints the status page in the exhibit. What should the technician do?",
+`Printer status page
+Total page count ......... 201,442
+Toner cartridge .......... 63% remaining
+Maintenance kit .......... 0% life remaining  ** REPLACE **
+Paper tray 2 ............. Letter, 75 g/m²`,
+"Install the maintenance kit, which includes a new fuser",["Replace the toner cartridge with a new one","Switch the paper in tray 2 to a heavier weight","Update the printer's driver on every PC"],
+"Toner that smears or rubs off wasn't fused: the fuser's heat and pressure melt it into the paper. The status page says the maintenance kit (fuser, rollers and pads) has reached end of life. Power off, let the fuser cool, install the kit and reset the maintenance counter.",
+["63% toner is plenty, and low toner causes faded prints, not smearing.","75 g/m² is standard paper; heavier paper makes fusing harder, not easier.","A driver problem causes garbled output, not unfused toner."]],
+["2.2","Users on the office Wi-Fi complain about slow speeds. A Wi-Fi analyzer shows the exhibit for the 2.4 GHz band. The AP and laptops are dual-band. What should the technician do FIRST?",
+`SSID              BAND     CH   SIGNAL
+OfficeNet (ours)  2.4 GHz   6   -48 dBm
+Suite200          2.4 GHz   6   -55 dBm
+CoffeeGuest       2.4 GHz   6   -61 dBm
+Lobby-WiFi        2.4 GHz   5   -66 dBm
+Printer-Direct    2.4 GHz   7   -70 dBm
+(5 GHz band: no networks found)`,
+"Move clients to the AP's 5 GHz band",["Raise the AP's 2.4 GHz transmit power to maximum","Change the SSID name to stand out from neighbors","Enable WPS so laptops reconnect automatically"],
+"Channel 6 is crowded with three networks, plus overlap from channels 5 and 7. The 5 GHz band is empty and has many non-overlapping channels, and every device supports it, so enabling 5 GHz (or band steering) gives the biggest improvement. On 2.4 GHz, stick to channels 1, 6 or 11.",
+["More power doesn't remove co-channel interference and can make it worse for neighbors.","The SSID name has no effect on interference or speed.","WPS is a security risk and has nothing to do with channel congestion."]],
+["3.3","A user added RAM to a desktop and expected a speed boost, but benchmarks barely changed. Based on the exhibit, what should the technician do?",
+`Memory slots (board manual: use A2 + B2 for two modules)
+Slot A1 ... 8 GB DDR4-3200
+Slot A2 ... 8 GB DDR4-3200
+Slot B1 ... empty
+Slot B2 ... empty
+Channel mode ......... Single`,
+"Move one module so they sit in A2 and B2",["Replace both modules with DDR5 sticks","Enable ECC mode in the firmware setup","Set the RAM voltage as high as it will go"],
+"Both modules share channel A, so the memory runs in single-channel mode. Moving them to A2 and B2, as the manual says, puts one in each channel and enables dual-channel, roughly doubling memory bandwidth. Then confirm in firmware or a system tool that the mode reads Dual.",
+["DDR5 modules physically won't fit a DDR4 board.","ECC needs ECC modules and board support; it adds error correction, not speed.","Raising voltage risks instability and damage and doesn't fix the channel layout."]],
+["4.1","A virtual machine can't reach the internet, but the host can. Based on the exhibit, which change will fix it?",
+`VM settings: WIN11-LAB
+Processors .......... 2
+Memory .............. 8192 MB
+Network adapter 1 ... Attached to: Internal network ("labnet")
+Guest IP ............ 169.254.12.80`,
+"Attach the adapter to NAT or a bridged network",["Add two more virtual processors to the VM","Increase the VM's memory allocation to 16 GB","Reinstall the guest operating system"],
+"An internal network only connects VMs to each other: there's no route to the host's adapter, no DHCP, and so the guest falls back to an APIPA address. Switching to NAT (the VM shares the host's IP) or bridged (the VM gets its own address on the physical LAN) gives it internet access.",
+["CPU count doesn't affect network connectivity.","Memory doesn't affect connectivity either.","The guest OS is working; it's the virtual network that's isolated."]]
+);
+
 </script>
 <script>
 /* =====================================================================
@@ -3111,6 +3364,297 @@ function caseFinish(){const {c}=CS;const stars=CS.miss===0?3:CS.miss<=2?2:1,prev
 function caseNext(){const i=CASES.findIndex(x=>x.id===(CS&&CS.c.id));startCase(CASES[(i+1)%CASES.length].id)}
 if(CASES.length){ACH.push(["detective","Detective","Solve 5 troubleshooting cases"]);
   const _studyObjCase=studyObj;studyObj=function(o){_studyObjCase(o);const cs=casesFor(o);if(cs.length)app.innerHTML+=`<h2>🕵️ Cases for ${o}</h2><div class="row">${cs.map(c=>`<button class="btn ghost" onclick="startCase('${c.id}')">${c.icon||"🕵️"} ${esc(c.title)}${S.cases[c.id]?" "+caseStars(S.cases[c.id].stars):""}</button>`).join("")}</div>`}}
+
+/* =====================================================================
+   PLUS — learning, practice and engagement features ported from the
+   Network+ game: confidence tags, Coach, richer Progress (pass estimate,
+   charts, calibration, heatmap), exam countdown, Custom Game, Daily
+   Challenge, Rapid Fire variants (Blitz/Survival/Sprint + Fever),
+   reference pages, Objectives Map, step-by-step Tutor, daily quests with
+   chests, streak freezes, weekly XP goal, themes and text size.
+   ===================================================================== */
+const PLUS_DEF={conf:true,cf:{sure:{n:0,ok:0},unsure:{n:0,ok:0},guess:{n:0,ok:0}},luck:0,rh:{},examDate:"",
+  q:{d:"",list:[],claimed:false},freezes:0,fzAt:0,week:{k:"",xp:0,hit:false},wgoal:1500,unl:{},ui:{fs:1},dchal:{last:"",streak:0,best:0},coachN:0,tut:{}};
+for(const k in PLUS_DEF)if(S[k]===undefined)S[k]=JSON.parse(JSON.stringify(PLUS_DEF[k]));
+const _freshPlus=fresh;fresh=function(){return Object.assign(_freshPlus(),JSON.parse(JSON.stringify(PLUS_DEF)))};
+ACH.push(["coached","Coached Up","Finish a Coach round"],["fever","Fever Pitch","Reach Fever in Rapid Fire"],["calib","Know What You Know","Tag 50 answers with your confidence"],
+  ["quest","Quest Master","Complete all 3 daily quests"],["chest","Treasure Hunter","Open 5 chests"],["daily3","Daily Habit","Finish the Daily Challenge 3 days in a row"],["weekly","Week Warrior","Hit your weekly XP goal"],["survivor","Survivor","Answer 25 in Survival"],["scholar","Scholar","Finish a Tutor lesson"]);
+const pct0=(a,b)=>b?Math.round(a/b*100):0;
+function seeded(seed){let h=2166136261;for(const c of String(seed)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return ()=>{h^=h<<13;h^=h>>>17;h^=h<<5;return ((h>>>0)%1e6)/1e6}}
+function sShuffle(a,rnd){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function weekKey(t){const d=new Date(t||Date.now());const day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return dayKey(d.getTime())}
+
+/* ---------------- confidence tags ---------------- */
+const tagRound=()=>R&&!R.nav&&!R.rapid&&S.conf!==false;
+function setConf(k){const q=R&&R.qs[R.i];if(!q||q.answered)return;q.conf=k;["sure","unsure","guess"].forEach(x=>{const b=document.getElementById("cf_"+x);if(b&&b.classList)b.classList.toggle("on",x===k)})}
+const _showQPlus=showQ;showQ=function(){
+  if(R&&R.lives!=null)R.name="Survival "+"❤️".repeat(Math.max(0,R.lives));
+  if(R&&R.deadline&&!R.nav&&Date.now()>R.deadline){return endRound()}
+  _showQPlus();if(!R||R.nav)return;const q=R.qs[R.i];
+  if(tagRound()){q.conf=q.conf||"sure";app.innerHTML=app.innerHTML.replace('<div id="after"></div>',`<div class="row conf" id="confrow"><span class="sub" style="font-size:13px">How sure are you?</span>${[["sure","😎 Sure","S"],["unsure","🤔 Unsure","U"],["guess","🎲 Guessing","G"]].map(([k,l,h])=>`<button class="chip ${q.conf===k?"on":""}" id="cf_${k}" onclick="setConf('${k}')" title="Key ${h}">${l}</button>`).join("")}</div><div id="after"></div>`)}
+  if(R.qlimit&&!R.rapid){const lim=R.qlimit*1000,st=Date.now();app.innerHTML=app.innerHTML.replace('<div class="prompt">',`<div class="timer"><i id="tbar"></i></div><div class="prompt">`);stopTimer();timerId=setInterval(()=>{const left=lim-(Date.now()-st);const b=document.getElementById("tbar");if(b)b.style.width=Math.max(0,left/lim*100)+"%";if(left<=0){stopTimer();if(!q.answered)grade(q,[])}},100)}
+  const kh=keyHandler;keyHandler=e=>{if(!q.answered&&tagRound()&&/^[sug]$/i.test(e.key)){setConf({s:"sure",u:"unsure",g:"guess"}[e.key.toLowerCase()]);return}if(kh)kh(e)}};
+const _gradePlus=grade;grade=function(q,picks){const before=R?R.points||0:0,conf=tagRound()?(q.conf||"sure"):null;_gradePlus(q,picks);if(!R)return;
+  if(conf){const c=S.cf[conf];c.n++;if(q.ok)c.ok++;const tagged=S.cf.sure.n+S.cf.unsure.n+S.cf.guess.n;if(tagged>=50)award("calib");
+    if(q.ok&&conf!=="sure"&&!q.gen){addMiss(q);if(conf==="guess")S.luck++;const a=document.getElementById("after");if(a)a.innerHTML=`<div class="sub" style="margin-bottom:6px">${conf==="guess"?"🎲 Right, but a guess":"🤔 Right, but you weren't sure"}: added to Review so it sticks.</div>`+a.innerHTML}}
+  if(R.rapid){if(q.ok&&R.fever)R.points+=R.points-before;if(R.streak>=10&&!R.fever&&q.ok){R.fever=true;award("fever");toast("🔥 FEVER! Double points until you miss");qev("fever",1)}if(!q.ok)R.fever=false}
+  if(R.lives!=null&&!q.ok){R.lives--;if(R.lives<=0){const a=document.getElementById("after");if(a)a.innerHTML=a.innerHTML.replace(/<button class="btn" onclick="nextQ\(\)">[^<]*<\/button>/,`<button class="btn" onclick="endRound()">Game over: see results</button>`)}}
+  qev("ans",1);if(q.ok)qev("ok",1);qev("streak",R.streak,true);if(R.kind==="review"&&q.ok)qev("review",1);save()};
+const _nextQPlus=nextQ;nextQ=function(){if(R&&R.lives!=null&&R.lives<=0)return endRound();_nextQPlus()};
+const _readinessPlus=readiness;readiness=function(){const r=_readinessPlus();if(r.pct!=null){const A=Object.values(S.dom).reduce((t,x)=>t+x.a,0);if(A)r.pct=Math.max(0,r.pct-Math.round(S.luck/A*100))}return r};
+
+/* ---------------- new round kinds ---------------- */
+function dailyQs(){const rnd=seeded(EXAM.id+dayKey());return sShuffle(WRITTEN,rnd).slice(0,10).map(mk)}
+function coachWeak(n){return OBJS.map(([o,t])=>{const x=S.obj[o]||{c:0,a:0};return {o,t,s:(x.c+1)/(x.a+2),a:x.a,p:x.a?x.c/x.a:null}}).sort((a,b)=>a.s-b.s||a.a-b.a).slice(0,n||3)}
+let CG={doms:Object.keys(DOMS),type:"mixed",n:20,qt:0,lim:0,end:false};
+function customQs(c){const doms=c.doms.map(String);let pool;if(c.type==="mistakes")return missPick(c.n).map(fromMiss);
+  const W=shuffle(WRITTEN.filter(q=>doms.includes(String(domOf(q.obj)))));const out=[];
+  for(let i=0;i<c.n;i++){if(c.type==="written"||(c.type==="mixed"&&Math.random()<.75)){if(W.length)out.push(mk(W.pop()));continue}let d=null;for(let k=0;k<20&&!d;k++){const g=genDrill();if(doms.includes(String(domOf(g.obj))))d=g}if(d)out.push(d);else if(W.length)out.push(mk(W.pop()))}return out}
+const _startRoundPlus=startRound;startRound=function(kind,arg){
+  if(kind==="daily")return launch({kind,name:"Daily Challenge"},dailyQs());
+  if(kind==="coach"){const w=coachWeak(3);let qs=[];w.forEach(x=>qs=qs.concat(shuffle(poolFor({obj:x.o})).slice(0,4).map(mk)));while(qs.length<12){const g=genQ({});qs.push(g)}return launch({kind,name:"Coach"},shuffle(qs).slice(0,12))}
+  if(kind==="blitz")return launch({kind,name:"Blitz",rapid:true,limit:15,points:0},Array.from({length:20},()=>genQ({drillShare:.35})));
+  if(kind==="survival")return launch({kind,name:"Survival",rapid:true,limit:20,points:0,lives:3,endless:true,f:{drillShare:.35}},[genQ({drillShare:.35})]);
+  if(kind==="sprint")return launch({kind,name:"Sprint",rapid:true,limit:10,points:0},Array.from({length:25},()=>genDrill()));
+  if(kind==="custom"){const c=arg||CG,qs=customQs(c);if(!qs.length){toast("No questions match those settings.");return customSetup()}const o={kind,name:"Custom Game",custom:Object.assign({},c)};
+    if(c.end){o.nav=true;o.deadline=Date.now()+(c.lim?c.lim*6e4:qs.length*90e3)}else{if(c.qt)o.qlimit=c.qt;if(c.lim)o.deadline=Date.now()+c.lim*6e4}return launch(o,qs)}
+  return _startRoundPlus(kind,arg)};
+const _endRoundPlus=endRound;endRound=function(){const r=R;if(!r)return;const answered=r.qs.filter(q=>q.answered).length;const firstDaily=r.kind==="daily"&&S.dchal.last!==dayKey();
+  if(r.kind==="custom"&&r.nav&&!r.graded){/* mock-style grading without logging as an exam */}
+  _endRoundPlus();if(!R)return;const qs=r.qs.filter(q=>q.answered||r.nav),ok=qs.reduce((t,q)=>t+(q.pbq?(q.credit||0):q.ok?1:0),0),p=pct0(ok,qs.length);
+  if(r.kind==="daily"&&firstDaily){const y=dayKey(Date.now()-DAY);S.dchal.streak=S.dchal.last===y?S.dchal.streak+1:1;S.dchal.best=Math.max(S.dchal.best,S.dchal.streak);S.dchal.last=dayKey();addXp(50);qev("daily",1);if(S.dchal.streak>=3)award("daily3");
+    app.innerHTML=app.innerHTML.replace('<p class="mono">',`<p>📅 Daily streak: <b>${S.dchal.streak}</b> day${S.dchal.streak===1?"":"s"} · +50 bonus XP</p><p class="mono">`)}
+  if(r.kind==="coach"){S.coachN++;award("coached");qev("coach",1)}
+  if(r.kind==="boss"&&p>=80)qev("boss80",1);if(r.rapid)qev("rapid",r.points,true);if(r.kind==="survival"&&answered>=25)award("survivor");if(r.kind==="custom")qev("custom",answered,true);
+  if(r.kind==="custom"&&r.custom){CG=Object.assign({},r.custom);app.innerHTML=app.innerHTML.replace(`startRound('custom')`,`startRound('custom',CG)`)}
+  const rp=readiness().pct;if(rp!=null)S.rh[dayKey()]=rp;save()};
+
+/* ---------------- hubs: Rapid Fire, Custom ---------------- */
+function rapidHub(){stopTimer();keyHandler=null;window.scrollTo(0,0);app.innerHTML=`<div class="topline"><button class="back" onclick="home()">← Home</button></div><h1>⚡ Rapid Fire</h1><p class="sub">Answer fast: time left and streaks add points. Hit 10 in a row for <b>Fever</b> (double points until you miss).</p>
+  <div class="modes">
+   <button class="mode m2" onclick="startRound('rapid')"><span class="ic">⚡ CLASSIC</span><h3>Classic</h3><p>20 questions, 25 seconds each.</p></button>
+   <button class="mode" onclick="startRound('blitz')"><span class="ic">💨 BLITZ</span><h3>Blitz</h3><p>20 questions, only 15 seconds each.</p></button>
+   <button class="mode m3" onclick="startRound('survival')"><span class="ic">❤️ SURVIVAL</span><h3>Survival</h3><p>Endless questions. Three misses and you're out.</p></button>
+   <button class="mode" onclick="startRound('sprint')"><span class="ic">🏎️ SPRINT</span><h3>Sprint (warm-up)</h3><p>25 quick drills: ${(EXAM.ports||[]).length?"ports, ":""}${(EXAM.tools||[]).length?"tools, ":""}acronyms. 10 seconds each.</p></button></div>`}
+const PRESETS=[["Exam simulation",{doms:Object.keys(DOMS),type:"written",n:EXAM.questions,qt:0,lim:EXAM.minutes,end:true}],["Quick 10 with a timer",{doms:Object.keys(DOMS),type:"mixed",n:10,qt:45,lim:0,end:false}],["Mistakes only",{doms:Object.keys(DOMS),type:"mistakes",n:20,qt:0,lim:0,end:false}],["Drill warm-up",{doms:Object.keys(DOMS),type:"mixed",n:30,qt:20,lim:0,end:false}]];
+function customSetup(){stopTimer();keyHandler=null;window.scrollTo(0,0);const sel=(id,opts,v)=>`<select id="${id}" onchange="cgSet('${id}',this.value)">${opts.map(([k,l])=>`<option value="${k}" ${String(v)===String(k)?"selected":""}>${l}</option>`).join("")}</select>`;
+  app.innerHTML=`<div class="topline"><button class="back" onclick="home()">← Home</button></div><h1>⚙️ Custom Game</h1><p class="sub">Build exactly the session you want.</p>
+  <h2>Presets</h2><div class="row">${PRESETS.map((p,i)=>`<button class="btn ghost" onclick="cgPreset(${i})">${p[0]}</button>`).join("")}</div>
+  <h2>Domains</h2><div class="row">${Object.entries(DOMS).map(([d,v])=>`<button class="chip ${CG.doms.includes(d)?"on":""}" onclick="cgDom('${d}')">${d}.0 ${esc(v[0])}</button>`).join("")}</div>
+  <div class="card lbscreen" style="border-radius:10px">
+   <div class="lbf"><span class="lbl">Question source</span>${sel("type",[["mixed","Mixed (written + drills)"],["written","Written questions only"],["mistakes","My mistakes pile only"]],CG.type)}</div>
+   <div class="lbf"><span class="lbl">Number of questions</span>${sel("n",[5,10,20,30,60,90].map(x=>[x,x]),CG.n)}</div>
+   <div class="lbf"><span class="lbl">Timer per question</span>${sel("qt",[[0,"Off"],[20,"20 seconds"],[45,"45 seconds"],[90,"90 seconds"]],CG.qt)}</div>
+   <div class="lbf"><span class="lbl">Overall time limit</span>${sel("lim",[[0,"Off"],[15,"15 minutes"],[30,"30 minutes"],[60,"60 minutes"],[90,"90 minutes"]],CG.lim)}</div>
+   <div class="lbf"><span class="lbl">Show answers</span>${sel("end",[["0","After each question"],["1","At the end, like the real exam"]],CG.end?"1":"0")}</div></div>
+  <div class="row"><button class="btn" onclick="startRound('custom',CG)">▶ Start</button></div>`}
+function cgSet(k,v){CG[k]=k==="type"?v:k==="end"?v==="1":+v;customSetup()}
+function cgDom(d){CG.doms=CG.doms.includes(d)?CG.doms.filter(x=>x!==d):CG.doms.concat(d);if(!CG.doms.length)CG.doms=[d];customSetup()}
+function cgPreset(i){CG=JSON.parse(JSON.stringify(PRESETS[i][1]));customSetup()}
+
+/* ---------------- Coach ---------------- */
+function heatmap(){return `<div class="heat">${OBJS.map(([o,t])=>{const x=S.obj[o];const p=x&&x.a?x.c/x.a:null;const col=p==null?"var(--panel2)":p>=.8?"var(--green)":p>=.6?"var(--amber)":"var(--red)";return `<button class="hc" style="background:${col}" title="${esc(o+" "+t)}${p==null?"":" · "+Math.round(p*100)+"%"}" onclick="studyObj('${o}')">${o}</button>`}).join("")}</div><p class="sub" style="font-size:12px">Green 80%+ · amber 60–79% · red under 60% · grey not tried. Tap one to study it.</p>`}
+function coachHome(){stopTimer();keyHandler=null;window.scrollTo(0,0);const w=coachWeak(3);
+  app.innerHTML=`<div class="topline"><button class="back" onclick="home()">← Home</button></div><h1>🧭 Coach</h1><p class="sub">Your three weakest objectives right now (accuracy with a small-sample correction). Study, practice, then take a 12-question round built from them.</p>
+  ${w.map(x=>{const ls=typeof labsFor==="function"?labsFor(x.o):[],cs=typeof casesFor==="function"?casesFor(x.o):[];return `<div class="card"><b>${x.o}</b> ${esc(x.t)}<div class="sub" style="font-size:13px">${x.a?`${Math.round(x.p*100)}% of ${x.a} answered`:"Not tried yet"}</div>
+   <div class="row"><button class="btn ghost" onclick="studyObj('${x.o}')">📖 Study</button><button class="btn ghost" onclick="tutorStart('${x.o}')">🧑‍🏫 Tutor</button><button class="btn ghost" onclick="startRound('obj','${x.o}')">🎯 Drill</button>${ls[0]?`<button class="btn ghost" onclick="startLab('${ls[0].id}')">🛠️ Lab</button>`:""}${cs[0]?`<button class="btn ghost" onclick="startCase('${cs[0].id}')">🕵️ Case</button>`:""}</div></div>`}).join("")}
+  <div class="row"><button class="btn" onclick="startRound('coach')">▶ Coached round (12 questions)</button></div><h2>All objectives</h2>${heatmap()}`}
+
+/* ---------------- Progress additions ---------------- */
+function passEst(){const ex=S.exams.slice(-8);if(ex.length<2)return null;let w=0,s=0;ex.forEach((e,i)=>{const wt=(e.k==="mock"?2:1)*(1+i/ex.length);w+=wt;s+=wt*e.p});const mean=s/w,sd=Math.max(4,10/Math.sqrt(ex.length)),need=(EXAM.pass-100)/8;
+  const z=(mean-need)/sd,phi=x=>1/(1+Math.exp(-1.702*x));return {mean:Math.round(mean),need:Math.round(need),p:Math.round(phi(z)*100)}}
+function barChart(vals,max,line,lab){if(!vals.length)return `<p class="sub">Nothing yet.</p>`;const W=300,H=110,bw=Math.min(28,W/vals.length-4);
+  return `<svg viewBox="0 0 ${W} ${H+16}" style="width:100%;max-width:520px">${line!=null?`<line x1="0" x2="${W}" y1="${H-line/max*H}" y2="${H-line/max*H}" stroke="var(--amber)" stroke-dasharray="4 3"/>`:""}${vals.map((v,i)=>{const h=Math.max(2,v/max*H),x=i*(W/vals.length)+2;return `<rect x="${x}" y="${H-h}" width="${bw}" height="${h}" rx="3" fill="${line!=null&&v>=line?"var(--green)":"var(--accent2)"}"/><text x="${x+bw/2}" y="${H+12}" font-size="9" fill="var(--muted)" text-anchor="middle">${lab?lab[i]:v}</text>`}).join("")}</svg>`}
+function daysLeft(){if(!S.examDate)return null;const m=String(S.examDate).match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(!m)return null;const t=new Date(+m[1],+m[2]-1,+m[3]).getTime();const now=new Date();now.setHours(0,0,0,0);return Math.round((t-now.getTime())/DAY)}
+function setExamDate(v){S.examDate=v||"";save();progressScreen()}
+function setGoal(v){S.wgoal=+v;save();progressScreen()}
+const _progressPlus=progressScreen;progressScreen=function(){_progressPlus();const pe=passEst(),ex=S.exams.slice(-12),dl=daysLeft(),rh=Object.keys(S.rh).sort().slice(-14);
+  const cal=["sure","unsure","guess"].map(k=>{const c=S.cf[k];return `<tr><td>${{sure:"😎 Sure",unsure:"🤔 Unsure",guess:"🎲 Guessing"}[k]}</td><td class="mono">${c.n}</td><td class="mono">${c.n?pct0(c.ok,c.n)+"%":"—"}</td></tr>`}).join("");
+  app.innerHTML=app.innerHTML.replace("<h2>Exam scores</h2>",`<h2>Pass estimate</h2><div class="card">${pe?`<div class="big">${pe.p}%</div><p>Rough chance of passing, from your last ${Math.min(8,S.exams.length)} Boss Battles and mock exams (mocks count double, recent ones more). Your recent average is <b>${pe.mean}%</b>; the pass line is about <b>${pe.need}%</b>.</p><p><b>${pe.p>=80?"✅ Looks ready: consider booking the exam.":pe.p>=50?"🟡 Close: keep drilling your weak objectives.":"🔴 Not yet: use Coach and Review daily."}</b></p>`:`<p class="sub">Take at least two Boss Battles or mock exams to see an estimate.</p>`}<p class="sub" style="font-size:12px">A rough statistical guess, not an official prediction.</p></div>
+   <h2>📅 Exam day</h2><div class="card"><div class="lbf"><span class="lbl">My exam date</span><input class="ans sm" type="date" value="${esc(S.examDate)}" onchange="setExamDate(this.value)"></div>${dl!=null?`<p><b>${dl>0?dl+" day"+(dl===1?"":"s")+" to go":dl===0?"Exam day: good luck!":"Exam date has passed"}</b></p>`:""}
+    <div class="lbf"><span class="lbl">Weekly XP goal</span><select onchange="setGoal(this.value)">${[750,1500,2500,4000].map(g=>`<option value="${g}" ${S.wgoal===g?"selected":""}>${g} XP</option>`).join("")}</select></div>
+    <div class="lbf"><span class="lbl">Confidence tags on questions</span><button class="chip ${S.conf!==false?"on":""}" onclick="S.conf=S.conf===false;save();progressScreen()">${S.conf!==false?"On":"Off"}</button></div></div>
+   <h2>Exam score history</h2><div class="card">${barChart(ex.map(e=>e.p),100,Math.round((EXAM.pass-100)/8))}<p class="sub" style="font-size:12px">Dashed line = approximate pass line.</p></div>
+   <h2>Readiness by day</h2><div class="card">${barChart(rh.map(k=>S.rh[k]),100,80,rh.map(k=>k.slice(5)))}</div>
+   <h2>Confidence calibration</h2><div class="card"><table class="cheat"><tr><th>Tag</th><th>Answers</th><th>Correct</th></tr>${cal}</table><p class="sub" style="font-size:12px">Good calibration: Sure ≈ 90%+, Guessing ≈ 25–40%. Lucky guesses (${S.luck}) are subtracted from readiness.</p></div>
+   <h2>Objective heatmap</h2><div class="card">${heatmap()}</div>
+   <h2>Exam scores</h2>`)};
+
+/* ---------------- reference pages + Objectives Map ---------------- */
+function refList(){const R2=(EXAM.refs||[]).slice();if((EXAM.ports||[]).length)R2.unshift({id:"_ports",t:"Port table",html:`<table class="cheat"><tr><th>Port</th><th>Proto</th><th>Service</th><th>Notes</th></tr>${EXAM.ports.map(p=>`<tr><td class="mono">${p[0]}</td><td>${p[1]||""}</td><td><b>${p[2]}</b></td><td class="sub">${p[3]||""}</td></tr>`).join("")}</table>`});
+  if((EXAM.tools||[]).length)R2.unshift({id:"_tools",t:EXAM.toolsTitle||"Tools & commands",html:`<table class="cheat">${EXAM.tools.map(t=>`<tr><td class="mono"><b>${esc(t[0])}</b></td><td>${t[1][0].toUpperCase()+t[1].slice(1)}<div class="sub">${t[3]||""}</div></td><td class="mono sub">${t[2]}</td></tr>`).join("")}</table>`});
+  R2.push({id:"_acr",t:"Acronym glossary",html:`<input class="ans sm" placeholder="Filter…" oninput="refFilter(this.value)"><table class="cheat" id="acrtab">${EXAM.acr.slice().sort((a,b)=>a[0].localeCompare(b[0])).map(a=>`<tr data-k="${esc((a[0]+" "+a[1]).toLowerCase())}"><td class="mono"><b>${esc(a[0])}</b></td><td>${esc(a[1])}<div class="sub">${a[3]||""}</div></td></tr>`).join("")}</table>`});
+  if((EXAM.facts||[]).length)R2.push({id:"_facts",t:"Key facts",html:`<table class="cheat">${EXAM.facts.map(f=>`<tr><td><b>${f[0]}</b></td><td>${f[1]}</td></tr>`).join("")}</table>`});return R2}
+function refHome(){stopTimer();keyHandler=null;window.scrollTo(0,0);app.innerHTML=`<div class="topline"><button class="back" onclick="home()">← Home</button></div><h1>📋 Reference</h1><p class="sub">Cheat sheets to review before practice or right before the exam.</p>
+  <div class="modes">${refList().map(r=>`<button class="mode" onclick="refShow('${r.id}')"><span class="ic">📋 SHEET</span><h3>${esc(r.t)}</h3></button>`).join("")}<button class="mode m3" onclick="objMap()"><span class="ic">🗺️ MAP</span><h3>Objectives Map</h3></button></div>`}
+function refShow(id){const r=refList().find(x=>x.id===id);if(!r)return refHome();window.scrollTo(0,0);app.innerHTML=`<div class="topline"><button class="back" onclick="refHome()">← Reference</button></div><h1>📋 ${esc(r.t)}</h1><div class="card lesson">${r.html}</div>`}
+function refFilter(v){v=String(v||"").toLowerCase();const t=document.getElementById("acrtab");if(!t||!t.querySelectorAll)return;t.querySelectorAll("tr").forEach(tr=>{tr.style.display=!v||(tr.dataset.k||"").includes(v)?"":"none"})}
+function objMap(){stopTimer();keyHandler=null;window.scrollTo(0,0);const cnt=o=>WRITTEN.filter(q=>q.obj===o).length;
+  app.innerHTML=`<div class="topline"><button class="back" onclick="refHome()">← Reference</button></div><h1>🗺️ Objectives Map</h1><p class="sub">Every official objective with the game content that covers it. Tap an objective to study it.</p>
+  ${Object.entries(DOMS).map(([d,v])=>`<h2>${d}.0 ${esc(v[0])} <span class="tag">${v[1]}%</span></h2><div class="card"><table class="cheat"><tr><th>Objective</th><th>Q</th><th>Labs</th><th>Cases</th><th>You</th></tr>${OBJS.filter(([o])=>String(domOf(o))===d).map(([o,t])=>{const x=S.obj[o];const p=x&&x.a?Math.round(x.c/x.a*100)+"%":"—";return `<tr><td><a href="#" onclick="studyObj('${o}');return false"><b>${o}</b></a> ${esc(t)}${S.studied[o]?" ✔":""}</td><td class="mono">${cnt(o)}</td><td class="mono">${typeof labsFor==="function"?labsFor(o).length:0}</td><td class="mono">${typeof casesFor==="function"?casesFor(o).length:0}</td><td class="mono">${p}</td></tr>`}).join("")}</table></div>`).join("")}`}
+
+/* ---------------- step-by-step Tutor (offline) ---------------- */
+let TU=null;
+function tutorCards(o){const L=EXAM.lessons[o]||{},c=[];if(L.sum)c.push({h:"The big idea",b:`<p>${L.sum}</p>`});(L.k||[]).forEach((k,i)=>{if(i%2===0)c.push({h:"Key point",b:`<ul><li>${k}</li>${L.k[i+1]?`<li>${L.k[i+1]}</li>`:""}</ul>`})});(L.s||[]).forEach(s=>c.push({h:s[0],b:s[1]}));(L.sc||[]).forEach(s=>c.push({h:"Scenario",b:`<p><b>${s[0]}</b></p><details><summary>Show answer</summary><p>${s[1]}</p></details>`}));if((L.tr||[]).length)c.push({h:"Common traps",b:`<ul>${L.tr.map(t=>`<li>${t}</li>`).join("")}</ul>`});return c}
+function tutorStart(o){const cards=tutorCards(o),qs=shuffle(poolFor({obj:o})).slice(0,3).map(mk);const steps=[];cards.forEach((c,i)=>{steps.push({t:"card",c});if(i%3===2&&qs.length>steps.filter(s=>s.t==="q").length+1)steps.push({t:"q",q:qs[steps.filter(s=>s.t==="q").length]})});
+  const used=steps.filter(s=>s.t==="q").length;qs.slice(used).forEach(q=>steps.push({t:"q",q,final:true}));TU={o,steps,i:0,ok:0,n:0};tutorShow()}
+function tutorShow(){const T=TU,s=T.steps[T.i];window.scrollTo(0,0);keyHandler=null;
+  if(!s){const p=pct0(T.ok,T.n);S.tut[T.o]={p,t:Date.now()};award("scholar");addXp(15);markActive();save();app.innerHTML=`<div class="topline"><button class="back" onclick="studyObj('${T.o}')">← ${T.o}</button></div><div class="card" style="text-align:center"><div class="big">${T.ok}/${T.n}</div><p>Lesson ${T.o} complete${T.n?` · ${p}% on the checks`:""}. +15 XP</p><div class="row" style="justify-content:center"><button class="btn" onclick="startRound('obj','${T.o}')">Practice ${T.o}</button><button class="btn ghost" onclick="coachHome()">Coach</button></div></div>`;return}
+  const head=`<div class="topline"><button class="back" onclick="studyObj('${T.o}')">← ${T.o}</button><span class="tag">🧑‍🏫 Tutor</span><span class="counter">Step ${T.i+1}/${T.steps.length}</span></div><div class="bar"><i style="width:${Math.round(T.i/T.steps.length*100)}%"></i></div>`;
+  if(s.t==="card"){app.innerHTML=`${head}<h1>${esc(s.c.h)}</h1><div class="card lesson">${s.c.b}</div><div class="row"><button class="btn" onclick="TU.i++;tutorShow()">Got it →</button></div>`;return}
+  const q=s.q;app.innerHTML=`${head}<h1>${s.final?"Final check":"Quick check"}</h1><div class="prompt">${q.prompt}${q.multi?` <span class="choose">(Choose ${q.cs.length===2?"two":q.cs.length}.)</span>`:""}</div>${q.exhibit?`<div class="log exhibit"><div class="xh">EXHIBIT</div>${q.exhibit}</div>`:""}<div class="opts">${q.opts.map((o,i)=>`<button class="opt" id="o${i}" onclick="tutorPick(${i})"><span class="k">${i+1}</span><span>${o}</span></button>`).join("")}</div><div id="after"></div>`}
+function tutorPick(i){const q=TU.steps[TU.i].q;if(q.answered)return;if(q.multi){if(!q.sel.includes(i))q.sel.push(i);const b=document.getElementById("o"+i);if(b&&b.classList)b.classList.add("sel");if(q.sel.length<q.cs.length)return}else q.sel=[i];
+  q.answered=true;q.ok=q.sel.slice().sort().join()===q.cs.join();TU.n++;if(q.ok)TU.ok++;else addMiss(q);record(q.obj,q.ok);
+  q.opts.forEach((_,k)=>{const b=document.getElementById("o"+k);if(b&&b.classList){b.disabled=true;b.classList.add(q.cs.includes(k)?"ok":q.sel.includes(k)?"bad":"dim")}});
+  const a=document.getElementById("after");if(a)a.innerHTML=`<div class="fb ${q.ok?"":"no"}"><b class="v">${q.ok?"✔ Correct":"✘ Not quite"}</b>${q.ex}</div>${q.ok?"":whyHtml(q)}<div class="row"><button class="btn" onclick="TU.i++;tutorShow()">Continue →</button></div>`;save()}
+const _studyObjTutor=studyObj;studyObj=function(o){_studyObjTutor(o);app.innerHTML=app.innerHTML.replace(/(<h1[^>]*>[\s\S]*?<\/h1>)/,`$1<div class="row"><button class="btn" onclick="tutorStart('${o}')">🧑‍🏫 Learn it step by step${S.tut[o]?" ✔":""}</button></div>`)};
+
+/* ---------------- daily quests, chests, freezes, weekly goal ---------------- */
+const QUESTS=[["ans",20,"Answer 20 questions",0],["ok",15,"Get 15 answers right",0],["streak",5,"Get 5 right in a row",1],["review",5,"Clear 5 questions from Review",1],["boss80",1,"Score 80%+ in a Boss Battle",1],["rapid",3000,"Score 3,000+ points in Rapid Fire",1],["daily",1,"Finish today's Daily Challenge",0],["lab",1,"Finish a hands-on lab",2],["case",1,"Solve a troubleshooting case",2],["fc",20,"Rate 20 flashcards",2],["sim",1,"Score 80%+ on a PBQ sim",2],["study",2,"Mark 2 objectives studied",2],["coach",1,"Finish a Coach round",2],["custom",20,"Answer 20 in a Custom Game",1]].filter(q=>(q[0]!=="lab"||(EXAM.labs||[]).length)&&(q[0]!=="case"||(EXAM.cases||[]).length));
+function questsToday(){const d=dayKey();if(S.q.d!==d){const rnd=seeded(EXAM.id+"q"+d);const pickT=t=>sShuffle(QUESTS.filter(q=>q[3]===t),rnd)[0];S.q={d,list:[pickT(0),pickT(1),pickT(2)].filter(Boolean).map(q=>({id:q[0],g:q[1],t:q[2],n:0})),claimed:false};save()}return S.q}
+function qev(ev,n,isMax){const Q=questsToday();let ch=false;Q.list.forEach(q=>{if(q.id!==ev||q.n>=q.g)return;q.n=isMax?Math.max(q.n,n):q.n+n;if(q.n>=q.g){q.n=q.g;ch=true;toast(`✅ Quest complete: ${q.t}`)}});if(ch&&Q.list.every(q=>q.n>=q.g)){award("quest");toast("🎁 All quests done: open your chest on the home screen!")}}
+function openChest(){const Q=questsToday();if(Q.claimed||!Q.list.every(q=>q.n>=q.g))return;Q.claimed=true;S.chests=(S.chests||0)+1;if(S.chests>=5)award("chest");const xp=75+ri(126);let extra="";
+  const locked=THEMES.filter(t=>t.chest&&!S.unl[t.id]);if(locked.length&&Math.random()<.35){const t=pick(locked);S.unl[t.id]=1;extra=`<p>🎨 New theme unlocked: <b>${t.n}</b></p>`}else if(S.freezes<2&&Math.random()<.4){S.freezes++;extra=`<p>🧊 You got a streak freeze (${S.freezes}/2).</p>`}
+  addXp(xp);document.getElementById("modal").innerHTML=`<div class="modal"><div class="card" style="text-align:center"><div class="big">🎁</div><p><b>+${xp} XP</b></p>${extra}<button class="btn" onclick="closeModal();home()">Nice!</button></div></div>`;save()}
+const _markActivePlus=markActive;markActive=function(){const t=dayKey(),y=dayKey(Date.now()-DAY),y2=dayKey(Date.now()-2*DAY);
+  if(S.daily.last===y2&&S.freezes>0&&S.daily.streak>0){S.freezes--;S.daily.last=y;toast("🧊 A streak freeze saved your streak")}
+  const had=S.daily.last===t;_markActivePlus();if(!had&&S.daily.streak>0&&S.daily.streak%7===0&&S.fzAt!==S.daily.streak&&S.freezes<2){S.freezes++;S.fzAt=S.daily.streak;toast("🧊 7-day streak: you earned a streak freeze")}};
+const _addXpPlus=addXp;addXp=function(n){const k=weekKey();if(S.week.k!==k)S.week={k,xp:0,hit:false};S.week.xp+=n;if(!S.week.hit&&S.week.xp>=S.wgoal){S.week.hit=true;award("weekly");setTimeout(()=>toast(`🏆 Weekly goal reached: ${S.wgoal} XP`),600)}_addXpPlus(n)};
+if(typeof labCheck==="function"){const _labCheckPlus=labCheck;labCheck=function(){const id=LB&&LB.L.id,had=!!(id&&S.labs[id]);_labCheckPlus();if(id&&!had&&S.labs[id])qev("lab",1)}}
+if(typeof caseFinish==="function"){const _caseFinishPlus=caseFinish;caseFinish=function(){_caseFinishPlus();qev("case",1)}}
+const _rateFCPlus=rateFC;rateFC=function(ok){qev("fc",1);_rateFCPlus(ok)};
+const _submitSimPlus=submitSim;submitSim=function(){_submitSimPlus();if(SM&&(S.simBest[SM.s.id]||0)>=80)qev("sim",1)};
+const _toggleStudiedPlus=toggleStudied;toggleStudied=function(o){const was=!!S.studied[o];_toggleStudiedPlus(o);if(!was&&S.studied[o])qev("study",1)};
+
+/* ---------------- themes and text size ---------------- */
+const THEMES=[
+ {id:"dark",n:"Midnight",v:{}},
+ {id:"light",n:"Daylight",v:null},
+ {id:"forest",n:"Forest",lvl:3,v:{bg:"#0b1510",panel:"#11211a",panel2:"#173026",line:"#244636",text:"#e6f2ea",muted:"#8fb09c",accent:"#5ee39a",accent2:"#7cc4ff"}},
+ {id:"ocean",n:"Deep Ocean",lvl:5,v:{bg:"#06121f",panel:"#0b1d31",panel2:"#102842",line:"#1d3a5c",text:"#e3eef9",muted:"#86a2c0",accent:"#38bdf8",accent2:"#a78bfa"}},
+ {id:"sunset",n:"Sunset",streak:7,v:{bg:"#1a0e14",panel:"#26141d",panel2:"#331a27",line:"#4a2638",text:"#f8e9ef",muted:"#c39aab",accent:"#ff8a5b",accent2:"#ffcc66"}},
+ {id:"terminal",n:"Green Screen",labsN:5,v:{bg:"#030803",panel:"#081208",panel2:"#0c1a0c",line:"#1a3a1a",text:"#c8f7c8",muted:"#6fae6f",accent:"#39ff14",accent2:"#9dff7a"}},
+ {id:"royal",n:"Royal",chest:1,v:{bg:"#100b1d",panel:"#191230",panel2:"#22193f",line:"#34285c",text:"#eee8fb",muted:"#a499c4",accent:"#c084fc",accent2:"#fbbf24"}},
+ {id:"neon",n:"Neon Arcade",chest:1,v:{bg:"#07040f",panel:"#110a1f",panel2:"#180f2c",line:"#2c1d4f",text:"#f2ecff",muted:"#9d8fc7",accent:"#ff3ea5",accent2:"#22d3ee"}}];
+function themeOk(t){if(t.chest)return !!S.unl[t.id];if(t.lvl)return level().l>=t.lvl;if(t.streak)return S.daily.best>=t.streak;if(t.labsN)return Object.keys(S.labs).length>=t.labsN;return true}
+function themeNeed(t){return t.chest?"Find it in a quest chest":t.lvl?`Reach level ${t.lvl}`:t.streak?`Reach a ${t.streak}-day streak`:t.labsN?`Finish ${t.labsN} labs`:""}
+const VARS=["bg","panel","panel2","line","text","muted","accent","accent2"];
+function applyTheme(){const de=document.documentElement;if(!de)return;const t=THEMES.find(x=>x.id===S.theme)||THEMES[0];if(de.classList)de.classList.toggle("light",t.id==="light");if(de.style&&de.style.setProperty)VARS.forEach(k=>{if(t.v&&t.v[k])de.style.setProperty("--"+k,t.v[k]);else if(de.style.removeProperty)de.style.removeProperty("--"+k)});
+  const w=document.querySelector(".wrap");if(w&&w.style)w.style.zoom=S.ui.fs&&S.ui.fs!==1?S.ui.fs:""}
+function themeScreen(){stopTimer();keyHandler=null;window.scrollTo(0,0);app.innerHTML=`<div class="topline"><button class="back" onclick="home()">← Home</button></div><h1>🎨 Themes &amp; text size</h1>
+  <div class="modes">${THEMES.map(t=>{const ok=themeOk(t),on=S.theme===t.id,v=t.v&&t.v.bg?t.v:t.id==="light"?{bg:"#f4f7fb",accent:"#0b9a80",panel:"#fff"}:{bg:"#0a0f1d",accent:"#3ee6c4",panel:"#111a2e"};return `<button class="mode" ${ok?`onclick="setTheme('${t.id}')"`:"disabled"} style="background:${v.bg};border-color:${on?v.accent:"var(--line)"}"><span class="ic" style="color:${v.accent}">${ok?"🎨":"🔒"} THEME</span><h3 style="color:${t.id==="light"?"#111":"#fff"}">${ok?"":"🔒 "}${t.n}${on?" ✔":""}</h3><p style="color:${t.id==="light"?"#444":"#bbb"}">${ok?"Tap to use":themeNeed(t)}</p></button>`}).join("")}</div>
+  <h2>Text size</h2><div class="row">${[[.9,"Small"],[1,"Normal"],[1.12,"Large"],[1.25,"Extra large"]].map(([f,l])=>`<button class="chip ${S.ui.fs===f?"on":""}" onclick="S.ui.fs=${f};save();applyTheme();themeScreen()">${l}</button>`).join("")}</div>`}
+function setTheme(id){const t=THEMES.find(x=>x.id===id);if(!t||!themeOk(t))return;S.theme=id;save();applyTheme();themeScreen()}
+const _hudPlus=hud;hud=function(){_hudPlus();applyTheme()};
+
+/* ---------------- home additions ---------------- */
+const _homePlus=home;home=function(){_homePlus();const Q=questsToday(),dl=daysLeft(),done=Q.list.every(q=>q.n>=q.g),wk=S.week.k===weekKey()?S.week.xp:0,dch=S.dchal.last===dayKey();
+  const panel=`<div class="card"><div class="row" style="margin-top:0;justify-content:space-between"><b>🗓️ Today's quests</b><span class="sub" style="font-size:13px">🧊 ${S.freezes} freeze${S.freezes===1?"":"s"}${dl!=null?` · 📅 ${dl>0?dl+" days to exam":dl===0?"exam day!":"exam passed"}`:""}</span></div>
+   ${Q.list.map(q=>`<div class="dom"><span>${q.n>=q.g?"✅":"⬜"} ${esc(q.t)}</span><span class="meta">${Math.min(q.n,q.g).toLocaleString()}/${q.g.toLocaleString()}</span><div class="bar"><i style="width:${Math.round(Math.min(q.n,q.g)/q.g*100)}%"></i></div></div>`).join("")}
+   ${done&&!Q.claimed?`<div class="row"><button class="btn" onclick="openChest()">🎁 Open your chest</button></div>`:Q.claimed?`<p class="sub" style="font-size:13px">Chest opened. New quests tomorrow.</p>`:""}
+   <div class="dom"><span>🏆 Weekly goal</span><span class="meta">${wk.toLocaleString()}/${S.wgoal.toLocaleString()} XP</span><div class="bar"><i style="width:${Math.min(100,Math.round(wk/S.wgoal*100))}%"></i></div></div></div>`;
+  app.innerHTML=app.innerHTML.replace('<h2>📚 Learn</h2>',panel+'<h2>📚 Learn</h2>')
+   .replace(/(<h2>📚 Learn<\/h2><div class="modes">)/,`$1<button class="mode m2" onclick="coachHome()"><span class="ic">🧭 COACH</span><h3>Coach</h3><p>Finds your 3 weakest objectives and builds a round from them.</p></button><button class="mode m3" onclick="refHome()"><span class="ic">📋 REFERENCE</span><h3>Reference &amp; Objectives Map</h3><p>Cheat sheets, glossary and every objective with its content.</p></button>`)
+   .replace(`onclick="startRound('rapid')"><span class="ic">⚡ RAPID</span><h3>Rapid Fire</h3><p>20 questions on a clock. Speed and streaks score points.</p>`,`onclick="rapidHub()"><span class="ic">⚡ RAPID</span><h3>Rapid Fire</h3><p>Classic, Blitz, Survival and Sprint. Ten in a row starts Fever.</p>`)
+   .replace(/(<h2>⏱️ Test yourself<\/h2><div class="modes">)/,`$1<button class="mode m3" onclick="startRound('daily')"><span class="ic">📅 DAILY</span><h3>Daily Challenge${dch?" ✔":""}</h3><p>10 questions, the same for everyone today. Streak: ${S.dchal.last===dayKey()||S.dchal.last===dayKey(Date.now()-DAY)?S.dchal.streak:0}.</p></button><button class="mode" onclick="customSetup()"><span class="ic">⚙️ CUSTOM</span><h3>Custom Game</h3><p>Pick domains, source, length, timers and when to see answers.</p></button>`)
+   .replace('<button class="btn ghost" onclick="progressScreen()">📈 Progress</button>','<button class="btn ghost" onclick="progressScreen()">📈 Progress</button><button class="btn ghost" onclick="themeScreen()">🎨 Themes</button>')};
+
+/* =====================================================================
+   FX — offline music (Web Audio sequencer, 8 tracks, scene-based auto
+   mode, shuffle) and arcade effects (hit pops, streak callouts, screen
+   shake, Boss HP bar with enrage, round intros, rank stamps, confetti,
+   animated background). Everything is optional, respects
+   prefers-reduced-motion, and degrades silently when an API is missing.
+   ===================================================================== */
+if(!S.audio)S.audio={on:false,vol:.5,mode:"auto",track:"",fx:true,arcade:true,shake:true,bg:true};
+const _freshFx=fresh;fresh=function(){return Object.assign(_freshFx(),{audio:{on:false,vol:.5,mode:"auto",track:"",fx:true,arcade:true,shake:true,bg:true}})};
+const RM=(()=>{try{return !!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)}catch(e){return false}})();
+const N2F=n=>440*Math.pow(2,(n-69)/12);
+/* bpm, root (MIDI), scale, chord degrees, drum style, lead wave, mood */
+const TRACKS=[
+ {id:"lofi",n:"Lo-fi Study",mood:"chill",bpm:78,root:57,sc:[0,2,3,5,7,8,10],ch:[0,5,3,4],dr:"lofi",lead:"triangle",pad:"sine",swing:.12},
+ {id:"focus",n:"Focus Ambient",mood:"chill",bpm:64,root:52,sc:[0,2,4,7,9],ch:[0,3,4,2],dr:"none",lead:"sine",pad:"triangle",swing:0},
+ {id:"rain",n:"Piano Rain",mood:"chill",bpm:72,root:60,sc:[0,2,4,5,7,9,11],ch:[0,5,3,4],dr:"soft",lead:"triangle",pad:"sine",swing:.08},
+ {id:"synth",n:"Synthwave Drive",mood:"hype",bpm:108,root:50,sc:[0,2,3,5,7,8,10],ch:[0,5,2,6],dr:"four",lead:"sawtooth",pad:"sawtooth",swing:0},
+ {id:"chip",n:"Chiptune Quest",mood:"hype",bpm:140,root:60,sc:[0,2,4,5,7,9,11],ch:[0,3,4,0],dr:"chip",lead:"square",pad:"square",swing:0},
+ {id:"techno",n:"Techno Pulse",mood:"hype",bpm:126,root:45,sc:[0,3,5,7,10],ch:[0,0,3,4],dr:"four",lead:"square",pad:"sawtooth",swing:0},
+ {id:"dnb",n:"Drum & Bass Rush",mood:"hype",bpm:172,root:48,sc:[0,2,3,5,7,8,10],ch:[0,5,3,6],dr:"dnb",lead:"sawtooth",pad:"triangle",swing:0},
+ {id:"boss",n:"Boss Battle Epic",mood:"hype",bpm:150,root:45,sc:[0,1,3,5,7,8,10],ch:[0,1,5,4],dr:"boss",lead:"sawtooth",pad:"sawtooth",swing:0}];
+const DRUMS={none:["","",""],lofi:["x.....x...x.....","....x.......x...","..x...x...x...x."],soft:["x.......x.......","....x.......x...","x.x.x.x.x.x.x.x."],
+ four:["x...x...x...x...","....x.......x...","..x...x...x...x."],chip:["x...x...x...x.x.","....x.......x...","xxxxxxxxxxxxxxxx"],
+ dnb:["x.........x.....","....x.......x..x","x.x.x.x.x.x.x.x."],boss:["x.x.x...x.x.x.x.","....x.......x...","x.x.x.x.x.x.x.x."]};
+const MU={ctx:null,master:null,timer:null,tr:null,step:0,next:0,bar:0,rnd:Math.random,scene:"home",noise:null};
+function muCtx(){if(MU.ctx)return MU.ctx;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;try{MU.ctx=new AC();MU.master=MU.ctx.createGain();MU.master.gain.value=S.audio.vol*.5;MU.master.connect(MU.ctx.destination);
+  const b=MU.ctx.createBuffer(1,MU.ctx.sampleRate*.5,MU.ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;MU.noise=b}catch(e){MU.ctx=null}return MU.ctx}
+function tone(t,f,dur,type,vol,dest){const c=MU.ctx,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0005,t+dur);o.connect(g);g.connect(dest||MU.master);o.start(t);o.stop(t+dur+.05)}
+function hit(t,kind){const c=MU.ctx;if(kind==="k"){const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(40,t+.12);g.gain.setValueAtTime(.7,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g);g.connect(MU.master);o.start(t);o.stop(t+.3);return}
+  const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=MU.noise;f.type=kind==="h"?"highpass":"bandpass";f.frequency.value=kind==="h"?7000:1800;g.gain.setValueAtTime(kind==="h"?.12:.35,t);g.gain.exponentialRampToValueAtTime(.001,t+(kind==="h"?.05:.15));s.connect(f);f.connect(g);g.connect(MU.master);s.start(t);s.stop(t+.2)}
+function noteOf(T,deg,oct){const n=T.sc.length,o=Math.floor(deg/n);return T.root+12*(oct+o)+T.sc[((deg%n)+n)%n]}
+function muStep(T,t){const st=MU.step%16,sx=st%2?T.swing*(60/T.bpm/4):0,tt=t+sx,deg=T.ch[MU.bar%T.ch.length],dr=DRUMS[T.dr];
+  if(dr[0][st]==="x")hit(tt,"k");if(dr[1][st]==="x")hit(tt,"s");if(dr[2][st]==="x")hit(tt,"h");
+  const spb=60/T.bpm;if(st===0){[0,2,4].forEach(k=>tone(tt,N2F(noteOf(T,deg+k,0)),spb*4,T.pad,T.mood==="chill"?.05:.035))}
+  if(st%4===0||(T.mood==="hype"&&st%2===0))tone(tt,N2F(noteOf(T,deg,-1)),spb*(T.mood==="chill"?1:.45),T.mood==="chill"?"sine":"triangle",.16);
+  const dens=T.mood==="chill"?.28:.55;if(MU.rnd()<dens){const k=[0,2,4,7][Math.floor(MU.rnd()*4)];tone(tt,N2F(noteOf(T,deg+k,1)),spb*(T.mood==="chill"?.9:.3),T.lead,T.lead==="sine"||T.lead==="triangle"?.07:.035)}}
+function muTick(){const c=MU.ctx,T=MU.tr;if(!c||!T)return;const dur=60/T.bpm/4;while(MU.next<c.currentTime+.15){muStep(T,MU.next);MU.next+=dur;MU.step++;if(MU.step%16===0){MU.bar++;if(MU.bar%32===0&&S.audio.mode!=="track")muPlay(muChoose(),true)}}}
+function muChoose(){const a=S.audio,sc=MU.scene;if(a.mode==="track")return TRACKS.find(t=>t.id===a.track)||TRACKS[0];const pool=a.mode==="chill"?TRACKS.filter(t=>t.mood==="chill"):a.mode==="hype"?TRACKS.filter(t=>t.mood==="hype"):a.mode==="all"?TRACKS
+  :sc==="boss"?[TRACKS[7]]:sc==="rapid"?TRACKS.filter(t=>["chip","dnb","techno"].includes(t.id)):sc==="round"?TRACKS.filter(t=>["synth","chip","rain"].includes(t.id)):TRACKS.filter(t=>t.mood==="chill");
+  const others=pool.filter(t=>t!==MU.tr);return pick(others.length?others:pool)}
+function muPlay(T,keep){if(!S.audio.on||!muCtx())return;if(MU.ctx.state==="suspended"&&MU.ctx.resume)MU.ctx.resume();if(MU.tr===T&&keep!==true&&MU.timer)return;MU.tr=T;MU.step=0;MU.bar=0;MU.next=MU.ctx.currentTime+.08;let h=0;for(const ch of T.id)h=h*31+ch.charCodeAt(0);MU.rnd=seeded(T.id+Date.now()%997);
+  if(!MU.timer)MU.timer=setInterval(muTick,40);muNow()}
+function muStop(){if(MU.timer){clearInterval(MU.timer);MU.timer=null}MU.tr=null;muNow()}
+function muScene(sc){if(MU.scene===sc)return;MU.scene=sc;if(S.audio.on&&S.audio.mode==="auto"){const T=muChoose();if(!MU.tr||T.mood!==MU.tr.mood||sc==="boss"||MU.tr.id==="boss")muPlay(T,true)}}
+function muNow(){const el=document.getElementById("munow");if(el)el.textContent=MU.tr?"♪ "+MU.tr.n:"Music off"}
+function muToggle(){S.audio.on=!S.audio.on;save();if(S.audio.on)muPlay(muChoose(),true);else muStop();fxPanel()}
+function muNext(){if(!S.audio.on){S.audio.on=true;save()}muPlay(muChoose(),true);fxPanel()}
+function muSet(k,v){S.audio[k]=v;if(k==="vol"&&MU.master)MU.master.gain.value=v*.5;if(k==="track"){S.audio.mode="track"}save();if((k==="mode"||k==="track")&&S.audio.on)muPlay(muChoose(),true);if(k!=="vol")fxPanel()}
+function fxPanel(){const a=S.audio,m=document.getElementById("modal");if(!m)return;const tg=(k,l)=>`<div class="lbf"><span class="lbl">${l}</span><button class="chip ${a[k]?"on":""}" onclick="S.audio.${k}=!S.audio.${k};save();fxApplyBg();fxPanel()">${a[k]?"On":"Off"}</button></div>`;
+  m.innerHTML=`<div class="modal" onclick="if(event.target===this)closeModal()"><div class="card lbscreen" style="max-width:420px;width:100%"><h2 style="margin-top:0">🎵 Music &amp; effects</h2>
+   <div class="row" style="margin-top:0"><button class="btn" onclick="muToggle()">${a.on?"⏸ Music off":"▶ Music on"}</button><button class="btn ghost" onclick="muNext()">⏭ Next track</button></div><p class="sub mono" id="munow" style="font-size:13px">${MU.tr?"♪ "+MU.tr.n:"Music off"}</p>
+   <div class="lbf"><span class="lbl">Mode</span><select onchange="muSet('mode',this.value)">${[["auto","Auto (changes with what you're doing)"],["all","Shuffle all"],["chill","Shuffle chill"],["hype","Shuffle hype"],["track","One track"]].map(([k,l])=>`<option value="${k}" ${a.mode===k?"selected":""}>${l}</option>`).join("")}</select></div>
+   <div class="lbf"><span class="lbl">Track</span><select onchange="muSet('track',this.value)">${TRACKS.map(t=>`<option value="${t.id}" ${a.mode==="track"&&a.track===t.id?"selected":""}>${t.mood==="chill"?"🌙":"🔥"} ${esc(t.n)}</option>`).join("")}</select></div>
+   <div class="lbf"><span class="lbl">Volume</span><input type="range" min="0" max="1" step="0.05" value="${a.vol}" oninput="muSet('vol',+this.value)"></div>
+   ${tg("arcade","Arcade effects (pops, combos, Boss HP)")}${tg("shake","Screen shake on misses")}${tg("bg","Animated background")}
+   <div class="lbf"><span class="lbl">Sound effects</span><button class="chip ${S.snd?"on":""}" onclick="S.snd=!S.snd;save();fxPanel()">${S.snd?"On":"Off"}</button></div>
+   ${RM?`<p class="sub" style="font-size:12px">Your device asks for reduced motion, so shake and the moving background stay off.</p>`:""}
+   <div class="row"><button class="btn ghost" onclick="closeModal()">Close</button></div></div></div>`}
+
+/* ---------------- arcade effects ---------------- */
+let PTR={x:null,y:null};try{document.addEventListener&&document.addEventListener("pointerdown",e=>{PTR={x:e.clientX,y:e.clientY}},true)}catch(e){}
+function fxLayer(){try{let l=document.getElementById("fxl");if(!l&&document.createElement&&document.body&&document.body.appendChild){l=document.createElement("div");l.id="fxl";document.body.appendChild(l)}return l&&typeof l.appendChild==="function"?l:null}catch(e){return null}}
+function fxPop(txt,cls,x,y){if(!S.audio.arcade)return;const l=fxLayer();if(!l||!document.createElement)return;const d=document.createElement("div");d.className="fxpop "+(cls||"");d.textContent=txt;
+  const W=window.innerWidth||400,H=window.innerHeight||800;d.style.left=(x!=null?x:W/2)+"px";d.style.top=(y!=null?y:H*.4)+"px";l.appendChild(d);setTimeout(()=>{if(d.remove)d.remove()},1100)}
+function fxShake(){if(!S.audio.shake||RM)return;const w=document.querySelector(".wrap");if(!w||!w.classList)return;w.classList.remove("shake");void w.offsetWidth;w.classList.add("shake");setTimeout(()=>w.classList.remove("shake"),420)}
+function fxConfetti(){if(!S.audio.arcade||RM)return;const l=fxLayer();if(!l||!document.createElement)return;const cols=["#3ee6c4","#7cc4ff","#ffcc66","#ff6b8a","#a78bfa"];
+  for(let i=0;i<60;i++){const d=document.createElement("i");d.className="cf";d.style.left=Math.random()*100+"vw";d.style.background=cols[i%cols.length];d.style.animationDelay=Math.random()*.6+"s";d.style.transform=`rotate(${Math.random()*360}deg)`;l.appendChild(d);setTimeout(()=>{if(d.remove)d.remove()},3200)}}
+function fxBanner(txt,cls){if(!S.audio.arcade)return;const l=fxLayer();if(!l||!document.createElement)return;const d=document.createElement("div");d.className="fxban "+(cls||"");d.textContent=txt;l.appendChild(d);setTimeout(()=>{if(d.remove)d.remove()},1300)}
+const CALLS={3:"COMBO x3",5:"ON FIRE! x5",10:"UNSTOPPABLE x10",15:"LEGENDARY x15",20:"GODLIKE x20",30:"NETWORK DEITY x30"};
+const TAUNTS=["Is that all you've got?","My packets are faster than you!","You'll never pass this domain!","I've seen better answers from a toaster.","Come on, hit me with your best shot!"];
+const BHP=()=>R&&R.kind==="boss"&&S.audio.arcade?R:null;
+const _launchFx=launch;launch=function(o,qs){_launchFx(o,qs);if(!R)return;muScene(R.kind==="boss"?"boss":R.rapid?"rapid":"round");
+  if(R.kind==="boss"){fxBanner("FIGHT!","boss")}else if(R.rapid||R.kind==="daily"||R.kind==="mock")fxBanner(R.kind==="mock"?"EXAM START":"GO!")};
+const _showQFx=showQ;showQ=function(){_showQFx();const B=BHP();if(B&&B.bhp==null){B.bhp=100;B.bmax=100}if(B&&!B.nav&&app.innerHTML.indexOf('class="bosshp"')<0){const p=Math.max(0,Math.round(B.bhp/B.bmax*100));
+  app.innerHTML=app.innerHTML.replace('<div class="prompt">',`<div class="bosshp ${p<=30?"enrage":""}"><span>👾 ${p<=30?"ENRAGED ":""}BOSS</span><div class="bar"><i style="width:${p}%"></i></div><span class="mono">${p}%</span></div><div class="prompt">`)}};
+const _gradeFx=grade;grade=function(q,picks){_gradeFx(q,picks);if(!R)return;const fast=q.t0?Date.now()-q.t0:null;
+  if(q.ok){const lbl=R.rapid&&fast!=null&&fast<R.limit*300?"PERFECT!":R.streak>=5?"GREAT!":"NICE!";fxPop(lbl,"ok",PTR.x,PTR.y);if(CALLS[R.streak])fxBanner(CALLS[R.streak],"combo")}
+  else{fxPop(picks.length?"MISS":"TIME!","bad",PTR.x,PTR.y);fxShake()}
+  const B=BHP();if(B){const dmg=Math.round(100/Math.max(1,B.qs.length)*(q.ok?1:0));const was=B.bhp;B.bhp=Math.max(0,B.bhp-dmg);if(!q.ok&&Math.random()<.6)fxPop(pick(TAUNTS),"taunt");if(was>30&&B.bhp<=30&&B.bhp>0)fxBanner("BOSS ENRAGED!","boss");if(B.bhp===0&&was>0)fxBanner("K.O.!","boss")}};
+const _endRoundFx=endRound;endRound=function(){const r=R;_endRoundFx();if(!r||!R)return;muScene("home");const qs=r.qs.filter(q=>q.answered||r.nav);if(!qs.length)return;
+  const ok=qs.reduce((t,q)=>t+(q.pbq?(q.credit||0):q.ok?1:0),0),p=Math.round(ok/qs.length*100),stars=p>=90?3:p>=75?2:p>=50?1:0,rank=p>=95?"S":p>=85?"A":p>=70?"B":p>=55?"C":"D";
+  if(!r.rapid||r.kind!=="sprint"){app.innerHTML=app.innerHTML.replace('<div class="card" style="text-align:center">',`<div class="card" style="text-align:center"><div class="stamp r${rank}">${rank}</div><div class="stars">${"★".repeat(stars)}${"☆".repeat(3-stars)}</div>`)}
+  if(p>=80)fxConfetti()};
+const _homeFx=home;home=function(){_homeFx();muScene("home");app.innerHTML=app.innerHTML.replace('<button class="btn ghost" onclick="themeScreen()">🎨 Themes</button>','<button class="btn ghost" onclick="themeScreen()">🎨 Themes</button><button class="btn ghost" onclick="fxPanel()">🎵 Music &amp; FX</button>')};
+const _studyObjFx=studyObj;studyObj=function(o){_studyObjFx(o);muScene("study")};
+
+/* ---------------- animated background ---------------- */
+let BG=null;
+function fxApplyBg(){const on=S.audio.bg&&!RM;let c=document.getElementById("fxbg");if(!on){if(c&&c.remove)c.remove();if(BG){clearInterval(BG);BG=null}return}
+  if(c||!document.createElement||!document.body||!document.body.insertBefore)return;c=document.createElement("canvas");c.id="fxbg";document.body.insertBefore(c,document.body.firstChild);const g=c.getContext&&c.getContext("2d");if(!g)return;
+  const pts=Array.from({length:38},()=>({x:Math.random(),y:Math.random(),vx:(Math.random()-.5)*.0006,vy:(Math.random()-.5)*.0006}));
+  BG=setInterval(()=>{if(document.hidden)return;const W=c.width=window.innerWidth,H=c.height=window.innerHeight;g.clearRect(0,0,W,H);const col=(getComputedStyle(document.documentElement).getPropertyValue("--accent")||"#3ee6c4").trim();g.strokeStyle=col;g.fillStyle=col;
+   pts.forEach(p=>{p.x=(p.x+p.vx+1)%1;p.y=(p.y+p.vy+1)%1});for(let i=0;i<pts.length;i++){const a=pts[i];g.globalAlpha=.35;g.beginPath();g.arc(a.x*W,a.y*H,1.6,0,7);g.fill();for(let j=i+1;j<pts.length;j++){const b=pts[j],d=Math.hypot((a.x-b.x)*W,(a.y-b.y)*H);if(d<120){g.globalAlpha=(1-d/120)*.18;g.beginPath();g.moveTo(a.x*W,a.y*H);g.lineTo(b.x*W,b.y*H);g.stroke()}}}},50)}
+try{fxApplyBg()}catch(e){}
+/* music can only start after a tap: resume on the first gesture if it was left on */
+try{document.addEventListener&&document.addEventListener("pointerdown",function once(){document.removeEventListener("pointerdown",once,true);if(S.audio.on&&!MU.timer)muPlay(muChoose(),true)},true)}catch(e){}
 
 /* ================= BOOT ================= */
 if("serviceWorker"in navigator&&/^https?:$/.test(location.protocol)&&!window.Capacitor)navigator.serviceWorker.register("../../sw.js").catch(()=>{});

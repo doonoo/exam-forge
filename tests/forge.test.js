@@ -168,6 +168,48 @@ function runPage(file) {
     for (const id in decks()) { startFC(id, true); for (let i = 0; i < 6 && FC.cards[FC.i]; i++) { flipFC(); rateFC(i % 3 !== 0); } }
     ok(Object.keys(S.fc).length > 10, "flashcard SRS records");
 
+    // ---------- plus.js: confidence, coach, rapid variants, custom, daily, refs, tutor, quests, themes ----------
+    const loop = (label, max, rightP, tag) => { let n = 0; while (R && n < max) { const q = R.qs[R.i]; if (q.answered) break; if (tag) setConf(tag); ans(q, Math.random() < rightP); ok(q.answered, label + " graded");
+        if (R.lives != null && R.lives <= 0) { nextQ(); break; } const last = !R.endless && R.i >= R.qs.length - 1; nextQ(); n++; if (last) break; } ok(/%|pts|correct/i.test(app.innerHTML), label + " results"); };
+    const cf0 = S.cf.unsure.n; startRound("quick"); ok(app.innerHTML.includes("How sure are you?"), "confidence chips shown");
+    const lq = R.qs.find(q => !q.gen) || R.qs[0]; R.i = R.qs.indexOf(lq); showQ(); setConf("guess"); const luck0 = S.luck; ans(lq, true);
+    ok(S.cf.guess.n >= 1, "guess tagged"); if (!lq.gen) { ok(S.luck === luck0 + 1, "lucky guess counted"); ok(S.miss.some(m => m.key === lq.key), "lucky guess goes to Review"); }
+    quitRound && quitRound(); loop("quick-unsure", 0, 1);
+    startRound("quick"); loop("quick-tagged", 10, .6, "unsure"); ok(S.cf.unsure.n > cf0, "unsure tags recorded");
+    coachHome(); ok(app.innerHTML.includes("Coached round"), "coach screen"); startRound("coach"); ok(R.qs.length === 12, "coach round has 12"); loop("coach", 20, .7); ok(S.ach.coached, "coach achievement");
+    rapidHub(); ok(/Blitz/.test(app.innerHTML) && /Survival/.test(app.innerHTML) && /Sprint/.test(app.innerHTML), "rapid hub lists variants");
+    startRound("blitz"); ok(R.qs.length === 20 && R.limit === 15, "blitz setup"); loop("blitz", 30, 1);
+    startRound("sprint"); ok(R.qs.length === 25 && R.qs.every(q => q.gen), "sprint is drills"); loop("sprint", 30, .8);
+    startRound("survival"); ok(R.lives === 3 && R.endless, "survival setup"); loop("survival", 80, 0); ok(R.lives === 0, "survival ends after 3 misses");
+    startRound("rapid"); R.qs.forEach(q => q.limitless = 1); let fever = false; for (let i = 0; i < 12 && R; i++) { ans(R.qs[R.i], true); if (R.fever) fever = true; if (i < 11) nextQ(); } ok(fever && S.ach.fever, "fever after 10 in a row"); endRound();
+    const d1 = dailyQs().map(q => q.key).join(), d2 = dailyQs().map(q => q.key).join(); ok(d1 === d2 && dailyQs().length === 10, "daily challenge is seeded");
+    const xp0 = S.xp; startRound("daily"); loop("daily", 12, .8); ok(S.dchal.last === dayKey() && S.dchal.streak >= 1 && S.xp >= xp0 + 50, "daily streak + bonus");
+    customSetup(); ok(app.innerHTML.includes("Custom Game"), "custom setup"); cgPreset(1); ok(CG.n === 10 && CG.qt === 45, "custom preset");
+    const d0 = Object.keys(EXAM.domains)[0]; CG = { doms: [d0], type: "written", n: 10, qt: 0, lim: 0, end: false }; startRound("custom", CG); ok(R.qs.every(q => String(domOf(q.obj)) === d0), "custom domain filter"); loop("custom", 12, .5);
+    CG = { doms: Object.keys(EXAM.domains), type: "written", n: 5, qt: 0, lim: 0, end: true }; startRound("custom", CG); ok(R.nav && R.deadline, "custom answers-at-end uses exam navigation"); endRound(); ok(/%/.test(app.innerHTML), "custom exam-style results");
+    S.miss.forEach(m => m.due = 0); if (S.miss.length) { CG = { doms: Object.keys(EXAM.domains), type: "mistakes", n: 5, qt: 0, lim: 0, end: false }; startRound("custom", CG); ok(R.qs.length >= 1, "custom from mistakes"); loop("custom-miss", 6, 1); }
+    CG = { doms: Object.keys(EXAM.domains), type: "mixed", n: 5, qt: 20, lim: 0, end: false }; startRound("custom", CG); ok(R.qlimit === 20 && app.innerHTML.includes("tbar"), "custom per-question timer"); loop("custom-timed", 6, .5);
+    refHome(); const rl = refList(); ok(rl.length >= 4 && (EXAM.refs || []).length >= 4, "reference sheets (" + (EXAM.refs || []).length + " custom)"); rl.forEach(r => { refShow(r.id); ok(app.innerHTML.includes("lesson") && r.html.length > 100, "ref " + r.id + " renders"); });
+    (EXAM.refs || []).forEach(r => ok(r.id && r.t && r.html, "ref fields " + r.id)); refFilter("ip");
+    objMap(); ok(objIds.every(o => app.innerHTML.includes(">" + o + "<")), "objectives map lists every objective");
+    const to = objIds[1]; tutorStart(to); ok(TU.steps.length >= 4 && TU.steps.some(s => s.t === "q"), "tutor steps");
+    let guard = 0; while (TU.i < TU.steps.length && guard++ < 80) { const s = TU.steps[TU.i]; if (s.t === "q") { const q = s.q; (q.multi ? q.cs : [q.cs[0]]).forEach(j => tutorPick(j)); ok(q.answered && q.ok, "tutor check graded"); } TU.i++; tutorShow(); }
+    ok(S.tut[to] && S.tut[to].p === 100 && S.ach.scholar, "tutor complete"); studyObj(to); ok(app.innerHTML.includes("Learn it step by step"), "tutor button on study page");
+    S.q.d = ""; const Q = questsToday(); ok(Q.list.length === 3 && new Set(Q.list.map(q => q.id)).size === 3, "3 daily quests"); Q.list.forEach(q => qev(q.id, q.g, true)); ok(Q.list.every(q => q.n >= q.g) && S.ach.quest, "quests complete");
+    home(); ok(app.innerHTML.includes("Open your chest"), "chest offered"); const xp1 = S.xp; openChest(); ok(S.q.claimed && S.xp >= xp1 + 75, "chest opened"); closeModal();
+    S.daily = { last: dayKey(Date.now() - 2 * DAY), streak: 4, best: 4 }; S.freezes = 1; markActive(); ok(S.daily.streak === 5 && S.freezes === 0, "streak freeze used");
+    S.daily = { last: dayKey(Date.now() - DAY), streak: 6, best: 6 }; S.fzAt = 0; markActive(); ok(S.daily.streak === 7 && S.freezes === 1, "freeze earned at 7 days");
+    S.week = { k: "", xp: 0, hit: false }; S.wgoal = 750; addXp(800); ok(S.week.hit && S.ach.weekly, "weekly goal");
+    S.examDate = dayKey(Date.now() + 10 * DAY); ok(daysLeft() === 10, "exam countdown"); home(); ok(app.innerHTML.includes("10 days to exam"), "countdown on home");
+    ok(app.innerHTML.includes("coachHome()") && app.innerHTML.includes("customSetup()") && app.innerHTML.includes("startRound('daily')") && app.innerHTML.includes("rapidHub()") && app.innerHTML.includes("refHome()") && app.innerHTML.includes("fxPanel()"), "home cards for new modes");
+    for (let i = 0; i < 3; i++) S.exams.push({ k: "mock", p: 82, t: Date.now() }); progressScreen(); ok(/Pass estimate/.test(app.innerHTML) && /calibration/.test(app.innerHTML) && /<svg/.test(app.innerHTML) && passEst().p > 50, "progress: estimate, charts, calibration");
+    themeScreen(); ok(THEMES.length === 8, "8 themes"); delete S.unl.royal; setTheme("royal"); ok(S.theme !== "royal", "locked theme refused"); S.unl.royal = 1; setTheme("royal"); ok(S.theme === "royal", "unlocked theme applied"); setTheme("dark");
+    S.ui.fs = 1.25; applyTheme(); S.ui.fs = 1;
+    // ---------- fx.js ----------
+    fxPanel(); ok(els.modal.innerHTML.includes("Boss Battle Epic") && TRACKS.length === 8, "music panel lists 8 tracks"); muToggle(); muNext(); muSet("mode", "hype"); muSet("vol", .3); muToggle(); closeModal();
+    S.audio.arcade = true; startRound("boss"); ok(app.innerHTML.includes("bosshp"), "boss HP bar"); const hp0 = R.bhp; ans(R.qs[R.i], true); ok(R.bhp < hp0, "boss takes damage"); quitRound && quitRound();
+    startRound("quick"); loop("quick-stamp", 12, 1); ok(app.innerHTML.includes("stamp"), "rank stamp on results");
+
     // backup round trip
     const xp = S.xp; ok(xp > 0, "xp earned"); const code = backupCode(); ok(code.startsWith(EXAM.codePrefix + ":"), "backup prefix");
     const back = parseBackup(code); ok(back.xp === xp, "backup round trip");

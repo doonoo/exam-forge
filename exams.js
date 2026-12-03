@@ -18,7 +18,7 @@ window.EXAMS = [
     title: "CompTIA A+ Core 1",
     code: "220-1201",
     status: "ready",
-    blurb: "Study guide for all 27 objectives, 250 original practice questions, 6 command-line troubleshooting labs, 8 hands-on settings labs, 10 troubleshooting cases, 10 PBQ sims, flashcards and a 90-question mock exam.",
+    blurb: "Study guide for all 27 objectives, 262 original practice questions, a Tutor, Coach and cheat sheets, 6 command-line troubleshooting labs, 8 hands-on settings labs, 10 troubleshooting cases, 10 PBQ sims, flashcards, Daily Challenge, Custom Game, music and themes, and a 90-question mock exam.",
     saveKey: "aplus1-220-1201-v1"
   },
   {
@@ -27,7 +27,7 @@ window.EXAMS = [
     title: "CompTIA A+ Core 2",
     code: "220-1202",
     status: "ready",
-    blurb: "Study guide for all 36 objectives, 350 original practice questions, a Windows and Linux command-line simulator with 11 terminal labs, 12 settings labs, 10 troubleshooting cases, 10 PBQ sims, tool and acronym flashcards and a 90-question mock exam.",
+    blurb: "Study guide for all 36 objectives, 362 original practice questions, a Tutor, Coach and cheat sheets, a Windows and Linux command-line simulator with 11 terminal labs, 12 settings labs, 10 troubleshooting cases, 10 PBQ sims, tool and acronym flashcards, Daily Challenge, Custom Game, music and themes, and a 90-question mock exam.",
     saveKey: "aplus2-220-1202-v1"
   }
   // { id: "security-plus-sy0-701", path: "exams/security-plus-sy0-701/index.html", title: "CompTIA Security+", code: "SY0-701", status: "planned", blurb: "..." }

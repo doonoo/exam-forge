@@ -84,3 +84,16 @@ A lab with `term:"win"` or `term:"linux"` (and `elev:true` to show the Run as ad
 ### Troubleshooting cases (engine/cases.js)
 
 `EXAM.cases=[{id, obj, also?, icon, title, story, steps:[{q, o:[[text, good, feedback], ...]}], wrap}]` with exactly one good option per step. Stars: 3 with no wrong picks, 2 with up to two, otherwise 1. Saved in `S.cases`.
+
+### Plus features (engine/plus.js) and effects (engine/fx.js)
+
+Loaded after `cases.js`. Both modules wrap engine functions (`const _x=fn; fn=function(){...}`) instead of editing `forge.js`.
+
+- **New state fields** (added in `fresh()` and merged into old saves): `conf`, `cf` (confidence counts), `luck`, `rh` (readiness by day), `examDate`, `q` (today's quests), `freezes`, `fzAt`, `week`, `wgoal`, `unl` (unlocked themes), `ui.fs`, `dchal`, `coachN`, `tut`, `chests`, `audio`.
+- **Round kinds** added in the `startRound` wrapper: `coach`, `daily` (seeded by exam id + date), `blitz`, `survival` (`lives`), `sprint`, `custom` (settings in `CG`; `end:true` uses the mock navigation with a deadline, `qt` sets `R.qlimit`).
+- **Quests:** `QUESTS` holds `[event, goal, text, tier]`; one quest per tier is picked each day. Fire progress with `qev(event, n, isMax)`.
+- **Reference sheets:** `EXAM.refs=[{id, t, html}]` in a content file (see `13-refs.js` / `14-refs.js`). Tools, ports, acronyms and facts get automatic sheets.
+- **Themes:** `THEMES` sets CSS variables; unlock rules are `lvl`, `streak`, `labsN` or `chest`.
+- **Music:** `TRACKS` are parameters for a small Web Audio sequencer (`bpm`, `root`, scale, chord degrees, drum pattern). Auto mode picks a track by scene (`home`, `study`, `round`, `rapid`, `boss`). Music never starts without a tap.
+- Everything guards missing browser APIs (AudioContext, matchMedia, canvas), so the headless test can run it.
+
