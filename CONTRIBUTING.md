@@ -15,13 +15,19 @@ Thanks for helping. Please read the content rules first. They keep the project l
 
 See `docs/DEV_GUIDE.md`. In short: append new exam-style questions to the **end** of the `HARD4` array in `exams/network-plus-n10-009/index.html` (never insert in the middle, because saved progress points at question positions), then run `npm test`.
 
+## Adding a question to an engine-based exam (A+ and newer)
+
+Questions live in `content/<exam-id>/*.js` as `EXAM.qs.push([...])` entries:
+`[objective, prompt, exhibit-or-null, correct (or [two correct]), [wrong options], explanation, [why each wrong option is wrong]]`.
+Append new questions to the **end** of the last questions file (saved progress points at question positions), don't type "(Choose two.)" in the prompt (the game adds it), then run `npm run build:exams && npm test`. The test also checks that the correct answer isn't usually the longest option.
+
 ## Adding a new exam
 
-1. Make a folder `exams/<vendor-exam-code>/`, for example `exams/security-plus-sy0-701/`.
-2. Put a self-contained `index.html` game in it. The quickest route is to copy the Network+ game and replace its data (domains, objectives, questions, lessons). Give it its **own** localStorage key so saves don't clash.
-3. Link the shared files the same way the Network+ game does (`../../manifest.webmanifest`, `../../assets/...`, register `../../sw.js`) and keep the "not affiliated" footer.
+1. Make `content/<vendor-exam-code>/`, for example `content/security-plus-sy0-701/`. Copy the A+ Core 1 folder as a starting point.
+2. Edit `exam.json` (page title, badge, footer) and `01-meta.js`: give the exam its **own** `key` (localStorage) and `codePrefix` (backup codes), then replace the domains and weights, objectives, ports, acronyms, facts, sims, lessons and questions with original content.
+3. Run `npm run build:exams`. It writes the self-contained page to `exams/<vendor-exam-code>/index.html` with the shared manifest, icons, fonts, service worker and "not affiliated" footer already linked.
 4. Add an entry to `exams.js` and add the page to `PRECACHE` in `sw.js`. Bump `VERSION`.
-5. Add a test in `tests/` and make sure `npm test` passes.
+5. Add the folder name to the default list in `tests/forge.test.js` and make sure `npm test` passes.
 
 ## Pull requests
 

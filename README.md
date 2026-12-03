@@ -23,7 +23,9 @@
 | Exam | Status |
 |---|---|
 | **CompTIA Network+ (N10-009)** | ✅ Ready |
-| More exams (for example CompTIA Security+ and A+) | Planned: [help add one](https://github.com/doonoo/exam-forge/blob/main/CONTRIBUTING.md) |
+| **CompTIA A+ Core 1 (220-1201)** | ✅ Ready |
+| CompTIA A+ Core 2 (220-1202) | 🛠️ Next |
+| More exams (for example CompTIA Security+) | Planned: [help add one](https://github.com/doonoo/exam-forge/blob/main/CONTRIBUTING.md) |
 
 ### What's in the Network+ game
 
@@ -34,6 +36,13 @@
 - **Game modes:** Boss Battles, Rapid Fire, Daily Challenge, quests, streaks, achievements and music.
 - **Tracking:** Coach that targets your weakest objectives, flashcards with spaced repetition, and a readiness and progress view.
 
+### What's in the A+ Core 1 game
+
+- **Study guide** for all 27 official 220-1201 objectives, with key points, deep dives, scenarios, common traps and a checklist for each one.
+- **120 original practice questions**, weighted like the exam (mobile devices, networking, hardware, virtualization and cloud, hardware and network troubleshooting). Every question explains the right answer and why each wrong answer is wrong.
+- **10 PBQ sims** (ports, connectors, RAID, tools, printers, cloud and VMs, DNS/DHCP, internet types, hardware symptoms, display problems) and a **90-question, 90-minute mock exam** with 3 PBQs, flag-and-review and a scaled score.
+- **Modes:** Practice by domain or objective, Quick 10, Boss Battle, Rapid Fire, a mistakes pile that brings missed questions back after 1 and 3 days, and flashcards for ports, acronyms and key facts.
+
 ## How to use it
 
 **📱 Android.** On your phone, download [exam-forge.apk](https://doonoo.github.io/exam-forge/downloads/exam-forge.apk) (or pick a version from [Releases](https://github.com/doonoo/exam-forge/releases)) and open it. If Android asks, allow your browser to install unknown apps. Everything is inside the app, so it works with no internet.
@@ -42,7 +51,7 @@
 
 **💻 Computer.** Open the [website](https://doonoo.github.io/exam-forge/) and click **Install app**, or click the install icon in the Chrome or Edge address bar.
 
-**🔌 No internet at all.** Download the [source ZIP](https://github.com/doonoo/exam-forge/archive/refs/heads/main.zip), unzip it, and double-click `exams/network-plus-n10-009/index.html`.
+**🔌 No internet at all.** Download the [source ZIP](https://github.com/doonoo/exam-forge/archive/refs/heads/main.zip), unzip it, and double-click the game you want inside `exams/` (for example `exams/a-plus-core1-220-1201/index.html`).
 
 After the first visit, the website also works offline.
 
@@ -52,7 +61,7 @@ After the first visit, the website also works offline.
 
 Every question is **original**. It's written for this project and mapped to the vendor's **public** exam objectives. Never add questions or text copied from real exams ("brain dumps"), practice tests, books, courses or videos. Copying infringes copyright, and certification bodies can revoke the certification of anyone who uses brain-dump material. The full rules are in [CONTRIBUTING.md](https://github.com/doonoo/exam-forge/blob/main/CONTRIBUTING.md).
 
-The official objectives PDFs aren't included. You can download them from the vendor (for Network+, go to comptia.org → Network+ → Exam objectives).
+The official objectives PDFs aren't included. You can download them from the vendor (for example, comptia.org → Network+ or A+ → Exam objectives).
 
 ## For developers
 
@@ -61,6 +70,7 @@ The source code is on the [`main` branch](https://github.com/doonoo/exam-forge/t
 ```bash
 npm install         # only needed for the Android app (Capacitor)
 npm test            # plays every mode headlessly and validates all content
+npm run build:exams # rebuilds exam pages made with the shared engine (content/ + engine/)
 npm start           # serves the site at http://localhost:3000
 npm run android:apk # builds the Android APK (needs the Android SDK + Java 21)
 ```
@@ -68,7 +78,10 @@ npm run android:apk # builds the Android APK (needs the Android SDK + Java 21)
 ```
 index.html              Home page, which lists the exams from exams.js
 exams.js                Exam registry (one entry per exam)
-exams/<exam-id>/        One self-contained game per exam
+exams/<exam-id>/        One self-contained game per exam (the page that ships)
+engine/                 Shared Exam Forge engine (forge.js + forge.css) for new exams
+content/<exam-id>/      Data for engine-based exams: exam.json, objectives, lessons, questions
+scripts/build-exam.py   Builds exams/<exam-id>/index.html from engine/ + content/<exam-id>/
 sw.js                   Service worker (offline cache: list every file here)
 manifest.webmanifest    App name, icons and colors
 android/                Android app project (Capacitor)

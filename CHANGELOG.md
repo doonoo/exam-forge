@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0 (2026-12-03): CompTIA A+ Core 1 (220-1201)
+
+- **New exam: CompTIA A+ Core 1 (220-1201).** Study guide for all 27 objectives, 120 original exam-style questions (with "Choose two" items and a WHY for every wrong answer), 10 PBQ sims, flashcards for ports, acronyms and key facts, a 90-question/90-minute mock exam with 3 PBQs and a scaled score, Boss Battle, Rapid Fire, Quick 10, practice by domain or objective, a spaced-repetition mistakes pile, achievements, readiness tracking and Save & Backup.
+- **New shared engine for future exams.** `engine/forge.js` + `engine/forge.css` run any exam from a data file in `content/<exam-id>/`; `scripts/build-exam.py` builds the self-contained page. A+ Core 2 is next.
+- **New test:** `tests/forge.test.js` validates every engine-based exam (objectives, lessons, WHY entries, answer-length balance, sims) and plays every mode, the mock exam and a backup round trip. `npm test` runs it alongside the Network+ test.
+
 ## 1.3.0 (2026-12-02): lab PBQs in the mock exam + thin objectives filled
 
 - **The mock exam now includes a Config Lab PBQ.** One of its 3 PBQs is a live terminal task (matched to that PBQ's domain so exam weights stay the same). Requirements aren't ticked until you submit, each requirement is worth partial credit, your work is kept when you move between questions, and the results show a working solution plus a "Practice this lab" button.

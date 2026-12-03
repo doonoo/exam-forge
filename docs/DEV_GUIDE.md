@@ -60,3 +60,15 @@ npm test
 ```
 
 The test validates all content (alignment, duplicates, answer-length balance, objective coverage), renders every screen and plays every mode headlessly. Run it a few times before publishing, because some sections are randomized. Fix failures in the game, not by weakening the test.
+
+
+## Engine-based exams (A+ Core 1 and newer)
+
+Newer exams don't copy the Network+ game. They share one engine:
+
+- `engine/forge.js` — the game: home, study guide, practice setup, Quick 10, objective drills, Boss Battle, Rapid Fire, mistakes pile (spaced repetition: back after 1 day, then 3, graduates after 3 correct), flashcards, PBQ sims, mock exam (flag/review, PBQs with partial credit, scaled 100–900 score), progress/readiness, achievements, Save & Backup (code prefix per exam; downloads via Claude, Capacitor Filesystem/Share, or a Blob link).
+- `engine/forge.css` — the shared stylesheet.
+- `content/<exam-id>/` — one global `EXAM` object: `01-meta.js` (id, `key`, `codePrefix`, pass score, length, domains + weights, objectives, ports, acronyms, facts, sims), lesson files (`Object.assign(EXAM.lessons, {...})`, each `{sum,k,s,sc,tr,chk}`), question files (`EXAM.qs.push(...)`), and `exam.json` (page title, badge, footer).
+- `scripts/build-exam.py` concatenates content files in name order, then the engine, into `exams/<exam-id>/index.html`. `npm run build:exams` rebuilds all of them, and `scripts/build-www.sh` runs it automatically.
+
+Rules: never change an exam's `key`; only add new state fields in `fresh()`; question keys are `q<index>`, so append questions at the end. `tests/forge.test.js` validates the content (objectives, lessons, a WHY for every wrong option, answer-length balance, sims) and plays every mode.

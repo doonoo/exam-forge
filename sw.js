@@ -1,6 +1,6 @@
 // Service worker: makes the whole site work offline after the first visit.
 // Bump VERSION whenever you change any file, so installed copies pick up the update.
-const VERSION = "exam-forge-v1.3.0";
+const VERSION = "exam-forge-v1.4.0";
 const PRECACHE = [
   "./",
   "./index.html",
@@ -18,7 +18,8 @@ const PRECACHE = [
   "./assets/fonts/jetbrains-mono-latin-600-normal.woff2",
   "./assets/fonts/jetbrains-mono-latin-700-normal.woff2",
   // exams: add each new exam's page here
-  "./exams/network-plus-n10-009/index.html"
+  "./exams/network-plus-n10-009/index.html",
+  "./exams/a-plus-core1-220-1201/index.html"
 ];
 
 self.addEventListener("install", e => {
