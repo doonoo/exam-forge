@@ -33,7 +33,7 @@ def build(d):
 <body>
 <div class="wrap">
   <header class="hud">
-    <div class="logo" onclick="home()">EXAM<span>·</span>FORGE <span class="lsub">{e(cfg['badge'])}</span></div>
+    <div class="logo"><a class="lhome" href="../../index.html" title="All exams">EXAM<span>·</span>FORGE</a> <span class="lsub" onclick="home()" title="This exam's home screen">{e(cfg['badge'])}</span></div>
     <div class="rank"><div id="rank"></div><div class="xpbar"><i id="xpfill"></i></div></div>
     <button id="sync" class="sync local" onclick="saveScreen()" title="Saved on this device only">💾 Device</button>
     <button class="sync snd skip" onclick="muNext()" title="Next track" aria-label="Next track">⏭</button><button id="sndbtn" class="sync snd" onclick="fxPanel()" title="Sound &amp; effects"><span class="eq"><i></i><i></i><i></i><i></i></span>🎵</button>

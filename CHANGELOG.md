@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.2 (2026-12-03): logo goes to all exams
+
+- Tapping **EXAM·FORGE** in the top bar now opens the Exam Forge main page with every exam, on all three exams. Tapping the exam code next to it (N10-009, 220-1201, 220-1202) still returns to that exam's home screen.
+
 ## 1.9.1 (2026-12-03): one look for every exam
 
 - The A+ Core 1 and Core 2 home screens now use the same layout as Network+: "Training Grounds" title with content counts, the big Continue banner, Streak / This week / Exam day tiles (tap to set your date), quests with XP rewards, the Daily Challenge banner, Learn / Practice / Test sections, Domain readiness and the achievements grid (new `engine/ui.js`).

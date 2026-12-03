@@ -17,7 +17,7 @@
 @font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:400;font-display:swap;src:url(../../assets/fonts/jetbrains-mono-latin-400-normal.woff2) format('woff2')}
 @font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:600;font-display:swap;src:url(../../assets/fonts/jetbrains-mono-latin-600-normal.woff2) format('woff2')}
 @font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:700;font-display:swap;src:url(../../assets/fonts/jetbrains-mono-latin-700-normal.woff2) format('woff2')}
-</style>
+.logo .lhome{color:inherit;text-decoration:none}.logo .lsub{cursor:pointer}</style>
 <style>
 :root{
   --bg:#0a0f1d; --panel:#111a2e; --panel2:#17223b; --line:#25334f;
@@ -367,7 +367,7 @@ body.mlock{overflow:hidden}
 <canvas id="bgcv"></canvas><canvas id="fxcv"></canvas>
 <div class="wrap">
   <header class="hud">
-    <div class="logo" onclick="home()">EXAM<span>·</span>FORGE <span class="lsub">N10-009</span></div>
+    <div class="logo"><a class="lhome" href="../../index.html" title="All exams">EXAM<span>·</span>FORGE</a> <span class="lsub" onclick="home()" title="This exam's home screen">N10-009</span></div>
     <div class="rank"><div id="rank"></div><div class="xpbar"><i id="xpfill"></i></div></div>
     <button id="sync" class="sync local" onclick="saveScreen()" title="Saved on this device only">💾 Device</button>
     <button class="sync snd skip" onclick="audNext()" title="Next track" aria-label="Next track">⏭</button><button id="sndbtn" class="sync snd" onclick="soundPanel()" title="Sound &amp; effects"><span class="eq"><i></i><i></i><i></i><i></i></span>🎵</button>
