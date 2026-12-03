@@ -39,7 +39,8 @@
 ### What's in the A+ Core 1 game
 
 - **Study guide** for all 27 official 220-1201 objectives, with key points, deep dives, scenarios, common traps and a checklist for each one.
-- **120 original practice questions**, weighted like the exam (mobile devices, networking, hardware, virtualization and cloud, hardware and network troubleshooting). Every question explains the right answer and why each wrong answer is wrong.
+- **250 original practice questions**, weighted like the exam (mobile devices, networking, hardware, virtualization and cloud, hardware and network troubleshooting). Every question explains the right answer and why each wrong answer is wrong.
+- **8 hands-on labs** where you work real-looking settings screens: UEFI setup for Windows 11 and Hyper-V, a compatible PC build, securing a SOHO router, setting up a company phone, deploying a multifunction printer, a malware-sandbox VM, a RAID 6 array with a hot spare, and fixing a PC's IPv4 settings with live ping and nslookup results. Labs link from the Study Guide, Practice and missed questions, and every mock exam includes one as a PBQ.
 - **10 PBQ sims** (ports, connectors, RAID, tools, printers, cloud and VMs, DNS/DHCP, internet types, hardware symptoms, display problems) and a **90-question, 90-minute mock exam** with 3 PBQs, flag-and-review and a scaled score.
 - **Modes:** Practice by domain or objective, Quick 10, Boss Battle, Rapid Fire, a mistakes pile that brings missed questions back after 1 and 3 days, and flashcards for ports, acronyms and key facts.
 
@@ -79,7 +80,7 @@ npm run android:apk # builds the Android APK (needs the Android SDK + Java 21)
 index.html              Home page, which lists the exams from exams.js
 exams.js                Exam registry (one entry per exam)
 exams/<exam-id>/        One self-contained game per exam (the page that ships)
-engine/                 Shared Exam Forge engine (forge.js + forge.css) for new exams
+engine/                 Shared Exam Forge engine (forge.js, labs.js, forge.css) for new exams
 content/<exam-id>/      Data for engine-based exams: exam.json, objectives, lessons, questions
 scripts/build-exam.py   Builds exams/<exam-id>/index.html from engine/ + content/<exam-id>/
 sw.js                   Service worker (offline cache: list every file here)

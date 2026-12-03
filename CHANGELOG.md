@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.0 (2026-12-03): A+ Core 1 doubled + hands-on labs
+
+- **130 new A+ Core 1 questions (250 total)**, weighted like the exam: mobile devices ×17, networking ×30, hardware ×32, virtualization and cloud ×14, troubleshooting ×37. Every question explains why each wrong answer is wrong; the correct answer is the longest option in only 27% of questions.
+- **8 hands-on labs** (new engine module `engine/labs.js`): UEFI Setup for Windows 11 + Hyper-V, Build a Video-Editing Workstation, Secure a SOHO Router, Set Up a Company Phone, Deploy an Office Multifunction Printer, Build a Malware Sandbox VM, Configure a RAID Array, Fix a PC's IPv4 Settings (with live ipconfig/ping/nslookup results). Requirements are checked against your settings; hints, a solution, and ★★★ for solving without help.
+- **Labs everywhere:** a Hands-On Labs card on the home screen, lab buttons on Study Guide pages, labs for the chosen domain in Practice, a lab suggestion after a missed question and on results screens, and one lab as a PBQ in every mock exam (partial credit per requirement, solution in the results).
+- New achievement: Bench Pro (finish 5 labs).
+
 ## 1.4.0 (2026-12-03): CompTIA A+ Core 1 (220-1201)
 
 - **New exam: CompTIA A+ Core 1 (220-1201).** Study guide for all 27 objectives, 120 original exam-style questions (with "Choose two" items and a WHY for every wrong answer), 10 PBQ sims, flashcards for ports, acronyms and key facts, a 90-question/90-minute mock exam with 3 PBQs and a scaled score, Boss Battle, Rapid Fire, Quick 10, practice by domain or objective, a spaced-repetition mistakes pile, achievements, readiness tracking and Save & Backup.

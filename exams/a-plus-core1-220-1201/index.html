@@ -371,6 +371,22 @@ body.mlock{overflow:hidden}
 .wrap{position:relative;z-index:1}
 #toast:empty{display:none}
 #app a{color:var(--accent)}
+/* ----- hands-on labs ----- */
+.lbtabs{display:flex;flex-wrap:wrap;gap:4px;margin:14px 0 0}
+.lbtab{font-family:var(--mono);font-size:13px;padding:7px 12px;border:1px solid var(--line);border-bottom:none;border-radius:8px 8px 0 0;background:var(--panel);color:var(--muted);cursor:pointer}
+.lbtab.on{background:var(--panel2);color:var(--accent);border-color:var(--accent)}
+.lbscreen{background:var(--panel2);border:1px solid var(--accent);border-radius:0 10px 10px 10px;padding:12px 14px;margin-bottom:12px}
+.lbdev{font-family:var(--mono);font-size:12px;color:var(--amber);letter-spacing:.5px;margin-bottom:8px;border-bottom:1px dashed var(--line);padding-bottom:6px}
+.lbf{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.lbf:last-child{border-bottom:none}
+.lbf .lbl{flex:1 1 180px;min-width:0;font-size:14px}
+.lbf select,.lbf input.ans{flex:1 1 220px;min-width:0;max-width:100%;font-size:14px}
+.lbf select{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px}
+.lbinfo{font-size:13px;color:var(--muted);padding:6px 0;line-height:1.5}
+.lbinfo table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12px}.lbinfo td,.lbinfo th{border-bottom:1px solid var(--line);padding:3px 6px;text-align:left}
+.lbcalc{font-family:var(--mono);white-space:pre-wrap;background:var(--bg);border-radius:8px;padding:8px 10px;margin:6px 0;color:var(--text)}
+.lbf .toggle{flex:0 0 auto;min-width:118px;border:1px solid var(--line);border-radius:999px;padding:7px 14px;background:var(--panel);color:var(--muted);font-family:var(--mono);font-size:13px;cursor:pointer}
+.lbf .toggle::before{content:"○ "}.lbf .toggle.on{border-color:var(--green);color:var(--green);background:rgba(62,230,138,.10)}.lbf .toggle.on::before{content:"● "}
 
 </style>
 </head>
@@ -1507,6 +1523,828 @@ EXAM.qs.push(
 ["Low toner causes faint or streaky prints, not random symbols.","A paper jam stops printing; it doesn't produce garbled text.","A bad fuser causes smudging, not random symbols."]]
 );
 
+/* ----- Questions round 2: Domains 1 and 2 (appended; keep order stable) ----- */
+EXAM.qs.push(
+/* 1.1 */
+["1.1","A technician is replacing a laptop's failed SSD. The service manual says the M.2 slot accepts only 2242-size modules, and the laptop has no 2.5-inch bay. Which drive should the technician order?",null,
+"An M.2 2242 SSD with the supported interface",["An M.2 2280 SSD, since it's the most common length sold","A 2.5-inch SATA SSD mounted with an adapter bracket","An mSATA SSD, because mSATA modules are shorter than M.2"],
+"M.2 sizes are named by width and length in millimeters: 2242 is 22 mm wide and 42 mm long, 2280 is 80 mm long. A longer module won't reach the mounting screw or fit the space. The drive must also match the slot's interface (SATA or NVMe) and key. mSATA is an older, different connector, and without a 2.5-inch bay there's nowhere to mount a SATA drive.",
+["A 2280 module is 80 mm long and won't fit a slot built for 42 mm modules.","There's no 2.5-inch bay to put it in, and an adapter bracket doesn't create one.","mSATA uses a different connector and won't plug into an M.2 slot."]],
+["1.1","A technician is removing a laptop keyboard whose flat ribbon cable plugs into a small connector on the motherboard. What should the technician do before sliding the cable out?",null,
+"Flip up the connector's locking latch",["Pull the cable out firmly by its edges without touching the latch","Cut the old ribbon cable, because the new keyboard has its own","Warm the connector with a heat gun to soften the adhesive"],
+"Laptop keyboards, touchpads and displays often use ZIF (zero insertion force) or similar flat-cable connectors. A small hinged or sliding latch clamps the cable; lift or slide it first, and the cable slides out with no force. Pulling against a closed latch tears the cable or breaks the connector, which can mean a motherboard replacement.",
+["Pulling against a closed latch can tear the cable or rip the connector off the board.","Cutting the cable is unnecessary and leaves a stub stuck in the connector.","Heat isn't needed and can damage the connector and nearby components."]],
+["1.1","A user's laptop webcam shows only a black image in every app. Device Manager shows the camera working with no errors. What should the technician check FIRST?",null,
+"Whether a privacy shutter or camera switch is closed",["Whether the display panel itself needs to be replaced","Whether the laptop's RAM is failing under load","Whether the Wi-Fi card's antenna leads are attached"],
+"Many business laptops have a physical sliding shutter over the lens, or a keyboard key or switch that cuts power to the camera. If the driver reports no errors but every app shows black, the camera is probably covered or switched off. These privacy features are part of the laptop's physical security hardware.",
+["The display shows everything else fine; the problem is only the camera image.","Failing RAM causes crashes and errors, not a black camera image in every app.","Antenna leads affect Wi-Fi, not the webcam."]],
+["1.1","A user wants a laptop's slow hard drive replaced with an SSD and wants every app, file and setting kept. What is the MOST efficient approach?",null,
+"Clone the old drive to the SSD, then swap the drives",["Install a fresh OS on the SSD and have the user reinstall everything","Copy the Documents folder to a USB drive and restore it afterward","Set up the SSD as a second drive and leave the OS on the hard drive"],
+"Disk cloning (imaging) software copies the whole drive, including the OS, apps, settings and boot partitions, onto the new SSD, usually through a USB adapter. After cloning, install the SSD and the laptop boots exactly as before, only faster. Check that the SSD is at least as large as the data being copied and that the boot mode (UEFI) stays the same.",
+["A fresh install loses apps and settings and takes much longer.","Copying documents doesn't move installed apps, settings or the OS.","Leaving the OS on the slow hard drive keeps the slow boot and app loading."]],
+["1.1","After a laptop's motherboard is replaced, the fingerprint reader works in Device Manager but no longer unlocks the user's account. What should the technician do?",null,
+"Have the user re-enroll fingerprints in Windows Hello",["Replace the fingerprint reader again with a new part","Reinstall Windows to reset all biometric settings","Turn off the TPM in UEFI so the reader can read old data"],
+"Biometric templates are stored securely and are tied to the device's security hardware, such as the TPM on the motherboard. A new motherboard means the old enrollment can't be used, even though the sensor works. Signing in with a PIN or password and enrolling the fingerprints again fixes it.",
+["The reader works; the stored enrollment is what's missing, so another reader won't help.","A reinstall is far more disruptive than simply re-enrolling the fingerprints.","Turning off the TPM weakens security and doesn't bring back the old enrollment."]],
+/* 1.2 */
+["1.2","What is the main difference between a port replicator and a docking station for a laptop?",null,
+"A port replicator only duplicates ports; a dock adds more",["A port replicator charges faster than any docking station","A docking station works only over Bluetooth connections","A port replicator is used only with Android phones and tablets"],
+"A port replicator gives the laptop extra copies of its existing ports (USB, video, Ethernet) through one connection, so you plug in once at the desk. A docking station usually goes further: power delivery, extra or more video outputs, more ports and sometimes storage or expansion. In everyday use the terms overlap, but the exam treats the dock as the more capable device.",
+["Charging speed isn't what separates the two devices.","Docking stations connect over USB-C, Thunderbolt or a dock connector, not Bluetooth.","Port replicators are laptop accessories, not phone accessories."]],
+["1.2","A user's new laptop has only USB-C ports and no 3.5 mm audio jack. The user's wired headset has a 3.5 mm plug. What is the simplest solution?",null,
+"A USB-C to 3.5 mm audio adapter",["A Lightning to 3.5 mm adapter for the headset","An HDMI audio extractor connected to the laptop","A microUSB adapter plugged into the laptop's USB-C port"],
+"A USB-C to 3.5 mm adapter (with a built-in digital-to-analog converter) lets a standard wired headset work on a device without a headphone jack. A USB or Bluetooth headset is another option. Lightning adapters are for older iPhones, and an HDMI extractor is meant for TVs and receivers.",
+["Lightning is Apple's phone connector and won't fit a USB-C laptop.","An HDMI audio extractor is bulky gear for TVs, not a headset fix.","microUSB doesn't carry audio to a headset and doesn't fit this need."]],
+["1.2","A technician must configure a network switch through its RJ45 console port. The technician's laptop has only USB ports. What is needed?",null,
+"A USB-to-serial adapter and a console cable",["A standard Cat 6 patch cable into the laptop's dock","A USB-C to HDMI adapter and a monitor cable","A crossover Ethernet cable plugged into the console port"],
+"Console ports use a serial connection, even though many have an RJ45 jack. A console (rollover) cable converts that to DB9 serial, and a USB-to-serial adapter connects it to the laptop; many newer cables have USB built in. Then use a terminal program at the device's settings (often 9600 baud). Serial interfaces are one of the wired connection methods for mobile devices.",
+["A regular patch cable carries Ethernet, not the serial signals the console port uses.","HDMI carries video and has nothing to do with a serial console.","A crossover cable is still Ethernet, not serial, so the console won't respond."]],
+["1.2","A user with an iPhone 15 asks the help desk for a spare charging cable. Which cable should be provided?",null,
+"A USB-C cable",["A Lightning cable","A microUSB cable","A 30-pin dock connector cable"],
+"Apple moved the iPhone from Lightning to USB-C starting with the iPhone 15. Older models (iPhone 5 through 14) use Lightning, and the 30-pin dock connector is from much older iPods and iPhones. microUSB is used on older Android phones and accessories.",
+["Lightning fits iPhone 5 through iPhone 14, not the iPhone 15.","microUSB has never been used on iPhones.","The 30-pin connector is from iPhones and iPods made before 2012."]],
+["1.2","A salesperson often shares a phone's hotspot at trade shows. What is the BEST way to keep strangers off it?",null,
+"Use WPA2/WPA3 with a strong, unique password",["Leave it open but rename it to something boring","Turn on Bluetooth so only paired devices can join","Set the hotspot to the 2.4 GHz band only"],
+"A phone hotspot is a small Wi-Fi network. Protect it like any other: WPA2 or WPA3 security with a strong password, a name that doesn't identify the owner, and turning the hotspot off when not needed. An open hotspot lets anyone use the data plan and see unencrypted traffic.",
+["An open network lets anyone join, whatever it's called.","Bluetooth pairing doesn't control who joins a Wi-Fi hotspot.","The frequency band affects range and speed, not who can connect."]],
+/* 1.3 */
+["1.3","A traveler wants to add a local data plan abroad without removing the phone's physical SIM card. The phone supports it. What should be used?",null,
+"An eSIM profile from the local carrier",["A second physical SIM in the memory card slot","A Bluetooth tether to the hotel's computer","Turning on data roaming with the home carrier"],
+"An eSIM is a digital SIM: the carrier provides a profile (often by QR code) that's downloaded to the phone. Many phones can hold several eSIM profiles and use one alongside a physical SIM, so the traveler keeps the home number and uses the local plan for data.",
+["Memory card slots can't hold SIM cards, and many phones have only one SIM tray.","Tethering to a hotel computer isn't a mobile data plan.","Roaming uses the home carrier abroad and is often very expensive, the opposite of adding a local plan."]],
+["1.3","A navigation app on a company phone keeps saying \"Location unavailable,\" even outdoors. Other apps show the location correctly. What should the technician check?",null,
+"The app's location permission",["The phone's list of paired Bluetooth accessories","The SIM card's PIN code and carrier lock status","The phone's ringtone and notification volume"],
+"Mobile OSs control location per app: Allow all the time, While using the app, Ask, or Never. If other apps get a location and this one doesn't, its permission is probably set to Never or denied. Turn it on (While using is usually enough) in the app's settings or the privacy settings.",
+["Bluetooth pairing doesn't control whether an app can use location.","A SIM PIN locks the SIM, not one app's access to location.","Volume settings have nothing to do with location."]],
+["1.3","A user changed their email password on a computer this morning. Since then, the user's phone stopped receiving new email. What should the technician do?",null,
+"Update the saved password in the phone's mail account",["Delete and reinstall the phone's operating system","Turn off Wi-Fi so the phone uses only cellular data","Increase the phone's mailbox storage on the server"],
+"The phone's mail app still uses the old saved password, so the server rejects it and sync stops. Updating the password in the account settings, or signing in again when prompted, restores mail, calendar and contacts sync. Repeated failed logins can also lock the account, so fix it quickly.",
+["Reinstalling the OS is drastic and unnecessary for a saved password.","The network type doesn't matter; the server rejects the old password on either.","Storage space doesn't explain sync stopping right after a password change."]],
+["1.3","An employee's office building has almost no cellular signal, but good Wi-Fi. The employee misses calls. Which phone feature should be enabled?",null,
+"Wi-Fi calling",["Airplane mode","NFC payments","Mobile hotspot"],
+"Wi-Fi calling routes regular phone calls and texts over a Wi-Fi internet connection when cellular coverage is weak. The carrier and phone must support it, and an emergency address is usually required. It's a common fix for buildings with poor indoor coverage.",
+["Airplane mode turns the cellular radio off and makes missed calls worse.","NFC is for tap payments and pairing, not calls.","A hotspot shares cellular data and needs a good cellular signal to begin with."]],
+["1.3","A manager returns from an overseas trip with a huge phone bill for mobile data. What setting should be turned off before the next trip, unless an international plan is bought?",null,
+"Data roaming",["Wi-Fi calling","Location services","Bluetooth"],
+"With data roaming on, the phone uses partner networks abroad, which can be billed at very high rates. Turning it off stops cellular data outside the home network while still allowing Wi-Fi. Alternatives are an international plan from the carrier or a local eSIM.",
+["Wi-Fi calling uses Wi-Fi and usually avoids roaming charges.","Location services don't create data charges on their own.","Bluetooth doesn't use cellular data."]],
+["1.3","An employee wants to enroll a personal phone in the company's MDM. The MDM reports the device is noncompliant. Which requirement is MOST commonly missing?",null,
+"A screen-lock passcode, which also enables encryption",["A paid subscription to the phone maker's music service","A ringtone set to the company's default sound","A dark-mode theme to match company branding"],
+"MDM compliance policies usually require a screen lock (PIN, password or biometric with a passcode), device encryption, a minimum OS version and no jailbreak or root. On modern phones, setting a passcode turns on full storage encryption, so a missing passcode is the most common reason enrollment fails.",
+["Music subscriptions have nothing to do with device compliance.","Ringtones aren't a security requirement.","Display themes aren't part of MDM compliance."]],
+["1.3","A user puts a new SIM from a low-cost carrier into an unlocked phone. Calls and texts work, but mobile data doesn't. What should the technician configure?",null,
+"The carrier's APN settings",["The phone's Bluetooth name","A static IP address on Wi-Fi","The NFC payment card"],
+"The access point name (APN) tells the phone how to connect to the carrier's data network. Many phones set it automatically, but smaller carriers (MVNOs) often need it entered manually from the carrier's support page. Calls and texts don't depend on the APN, which is why only data fails.",
+["The Bluetooth name doesn't affect cellular data.","Wi-Fi settings don't affect the cellular data connection.","NFC payments don't control mobile data."]],
+/* 2.1 */
+["2.1","A vendor sends invoices to the company by FTP. The company wants the same kind of file transfer, but encrypted. Which protocol and port should be used?",null,
+"SFTP on port 22",["Telnet on port 23","TFTP on UDP port 69","HTTP on port 80"],
+"FTP (ports 20/21) sends files and credentials in clear text. SFTP runs over SSH on port 22 and encrypts the login and the data. FTPS (FTP with TLS) is another option. TFTP is a simple, unauthenticated protocol used for things like network device configs and PXE boot.",
+["Telnet is an unencrypted remote terminal, not a file transfer protocol.","TFTP has no authentication or encryption at all.","HTTP on port 80 is unencrypted web traffic."]],
+["2.1","An administrator can't connect to a Windows server with Remote Desktop. The server is up, and a new firewall rule was just applied. Which port should the rule allow?",null,
+"3389",["389","22","445"],
+"Remote Desktop Protocol (RDP) uses TCP port 3389 (UDP 3389 can also be used for better performance). If a firewall blocks it, the RDP client can't connect even though the server is running. Limit RDP exposure with a VPN or gateway rather than opening it to the internet.",
+["Port 389 is LDAP, which looks similar to 3389 but is for directory queries.","Port 22 is SSH, used for command-line access, not Windows Remote Desktop.","Port 445 is SMB file sharing."]],
+["2.1","An application must look up user accounts and groups in Active Directory without encryption. Which port does this directory protocol use?",null,
+"389",["3389","25","143"],
+"LDAP (Lightweight Directory Access Protocol) queries directory services such as Active Directory on TCP/UDP port 389. LDAPS (LDAP over TLS) uses port 636 and is preferred because it encrypts the queries. Many apps use LDAP to check usernames and group memberships.",
+["3389 is RDP, not directory lookups.","25 is SMTP for sending mail.","143 is IMAP for mailbox access."]],
+["2.1","Clients on a new network segment can't get IP addresses. A firewall sits between them and the DHCP server. Which traffic must it allow?",null,
+"UDP ports 67 and 68",["TCP ports 20 and 21","TCP port 53 only","UDP port 161 only"],
+"DHCP uses UDP: the server listens on port 67 and clients use port 68. Discover and Request messages start as broadcasts, so across subnets a DHCP relay (IP helper) must also forward them to the server. Without both, clients fall back to APIPA addresses.",
+["Ports 20 and 21 are FTP.","TCP 53 is used for DNS zone transfers and large replies, not DHCP.","UDP 161 is SNMP for device monitoring."]],
+["2.1","The company's mail server stopped receiving email from other companies after a firewall change. Which port is MOST likely blocked?",null,
+"25",["110","143","53"],
+"Mail servers deliver messages to each other with SMTP on TCP port 25. If inbound 25 is blocked, outside mail can't reach the server. POP3 (110) and IMAP (143) are for clients retrieving mail from their own server, so blocking them wouldn't stop delivery from outside.",
+["Port 110 is POP3, which users' apps use to download mail, not server-to-server delivery.","Port 143 is IMAP, also a client retrieval protocol.","Port 53 is DNS; mail delivery needs DNS, but the symptom points to SMTP being blocked."]],
+["2.1","A factory still has old Windows PCs that share files using legacy NetBIOS name and session services. Which ports does that traffic use?",null,
+"137–139",["445 only","20–21","3389"],
+"NetBIOS over TCP/IP uses UDP 137 (name service), UDP 138 (datagram) and TCP 139 (session). Modern Windows file sharing uses SMB directly on TCP 445. Legacy NetBIOS is a security risk and should be blocked at the network edge and phased out.",
+["445 is SMB directly over TCP, used by modern Windows without NetBIOS.","20–21 are FTP ports.","3389 is Remote Desktop."]],
+/* 2.2 */
+["2.2","An access point bought overseas won't let the technician select some 5 GHz channels and uses power levels that may not be legal locally. What should be changed?",null,
+"The AP's regulatory country setting",["The SSID broadcast and hidden-network setting","The WPA3 passphrase","The DHCP lease time"],
+"Each country regulates which Wi-Fi channels and transmit power levels are allowed. APs use a country or regulatory domain setting to enable the right channels and power. Setting the correct country keeps the AP legal and makes sure clients can use the channels it picks.",
+["Hiding or showing the SSID doesn't change channels or power.","The passphrase controls access, not radio regulations.","DHCP lease time affects addressing, not radio channels."]],
+["2.2","Which IEEE standard is marketed as Wi-Fi 6?",null,
+"802.11ax",["802.11ac","802.11n","802.11be"],
+"The Wi-Fi Alliance's names map to IEEE standards: Wi-Fi 4 = 802.11n, Wi-Fi 5 = 802.11ac, Wi-Fi 6 and 6E = 802.11ax (6E adds 6 GHz), and Wi-Fi 7 = 802.11be. Wi-Fi 6 improves efficiency in crowded spaces with OFDMA and better MU-MIMO.",
+["802.11ac is Wi-Fi 5.","802.11n is Wi-Fi 4.","802.11be is Wi-Fi 7."]],
+["2.2","A technician raises a 5 GHz access point's channel width from 20 MHz to 80 MHz. What is the main tradeoff?",null,
+"More speed, but fewer non-overlapping channels",["Longer range, but no WPA3 support","Lower latency, but only on the 2.4 GHz band","Less interference, but every client must reconnect daily"],
+"Wider channels bond adjacent 20 MHz channels, giving each client more throughput. But each AP then uses more spectrum, leaving fewer separate channels for neighboring APs, which increases interference in dense areas. High-density deployments often stay at 20 or 40 MHz.",
+["Channel width doesn't extend range or affect WPA3.","This change is on 5 GHz; channel width doesn't move it to 2.4 GHz.","Wider channels usually mean more chance of overlap, and clients don't need to reconnect daily."]],
+["2.2","A small office is far from its access point, behind two concrete walls. The AP supports 2.4 and 5 GHz. Which band will MOST likely give a usable connection?",null,
+"2.4 GHz",["5 GHz","6 GHz","60 GHz"],
+"Lower frequencies travel farther and pass through walls better. 2.4 GHz has the best range and wall penetration of the common Wi-Fi bands, at the cost of lower speeds and more congestion. 5 GHz and especially 6 GHz are faster but weaken quickly through walls. Adding an AP closer to the office is the best long-term fix.",
+["5 GHz is faster but loses more signal through concrete walls.","6 GHz has the shortest range of the common bands, and this AP doesn't support it.","60 GHz (802.11ad) works only within a room, in line of sight."]],
+/* 2.3 */
+["2.3","A school wants to block inappropriate websites and cache frequently used web content for students. Which server role provides both?",null,
+"A proxy server",["A DHCP server","A syslog server","A file server"],
+"A proxy server sits between clients and the internet and makes web requests on their behalf. That lets it filter content by category or URL, log browsing and cache popular content to save bandwidth. Proxies can be set on clients, pushed by policy or used transparently.",
+["DHCP hands out IP addresses and can't filter websites.","Syslog collects logs; it doesn't filter or cache web traffic.","A file server stores shared files, not web content filtering."]],
+["2.3","An online store runs its website on four identical web servers. It wants traffic shared across them, with failed servers skipped automatically. Which device should be used?",null,
+"A load balancer",["A spam gateway","A punchdown block","A cable modem"],
+"A load balancer spreads incoming requests across a pool of servers using methods such as round robin or least connections. Health checks remove failed servers from the pool, so users don't notice an outage. This improves both performance and availability.",
+["A spam gateway filters email, not website traffic.","A punchdown block terminates cables; it doesn't distribute traffic.","A cable modem connects to the ISP and doesn't spread load across servers."]],
+["2.3","A company wants employees to log on to the office Wi-Fi with their own domain usernames and passwords instead of one shared key. Which server is needed?",null,
+"A RADIUS (AAA) server",["A DNS server for name lookups","A print server","A syslog server"],
+"WPA2/WPA3-Enterprise uses 802.1X: the access point passes each user's credentials to a RADIUS server, which checks them against the directory and approves or denies access. This is an authentication, authorization and accounting (AAA) role. Each user has individual credentials that can be disabled when they leave.",
+["DNS resolves names; it doesn't check Wi-Fi logons.","A print server manages printers.","Syslog stores logs; it doesn't authenticate users."]],
+["2.3","Employees receive many phishing emails. The company wants malicious messages blocked before they reach the mail server. What should it deploy?",null,
+"A spam gateway in front of the mail server",["A load balancer for the mail server","A second DHCP scope for mail clients","A PoE switch for the mail server"],
+"A spam gateway (email security gateway) receives inbound mail first and filters it: spam scoring, malware scanning, link and attachment checks, and SPF/DKIM/DMARC verification. Only clean mail reaches the mailbox server. It can be an appliance or a cloud service.",
+["A load balancer spreads traffic but doesn't inspect or block phishing.","DHCP scopes hand out addresses and don't filter email.","PoE powers devices and doesn't filter email."]],
+/* 2.4 */
+["2.4","A company is moving its email to a new cloud provider. Which DNS record must be updated so other servers deliver mail to the new provider?",null,
+"MX",["A","CNAME","AAAA"],
+"Mail exchanger (MX) records list the servers that accept email for a domain, each with a priority (lower is preferred). Sending servers look up the MX record to know where to deliver. When changing providers, update the MX records (and usually SPF) to the provider's values.",
+["An A record maps a name to an IPv4 address; mail delivery is directed by MX.","A CNAME is an alias for another name and can't replace MX for mail routing.","AAAA maps a name to an IPv6 address."]],
+["2.4","A web server now has an IPv6 address. Which DNS record lets IPv6 clients find it by name?",null,
+"AAAA",["A","MX","TXT"],
+"AAAA (\"quad-A\") records map a hostname to a 128-bit IPv6 address, just as A records map names to IPv4 addresses. A dual-stack server usually has both, so clients use whichever protocol they support.",
+["An A record holds only an IPv4 address.","MX records point to mail servers.","TXT records hold text such as SPF and verification strings."]],
+["2.4","A DHCP scope covers 192.168.10.1–192.168.10.254, but servers at .1 through .20 have static addresses. How should the administrator prevent duplicate addresses?",null,
+"Create an exclusion for .1 through .20 in the scope",["Shorten the lease time for every client in the scope","Create a CNAME record for each server","Turn off DHCP and assign every client a static address"],
+"A DHCP exclusion tells the server never to hand out certain addresses inside the scope. Excluding the range used by static devices stops DHCP from giving those addresses to clients and causing IP conflicts. Another approach is to make the scope start at .21.",
+["Shorter leases don't stop DHCP from giving out addresses the servers already use.","CNAME records are DNS aliases and don't affect DHCP.","Static addresses for every client is unmanageable and unnecessary."]],
+["2.4","Employees working from home need secure access to the office file shares over the internet. What should be set up?",null,
+"A remote-access VPN",["A guest Wi-Fi VLAN","A public CNAME record for the file server","Port forwarding of SMB port 445 to the file server"],
+"A remote-access VPN creates an encrypted tunnel from each user's device to the office network, so file shares can be used as if the user were in the office. It authenticates users and keeps traffic private on untrusted networks. Exposing SMB directly to the internet is very dangerous.",
+["Guest Wi-Fi is local to the office and doesn't help remote users.","A public DNS name doesn't provide security or access to private shares.","Opening SMB to the internet invites attacks and exposes the file server."]],
+/* 2.5 */
+["2.5","An office's 48 wall jacks are wired back to the network closet. What should the cable runs terminate on so they can be connected to the switch with short patch cables?",null,
+"A patch panel",["A cable modem","A PoE injector","An access point"],
+"A patch panel is a passive panel where permanent horizontal cable runs are punched down. Short patch cables then connect panel ports to switch ports, making it easy to move, add or change connections without touching the in-wall cabling. Label each port to match its wall jack.",
+["A cable modem connects to the ISP's coax line.","A PoE injector adds power to a single cable.","An access point provides Wi-Fi; it isn't a termination point for cable runs."]],
+["2.5","A small business wants a device that blocks unwanted inbound traffic from the internet based on rules, separate from its basic router. Which device should be added?",null,
+"A firewall",["An unmanaged switch","A patch panel","A cable tester"],
+"A firewall filters traffic between networks according to rules (addresses, ports, applications) and usually blocks unsolicited inbound connections by default. Many SOHO routers include a basic firewall, but a dedicated firewall adds stronger features. Routers route traffic; firewalls decide what's allowed.",
+["An unmanaged switch connects devices and can't filter traffic.","A patch panel only organizes cables.","A cable tester checks cables and doesn't filter traffic."]],
+["2.5","A home's Wi-Fi doesn't reach a back office, but an Ethernet cable already runs there from the router. What is the BEST way to add coverage?",null,
+"Connect an access point to that Ethernet cable",["Add a second router with NAT and DHCP turned on","Install a hub on the cable to repeat the signal","Replace the cable with a longer coaxial run"],
+"An access point bridges wireless clients onto the wired network. Plugging one into the existing cable gives strong coverage with a wired link back to the router (wired backhaul), which performs better than a wireless repeater. Use the same SSID and security so devices roam between them.",
+["A second router doing NAT and DHCP creates a separate network and double NAT problems.","A hub is legacy wired equipment and doesn't provide Wi-Fi.","Coax doesn't carry Ethernet to an access point without special adapters, and the Ethernet run already works."]],
+["2.5","A business is installing eight IP security cameras on the ceiling. None of the locations has an outlet. Which device is the BEST choice to connect and power them?",null,
+"A PoE switch with enough power budget",["An unmanaged switch with power strips","A cable modem with eight ports","A patch panel with powered jacks"],
+"A PoE switch supplies power and data over each Ethernet cable, so cameras need no outlets. Check the switch's total PoE budget (watts) and each camera's PoE class (802.3af, at or bt). A single PoE injector works for one device, but a PoE switch is simpler for eight.",
+["Standard switches don't send power, and there are no outlets at the cameras.","A cable modem connects to the ISP and doesn't power cameras.","Patch panels are passive and can't supply power."]],
+/* 2.6 */
+["2.6","A PC's IPv6 configuration shows an address beginning with fe80::. What kind of address is this?",null,
+"A link-local address used only on the local segment",["A global unicast address routed on the internet","An IPv4 address that failed to convert to IPv6","An APIPA address from a missing DHCP server"],
+"Every IPv6 interface creates a link-local address in fe80::/10 automatically. It's used for neighbor discovery and other local communication and is never routed beyond the local link. Global unicast addresses (2000::/3) are the routable ones. Seeing only fe80:: means no global IPv6 address was assigned, which is normal on IPv4-only networks.",
+["Global unicast addresses start with 2 or 3 (2000::/3), not fe80.","fe80:: is a normal IPv6 address, not a failed conversion.","APIPA is the IPv4 169.254.x.x range. IPv6 link-local always exists."]],
+["2.6","A PC has IP 192.168.1.50, mask 255.255.255.0 and default gateway 192.168.2.1. It can reach local devices but nothing else. What is wrong?",null,
+"The gateway isn't on the PC's subnet",["The mask should be 255.0.0.0 for private addresses","The PC needs an APIPA address to reach the router","The IP address is in a public range"],
+"With a /24 mask, the PC's subnet is 192.168.1.0–192.168.1.255. A default gateway must be on the same subnet so the PC can reach it directly. 192.168.2.1 is on a different subnet, so the PC can't send traffic to it. Set the gateway to the router's address on 192.168.1.x, typically 192.168.1.1.",
+["Masks depend on the network's design, not on whether the addresses are private.","APIPA is a fallback for failed DHCP, not a way to reach a router.","192.168.x.x is a private range."]],
+["2.6","A home user wants to view a security camera recorder (NVR) from outside the house. The NVR has a static IP on the LAN. What should be configured on the SOHO router?",null,
+"Port forwarding to the NVR's static address",["A DHCP exclusion for the router's own address","Turning off NAT for the entire home network","Enabling WPS on the wireless network"],
+"NAT hides internal devices, so unsolicited inbound connections stop at the router. A port-forwarding rule sends traffic arriving on a specific external port to the NVR's internal IP and port. Use strong NVR passwords and updated firmware, or better, use the vendor's secure cloud app or a VPN instead of exposing the device.",
+["A DHCP exclusion doesn't let outside traffic reach the NVR.","Turning off NAT would break internet access for private addresses.","WPS is a Wi-Fi setup feature with known weaknesses and doesn't allow inbound access."]],
+["2.6","A technician is choosing wireless security for a new SOHO router. All devices are recent. Which setting is BEST?",null,
+"WPA3-Personal with a strong passphrase",["WEP with a 128-bit key","WPA with TKIP encryption for older devices","An open network with MAC filtering"],
+"WPA3-Personal uses SAE, which resists offline password-guessing attacks and is the current standard. If older devices must connect, WPA2/WPA3 transition mode or WPA2 with AES (CCMP) is the minimum. WEP and WPA-TKIP are broken, and MAC filtering is easily spoofed.",
+["WEP can be cracked in minutes.","WPA with TKIP is deprecated and weak.","MAC addresses are easy to spoof, and an open network doesn't encrypt traffic."]],
+/* 2.7 */
+["2.7","A rural customer's DSL internet is much slower than advertised. The provider's equipment is several miles away. What is the MOST likely reason?",null,
+"DSL speed drops with distance from the provider",["DSL shares bandwidth with every home on the street","The ONT isn't converting the fiber signal","Satellite latency is slowing the connection"],
+"DSL runs over copper telephone lines, and the signal weakens with distance from the central office or remote terminal. Customers far away get much lower speeds than advertised maximums. Cable internet is the one that's shared within a neighborhood.",
+["Shared neighborhood bandwidth describes cable internet, not DSL.","An ONT is for fiber, not DSL.","DSL isn't satellite, so satellite latency doesn't apply."]],
+["2.7","A business on a hill wants internet from a wireless ISP (WISP) whose tower is five miles away. What does a fixed wireless connection usually need?",null,
+"A clear line of sight to the provider's tower",["A coaxial cable from the street","A telephone line with a DSL filter","A satellite dish aimed at a geostationary orbit"],
+"Fixed wireless (WISP) uses a directional antenna on the building pointed at the provider's tower. Trees, hills or buildings in the path weaken or block the signal, so line of sight is usually required. It's common in rural areas without cable or fiber, with lower latency than satellite.",
+["Coax is used by cable internet, not fixed wireless.","A phone line and filter are for DSL.","Geostationary satellite is a different service with much higher latency."]],
+/* 2.8 */
+["2.8","A technician suspects a PC's built-in network port has failed, but no other computer is available to test with. Which tool can test the port by itself?",null,
+"A loopback plug",["A punchdown tool","A cable stripper","A crimper"],
+"An RJ45 loopback plug connects the port's transmit pins to its receive pins, so the NIC receives its own signal. Diagnostics then show whether the port sends and receives correctly. Loopback plugs also exist for serial and other ports.",
+["A punchdown tool terminates wires in jacks and panels; it doesn't test ports.","A cable stripper removes cable jacket insulation.","A crimper attaches connectors to cable ends."]],
+["2.8","A technician needs to build a custom-length Ethernet patch cable from bulk cable and RJ45 connectors. Which two tools are required?",null,
+["Cable stripper","Crimper"],["Toner probe","Loopback plug","Wi-Fi analyzer"],
+"First the cable stripper removes the outer jacket without nicking the wires. Then the wires are untwisted, arranged in T568A or T568B order and trimmed, and the crimper presses the RJ45 connector's pins into the wires and locks the cable. Finish by checking the cable with a cable tester.",
+["A toner probe traces cables but doesn't build them.","A loopback plug tests ports, not cable assembly.","A Wi-Fi analyzer measures wireless signals and isn't used for cable building."]]
+);
+
+/* ----- Questions round 2: Domain 3 (appended; keep order stable) ----- */
+EXAM.qs.push(
+/* 3.1 */
+["3.1","A video editor wants an LCD monitor with much better contrast and HDR brightness than a standard LCD, but without OLED's burn-in risk. Which display technology fits BEST?",null,
+"Mini-LED backlit LCD",["A TN panel with a CCFL backlight","A standard edge-lit IPS panel","A projector with a high-lumen lamp"],
+"Mini-LED displays are LCDs with thousands of tiny LEDs behind the panel, grouped into many local-dimming zones. Zones behind dark areas dim while bright areas get very bright, giving high contrast and strong HDR. Because it's still an LCD, there's no burn-in like OLED, though some blooming can appear around bright objects.",
+["TN panels have the weakest contrast and color, and CCFL backlights are obsolete.","Edge-lit IPS can't dim small areas of the screen, so contrast is limited.","A projector isn't a monitor and is weaker in contrast in normal room light."]],
+["3.1","An older laptop with a CCFL-backlit screen shows a very dim image, and sometimes it flickers before going dark. Which part is MOST likely failing?",null,
+"The inverter or the CCFL tube",["The LED backlight driver chip","The OLED pixels from burn-in","The touchscreen digitizer"],
+"CCFL (cold cathode fluorescent lamp) backlights need an inverter to turn the laptop's DC power into the high-voltage AC the tube uses. A failing inverter or worn tube causes dimness, flickering or a dark screen with a faint image. Modern LED-backlit screens don't use inverters.",
+["This laptop uses a CCFL backlight, not LEDs.","This is an LCD with a backlight; OLED has no backlight and doesn't use CCFL.","The digitizer senses touch and doesn't light the screen."]],
+["3.1","A user says text looks grainy on a new 32-inch monitor running at 1920×1080. What would make the image sharper at the same size?",null,
+"A higher resolution, which raises pixel density",["A higher refresh rate in hertz","A faster response time measured in milliseconds","A wider viewing angle panel"],
+"Pixel density (pixels per inch) depends on resolution and screen size. 1080p spread across 32 inches is only about 69 PPI, so pixels are visible up close. A 1440p or 4K monitor of the same size has far more pixels per inch, making text sharp. Scaling settings then keep text a comfortable size.",
+["Refresh rate makes motion smoother, not text sharper.","Response time reduces motion blur, not grain.","Viewing angles affect color shift from the side, not sharpness."]],
+/* 3.2 */
+["3.2","A company needs 10 Gbps Ethernet on 90-meter copper runs. Which cable category should it install?",null,
+"Cat 6a",["Cat 6","Cat 5e","Cat 5"],
+"Cat 6a supports 10GBASE-T up to the full 100 meters. Cat 6 supports 10 Gbps only up to about 55 meters (shorter in noisy conditions), so 90 meters needs Cat 6a. Cat 5e is rated for 1 Gbps at 100 meters.",
+["Cat 6 only reliably supports 10 Gbps up to about 55 meters.","Cat 5e is rated for 1 Gbps.","Cat 5 is a legacy 100 Mbps cable."]],
+["3.2","A technician is connecting a cable modem to the wall outlet the cable company installed. Which connector will the coaxial cable use?",null,
+"F-type",["RJ45 (8P8C)","LC duplex","DB9 serial"],
+"Cable TV and cable internet use RG-6 coaxial cable with screw-on F-type connectors. The modem then connects to the router or PC with an RJ45 Ethernet cable. LC connectors are for fiber, and DB9 is a serial connector.",
+["RJ45 is for twisted-pair Ethernet, used after the modem.","LC is a small fiber optic connector.","DB9 is a 9-pin serial connector."]],
+["3.2","A customer has DSL internet. Which connector does the cable from the wall phone jack to the DSL modem use?",null,
+"RJ11",["RJ45","F-type","SC"],
+"DSL runs over telephone wiring, which uses the RJ11 connector (four or six positions, usually two wires used). RJ45 is the wider eight-pin connector for Ethernet; the modem then connects to the router with RJ45. A DSL filter goes on phones sharing the line.",
+["RJ45 is the Ethernet connector, used on the modem's network side.","F-type is for coaxial cable internet.","SC is a fiber optic connector."]],
+["3.2","A user's thin laptop has only USB-C ports, and the user wants to connect a DisplayPort monitor with one cable. What makes this possible?",null,
+"DisplayPort Alternate Mode over USB-C",["USB 2.0 data transfer over a microUSB cable","A VGA adapter with a separate audio cable","Wi-Fi Direct between the laptop and monitor"],
+"Many USB-C ports support DisplayPort Alt Mode, which sends a native DisplayPort signal through the USB-C connector. A USB-C to DisplayPort cable (or a USB-C monitor) then works with one cable. Thunderbolt ports always support it; on other ports, look for a DisplayPort logo or check the specs.",
+["USB 2.0 can't carry high-resolution video, and microUSB doesn't fit the laptop.","VGA is analog and lower quality; it isn't what lets USB-C carry DisplayPort.","Wi-Fi Direct screen casting isn't a wired DisplayPort connection."]],
+["3.2","Two buildings 10 kilometers apart must be connected with fiber. Which type of fiber is required?",null,
+"Single-mode fiber",["Multimode fiber","Cat 6a shielded cable","RG-59 coaxial cable"],
+"Single-mode fiber has a tiny core and uses laser light, so the signal travels many kilometers with little loss. Multimode fiber has a larger core and is used for shorter runs, typically up to a few hundred meters inside buildings and data centers. Copper Ethernet is limited to 100 meters.",
+["Multimode is for shorter distances and can't reach 10 km at normal speeds.","Copper Ethernet is limited to 100 meters per segment.","RG-59 coax is for video and isn't used for 10 km data links."]],
+/* 3.3 */
+["3.3","A technician adds a DDR4-2666 module to a PC that already has a DDR4-3200 module. What will happen to memory speed?",null,
+"Both modules will run at 2666",["Both modules will run at 3200","Each module runs at its own speed","The PC won't boot with mixed speeds"],
+"The memory controller runs all modules at the same speed, so mixed modules fall back to the slowest supported speed (here 2666) or the timings both can handle. The PC usually works fine, just a bit slower. For best results, install matched modules with the same speed, capacity and timings.",
+["The slower module can't run at 3200, so the controller drops to 2666.","Modules on the same controller don't run at different speeds.","Mixing speeds normally still boots, just at the lower speed."]],
+["3.3","A gamer installs DDR5-6000 memory, but the system reports 4800 MT/s. The modules and board support 6000. What should the technician enable?",null,
+"The XMP or EXPO memory profile in UEFI",["ECC error correction in the operating system","A larger page file on the system drive","Single-channel mode for better compatibility"],
+"Memory modules start at a standard (JEDEC) speed, such as 4800 for DDR5, for compatibility. Their rated higher speed is stored as an XMP (Intel) or EXPO (AMD) profile, which must be turned on in UEFI. If the system becomes unstable afterward, test with the profile off or check the board's compatibility list.",
+["ECC is a module and platform feature, not an OS setting, and it doesn't raise speed.","A page file doesn't change the RAM's clock speed.","Single-channel mode cuts bandwidth and doesn't unlock the rated speed."]],
+["3.3","A technician tries to install a DDR5 module in a desktop board, but the module won't go into the slot. What is the MOST likely reason?",null,
+"The board has DDR4 slots with a different key notch",["The module must be installed upside down","The slots need thermal paste before installation","The module is ECC and needs more force"],
+"Each DDR generation has its notch in a different position, so a module only fits slots of its own generation. DDR4 and DDR5 are both 288-pin, but the notch prevents installing the wrong type. Check the board's specs, and never force a module into a slot.",
+["Modules only go in one way, and the notch already shows the correct orientation.","Thermal paste is for CPUs and coolers, not memory slots.","ECC modules fit the same way as non-ECC ones; force can break the slot or module."]],
+["3.3","A workstation board supports quad-channel memory and has eight slots. The user buys four identical modules. How should they be installed for the best bandwidth?",null,
+"One module per channel, in the slots the manual specifies",["All four in the slots closest to the CPU in channel A","Two in channel A and two in channel B","Any four slots, since placement doesn't matter"],
+"Multi-channel memory needs at least one module in each channel. With four channels and four modules, put one module in each channel's primary slot as shown in the manual (slots are often color-coded). Filling only some channels leaves bandwidth unused.",
+["Putting all modules on one channel gives single-channel bandwidth.","Two channels with two modules each leaves the other two channels empty.","Placement matters a lot for multi-channel bandwidth."]],
+/* 3.4 */
+["3.4","A file server needs an array that keeps running even if any two drives fail at the same time. Which RAID level should be used?",null,
+"RAID 6",["RAID 5","RAID 1","RAID 0"],
+"RAID 6 uses two independent parity blocks distributed across all drives, so it survives two drive failures. It needs at least four drives, and usable capacity is N−2 drives. It's popular for large arrays, where a second failure during a long rebuild is a real risk.",
+["RAID 5 survives only one drive failure.","RAID 1 mirrors two drives and survives the loss of one.","RAID 0 has no redundancy at all."]],
+["3.4","A NAS has four 4 TB drives configured as RAID 5. About how much usable storage does it provide?",null,
+"12 TB",["16 TB","8 TB","4 TB"],
+"RAID 5 uses one drive's worth of space for parity, so usable capacity is (N−1) × drive size: (4−1) × 4 TB = 12 TB. RAID 0 would give 16 TB with no protection, RAID 10 would give 8 TB, and RAID 6 would also give 8 TB.",
+["16 TB is the raw total, which RAID 0 would give with no redundancy.","8 TB is what RAID 6 or RAID 10 would give with four 4 TB drives.","4 TB is the size of one drive, which is what a RAID 1 pair of 4 TB drives would give."]],
+["3.4","A technician buys an M.2 NVMe SSD for a motherboard. Which M.2 slot keying does an NVMe x4 drive normally require?",null,
+"M key",["B key only","A+E key","An mSATA socket"],
+"M.2 slots are keyed with notches. NVMe SSDs using four PCIe lanes are M-keyed. B-keyed or B+M drives are usually SATA (or PCIe x2). A+E key slots hold Wi-Fi and Bluetooth cards. Also check whether the slot supports NVMe, SATA or both.",
+["B-key slots are mainly for SATA and some x2 devices, not NVMe x4 drives.","A+E key slots are for wireless cards.","mSATA is an older, different form factor."]],
+["3.4","A server needs enterprise drives on a controller that supports dual ports and very high reliability, at 15,000 rpm. Which interface do these drives use?",null,
+"SAS",["SATA","USB 3.2","eSATA"],
+"Serial Attached SCSI (SAS) is the enterprise drive interface: dual-port connections for redundancy, higher reliability ratings, and spinning drives at 10,000 or 15,000 rpm (plus SAS SSDs). SAS controllers can also run SATA drives, but not the other way around.",
+["SATA is the desktop and laptop interface, without dual-port enterprise features.","USB is for external devices, not server drive arrays.","eSATA is an external version of SATA."]],
+["3.4","A small office stores all its files on a RAID 1 array and says it doesn't need backups because the drives are mirrored. Why is this a problem?",null,
+"RAID doesn't protect against deletion, ransomware or disaster",["RAID 1 can't survive any drive failure","Mirrored drives make every file twice as slow to open","RAID 1 only works with SSDs, not hard drives"],
+"RAID protects against drive failure and keeps the system running. It doesn't protect against deleted or overwritten files, ransomware, corruption, theft, fire or controller failure, because those changes are mirrored instantly. Backups (ideally following the 3-2-1 rule, with an offline or off-site copy) are still required.",
+["RAID 1 survives one drive failure.","Mirroring doesn't make reads slower; it can make them faster.","RAID 1 works with both hard drives and SSDs."]],
+/* 3.5 */
+["3.5","A customer brings an Intel LGA 1700 processor and an AMD AM5 motherboard for a build. What should the technician tell the customer?",null,
+"No; the socket and platform must match",["It will work after a BIOS update","It will work with a socket adapter plate","It will work if DDR5 memory is used"],
+"CPU sockets are specific to a vendor and generation. Intel LGA 1700 and AMD AM5 are completely different in shape, pins and chipset support, and there are no adapters between them. Always choose a motherboard whose socket and chipset support the exact CPU.",
+["A BIOS update can add support for new CPUs in the same socket, not a different vendor's socket.","No adapter converts between Intel and AMD sockets.","Memory type doesn't make an incompatible CPU fit."]],
+["3.5","A technician puts a newly released CPU into a motherboard with the correct socket, but the PC won't POST. The board's support page lists the CPU only with a newer firmware version. What should be done?",null,
+"Update the BIOS/UEFI to the supporting version",["Replace the power supply with a larger one","Reinstall the operating system","Swap the RAM for ECC modules"],
+"Motherboards ship with firmware that knows only the CPUs available at the time. Newer CPUs in the same socket often need a firmware update first. Many boards have a USB BIOS Flashback feature that updates without a working CPU; otherwise, use an older supported CPU to update.",
+["The board doesn't recognize the CPU; more power won't help.","The PC doesn't even POST, so the OS isn't involved.","ECC memory doesn't add CPU support."]],
+["3.5","An employee's new ARM-based Windows laptop runs most apps, but an old 32-bit x86 accounting plug-in is slow or fails. What explains this?",null,
+"x86 apps run through emulation, with limits",["ARM laptops can't run any Windows apps","The laptop needs more RAM to run x86 code","The plug-in needs a faster Wi-Fi connection"],
+"ARM CPUs use a different instruction set than x86/x64. Windows on ARM runs ARM-native apps directly and translates many x86/x64 apps through emulation, which costs some performance. Some software, especially drivers and certain plug-ins, may not work at all. Check app compatibility before choosing ARM devices.",
+["ARM laptops run ARM-native apps and many emulated x86 apps.","Memory doesn't change the instruction set difference.","Network speed has nothing to do with running x86 code."]],
+["3.5","A bank must generate and store encryption keys for thousands of transactions in tamper-resistant hardware, separate from any single PC. What should it use?",null,
+"A hardware security module (HSM)",["The TPM chip on each employee's PC","A RAID 1 array on the database server","A password manager browser extension"],
+"An HSM is a dedicated, tamper-resistant device (often a network appliance or PCIe card) that generates, stores and uses cryptographic keys at scale. Keys never leave the HSM in readable form. A TPM is a small chip that protects keys for one computer, such as BitLocker keys.",
+["A TPM protects keys for a single PC, not for enterprise-wide key management.","RAID provides drive redundancy, not secure key storage.","A browser extension isn't tamper-resistant hardware."]],
+["3.5","Shop-floor PCs keep having their boot order changed by users who enter UEFI setup. How should the technician prevent this?",null,
+"Set a UEFI administrator (supervisor) password",["Remove the CMOS battery from each PC","Turn off Secure Boot on all the PCs","Replace the keyboards with keyboards that lack function keys"],
+"A UEFI administrator or supervisor password is required to enter setup or change settings, so users can't change the boot order. A separate user (boot) password can also be required to start the PC at all. Combine it with locked cases if users might clear the CMOS.",
+["Without a CMOS battery, settings and the clock reset at every power loss.","Disabling Secure Boot reduces security and doesn't lock settings.","Users could still enter setup with other keys; this isn't a real control."]],
+["3.5","A company wants to stop employees from booting the PCs from USB flash drives or using USB storage. Which firmware setting helps?",null,
+"Disable USB boot and restrict USB ports in UEFI",["Turn on Wake-on-LAN for every PC on the shop floor","Enable dual-channel memory mode","Set the fan curve to silent"],
+"UEFI settings can remove USB devices from the boot order and disable USB ports or USB mass storage, which blocks booting other OSs and copying data. Lock the settings with a supervisor password. OS-level policies (Group Policy, endpoint software) add finer control, such as allowing keyboards but blocking storage.",
+["Wake-on-LAN powers on PCs remotely and doesn't block USB.","Memory channel mode doesn't affect USB access.","Fan curves control cooling only."]],
+/* 3.6 */
+["3.6","A technician brings an older PC with a fixed-voltage power supply from the US to Germany, where outlets supply 230 V. What must be done before plugging it in?",null,
+"Set the PSU's voltage switch to 230 V",["Nothing, because all PSUs adjust automatically","Use a US-style extension cord to lower the voltage","Replace the CMOS battery for the new voltage"],
+"North America uses about 110–120 VAC, and much of the world uses 220–240 VAC. Most modern PSUs are auto-switching, but some older ones have a manual selector. Plugging a PSU set to 115 V into 230 V can destroy it. A plug adapter changes the plug shape only, not the voltage.",
+["Many PSUs auto-switch, but this one has a fixed selector, so it must be set.","An extension cord doesn't change voltage.","The CMOS battery has nothing to do with mains voltage."]],
+["3.6","What does an 80 PLUS Gold rating on a power supply indicate?",null,
+"It converts power efficiently, wasting less as heat",["It can deliver at least 800 watts","It has gold-plated connectors on every modular cable","It includes a built-in battery backup"],
+"80 PLUS ratings certify how efficiently a PSU converts AC to DC. Gold units are roughly 87–90% efficient at typical loads, so less power is wasted as heat and electricity costs drop. Ratings go Bronze, Silver, Gold, Platinum and Titanium. They say nothing about wattage.",
+["The rating is about efficiency, not wattage.","It has nothing to do with gold connectors.","Battery backup is a UPS feature."]],
+["3.6","A new high-end graphics card won't power on in a PC, though it's seated firmly in the PCIe x16 slot. What should the technician check?",null,
+"The card's 8-pin or 12V-2x6 power connectors",["The SATA data cable to the graphics card","The CMOS battery on the motherboard","The RAM's XMP profile setting"],
+"A PCIe slot supplies up to 75 W. Powerful graphics cards need more, delivered through PCIe power connectors from the PSU: 6-pin, 8-pin, or the newer 12VHPWR/12V-2x6. If they aren't connected, the card won't work and may show a warning light. Make sure the PSU has enough wattage and the right connectors.",
+["Graphics cards don't use SATA data cables.","The CMOS battery doesn't power the graphics card.","Memory profiles don't affect GPU power."]],
+/* 3.7 */
+["3.7","A design team prints complex graphics and needs output that looks the same on any compatible printer. Which driver type should be installed?",null,
+"PostScript",["PCL","A generic text-only driver","A fax driver"],
+"PostScript is a device-independent page description language designed for precise graphics and typography, so pages render consistently across printers. PCL is fast and common for general office printing but more printer-dependent. Many business printers support both.",
+["PCL is great for office documents but less device-independent for complex graphics.","A text-only driver can't print graphics properly.","A fax driver sends faxes; it doesn't print graphics."]],
+["3.7","An office wants its multifunction printer to save scans directly into a shared folder on the file server. Which setting is used?",null,
+"Scan to SMB (network folder)",["Scan to Bluetooth","Print to PDF on each PC","Duplex printing"],
+"Multifunction devices can send scans to email, to a network folder over SMB, or to cloud storage. Scan to SMB needs the folder path (\\\\server\\share), credentials with write permission and network access. Use a dedicated service account and keep the firmware updated.",
+["Bluetooth isn't used to send scans to a file server.","Print to PDF creates files on a PC; it doesn't scan paper.","Duplex is two-sided printing."]],
+["3.7","A technician unboxes a new laser printer, installs the toner and powers it on, but it reports an error and won't print. What is the MOST likely cause?",null,
+"Shipping tape or a transport lock wasn't removed",["The printer needs an inkjet head cleaning","The printer requires a PostScript license first","The building's Wi-Fi is set to 5 GHz"],
+"New printers ship with orange tape, foam and sometimes locking clips or pins that keep parts from moving in transit, including on toner and drum units. Leaving one in place stops the printer from working. Follow the setup guide to remove all packing material, and place the printer with proper clearance and ventilation.",
+["Laser printers don't have inkjet printheads.","PostScript isn't required to print at all.","The Wi-Fi band doesn't stop a printer from starting up."]],
+/* 3.8 */
+["3.8","In the laser printing process, which step uses a laser to draw the page image onto the charged imaging drum?",null,
+"Exposing",["Fusing","Developing","Transferring"],
+"The laser process is: processing, charging, exposing, developing, transferring, fusing, cleaning. During exposing, the laser discharges spots on the negatively charged drum, creating an invisible image. Developing applies toner to those spots, transferring moves it to paper, and fusing melts it on.",
+["Fusing melts toner into the paper with heat and pressure.","Developing applies toner to the exposed image on the drum.","Transferring moves the toner from the drum to the paper."]],
+["3.8","A receipt printer at a store's register prints faded, streaky receipts. It uses heat-sensitive paper. What maintenance should be done?",null,
+"Clean the heating element with isopropyl alcohol",["Replace the toner cartridge","Replace the ink ribbon","Run an inkjet nozzle cleaning cycle"],
+"Thermal printers create images by heating special paper. Debris and residue on the heating element (printhead) cause faded or streaky output. Clean it with isopropyl alcohol and a swab or cleaning card, remove paper dust, and use the correct thermal paper.",
+["Thermal printers don't use toner.","Ribbons are used by impact printers and some thermal transfer printers, not direct thermal receipt printers.","Thermal printers have no ink nozzles."]],
+["3.8","A warehouse needs to print multipart carbon forms so each copy gets the same text in one pass. Which printer type is required?",null,
+"An impact (dot matrix) printer",["A laser printer","An inkjet printer","A direct thermal printer"],
+"Impact printers strike an ink ribbon with pins, and the force carries through carbon or carbonless multipart forms. Maintenance includes replacing the ribbon, printhead and continuous paper. Laser, inkjet and thermal printers don't press hard enough to mark the extra layers.",
+["Laser printers don't apply impact, so carbon copies wouldn't be marked.","Inkjets spray ink onto the top sheet only.","Thermal printers mark heat-sensitive paper, not carbon copies."]]
+);
+
+/* ----- Questions round 2: Domains 4 and 5 (appended; keep order stable) ----- */
+EXAM.qs.push(
+/* 4.1 */
+["4.1","A laptop with 16 GB of RAM runs three VMs, each given 6 GB. The host becomes extremely slow and the disk light stays on. What is the MOST likely cause?",null,
+"The VMs were given more RAM than the host has",["The VMs need bridged networking instead of NAT","The hypervisor is a Type 1 instead of a Type 2","The host's CPU doesn't support 64-bit guests"],
+"Three VMs at 6 GB each need 18 GB, more than the host's 16 GB, before counting the host OS itself. The host runs out of physical memory and pages heavily to disk, making everything crawl. Give the VMs less memory, run fewer at once or add RAM. Plan VM resources so the host keeps enough for itself.",
+["The network mode doesn't cause heavy paging or slowness.","A laptop like this would run a Type 2 hypervisor, and the type isn't the cause.","An unsupported CPU would stop the VMs from starting, not slow the whole host."]],
+["4.1","A help desk technician wants to try a Linux distribution on a Windows laptop without changing the laptop's OS or partitions. What is the simplest option?",null,
+"Run it in a Type 2 hypervisor such as VirtualBox",["Install a Type 1 hypervisor over Windows","Dual-boot by shrinking the Windows partition","Convert the laptop's drive to RAID 0"],
+"A Type 2 (hosted) hypervisor runs as an app on Windows, and the Linux VM lives in files on the existing drive. Nothing about the host's partitions or boot setup changes, and the VM can be deleted any time. Snapshots make it easy to experiment.",
+["A Type 1 hypervisor replaces the OS on the hardware.","Dual-booting changes partitions, which the technician wants to avoid.","RAID 0 is a storage layout, not a way to run another OS."]],
+["4.1","A clinic depends on an old app that only runs on an unsupported version of Windows. What is the BEST way to keep using it while reducing risk?",null,
+"Run it in an isolated VM with limited network access",["Keep the old OS on a PC connected directly to the internet","Install the app on every modern PC in compatibility mode only","Turn off the antivirus on the old PC so the app runs faster"],
+"Virtualization is a common way to keep legacy software running. Putting the old OS in a VM isolates it from the host, makes it easy to back up and restore with snapshots, and allows tight network restrictions. It doesn't fix the old OS's vulnerabilities, so keep its network access to a minimum and plan a replacement.",
+["Exposing an unsupported OS to the internet is very risky.","Compatibility mode may not work, and the clinic would still need the app everywhere.","Turning off protection increases risk."]],
+["4.1","A VM uses the hypervisor's default NAT network. It can browse the internet, but other PCs on the LAN can't connect to a web server running inside it. Why?",null,
+"NAT hides the VM behind the host's address",["NAT blocks all outbound traffic from VMs","The VM needs a Type 1 hypervisor to accept connections","NAT gives the VM a public IP address on the internet"],
+"In NAT mode, the VM shares the host's IP address. Outbound connections work, but unsolicited inbound connections from the LAN don't reach the VM unless port forwarding is set up in the hypervisor. Bridged mode gives the VM its own LAN address so other devices can reach it.",
+["Outbound traffic works fine with NAT; that's why browsing works.","Both hypervisor types can accept connections with the right network mode.","NAT gives the VM a private address behind the host, not a public IP."]],
+["4.1","An instructor wants several lab VMs to talk to each other but not to the host or the physical network. Which virtual network type should be used?",null,
+"Internal (private) network",["Bridged network","NAT network with port forwarding","Host-only network with internet sharing"],
+"An internal or private virtual network connects only the VMs attached to it. They can talk to each other, but not to the host or the outside network. It's ideal for security labs and testing. Host-only includes the host; bridged and NAT reach the physical network.",
+["Bridged puts VMs directly on the physical LAN.","NAT lets VMs reach outside networks through the host.","Host-only lets VMs reach the host, which the instructor wants to avoid."]],
+["4.1","Which practice helps protect a virtualization host from a VM escape, where malicious code breaks out of a guest VM?",null,
+"Keep the hypervisor and host patched",["Give every VM administrator access to the host","Use the same password for every guest VM","Turn off all snapshots on the host"],
+"A VM escape exploits a hypervisor vulnerability to reach the host or other VMs. Keeping the hypervisor, host OS and VM tools updated closes those holes. Limiting shared folders and devices, using least privilege and isolating risky VMs also reduce the risk.",
+["Giving VMs host admin access removes the isolation that protects the host.","Shared passwords make spreading easier if one VM is compromised.","Snapshots don't create or prevent VM escapes."]],
+["4.1","A developer keeps taking VM snapshots and never deletes them. The host's disk is filling up and the VM is getting slower. What should the developer understand?",null,
+"Snapshots grow over time and aren't backups",["Snapshots compress the VM and save space","Snapshots are stored in the cloud automatically","Snapshots stop the VM from using any disk space"],
+"A snapshot freezes the VM's disk state and records every later change in a separate delta file. Those files grow as the VM changes, use disk space and add overhead. Snapshots also usually live on the same storage as the VM, so they aren't a real backup. Delete or consolidate old snapshots and use proper backups.",
+["Snapshots add files; they don't compress the VM.","Snapshots stay on the hypervisor's storage unless copied elsewhere.","Snapshot delta files use more and more space as the VM changes."]],
+/* 4.2 */
+["4.2","A development team wants to deploy web code without managing servers, OS patches or runtimes. Which cloud service model fits BEST?",null,
+"PaaS",["IaaS","SaaS","On-premises hosting"],
+"Platform as a service (PaaS) provides a managed platform: the provider handles servers, OS, patching and runtime, and the team just deploys code and manages data. IaaS would make the team manage the OS. SaaS is finished software for end users.",
+["IaaS requires the customer to manage the OS and runtime.","SaaS provides finished applications, not a place to deploy custom code.","On-premises hosting means managing everything yourself."]],
+["4.2","A small business uses web-based email and office apps, and the provider manages everything except users and data. Which cloud model is this?",null,
+"SaaS",["PaaS","IaaS","Private cloud hosting"],
+"Software as a service (SaaS) delivers complete applications over the internet, such as Microsoft 365 or Google Workspace. The provider runs the infrastructure and software. Under the shared responsibility model, the customer still manages user accounts, access settings and its own data.",
+["PaaS is for deploying your own code.","IaaS provides virtual servers the customer manages.","A private cloud is a deployment model, not this service model."]],
+["4.2","A company's cloud bill jumps after it starts downloading large backups from cloud storage every night. Which charge MOST likely caused this?",null,
+"Egress (outbound data transfer) fees",["Ingress (inbound data transfer) fees","A fixed monthly SaaS license","Multitenancy surcharges"],
+"Cloud providers usually don't charge, or charge very little, for data coming in (ingress), but they bill for data going out (egress). Regularly downloading large amounts of data can be expensive. Plan restores and data movement with egress costs in mind.",
+["Ingress is usually free or very cheap.","A fixed license wouldn't change with download volume.","Multitenancy describes shared infrastructure, not a billing charge."]],
+["4.2","Several government agencies share a cloud built to meet their common compliance rules, separate from the general public. Which deployment model is this?",null,
+"Community cloud",["Public cloud","Hybrid cloud","Private cloud for one agency"],
+"A community cloud is shared by several organizations with common needs, such as regulations, security or mission, and is managed by one of them or a provider. A public cloud is open to any customer, a private cloud serves one organization, and a hybrid cloud combines private and public resources.",
+["A public cloud is open to any customer, not limited to the agencies.","A hybrid cloud mixes private and public resources.","A private cloud serves a single organization, not several agencies."]],
+["4.2","In a public cloud, many customers' VMs run on the same physical servers while staying isolated from each other. What is this called?",null,
+"Multitenancy",["Rapid elasticity","Metered utilization","File synchronization"],
+"Multitenancy means one provider's infrastructure serves many customers (tenants) at once, with logical isolation between them. Pooling hardware this way lowers costs. Strong isolation is important so one tenant can't see another's data.",
+["Elasticity is scaling resources up and down.","Metering is pay-per-use billing.","File synchronization keeps files consistent across devices."]],
+["4.2","A company wants its cloud-hosted app to stay online even if one of the provider's data centers loses power. What should it do?",null,
+"Deploy across multiple availability zones",["Buy a larger VM in one data center","Turn off metered billing","Store everything on a single SSD"],
+"Cloud availability comes from redundancy: running instances across multiple availability zones (separate data centers in a region) or regions, with load balancing and replicated data. If one zone fails, the others keep serving users. A bigger VM in one place is still a single point of failure.",
+["A larger VM in one data center still fails if that data center goes down.","Billing settings don't affect availability.","A single SSD is a single point of failure."]],
+["4.2","A company uses a SaaS file-sharing service. An employee deletes important files, and they're gone. Under the shared responsibility model, who is responsible for this data?",null,
+"The customer, who manages its users and data",["The SaaS provider in every case","The internet service provider","Nobody, because cloud data can't be lost"],
+"In SaaS, the provider secures and runs the infrastructure and application, but the customer is responsible for its data, accounts, access permissions and usage. Customers should configure retention and versioning, train users and consider third-party backup for critical SaaS data.",
+["The provider runs the platform, but the customer controls data and user actions.","The ISP only provides connectivity.","Cloud data can be deleted, overwritten or encrypted by ransomware."]],
+/* 5.1 */
+["5.1","Since a powerful new graphics card was installed, a PC restarts when games start, but works fine for web browsing. Temperatures are normal. What is the MOST likely cause?",null,
+"The power supply can't handle the new load",["The CMOS battery is nearly dead","The keyboard driver is outdated","The monitor's refresh rate is set too high for the card"],
+"Gaming makes the GPU draw much more power. If the PSU's wattage or 12 V capacity is too low, or it's aging, voltage drops under load and the PC restarts or shuts off. Light use works because the draw is low. Check the GPU's recommended PSU size and connectors, and replace the PSU if needed.",
+["A weak CMOS battery affects the clock and settings, not restarts under load.","Keyboard drivers don't cause restarts during games.","Refresh rate settings don't cause the PC to restart."]],
+["5.1","A newly built PC powers on for a second and then turns off immediately, with no POST. The 24-pin connector is attached. What should the technician check NEXT?",null,
+"The 8-pin CPU (EPS) power connector",["The SATA data cable on the SSD","The monitor's input source","The network cable to the router"],
+"The CPU gets its power from a separate 4- or 8-pin EPS 12 V connector near the socket. If it's missing, many boards power up briefly and shut off, or don't POST. Also check that the cooler is mounted, RAM is seated and nothing is shorting the board.",
+["A missing SSD cable gives a 'no boot device' message after POST, not an instant shutdown.","The input source affects the display, not whether the PC stays on.","Network cables don't affect power-on."]],
+["5.1","After a case swap, pressing the PC's power button does nothing at all, but the motherboard's standby LED is lit. What is the MOST likely cause?",null,
+"The front-panel power switch wires are on the wrong pins",["The boot hard drive has failed and must be replaced","The CPU fan is set to silent mode in the UEFI fan curve","The Wi-Fi card is missing from its M.2 slot"],
+"A lit standby LED means the PSU is delivering standby power to the board. If the button does nothing, the case's power switch wires probably aren't on the correct front-panel header pins. Check the manual's header diagram, or briefly short the power-switch pins with a screwdriver to test.",
+["A failed drive would still let the PC power on and POST.","Fan settings don't stop the PC from turning on.","Missing Wi-Fi doesn't stop power-on."]],
+["5.1","A PC won't POST and gives a memory error beep code right after the technician added RAM. What should the technician try FIRST?",null,
+"Reseat the modules and check they're in the right slots",["Replace the motherboard, since the memory slots have failed","Flash the graphics card firmware","Reinstall the operating system"],
+"A memory beep code right after a RAM change most often means a module isn't fully seated, is in the wrong slots, or is incompatible. Reseat the modules until the latches click, use the slots shown in the manual, then test one module at a time to isolate a bad one. Check compatibility if problems continue.",
+["Replacing the board is premature before reseating the RAM.","Graphics firmware is unrelated to a memory beep code.","The PC isn't reaching the OS, so reinstalling it won't help."]],
+["5.1","A five-year-old workstation's CPU runs near 100 °C under load and its fans are loud, even after dust was cleaned out. What should the technician do next?",null,
+"Replace the dried thermal paste on the CPU",["Install more memory to reduce CPU load","Replace the hard drive with a faster one","Lower the monitor's resolution to cool the CPU"],
+"Thermal paste dries out over years and stops transferring heat well. If temperatures stay high after cleaning, remove the cooler, clean off the old paste with isopropyl alcohol, apply fresh paste and remount the cooler evenly. Also confirm the cooler's fan and pump (if any) are working.",
+["More RAM doesn't fix poor heat transfer from the CPU.","Faster storage doesn't affect CPU temperature.","Display resolution has little effect on CPU temperature."]],
+["5.1","A Mac shows a message that the computer restarted because of a problem, several times a day, starting right after a memory upgrade. What should the technician suspect?",null,
+"Kernel panics caused by the new RAM",["A full Trash folder on the desktop","A disconnected Bluetooth mouse","An outdated web browser"],
+"A kernel panic is macOS's equivalent of a Windows blue screen. Repeated panics right after a RAM upgrade point to bad or incompatible memory. Run Apple Diagnostics or a memory test, reinstall the original RAM to confirm, and use modules that match the Mac's specifications.",
+["A full Trash folder doesn't cause system crashes.","A disconnected mouse doesn't crash the OS.","An outdated browser can crash itself, but it doesn't restart the whole computer."]],
+["5.1","A gamer turned on an overclock and an aggressive memory profile. Since then, apps crash randomly and the PC sometimes freezes. What is the BEST first step?",null,
+"Reset UEFI settings to defaults and test stability",["Reinstall every application that crashed","Replace the power supply right away with a bigger one","Disable the network adapter"],
+"Overclocking the CPU or memory beyond stable settings causes random app crashes, freezes and blue screens. Loading optimized defaults in UEFI (or clearing CMOS) removes the overclock. If the system becomes stable, re-apply settings more conservatively and stress-test them.",
+["Reinstalling apps doesn't fix unstable hardware settings.","The crashes started with the overclock, so the PSU isn't the first suspect.","The network adapter doesn't cause these crashes."]],
+/* 5.2 */
+["5.2","A technician installs a brand-new second drive in a PC. UEFI detects it, but it doesn't appear in File Explorer. What should be done?",null,
+"Initialize, partition and format it in Disk Management",["Replace the SATA cable immediately","Set the new drive first in the UEFI boot order and reboot","Run a memory diagnostic on the system"],
+"A new drive has no partition table or file system, so Windows doesn't show it in File Explorer. Disk Management will prompt to initialize it (GPT for most modern systems). Then create a volume, format it (usually NTFS) and assign a drive letter.",
+["The drive is detected by UEFI, so the cable is working.","Making an empty drive the boot device would stop the PC from booting.","Memory has nothing to do with a new drive not showing in Windows."]],
+["5.2","After cloning a Windows system disk to a new GPT SSD, the PC says no boot device was found. The SSD is detected. Firmware is set to Legacy/CSM mode. What should the technician do?",null,
+"Switch the firmware to UEFI boot mode",["Format the SSD as FAT32","Replace the SSD under warranty","Disable all SATA ports in firmware"],
+"GPT system disks boot in UEFI mode, while MBR disks boot in Legacy/CSM mode. If the firmware's boot mode doesn't match the disk's partition style, the system can't find a bootloader. Switch the firmware to UEFI (and keep Secure Boot settings consistent) or convert the disk to match.",
+["Formatting erases the cloned system.","The drive is detected and working; the boot mode is the problem.","Disabling SATA ports would hide the SSD entirely."]],
+["5.2","A server's RAID controller reports drive 3 as failed. The technician must replace it in a hot-swap bay. How can the technician make sure the right drive is pulled?",null,
+"Use the controller's locate function or the drive's fault LED",["Pull the drive that feels warmest to the touch","Pull every drive briefly to see which one the array misses","Pick the bay with the lowest number and hope it's correct"],
+"Pulling the wrong drive in a degraded array can destroy it. RAID controllers and management tools can blink a drive's locate LED, and failed drives usually show an amber fault LED. Check bay numbering against the controller's report before removing anything.",
+["Temperature doesn't reliably identify a failed drive.","Pulling working drives from a degraded array can destroy it.","Guessing risks pulling a healthy drive from a degraded array."]],
+["5.2","A virtualization host stores 20 busy VMs on a RAID array of 7,200 rpm hard drives. Users complain everything is slow, and the drives show very high queue lengths. What would improve performance the MOST?",null,
+"Move the VMs to SSD storage",["Add more RAM to the users' PCs","Defragment each VM's virtual disk weekly","Switch the host's monitor to a higher resolution"],
+"Many VMs on one array generate lots of small random reads and writes. Spinning drives deliver only a few hundred IOPS each, so the queue builds up and everything waits. SSDs handle tens of thousands of IOPS or more and fix this kind of bottleneck.",
+["The users' PCs aren't the bottleneck; the host's storage is.","Defragmenting adds even more load to busy drives and won't fix the IOPS shortage.","Monitor resolution has nothing to do with storage performance."]],
+["5.2","A laptop's SSD health tool shows a warning that 95% of the drive's rated write endurance has been used. What should the technician do?",null,
+"Back up the data and plan to replace the SSD",["Defragment the SSD to restore its endurance","Ignore it, because SSDs never wear out","Lower the screen brightness to reduce wear"],
+"SSD flash cells survive a limited number of write cycles, and SMART reports how much of the rated endurance is used. Near the end, the drive may become read-only or fail. Back up now and schedule a replacement. Defragmenting adds writes and doesn't help SSDs.",
+["Defragmenting adds writes and can't restore endurance.","SSDs do wear out with writes, which is why endurance is tracked.","Screen brightness doesn't affect SSD writes."]],
+["5.2","After a technician cleaned the inside of a PC, one of its two mirrored drives is missing from the RAID 1 array. Which is the MOST likely cause?",null,
+"A SATA cable came loose during the cleaning",["The RAID array was converted to RAID 0","The CPU was overclocked by the cleaning","The OS license expired"],
+"Work inside a case can knock SATA data or power cables loose. If a drive disappears right after maintenance, check and reseat its cables before assuming the drive failed. Once it's reconnected, the controller may need to rebuild the mirror.",
+["Cleaning doesn't change the RAID level.","Cleaning doesn't change CPU settings.","An OS license has nothing to do with a drive disappearing from the array."]],
+/* 5.3 */
+["5.3","A user says a new monitor's text looks slightly blurry. The display settings show 1600×900, but the monitor's specs say 1920×1080. What should the technician do?",null,
+"Set the display to its native resolution",["Lower the refresh rate to 30 Hz","Replace the monitor because it's defective","Turn up the monitor's brightness"],
+"LCD and OLED panels have a fixed number of pixels. Any other resolution must be scaled, which makes text look soft or blurry. Set the OS to the native resolution (marked Recommended) and use scaling settings if text is too small.",
+["Lowering the refresh rate makes motion worse and doesn't sharpen text.","The monitor isn't defective; it's running at a non-native resolution.","Brightness doesn't affect sharpness."]],
+["5.3","A PC is connected to a TV with HDMI. The picture works, but sound still comes out of the PC's speakers. What should the technician do?",null,
+"Select the TV's HDMI audio as the playback device",["Replace the HDMI cable with a VGA cable and adapter","Install a new network driver","Change the TV's picture mode"],
+"HDMI and DisplayPort carry audio as well as video, but the OS has to send sound to that device. In Sound settings, choose the TV or display as the output device. If it doesn't appear, update the graphics driver, which includes the HDMI audio driver.",
+["VGA doesn't carry audio at all.","Network drivers don't affect sound output.","Picture modes change the image, not where audio is sent."]],
+["5.3","A conference room projector shuts itself off after about 20 minutes, and its fan sounds strained. What should the technician check?",null,
+"Clogged filters or blocked vents making it overheat",["The laptop's display resolution is set too high","The projector's keystone correction is set too far","The wireless presenter remote's battery is running low"],
+"Projectors generate a lot of heat. Dusty filters or blocked vents make them overheat, and they shut down to protect the lamp and electronics. Clean or replace the filters, keep vents clear and let it cool before testing. A temperature warning light often confirms it.",
+["Resolution doesn't cause the projector to overheat.","Keystone changes the image shape, not temperature.","A presenter remote's battery doesn't turn the projector off."]],
+["5.3","A lamp-based projector's image has gradually become dim and yellowish over the past months. The lamp hour counter is near its rated limit. What should be done?",null,
+"Replace the projector lamp",["Replace the HDMI cable","Raise the laptop's screen brightness","Change the projector's aspect ratio"],
+"Projector lamps lose brightness and shift color as they age, and they have a rated life in hours. Near the end, replace the lamp with the correct model, reset the lamp hour counter, and clean the filter at the same time. Handle new lamps by their housing; oils from fingers shorten bulb life.",
+["A bad cable causes signal problems, not gradual dimming.","The laptop's own brightness doesn't change the projector's output.","Aspect ratio changes the image shape, not brightness."]],
+["5.3","An external monitor's image flickers and sometimes goes black for a second when the user's desk is bumped. What is the MOST likely cause?",null,
+"A loose or damaged video cable",["Burn-in damage on the monitor's panel","The wrong DNS server","A full system drive"],
+"Signal drops that happen with movement point to the physical connection: a loose plug, a damaged cable or a worn port. Reseat both ends, try a known-good cable and a different port. Check that DisplayPort latches or connector screws are secured.",
+["Burn-in leaves a ghost image; it doesn't flicker when the desk moves.","DNS settings don't affect the video signal.","Disk space has nothing to do with display flicker."]],
+["5.3","A user connects a laptop to an external monitor, but the monitor shows the same image as the laptop. The user wants it to act as a second screen. What should the technician do?",null,
+"Change the display mode from Duplicate to Extend",["Lower the laptop's refresh rate","Swap the monitor for a projector","Disable the laptop's built-in screen in Device Manager"],
+"Windows display modes include PC screen only, Duplicate, Extend and Second screen only, and are reachable with Windows+P or in Display settings. Extend treats the monitor as additional desktop space. Arrange the displays in Settings so the mouse moves between them naturally.",
+["Refresh rate doesn't change whether screens are mirrored or extended.","A projector would have the same mirroring setting.","Disabling the laptop screen gives one screen, not two."]],
+/* 5.4 */
+["5.4","A user dropped a phone in a sink. It still powers on. What should the technician tell the user to do FIRST?",null,
+"Power it off and don't charge it until it's fully dry",["Charge it right away to check whether the port works","Put it in a microwave briefly to dry it out","Keep using it so the heat dries the water"],
+"With liquid inside, electricity can cause short circuits and corrosion. Turn the phone off, don't charge it, remove the case and SIM tray, dry the outside and let it dry thoroughly. Liquid contact indicators show whether water got inside. Corrosion can cause failures later, so back up data once it's safe.",
+["Charging a wet phone can short circuit and damage it.","Microwaving a phone can destroy it and start a fire.","Keeping it powered on encourages short circuits and corrosion."]],
+["5.4","A user can't install a required app on a phone. The store says there isn't enough space. What should the technician do?",null,
+"Free up storage space on the phone",["Turn on airplane mode and try again","Replace the phone's battery","Reset the phone's network settings"],
+"App installs need free storage for the download plus room to unpack. Check the storage screen to see what's using space, remove unused apps, clear large caches, and move photos and videos to cloud storage or a computer. Other reasons apps won't install include an OS that's too old or MDM restrictions.",
+["Airplane mode blocks downloads entirely.","The battery has nothing to do with storage space.","Network settings don't create storage space."]],
+["5.4","On a company-managed phone, a user can't install a game from the app store. The store shows that the app is blocked. What is the MOST likely cause?",null,
+"An MDM policy restricts which apps can be installed",["The phone's storage is encrypted by the company","The phone's Bluetooth radio is turned off to save power","The phone needs a new SIM card"],
+"Corporate MDM policies can allow only approved apps or block specific apps and categories. A store message that the app is blocked or restricted points to policy, not a phone fault. The user can request the app through IT if there's a business need.",
+["Encryption doesn't stop app installs.","Bluetooth has nothing to do with installing apps.","The SIM card doesn't control app installs."]],
+["5.4","After an overseas trip, a phone can't connect to Wi-Fi or cellular data properly, though signal bars show. Toggling airplane mode didn't help. What should the technician try next?",null,
+"Reset the phone's network settings",["Factory reset the phone immediately","Replace the phone's screen","Delete all of the user's photos"],
+"Resetting network settings clears saved Wi-Fi networks, Bluetooth pairings, VPN and cellular settings, and returns them to defaults, without erasing apps or personal data. It often fixes leftover roaming, APN or configuration problems after travel. Check carrier settings updates as well.",
+["A factory reset erases everything and is a last resort.","The screen doesn't affect connectivity.","Deleting photos has nothing to do with network problems."]],
+["5.4","A phone's touchscreen suddenly stops responding everywhere, though the display still shows notifications. What should the technician try FIRST?",null,
+"Force restart the phone",["Replace the digitizer","Factory reset the phone through recovery","Replace the battery"],
+"A frozen OS or app can stop the touchscreen from responding. A force restart (a model-specific button combination) clears the problem without touching data. If touch still fails, remove the screen protector and case, and check for physical damage before replacing parts.",
+["Hardware replacement comes after simple software causes are ruled out.","A factory reset erases data and isn't needed as a first step.","The battery isn't the likely cause of an unresponsive touchscreen."]],
+["5.4","A user's phone charges very slowly with a new cable and a small, low-wattage charger from a hotel gift shop. With the original charger, charging is normal. What is the cause?",null,
+"The charger's wattage is too low",["The phone's battery has swollen","The phone needs a new SIM card","The phone's storage is full"],
+"Charging speed depends on the charger's output and support for fast-charging standards such as USB Power Delivery. A low-wattage charger charges slowly, or not at all while the phone is in use. Since the original charger works, the phone and port are fine; use a charger with the right wattage and standard.",
+["A swollen battery is a safety issue with physical signs; the original charger works normally here.","The SIM doesn't affect charging.","Storage space doesn't affect charging speed."]],
+/* 5.5 */
+["5.5","A server's network link is very slow and its interface shows many late collisions and CRC errors. The switch port is set to 100 Mbps full duplex, and the server's NIC is set to auto. What is the MOST likely cause?",null,
+"A duplex mismatch between the NIC and switch port",["The DNS server is unreachable","The DHCP lease has expired","The server's firewall is blocking ICMP echo requests"],
+"If one side is hard-coded to full duplex and the other autonegotiates, the autonegotiating side often falls back to half duplex. The mismatch causes late collisions, errors and very poor throughput. Set both sides to auto (preferred) or both to the same speed and duplex.",
+["DNS problems affect name resolution, not collisions and CRC errors.","An expired lease causes loss of connectivity, not collisions.","Blocking ICMP stops ping replies, not link performance."]],
+["5.5","A switch log shows a port repeatedly going up and down every few seconds. The connected PC keeps losing its network connection. What should the technician check FIRST?",null,
+"The cable and the connectors at each end",["The DNS server's records for the PC's hostname","The PC's screen resolution","The printer's toner level"],
+"Port flapping, where a link repeatedly goes up and down, is usually caused by a bad or loosely connected cable, a damaged connector, a failing NIC or switch port, or a speed or duplex negotiation problem. Swap the cable, try another switch port, then test the NIC.",
+["DNS records don't cause a link to go up and down.","Screen resolution has nothing to do with the network link.","Printer supplies don't affect a PC's link."]],
+["5.5","A PC shows a warning that another device on the network has the same IP address, and its connection keeps dropping. The PC uses a static address. What is the MOST likely problem?",null,
+"An IP address conflict with another device",["A duplex mismatch on the switch port","A failed CMOS battery","Too many Wi-Fi channels in use"],
+"Two devices with the same IP address confuse the network, because ARP keeps pointing the address at one and then the other, so both lose connectivity. It often happens when a static address falls inside the DHCP range. Assign a unique static address outside the scope, or use a DHCP reservation.",
+["A duplex mismatch causes slow links and errors, not an address warning.","The CMOS battery has nothing to do with IP addresses.","Wi-Fi channels don't cause IP address conflicts."]],
+["5.5","An older laptop can't connect to the office's new Wi-Fi network, which was set to WPA3-only. Newer devices connect fine. What is the BEST fix?",null,
+"Use WPA2/WPA3 transition mode, or update the laptop",["Switch the network to WEP for compatibility","Remove the network's password completely","Change the laptop's IP address to static"],
+"Older devices and drivers may not support WPA3. Transition (mixed) mode lets WPA3 devices use WPA3 while older devices connect with WPA2-AES. Updating the laptop's Wi-Fi driver or adapter can add WPA3 support. Never drop to WEP or an open network.",
+["WEP is insecure and can be cracked in minutes.","An open network removes all protection.","A static IP doesn't fix an authentication mismatch."]],
+["5.5","Users near the break room lose their 2.4 GHz Wi-Fi connection every day around lunchtime. What is the MOST likely cause?",null,
+"Interference from a microwave oven",["Expired DHCP leases at lunchtime","The DNS server rebooting each day","A full hard drive on the access point"],
+"Microwave ovens operate around 2.45 GHz, in the middle of the 2.4 GHz Wi-Fi band, and leakage causes interference nearby. Drops that match lunchtime near the break room fit perfectly. Move clients to 5 GHz, change channels, or relocate the access point.",
+["DHCP leases don't all expire at lunchtime, and renewing doesn't drop Wi-Fi.","A DNS reboot would affect everyone, not just people near the break room.","Access points don't fill a hard drive in a way that causes daily drops."]],
+["5.5","Suddenly no user can connect to the company's WPA2-Enterprise Wi-Fi, but the guest network with a shared password works. What should the technician check FIRST?",null,
+"Whether the RADIUS server is reachable and running",["Each user's laptop screen brightness and power plan","The guest network's passphrase","The printers' IP addresses"],
+"WPA2/WPA3-Enterprise sends every login to a RADIUS server. If that server is down, unreachable or has an expired certificate, all enterprise logins fail, while a PSK guest network keeps working. Check the RADIUS service, its network path and its certificates.",
+["Screen brightness doesn't affect authentication.","The guest network works, so its passphrase isn't the problem.","Printers have nothing to do with Wi-Fi authentication."]],
+["5.5","Users in a small office can reach the local file server and printer, but no websites. The modem's internet light is off. What is the MOST likely problem?",null,
+"The ISP connection or the modem is down",["Every PC's network card has failed","The local switch has failed","The file server's DNS cache is full"],
+"Local resources work, so the LAN, switch and PCs are fine. The problem is between the router and the internet: the modem's status lights and a tracert that stops at the router point to an ISP outage or a modem fault. Power-cycle the modem and contact the ISP if it doesn't come back.",
+["All the network cards can't fail at once, and local access still works.","A failed switch would also stop access to the local server and printer.","A DNS cache problem wouldn't turn off the modem's internet light."]],
+/* 5.6 */
+["5.6","Every page from a laser printer has a sharp vertical black line in the same place. What is the MOST likely cause?",null,
+"A scratch or debris on the imaging drum",["A wrong or outdated printer driver on the PC","A low ink cartridge","A loose USB cable"],
+"A vertical line that appears in the same spot on every page usually comes from a scratch or debris on the imaging drum, or a damaged wiper blade, along the drum's length. Replacing the toner cartridge (if the drum is built in) or the drum unit fixes it. On inkjets, vertical lines come from clogged printheads.",
+["A wrong driver causes garbled output, not a clean line.","Laser printers use toner, not ink.","A loose cable stops jobs; it doesn't draw lines."]],
+["5.6","Laser printouts have random small toner specks scattered across the page, and toner dust is visible inside the printer. What is the MOST likely cause?",null,
+"A leaking toner cartridge",["A worn pickup roller","A wrong paper size setting","A failing network card"],
+"Speckling with loose toner inside the printer usually means the toner cartridge is leaking or damaged, or the drum isn't being cleaned properly. Replace the cartridge and clean the inside with a toner vacuum, not a regular vacuum or compressed air.",
+["A worn pickup roller causes feed problems, not toner specks.","Paper size settings affect layout, not specks.","Network cards don't put toner on pages."]],
+["5.6","A laser printer often pulls several sheets at once from the tray, causing jams. What is the MOST likely cause?",null,
+"A worn separation pad or humid paper",["A clogged inkjet printhead in the printer","A wrong printer driver","An expired toner chip"],
+"The separation pad (or separation roller) lets only the top sheet feed. When it wears out, or when humid paper sticks together, several sheets feed at once. Replace the pad (often in a maintenance kit), fan the paper and store it in a dry place.",
+["Laser printers don't have inkjet printheads.","Drivers don't control how many sheets the tray feeds.","The toner chip doesn't affect paper feeding."]],
+["5.6","Printouts from a laser printer look evenly faded, and the toner was just replaced. What should the technician check?",null,
+"Whether economy or toner-save mode is on",["Whether the fuser is too hot","Whether the paper is too thick for the tray","Whether the DNS server is correct"],
+"Even, faint output with plenty of toner often comes from a toner-save or economy mode in the driver or printer settings, or a low density setting. If those are normal, check the transfer roller and the cartridge's seal and contacts.",
+["A hot fuser doesn't make prints evenly faint.","Thick paper causes feed or fusing problems, not even fading.","DNS has nothing to do with print density."]],
+["5.6","A printer shows a paper jam error, but there's no paper stuck inside, and nothing feeds when printing. The rollers look shiny and smooth. What should be replaced?",null,
+"The pickup rollers",["The toner cartridge","The printer driver","The network cable"],
+"Pickup rollers grip the top sheet and pull it into the printer. Over time the rubber hardens and becomes glazed and smooth, so it slips and the paper doesn't feed, often reported as a jam or misfeed. Replace the rollers, usually included in a maintenance kit.",
+["Toner doesn't affect whether paper feeds.","A driver can't make rollers grip paper.","A network cable doesn't affect paper feeding."]]
+);
+
+/* ----- Hands-on labs (original). Each task is checked against the lab's settings state. ----- */
+{
+const T=s=>String(s==null?"":s).trim(), lc=s=>T(s).toLowerCase();
+const ip4=s=>{const m=T(s).match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);if(!m)return null;const o=m.slice(1).map(Number);return o.every(n=>n<=255)?o:null};
+const inNet=(s,pfx)=>{const o=ip4(s);return o&&o.slice(0,3).join(".")===pfx?o[3]:null};
+const sock=s=>(T(s).match(/\((AM\d|LGA \d+)/)||[])[1]||"";
+const pre=x=>`<pre style="margin:0;white-space:pre-wrap">${x}</pre>`;
+
+EXAM.labs=[
+/* ---------- 3.5 UEFI setup ---------- */
+{id:"uefi",obj:"3.5",icon:"🧬",title:"UEFI Setup: Windows 11 + Hyper-V",
+ device:"FIRMWARE SETUP UTILITY · B760 desktop board · BIOS 1.08",
+ brief:"A new shop-floor PC will run Windows 11 and a Hyper-V test VM. It came configured for an old OS. Prepare the firmware: Windows 11 needs UEFI boot, Secure Boot and a TPM; Hyper-V needs CPU virtualization. Users must not be able to boot from flash drives or change these settings.",
+ panels:[
+  {name:"Main",fields:[{type:"info",html:"<table><tr><td>CPU</td><td>Intel Core i5 (14th gen)</td></tr><tr><td>Memory</td><td>16 GB DDR5</td></tr><tr><td>Storage</td><td>1 TB NVMe SSD (GPT, Windows Boot Manager)</td></tr><tr><td>System time</td><td>synced</td></tr></table>"}]},
+  {name:"Advanced",fields:[
+   {id:"vtx",type:"toggle",label:"Intel Virtualization Technology (VT-x)",init:false},
+   {id:"sata",type:"select",label:"SATA / NVMe controller mode",opts:["AHCI","RAID (Intel RST)"],init:"AHCI"},
+   {id:"fan",type:"select",label:"CPU fan profile",opts:["Silent","Standard","Performance"],init:"Silent"}]},
+  {name:"Security",fields:[
+   {id:"tpm",type:"toggle",label:"Intel PTT (firmware TPM 2.0)",init:false},
+   {id:"secboot",type:"select",label:"Secure Boot",opts:["Disabled","Enabled"],init:"Disabled"},
+   {id:"adminpw",type:"text",label:"Administrator (supervisor) password",ph:"not set",init:""}]},
+  {name:"Boot",fields:[
+   {id:"bootmode",type:"select",label:"Boot mode",opts:["Legacy (CSM)","UEFI"],init:"Legacy (CSM)"},
+   {id:"boot1",type:"select",label:"Boot option #1",opts:["USB drive","Network (PXE)","Windows Boot Manager (NVMe SSD)"],init:"USB drive"},
+   {id:"usbboot",type:"toggle",label:"Allow booting from USB devices",init:true},
+   {type:"info",html:"Secure Boot only works when the boot mode is UEFI (CSM off)."}]}],
+ tasks:[
+  ["Boot in UEFI mode (CSM off)",s=>s.bootmode==="UEFI"],
+  ["Secure Boot is enabled",s=>s.bootmode==="UEFI"&&s.secboot==="Enabled"],
+  ["The TPM (Intel PTT) is on",s=>s.tpm===true],
+  ["CPU virtualization is on for Hyper-V",s=>s.vtx===true],
+  ["The SSD boots first and USB booting is blocked",s=>/NVMe/.test(s.boot1)&&s.usbboot===false],
+  ["A supervisor password of 8+ characters is set",s=>T(s.adminpw).length>=8],
+  ["The storage controller mode is left as AHCI so Windows still boots",s=>s.sata==="AHCI"]],
+ hints:["Windows 11 needs three firmware features: UEFI boot, Secure Boot and TPM 2.0.","Secure Boot can't be turned on until the boot mode is UEFI.","Changing AHCI to RAID on an installed system usually stops Windows from booting. Leave it alone."],
+ solution:[["bootmode","UEFI"],["secboot","Enabled"],["tpm",true],["vtx",true],["boot1","Windows Boot Manager (NVMe SSD)"],["usbboot",false],["adminpw","Fw!Shop2026"]],
+ wrap:"Windows 11 requires UEFI with Secure Boot capability and TPM 2.0; Hyper-V and other hypervisors need VT-x/AMD-V. A supervisor password stops users from undoing this, and removing USB from the boot order blocks booting other operating systems from flash drives."},
+
+/* ---------- 3.5 PC build (also 3.3, 3.4, 3.6) ---------- */
+{id:"build",obj:"3.5",also:["3.3","3.4","3.6"],icon:"🧩",title:"Build a Video-Editing Workstation",
+ device:"PARTS PICKER · customer build ticket #4471",
+ brief:"A customer already owns a graphics card rated at 285 W that needs one 16-pin 12V-2x6 power connector. Pick compatible parts for a full-size ATX tower: a modern 8+ core CPU, 64 GB of RAM, fast NVMe storage, and a power supply with healthy headroom. Plan on about 75 W for everything besides the CPU and GPU.",
+ panels:[
+  {name:"CPU & board",fields:[
+   {id:"cpu",type:"select",label:"Processor",opts:["","AMD Ryzen 9 9900X (AM5, 12 cores, 120 W)","Intel Core Ultra 7 265K (LGA 1851, 20 cores, 125 W)","AMD Ryzen 5 5600 (AM4, 6 cores, 65 W)"],init:""},
+   {id:"board",type:"select",label:"Motherboard",opts:["","ASRock B650 Pro (AM5, ATX, DDR5 DIMM, 2× M.2 NVMe)","MSI Z890 Tomahawk (LGA 1851, ATX, DDR5 DIMM, 3× M.2 NVMe)","Gigabyte B550I (AM4, Mini-ITX, DDR4 DIMM, 1× M.2 NVMe)","ASUS B760M (LGA 1700, Micro-ATX, DDR4 DIMM, 2× M.2 NVMe)"],init:""}]},
+  {name:"Memory & storage",fields:[
+   {id:"ram",type:"select",label:"Memory",opts:["","64 GB (2×32 GB) DDR5-6000 DIMM","64 GB (2×32 GB) DDR4-3200 DIMM","64 GB (2×32 GB) DDR5-5600 SODIMM"],init:""},
+   {id:"disk",type:"select",label:"System drive",opts:["","2 TB M.2 NVMe PCIe 4.0 SSD","2 TB 2.5-inch SATA SSD","4 TB 5,400 rpm hard drive"],init:""}]},
+  {name:"Power & case",fields:[
+   {id:"psu",type:"select",label:"Power supply",opts:["","550 W 80 PLUS Bronze (2× 8-pin PCIe)","750 W 80 PLUS Bronze (2× 8-pin PCIe only)","850 W 80 PLUS Gold ATX 3.1 (1× 12V-2x6)"],init:""},
+   {id:"case",type:"select",label:"Case",opts:["","Mid-tower ATX case (fits ATX, Micro-ATX, Mini-ITX)","Mini-ITX small form factor case"],init:""},
+   {type:"calc",fn:s=>{const c=(s.cpu.match(/(\d+) W\)/)||[])[1];return c?`Estimated load: ${+c} W CPU + 285 W GPU + 75 W other = ${+c+360} W\nWith 30% headroom: about ${Math.round((+c+360)*1.3)} W`:"Pick a CPU to see the estimated power load."}}]}],
+ tasks:[
+  ["An 8+ core CPU whose socket matches the motherboard",s=>sock(s.cpu)&&sock(s.cpu)===sock(s.board)&&+(s.cpu.match(/(\d+) cores/)||[0,0])[1]>=8],
+  ["Memory matches the board's DDR generation and module type (DIMM)",s=>{const g=(s.board.match(/DDR\d/)||[])[0];return g&&s.ram.includes(g+"-")&&/ DIMM/.test(s.ram)}],
+  ["A full-size ATX board in a case that fits it",s=>/, ATX,/.test(s.board)&&/^Mid-tower/.test(s.case)],
+  ["NVMe storage on a board with an M.2 NVMe slot",s=>/NVMe/.test(s.disk)&&/M\.2 NVMe/.test(s.board)],
+  ["The PSU covers the load with headroom and has the 12V-2x6 connector",s=>/^850 W/.test(s.psu)]],
+ hints:["Sockets must match exactly: AM5 with AM5, LGA 1851 with LGA 1851.","SODIMMs are laptop and mini-PC memory. Desktop boards take DIMMs of their own DDR generation.","The load is about 480 W, so aim for roughly 630 W or more, and check the GPU connector."],
+ solution:[["cpu","AMD Ryzen 9 9900X (AM5, 12 cores, 120 W)"],["board","ASRock B650 Pro (AM5, ATX, DDR5 DIMM, 2× M.2 NVMe)"],["ram","64 GB (2×32 GB) DDR5-6000 DIMM"],["disk","2 TB M.2 NVMe PCIe 4.0 SSD"],["psu","850 W 80 PLUS Gold ATX 3.1 (1× 12V-2x6)"],["case","Mid-tower ATX case (fits ATX, Micro-ATX, Mini-ITX)"]],
+ wrap:"The Intel path (Core Ultra 7 265K + Z890) works too. Compatibility checks: CPU socket = board socket; RAM = board's DDR generation and form factor; board form factor fits the case; NVMe needs an M.2 slot that supports NVMe; PSU wattage ≈ load + 20–30% with the GPU's power connectors."},
+
+/* ---------- 2.6 SOHO router ---------- */
+{id:"soho",obj:"2.6",icon:"📶",title:"Secure a SOHO Router",
+ device:"SOHO ROUTER · admin console · http://192.168.1.1",
+ brief:"A small dental office just plugged in a new wireless router with factory settings. Secure it: change the defaults, patch it, use strong Wi-Fi security, turn off risky convenience features, give patients an isolated guest network, and keep the shared printer on a fixed address.",
+ panels:[
+  {name:"System",fields:[
+   {id:"adminpw",type:"text",label:"Router admin password",init:"admin"},
+   {id:"fw",type:"select",label:"Firmware",opts:["1.0.2 (installed)","1.4.7 (latest, install now)"],init:"1.0.2 (installed)"},
+   {id:"remote",type:"select",label:"Remote management from the internet (WAN)",opts:["On","Off"],init:"On"}]},
+  {name:"Wireless",fields:[
+   {id:"ssid",type:"text",label:"Network name (SSID)",init:"Router-3F2A"},
+   {id:"sec",type:"select",label:"Security",opts:["Open","WEP","WPA2-Personal (TKIP)","WPA2/WPA3-Personal (AES/SAE)","WPA3-Personal (SAE)"],init:"WPA2-Personal (TKIP)"},
+   {id:"psk",type:"text",label:"Wi-Fi passphrase",init:"password1"},
+   {id:"wps",type:"toggle",label:"WPS (push-button / PIN setup)",init:true},
+   {id:"guest",type:"toggle",label:"Guest network",init:false},
+   {id:"guestiso",type:"toggle",label:"Guest client isolation (no access to the office LAN)",init:false}]},
+  {name:"LAN / DHCP",fields:[
+   {type:"info",html:"LAN 192.168.1.0/24 · router 192.168.1.1 · DHCP pool 192.168.1.100–199<table><tr><th>Device</th><th>MAC</th><th>Current IP</th></tr><tr><td>Front-desk printer</td><td>3C:52:82:1A:4B:7C</td><td>192.168.1.112</td></tr><tr><td>Reception PC</td><td>A4:83:E7:09:11:22</td><td>192.168.1.104</td></tr></table>"},
+   {id:"resmac",type:"select",label:"DHCP reservation: device",opts:["","3C:52:82:1A:4B:7C (printer)","A4:83:E7:09:11:22 (reception PC)"],init:""},
+   {id:"resip",type:"text",label:"DHCP reservation: IP address",ph:"192.168.1.x",init:""}]},
+  {name:"Security",fields:[
+   {id:"upnp",type:"toggle",label:"UPnP (apps open ports automatically)",init:true},
+   {id:"spi",type:"toggle",label:"SPI firewall",init:true}]}],
+ tasks:[
+  ["The admin password is changed to 12+ characters",s=>T(s.adminpw)!=="admin"&&T(s.adminpw).length>=12],
+  ["The latest firmware is installed",s=>/^1\.4\.7/.test(s.fw)],
+  ["Remote management from the internet is off",s=>s.remote==="Off"],
+  ["The SSID is no longer the factory default",s=>T(s.ssid)!==""&&lc(s.ssid)!=="router-3f2a"],
+  ["WPA3 (or WPA2/WPA3) with a 12+ character passphrase",s=>/WPA3/.test(s.sec)&&T(s.psk).length>=12&&T(s.psk)!=="password1"],
+  ["WPS and UPnP are both off",s=>s.wps===false&&s.upnp===false],
+  ["An isolated guest network is on",s=>s.guest===true&&s.guestiso===true],
+  ["The printer has a DHCP reservation on 192.168.1.2–254",s=>{const x=inNet(s.resip,"192.168.1");return /printer/.test(s.resmac)&&x!==null&&x>=2&&x<=254}],
+  ["The firewall stays on",s=>s.spi===true]],
+ hints:["Default credentials and default SSIDs are published online for every router model.","WEP and TKIP are broken. Use WPA3, or WPA2/WPA3 transition mode for older devices.","WPS PINs can be brute-forced, and UPnP lets malware open ports without asking."],
+ solution:[["adminpw","Dental!Office-2026"],["fw","1.4.7 (latest, install now)"],["remote","Off"],["ssid","SmileDental-Staff"],["sec","WPA2/WPA3-Personal (AES/SAE)"],["psk","Bright-Teeth-Rocky-42"],["wps",false],["guest",true],["guestiso",true],["resmac","3C:52:82:1A:4B:7C (printer)"],["resip","192.168.1.50"],["upnp",false]],
+ wrap:"SOHO hardening checklist: change default credentials, update firmware, disable remote (WAN) admin, rename the SSID, use WPA3 or WPA2/WPA3 with a long passphrase, disable WPS and UPnP, isolate guests, keep the firewall on, and give printers a reservation or a static address."},
+
+/* ---------- 1.3 company phone ---------- */
+{id:"phone",obj:"1.3",icon:"📱",title:"Set Up a Company Phone",
+ device:"COMPANY PHONE · Settings",
+ brief:"Configure a new hire's phone. User: Jordan Rivera, domain account <b>jrivera</b>, email <b>j.rivera@contoso.com</b>, mail server <b>mail.contoso.com</b> (Exchange). Join the corporate Wi-Fi (CORP-SECURE). The MDM policy requires a 6-digit or longer screen lock. Jordan travels abroad next week with no international plan, uses a JBR work headset, and wants the maps app to see location only while it's open.",
+ panels:[
+  {name:"Network",fields:[
+   {id:"wifi",type:"select",label:"Wi-Fi network",opts:["Not connected","CoffeeShop-Free (open)","CORP-GUEST (WPA2-Personal)","CORP-SECURE (WPA2-Enterprise)"],init:"Not connected"},
+   {id:"wifiuser",type:"text",label:"Wi-Fi username (enterprise networks)",ph:"domain username",init:""},
+   {id:"roam",type:"toggle",label:"Data roaming",init:true},
+   {id:"wificall",type:"toggle",label:"Wi-Fi calling",init:false}]},
+  {name:"Accounts",fields:[
+   {id:"acct",type:"select",label:"Account type",opts:["","IMAP","POP3","Exchange / Microsoft 365"],init:""},
+   {id:"email",type:"text",label:"Email address",init:""},
+   {id:"server",type:"text",label:"Server",ph:"mail.example.com",init:""},
+   {id:"ssl",type:"toggle",label:"Use SSL/TLS",init:false}]},
+  {name:"Security",fields:[
+   {id:"lock",type:"select",label:"Screen lock",opts:["None","Swipe","4-digit PIN","6-digit PIN or longer passcode"],init:"None"},
+   {id:"mdm",type:"toggle",label:"Enroll in company MDM (work profile)",init:false}]},
+  {name:"Bluetooth",fields:[
+   {id:"bt",type:"toggle",label:"Bluetooth",init:false},
+   {id:"pair",type:"select",label:"Pair with device",opts:["","Car-Audio-77","JBR-Headset-2","Unknown device 4F:1A"],init:""}]},
+  {name:"Privacy",fields:[
+   {id:"maploc",type:"select",label:"Maps app: location access",opts:["Never","Ask next time","While using the app","Always"],init:"Never"}]}],
+ tasks:[
+  ["Joined CORP-SECURE with Jordan's domain account",s=>/CORP-SECURE/.test(s.wifi)&&lc(s.wifiuser).replace(/^contoso\\/,"")==="jrivera"],
+  ["Exchange account for j.rivera@contoso.com on mail.contoso.com with SSL/TLS",s=>/Exchange/.test(s.acct)&&lc(s.email)==="j.rivera@contoso.com"&&lc(s.server)==="mail.contoso.com"&&s.ssl===true],
+  ["A screen lock that meets policy, and the phone is enrolled in MDM",s=>/^6-digit/.test(s.lock)&&s.mdm===true],
+  ["Paired with the work headset",s=>s.bt===true&&/JBR/.test(s.pair)],
+  ["Data roaming is off for the trip",s=>s.roam===false],
+  ["Maps can use location only while the app is open",s=>s.maploc==="While using the app"]],
+ hints:["WPA2-Enterprise logs in each user with their own credentials (802.1X).","Exchange accounts sync mail, calendar and contacts; always use SSL/TLS.","Turn Bluetooth on before you pair, and pick the device the ticket names."],
+ solution:[["wifi","CORP-SECURE (WPA2-Enterprise)"],["wifiuser","jrivera"],["acct","Exchange / Microsoft 365"],["email","j.rivera@contoso.com"],["server","mail.contoso.com"],["ssl",true],["lock","6-digit PIN or longer passcode"],["mdm",true],["bt",true],["pair","JBR-Headset-2"],["roam",false],["maploc","While using the app"]],
+ wrap:"Corporate phone setup: enterprise Wi-Fi with individual credentials, an Exchange/Microsoft 365 account over TLS for mail, calendar and contacts, an MDM-compliant passcode plus enrollment, Bluetooth pairing, data roaming off without an international plan, and least-privilege app permissions."},
+
+/* ---------- 3.7 multifunction printer ---------- */
+{id:"mfp",obj:"3.7",icon:"🖨️",title:"Deploy an Office Multifunction Printer",
+ device:"MULTIFUNCTION PRINTER · embedded web server",
+ brief:"Deploy a new MFP for a design studio. Network: 192.168.20.0/24, router 192.168.20.1, DHCP pool .100–.199. Designers need consistent graphics output. Save paper by default. HR prints confidential documents. Scans must go to the file share <b>\\\\fs01\\scans</b> using the <b>svc-scan</b> account. Lock down the printer's settings and keep a record of who prints what.",
+ panels:[
+  {name:"Network",fields:[
+   {type:"info",html:"Office network 192.168.20.0/24 · router 192.168.20.1 · DHCP pool 192.168.20.100–199"},
+   {id:"ipmode",type:"select",label:"IPv4 configuration",opts:["DHCP","Static"],init:"DHCP"},
+   {id:"ip",type:"text",label:"IP address",ph:"192.168.20.x",init:""},
+   {id:"mask",type:"text",label:"Subnet mask",init:"255.255.255.0"},
+   {id:"gw",type:"text",label:"Default gateway",init:""}]},
+  {name:"Printing",fields:[
+   {id:"driver",type:"select",label:"Driver to deploy on the design PCs",opts:["Generic text-only","PCL 6","PostScript 3"],init:"PCL 6"},
+   {id:"duplex",type:"select",label:"Default duplex",opts:["Off (one-sided)","On (two-sided, long edge)"],init:"Off (one-sided)"}]},
+  {name:"Security",fields:[
+   {id:"held",type:"select",label:"Job release",opts:["Print immediately","Hold jobs until the user enters a PIN at the printer"],init:"Print immediately"},
+   {id:"adminpw",type:"text",label:"Admin password",ph:"not set",init:""},
+   {id:"audit",type:"toggle",label:"Job accounting / audit log",init:false}]},
+  {name:"Scan",fields:[
+   {id:"scan",type:"select",label:"Scan destination",opts:["Email only","SMB network folder","FTP server (unencrypted)"],init:"Email only"},
+   {id:"path",type:"text",label:"Network folder path",ph:"\\\\server\\share",init:""},
+   {id:"suser",type:"text",label:"Folder account",init:""}]}],
+ tasks:[
+  ["A static IP outside the DHCP pool, /24 mask, gateway 192.168.20.1",s=>{const x=inNet(s.ip,"192.168.20");return s.ipmode==="Static"&&x!==null&&x>=2&&x<=254&&x!==1&&!(x>=100&&x<=199)&&T(s.mask)==="255.255.255.0"&&T(s.gw)==="192.168.20.1"}],
+  ["The PostScript driver for the design team",s=>/PostScript/.test(s.driver)],
+  ["Two-sided printing by default",s=>/^On/.test(s.duplex)],
+  ["Confidential jobs are held until PIN release",s=>/^Hold/.test(s.held)],
+  ["An admin password (8+ characters) and the audit log are on",s=>T(s.adminpw).length>=8&&s.audit===true],
+  ["Scans go to \\\\fs01\\scans over SMB with svc-scan",s=>/^SMB/.test(s.scan)&&lc(s.path).replace(/\//g,"\\").replace(/\\+$/,"")==="\\\\fs01\\scans"&&lc(s.suser).replace(/^.*\\/,"")==="svc-scan"]],
+ hints:["Printers need an address that never changes. Static addresses must be outside the DHCP pool.","PostScript is device-independent and best for design work; PCL is great for general office printing.","Secured (held) printing keeps pages out of the tray until the owner is standing at the printer."],
+ solution:[["ipmode","Static"],["ip","192.168.20.25"],["mask","255.255.255.0"],["gw","192.168.20.1"],["driver","PostScript 3"],["duplex","On (two-sided, long edge)"],["held","Hold jobs until the user enters a PIN at the printer"],["adminpw","Mfp-Admin-2026"],["audit",true],["scan","SMB network folder"],["path","\\\\fs01\\scans"],["suser","svc-scan"]],
+ wrap:"Printer deployment: a fixed address (static outside the pool, or a reservation), the right driver language, sensible defaults like duplex, secured/PIN release for confidential jobs, an admin password with audit logging, and scan-to-SMB with a dedicated service account."},
+
+/* ---------- 4.1 sandbox VM ---------- */
+{id:"vm",obj:"4.1",icon:"🧪",title:"Build a Malware Sandbox VM",
+ device:"HYPERVISOR · New virtual machine · host: 16 GB RAM, 8 cores, VT-x on",
+ brief:"A security analyst needs a Windows 11 VM to open suspicious email attachments safely. It must meet Windows 11's requirements, leave the host enough memory, keep malware away from every real network and from the host, and be easy to roll back to a clean state after each test.",
+ panels:[
+  {name:"Hardware",fields:[
+   {id:"ram",type:"select",label:"Memory",opts:["2 GB","4 GB","8 GB","16 GB"],init:"2 GB"},
+   {id:"vcpu",type:"select",label:"Virtual CPUs",opts:["1","2","4","8"],init:"1"},
+   {id:"disk",type:"select",label:"Virtual disk",opts:["32 GB","64 GB","128 GB"],init:"32 GB"}]},
+  {name:"Firmware",fields:[
+   {id:"fw",type:"select",label:"Firmware",opts:["BIOS (legacy)","UEFI"],init:"BIOS (legacy)"},
+   {id:"sb",type:"toggle",label:"Secure Boot",init:false},
+   {id:"vtpm",type:"toggle",label:"Virtual TPM 2.0",init:false}]},
+  {name:"Network",fields:[
+   {id:"net",type:"select",label:"Network adapter",opts:["NAT","Bridged","Host-only","Internal network (VMs only)","Not connected"],init:"NAT"}]},
+  {name:"Integration",fields:[
+   {id:"share",type:"toggle",label:"Shared folder (host Downloads)",init:true},
+   {id:"clip",type:"select",label:"Shared clipboard",opts:["Bidirectional","Disabled"],init:"Bidirectional"}]},
+  {name:"Snapshots",fields:[
+   {id:"snap",type:"toggle",label:"Take a \"Clean install\" snapshot after setup",init:false}]}],
+ tasks:[
+  ["Windows 11 minimums: 4 GB+ RAM, 2+ vCPUs, 64 GB+ disk",s=>parseInt(s.ram)>=4&&+s.vcpu>=2&&parseInt(s.disk)>=64],
+  ["The host keeps memory for itself (not all 16 GB)",s=>s.ram!=="16 GB"],
+  ["UEFI with Secure Boot and a virtual TPM",s=>s.fw==="UEFI"&&s.sb===true&&s.vtpm===true],
+  ["The VM can't reach the LAN, the internet or the host",s=>/^Internal|^Not connected/.test(s.net)],
+  ["No shared folder or shared clipboard with the host",s=>s.share===false&&s.clip==="Disabled"],
+  ["A clean snapshot to roll back to after each test",s=>s.snap===true]],
+ hints:["Windows 11 needs 4 GB RAM, 2 cores, 64 GB storage, UEFI Secure Boot and TPM 2.0.","NAT and bridged both reach real networks; host-only reaches the host.","Shared folders and clipboards are paths for malware to reach the host."],
+ solution:[["ram","8 GB"],["vcpu","2"],["disk","64 GB"],["fw","UEFI"],["sb",true],["vtpm",true],["net","Internal network (VMs only)"],["share",false],["clip","Disabled"],["snap",true]],
+ wrap:"Sandbox VMs: meet the guest OS requirements without starving the host, isolate the network (internal or disconnected), remove host integration features, and revert to a clean snapshot after every test."},
+
+/* ---------- 3.4 RAID array ---------- */
+{id:"raid",obj:"3.4",also:["5.2"],icon:"💽",title:"Configure a RAID Array",
+ device:"RAID CONTROLLER SETUP · 6 bays · 4 TB SAS drive in each",
+ brief:"Build the file server's array. It must keep running if <b>any two</b> drives fail at the same time, provide at least <b>12 TB</b> usable, and keep one drive as a <b>dedicated hot spare</b> so a rebuild starts automatically. Use all six drives.",
+ panels:[
+  {name:"Create array",fields:[
+   {id:"level",type:"select",label:"RAID level",opts:["","RAID 0","RAID 1","RAID 5","RAID 6","RAID 10"],init:""},
+   {id:"b1",type:"toggle",label:"Bay 1 (4 TB) in array",on:"Member",off:"Not used",init:false},
+   {id:"b2",type:"toggle",label:"Bay 2 (4 TB) in array",on:"Member",off:"Not used",init:false},
+   {id:"b3",type:"toggle",label:"Bay 3 (4 TB) in array",on:"Member",off:"Not used",init:false},
+   {id:"b4",type:"toggle",label:"Bay 4 (4 TB) in array",on:"Member",off:"Not used",init:false},
+   {id:"b5",type:"toggle",label:"Bay 5 (4 TB) in array",on:"Member",off:"Not used",init:false},
+   {id:"b6",type:"toggle",label:"Bay 6 (4 TB) in array",on:"Member",off:"Not used",init:false},
+   {type:"calc",fn:s=>{const n=[1,2,3,4,5,6].filter(i=>s["b"+i]).length,c=raidCap(s.level,n);return `Members: ${n}\nUsable capacity: ${c===null?"invalid for this RAID level":c+" TB"}\nSurvives: ${({"RAID 0":"no failures","RAID 1":"1 failure","RAID 5":"1 failure","RAID 6":"any 2 failures","RAID 10":"1 per mirror pair"})[s.level]||"—"}`}}]},
+  {name:"Hot spare",fields:[
+   {id:"spare",type:"select",label:"Dedicated hot spare",opts:["None","Bay 1","Bay 2","Bay 3","Bay 4","Bay 5","Bay 6"],init:"None"}]}],
+ tasks:[
+  ["The array survives any two simultaneous drive failures",s=>s.level==="RAID 6"],
+  ["At least 12 TB usable",s=>(raidCap(s.level,[1,2,3,4,5,6].filter(i=>s["b"+i]).length)||0)>=12],
+  ["A dedicated hot spare that isn't also an array member",s=>s.spare!=="None"&&!s["b"+s.spare.slice(-1)]],
+  ["All six drives are used (array members plus the spare)",s=>{const n=[1,2,3,4,5,6].filter(i=>s["b"+i]).length;return s.spare!=="None"&&!s["b"+s.spare.slice(-1)]&&n===5}]],
+ hints:["Only one RAID level survives any two failures.","RAID 6 usable capacity = (members − 2) × drive size.","Five members plus one spare uses all six bays."],
+ solution:[["level","RAID 6"],["b1",true],["b2",true],["b3",true],["b4",true],["b5",true],["spare","Bay 6"]],
+ wrap:"RAID 6 with five 4 TB drives gives (5 − 2) × 4 = 12 TB and survives two failures; the hot spare starts rebuilding automatically when a member fails. RAID 10 with four drives would give 8 TB and can lose two drives only if they're in different mirror pairs. RAID is not a backup."},
+
+/* ---------- 5.5 TCP/IP fix (also 2.6) ---------- */
+{id:"ipfix",obj:"5.5",also:["2.6"],icon:"🌐",title:"Fix a PC's IPv4 Settings",
+ device:"WINDOWS · Internet Protocol Version 4 (TCP/IPv4) Properties",
+ brief:"Ticket: \"The accounting PC can't reach the internet or the file server, and sometimes Payroll's PC drops off the network too.\" The network team says this VLAN is <b>10.20.30.0/24</b> with <b>no DHCP</b>. Gateway <b>10.20.30.1</b>. Internal DNS <b>10.20.30.10</b> and <b>10.20.30.11</b>. Static range <b>.20–.49</b>; addresses .20–.27 are already in use (Payroll's PC is .25). Fix this PC's settings.",
+ panels:[
+  {name:"General",fields:[
+   {id:"mode",type:"select",label:"Address assignment",opts:["Obtain an IP address automatically","Use the following IP address"],init:"Use the following IP address"},
+   {id:"ip",type:"text",label:"IP address",init:"10.20.30.25"},
+   {id:"mask",type:"text",label:"Subnet mask",init:"255.255.0.0"},
+   {id:"gw",type:"text",label:"Default gateway",init:"10.20.31.1"},
+   {id:"dns1",type:"text",label:"Preferred DNS server",init:"8.8.8.8"},
+   {id:"dns2",type:"text",label:"Alternate DNS server",init:""}]},
+  {name:"Test",fields:[
+   {type:"info",html:"Live results with the settings you've entered:"},
+   {type:"calc",fn:s=>ipTest(s)}]}],
+ tasks:[
+  ["A static address (this VLAN has no DHCP)",s=>/^Use/.test(s.mode)],
+  ["A free address in the static range (.28–.49)",s=>{const x=inNet(s.ip,"10.20.30");return /^Use/.test(s.mode)&&x!==null&&x>=28&&x<=49}],
+  ["The subnet mask for a /24",s=>T(s.mask)==="255.255.255.0"],
+  ["A default gateway on this subnet",s=>T(s.gw)==="10.20.30.1"],
+  ["Both internal DNS servers, so company names resolve",s=>[T(s.dns1),T(s.dns2)].sort().join()==="10.20.30.10,10.20.30.11"]],
+ hints:["\"Obtain automatically\" would give an APIPA address here, because there's no DHCP server.","Payroll drops off because this PC uses the same address as Payroll (.25).","Public DNS servers like 8.8.8.8 can't resolve internal names such as fs01.corp.local."],
+ solution:[["mode","Use the following IP address"],["ip","10.20.30.28"],["mask","255.255.255.0"],["gw","10.20.30.1"],["dns1","10.20.30.10"],["dns2","10.20.30.11"]],
+ wrap:"Static IPv4 needs a unique address in the right range, the correct mask, a gateway on the same subnet, and DNS servers that know internal names. Duplicate addresses knock both devices off intermittently; a gateway outside the subnet breaks everything off-subnet; public DNS breaks internal name lookups."}
+];
+
+function raidCap(level,n){if(!level||!n)return null;if(level==="RAID 0")return n>=2?n*4:null;if(level==="RAID 1")return n===2?4:null;if(level==="RAID 5")return n>=3?(n-1)*4:null;if(level==="RAID 6")return n>=4?(n-2)*4:null;if(level==="RAID 10")return n>=4&&n%2===0?n/2*4:null;return null}
+function ipTest(s){const auto=/^Obtain/.test(s.mode),ip=auto?"169.254.71.9":T(s.ip),o=ip4(ip),mask=T(s.mask),x=inNet(ip,"10.20.30");
+  const L=[`C:\\> ipconfig\n   IPv4 Address . . : ${ip}${auto?" (APIPA: no DHCP server answered)":""}\n   Subnet Mask . . : ${auto?"255.255.0.0":mask}\n   Default Gateway : ${auto?"":T(s.gw)}`];
+  const local=!auto&&x!==null&&mask==="255.255.255.0",conflict=!auto&&x!==null&&x>=20&&x<=27,gwOk=local&&T(s.gw)==="10.20.30.1";
+  if(conflict)L.push(`Windows: An IP address conflict was detected (10.20.30.${x} is already in use).`);
+  L.push(`C:\\> ping 10.20.30.1\n   ${!o||auto?"Destination host unreachable.":conflict?"Request timed out. (address conflict)":local?"Reply from 10.20.30.1: time<1ms":"Destination host unreachable (wrong subnet or mask)."}`);
+  L.push(`C:\\> ping 1.1.1.1\n   ${gwOk&&!conflict?"Reply from 1.1.1.1: time=12ms":"Request timed out / no route (check the gateway)."}`);
+  const dns=[T(s.dns1),T(s.dns2)],intDns=dns.some(d=>d==="10.20.30.10"||d==="10.20.30.11");
+  L.push(`C:\\> nslookup fs01.corp.local\n   ${!gwOk&&!local?"DNS request timed out.":conflict?"DNS request timed out.":intDns?"Name: fs01.corp.local  Address: 10.20.30.40":"*** "+(dns[0]||"(no server)")+" can't find fs01.corp.local: Non-existent domain"}`);
+  return esc(L.join("\n\n"))}
+}
+
 </script>
 <script>
 /* =====================================================================
@@ -1532,7 +2370,7 @@ const domOf=o=>+String(o).split(".")[0];
 
 /* ---------- state ---------- */
 const KEY=EXAM.key;
-function fresh(){return {v:1,xp:0,dom:{},obj:{},miss:[],ach:{},fc:{},studied:{},simBest:{},exams:[],daily:{last:"",streak:0,best:0},snd:true,theme:"dark",t:0}}
+function fresh(){return {v:1,xp:0,dom:{},obj:{},miss:[],ach:{},fc:{},studied:{},simBest:{},labs:{},exams:[],daily:{last:"",streak:0,best:0},snd:true,theme:"dark",t:0}}
 let S=fresh();try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(fresh(),JSON.parse(raw))}catch(e){}
 function save(){S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function record(o,ok){const d=domOf(o);for(const [m,k] of [[S.dom,d],[S.obj,o]]){m[k]=m[k]||{c:0,a:0};m[k].a++;if(ok)m[k].c++}}
@@ -1575,7 +2413,7 @@ function startRound(kind,arg){
   if(kind==="boss")return launch({kind,name:"Boss Battle",pass:true},examSet(30));
   if(kind==="rapid")return launch({kind,name:"Rapid Fire",rapid:true,limit:25,points:0},Array.from({length:20},()=>genQ({drillShare:.35})));
   if(kind==="review"){const d=missPick(10);if(!d.length)return home();return launch({kind,name:"Review Mistakes"},d.map(fromMiss))}
-  if(kind==="mock"){const qs=examSet(EXAM.questions-3);const pb=sample(EXAM.sims,3).map(mkPbq);return launch({kind,name:"Mock Exam",nav:true,deadline:Date.now()+EXAM.minutes*6e4},pb.concat(qs))}}
+  if(kind==="mock"){const qs=examSet(EXAM.questions-3);const pb=sample(EXAM.sims,3).map(mkPbq);if(typeof mkLabPbq==="function"&&(EXAM.labs||[]).length){const i=ri(pb.length),same=EXAM.labs.filter(L=>domOf(L.obj)===pb[i].d);pb[i]=mkLabPbq(pick(same.length?same:EXAM.labs))}return launch({kind,name:"Mock Exam",nav:true,deadline:Date.now()+EXAM.minutes*6e4},pb.concat(qs))}}
 function showQ(){window.scrollTo(0,0);const q=R.qs[R.i];if(R.nav)return showNavQ();const n=R.endless?"∞":R.qs.length;
   app.innerHTML=`<div class="topline"><button class="back" onclick="quitRound()">← Quit</button><span class="tag">${esc(R.name)}</span><span class="tag">Obj ${q.obj}</span>
    <span class="counter">Q ${R.i+1}/${n} · ${R.rapid?R.points+" pts":R.score+" correct"}${R.streak>=3?" · 🔥"+R.streak:""}</span></div>
@@ -1612,7 +2450,7 @@ function endRound(){stopTimer();if(R.nav)navGradeAll();const qs=R.qs.filter(q=>q
   if(!R.nav&&n>=10&&R.score===n)award("perfect");addXp(R.xp+(R.rapid?Math.round(R.points/200):0));
   const dt=Object.keys(DOMS).map(d=>{const dq=R.qs.filter(q=>q.d==d&&(q.answered||R.nav));if(!dq.length)return "";const c=dq.reduce((t,q)=>t+(q.pbq?(q.credit||0):q.ok?1:0),0);return `<tr><td>${d}.0 ${DOMS[d][0]}</td><td class="mono">${Math.round(c*10)/10}/${dq.length}</td><td class="mono">${Math.round(c/dq.length*100)}%</td></tr>`}).join("");
   const missed=R.qs.filter(q=>(q.answered||R.nav)&&!q.ok);
-  const ml=missed.slice(0,40).map(q=>q.pbq?`<div class="miss"><div class="q"><span class="tag">Obj ${q.obj}</span><span class="tag hardtag">PBQ</span> ${esc(q.s.title)}: ${Math.round((q.credit||0)*100)}% credit</div><table class="cheat">${(q.rowRes||[]).map(r=>`<tr><td>${r.l}</td><td style="color:${r.good?"var(--green)":"var(--red)"}">${r.good?"✔":"✘"} ${esc(r.mine)}</td><td>${r.good?"":"✔ "+esc(r.ans)}</td></tr>`).join("")}</table><div class="row"><button class="btn ghost" onclick="startSim('${q.s.id}')">Practice this sim →</button></div></div>`
+  const ml=missed.slice(0,40).map(q=>q.pbq?`<div class="miss"><div class="q"><span class="tag">Obj ${q.obj}</span><span class="tag hardtag">PBQ</span> ${esc(q.s.title)}: ${Math.round((q.credit||0)*100)}% credit</div><table class="cheat">${(q.rowRes||[]).map(r=>`<tr><td>${r.l}</td><td style="color:${r.good?"var(--green)":"var(--red)"}">${r.good?"✔":"✘"} ${esc(r.mine)}</td><td>${r.good?"":"✔ "+esc(r.ans)}</td></tr>`).join("")}</table>${q.lab?labSolHtml(q.L):""}<div class="row"><button class="btn ghost" onclick="${q.lab?`startLab('${q.L.id}')`:`startSim('${q.s.id}')`}">${q.lab?"Practice this lab →":"Practice this sim →"}</button></div></div>`
     :`<div class="miss"><div class="q"><span class="tag">Obj ${q.obj}</span>${q.prompt}</div>${q.exhibit?`<div class="log exhibit" style="margin:6px 0">${q.exhibit}</div>`:""}<div class="a">✔ ${[].concat(q.c).join(" + ")}</div>${q.pick&&q.pick.length?`<div class="sub">You chose: ${q.pick.map(i=>q.opts[i]).join(" + ")}</div>`:`<div class="sub">${R.nav?"Not answered":"Time ran out"}</div>`}<div class="sub" style="margin-top:4px">${q.ex}</div></div>`).join("");
   const again=R.kind==="obj"?`startRound('obj','${R.obj}')`:`startRound('${R.kind}')`;
   app.innerHTML=`<div class="topline"><button class="back" onclick="home()">← Home</button><span class="tag">${esc(R.name)} · results</span></div>
@@ -1628,7 +2466,7 @@ function qDone(q){return q.pbq?q.data.rows.every((r,i)=>q.ans[i]):q.sel.length==
 function navTop(){const a=R.qs.filter(qDone).length,f=R.qs.filter(q=>q.flag).length;return `<span id="clock"></span> · Q ${R.i+1}/${R.qs.length} · ${a} answered${f?" · 🚩 "+f:""}`}
 function tickExam(){const c=document.getElementById("clock");const left=R.deadline-Date.now();if(c)c.textContent=left>0?`${Math.floor(left/6e4)}:${String(Math.floor(left%6e4/1000)).padStart(2,"0")} left`:"time's up";if(left<=0&&!R.graded){stopTimer();endRound();const a=document.querySelector&&document.querySelector(".big");if(app.innerHTML.indexOf("time's up")<0)app.innerHTML=`<p class="sub">⏱ time's up: your exam was submitted automatically.</p>`+app.innerHTML}}
 function showNavQ(){window.scrollTo(0,0);const q=R.qs[R.i],n=R.qs.length;
-  const body=q.pbq?`<div class="prompt">${q.data.inst}</div><div class="simtab">${q.data.rows.map((r,i)=>`<div class="simrow"><div class="sl">${r.l}</div><div class="sc"><select id="pq${i}" onchange="pbqSet(${i},this.value)"><option value="">Choose…</option>${q.data.choices.map(c=>`<option ${q.ans[i]===c?"selected":""}>${esc(c)}</option>`).join("")}</select></div></div>`).join("")}</div><p class="sub" style="font-size:12px">Performance-based question: partial credit for each correct row. You can change it until you submit.</p>`
+  const body=q.lab?labPbqBody(q):q.pbq?`<div class="prompt">${q.data.inst}</div><div class="simtab">${q.data.rows.map((r,i)=>`<div class="simrow"><div class="sl">${r.l}</div><div class="sc"><select id="pq${i}" onchange="pbqSet(${i},this.value)"><option value="">Choose…</option>${q.data.choices.map(c=>`<option ${q.ans[i]===c?"selected":""}>${esc(c)}</option>`).join("")}</select></div></div>`).join("")}</div><p class="sub" style="font-size:12px">Performance-based question: partial credit for each correct row. You can change it until you submit.</p>`
    :`<div class="prompt">${q.prompt}${q.multi?` <span class="choose">(Choose ${q.cs.length===2?"two":q.cs.length}.)</span>`:""}</div>${q.exhibit?`<div class="log exhibit"><div class="xh">EXHIBIT</div>${q.exhibit}</div>`:""}<div class="opts">${q.opts.map((o,i)=>`<button class="opt ${q.sel.includes(i)?"sel":""}" id="o${i}" onclick="navPick(${i})"><span class="k">${i+1}</span><span>${o}</span></button>`).join("")}</div>`;
   app.innerHTML=`<div class="topline"><button class="back" onclick="quitRound()">← Quit</button><span class="tag">MOCK EXAM</span>${q.pbq?`<span class="tag hardtag">PBQ · ${esc(q.s.title)}</span>`:""}<span class="counter" id="topinfo">${navTop()}</span></div>
    <div class="timer"><i style="width:${(R.i+1)/n*100}%;background:var(--red)"></i></div>${body}
@@ -1650,7 +2488,7 @@ function navReview(){window.scrollTo(0,0);const un=R.qs.map((q,i)=>i).filter(i=>
    <h3>Unanswered</h3><div class="navgrid">${jump(un)}</div><h3>Flagged</h3><div class="navgrid">${jump(fl)}</div>
    <div class="row"><button class="btn" onclick="navSubmitAsk(${un.length})">Submit exam</button></div><p class="sub" style="font-size:12px">There's no penalty for guessing, so never leave a question blank.</p></div>`;tickExam()}
 function navSubmitAsk(un){document.getElementById("modal").innerHTML=`<div class="modal"><div class="card"><h3 style="margin-top:0">Submit the exam?</h3><p class="sub">${un?`<b>${un}</b> unanswered question${un>1?"s":""} will be scored as wrong. `:""}You can't change answers after submitting.</p><div class="row"><button class="btn" onclick="closeModal();endRound()">Submit</button><button class="btn ghost" onclick="closeModal()">Keep reviewing</button></div></div></div>`}
-function navGradeAll(){if(R.graded)return;R.graded=true;R.qs.forEach(q=>{if(q.pbq){let ok=0;q.rowRes=q.data.rows.map((r,i)=>{const g=q.ans[i]===r.a;if(g)ok++;record(q.obj,g);return {l:r.l,good:g,mine:q.ans[i]||"—",ans:r.a}});q.credit=ok/q.data.rows.length;q.ok=q.credit===1;q.answered=true;R.xp+=ok*4;return}
+function navGradeAll(){if(R.graded)return;R.graded=true;R.qs.forEach(q=>{if(q.lab){labPbqGrade(q);return}if(q.pbq){let ok=0;q.rowRes=q.data.rows.map((r,i)=>{const g=q.ans[i]===r.a;if(g)ok++;record(q.obj,g);return {l:r.l,good:g,mine:q.ans[i]||"—",ans:r.a}});q.credit=ok/q.data.rows.length;q.ok=q.credit===1;q.answered=true;R.xp+=ok*4;return}
   if(!qDone(q))return;q.answered=true;q.pick=q.sel.slice().sort((a,b)=>a-b);q.ok=q.pick.join()===q.cs.join();record(q.obj,q.ok);if(q.ok){R.score++;R.xp+=12;if(missHit(q.key)==="grad")award("review")}else addMiss(q)});markActive()}
 
 /* ---------- review mistakes: spaced repetition (due → 1 day → 3 days → graduate) ---------- */
@@ -1719,7 +2557,7 @@ function studyObj(o){stopTimer();keyHandler=null;window.scrollTo(0,0);const L=EX
   ${(L.sc||[]).length?`<h2>Real-world scenarios</h2>${L.sc.map(([q,a],k)=>`<details class="card lesson" style="margin-bottom:8px"><summary><b>${q}</b></summary><p>${a}</p></details>`).join("")}`:""}
   ${(L.tr||[]).length?`<h2>Common traps</h2><div class="card lesson"><ul>${L.tr.map(x=>`<li>${x}</li>`).join("")}</ul></div>`:""}
   ${(L.chk||[]).length?`<h2>Official objective checklist</h2><div class="card lesson"><p class="sub" style="font-size:13px">Every item CompTIA lists for ${o}, explained.</p>${L.chk.map(([t,d])=>`<details><summary><b>${t}</b></summary><p>${d}</p></details>`).join("")}</div>`:""}
-  <div class="row"><button class="btn" onclick="startRound('obj','${o}')">🎯 Practice ${o}</button>${sims.map(s=>`<button class="btn ghost" onclick="startSim('${s.id}')">🧪 ${esc(s.title)}</button>`).join("")}<button class="btn ghost" onclick="toggleStudied('${o}')">${S.studied[o]?"✔ Studied":"Mark as studied"}</button></div>
+  <div class="row"><button class="btn" onclick="startRound('obj','${o}')">🎯 Practice ${o}</button>${sims.map(s=>`<button class="btn ghost" onclick="startSim('${s.id}')">🧪 ${esc(s.title)}</button>`).join("")}${(typeof labsFor==="function"?labsFor(o):[]).map(L=>`<button class="btn ghost" onclick="startLab('${L.id}')">🛠️ ${esc(L.title)}</button>`).join("")}<button class="btn ghost" onclick="toggleStudied('${o}')">${S.studied[o]?"✔ Studied":"Mark as studied"}</button></div>
   <div class="row" style="justify-content:space-between;margin-top:22px">${prev?`<button class="btn ghost" onclick="studyObj('${prev[0]}')">← ${prev[0]}</button>`:"<span></span>"}${next?`<button class="btn ghost" onclick="studyObj('${next[0]}')">${next[0]} →</button>`:""}</div>`;
   keyHandler=e=>{if(e.key==="ArrowRight"&&next)studyObj(next[0]);else if(e.key==="ArrowLeft"&&prev)studyObj(prev[0])}}
 function toggleStudied(o){if(S.studied[o])delete S.studied[o];else{S.studied[o]=Date.now();addXp(5);markActive()}if(Object.keys(S.studied).length>=10)award("study");save();studyObj(o)}
@@ -1769,6 +2607,7 @@ function home(){stopTimer();keyHandler=null;R=null;window.scrollTo(0,0);const r=
    <button class="mode m3" onclick="fcHome()"><span class="ic">🃏 CARDS</span><h3>Flashcards</h3><p>Ports, acronyms and key facts with spaced repetition.</p></button></div>
   <h2>🎯 Practice</h2><div class="modes">
    <button class="mode" onclick="practiceSetup()"><span class="ic">🎯 PRACTICE</span><h3>Practice Questions</h3><p>${WRITTEN.length} original questions, untimed, with every answer explained. Filter by domain or objective.</p></button>
+   ${(EXAM.labs||[]).length?`<button class="mode" onclick="labList()"><span class="ic">🛠️ LABS</span><h3>Hands-On Labs</h3><p>${EXAM.labs.length} labs where you configure firmware, routers, phones, printers, VMs and RAID like on the job.</p></button>`:""}
    <button class="mode m2" onclick="simList()"><span class="ic">🧪 PBQ</span><h3>Sim Lab</h3><p>${EXAM.sims.length} performance-based matching tasks.</p></button>
    <button class="mode m3" onclick="startRound('review')" ${S.miss.length?"":"disabled"}><span class="ic">🩹 REVIEW</span><h3>Review Mistakes</h3><p>${S.miss.length?`${missDueN()} due · ${S.miss.length} in the pile`:"Nothing yet."} Missed questions come back after 1 day, then 3 days.</p></button></div>
   <h2>⏱️ Test yourself</h2><div class="modes">
@@ -1777,6 +2616,84 @@ function home(){stopTimer();keyHandler=null;R=null;window.scrollTo(0,0);const r=
    <button class="mode m3" onclick="startRound('mock')"><span class="ic">📝 MOCK</span><h3>Full Mock Exam</h3><p>${EXAM.questions} questions, ${EXAM.minutes} minutes, 3 PBQs, flag and review, graded at the end.</p></button></div>
   <h2>🏆 Achievements</h2><div class="card"><div class="row" style="margin-top:0">${ACH.map(a=>`<span class="tag" title="${esc(a[2])}" style="opacity:${S.ach[a[0]]?1:.4}">${S.ach[a[0]]?"🏆":"🔒"} ${a[1]}</span>`).join("")}</div></div>
   <div class="row"><button class="btn ghost" onclick="saveScreen()">💾 Save &amp; backup</button><button class="btn ghost" onclick="progressScreen()">📈 Progress</button></div>`}
+
+/* =====================================================================
+   HANDS-ON LABS — settings-console simulations driven by EXAM.labs.
+   Lab: {id, obj, also?, title, icon, device, brief, panels:[{name, fields:[...]}],
+         tasks:[[text, st => bool]], hints:[...], solution:[[fieldId, value]], wrap}
+   Field types: info {html} · calc {fn: st => html} · select {id,label,opts,init}
+                toggle {id,label,init,on,off} · text {id,label,init,ph}
+   Select options are strings or [value, label] pairs.
+   ===================================================================== */
+const LABS=EXAM.labs||[];
+let LB=null,LCTX=null;
+const labById=id=>LABS.find(L=>L.id===id);
+function labsFor(o){return LABS.filter(L=>L.obj===o||(L.also||[]).includes(o))}
+function labsForDom(d){return LABS.filter(L=>String(domOf(L.obj))===String(d)||(L.also||[]).some(o=>String(domOf(o))===String(d)))}
+function labFields(L){return L.panels.flatMap(p=>p.fields.filter(f=>f.id).map(f=>Object.assign({panel:p.name},f)))}
+function labState(L){const st={};labFields(L).forEach(f=>{st[f.id]=f.init!==undefined?f.init:f.type==="toggle"?false:""});return st}
+function labChecks(L,st){return L.tasks.map(([t,fn])=>{let ok=false;try{ok=!!fn(st)}catch(e){ok=false}return [t,ok]})}
+const optV=o=>Array.isArray(o)?o[0]:o,optL=o=>Array.isArray(o)?o[1]:o;
+function labFieldHtml(f,st,k){const v=st[f.id];
+  if(f.type==="info")return `<div class="lbinfo">${f.html}</div>`;
+  if(f.type==="calc"){let h="";try{h=f.fn(st)}catch(e){}return `<div class="lbinfo lbcalc" id="lc_${k}">${h}</div>`}
+  const lab=`<label class="lbl" for="lf_${f.id}">${f.label}</label>`;
+  if(f.type==="select")return `<div class="lbf">${lab}<select id="lf_${f.id}" onchange="labSet('${f.id}',this.value)">${f.opts.map(o=>`<option value="${esc(optV(o))}" ${optV(o)===v?"selected":""}>${esc(optL(o)||"— choose —")}</option>`).join("")}</select></div>`;
+  if(f.type==="toggle")return `<div class="lbf">${lab}<button class="toggle ${v?"on":""}" id="lf_${f.id}" onclick="labSet('${f.id}',${!v})">${v?(f.on||"Enabled"):(f.off||"Disabled")}</button></div>`;
+  return `<div class="lbf">${lab}<input id="lf_${f.id}" class="ans sm" value="${esc(v)}" placeholder="${esc(f.ph||"")}" autocomplete="off" autocapitalize="off" spellcheck="false" oninput="labSet('${f.id}',this.value,true)"></div>`}
+function labPanelHtml(c){const L=c.L,p=L.panels[c.tab]||L.panels[0];
+  return `<div class="lbtabs">${L.panels.map((x,i)=>`<button class="lbtab ${i===c.tab?"on":""}" onclick="labTab(${i})">${esc(x.name)}</button>`).join("")}</div>
+  <div class="lbscreen"><div class="lbdev">${L.device}</div>${p.fields.map((f,k)=>labFieldHtml(f,c.st,k)).join("")}</div>`}
+function labCalc(){const c=LCTX;if(!c)return;const p=c.L.panels[c.tab];p.fields.forEach((f,k)=>{if(f.type!=="calc")return;const el=document.getElementById("lc_"+k);if(el){try{el.innerHTML=f.fn(c.st)}catch(e){}}})}
+function labSet(id,v,quiet){const c=LCTX;if(!c)return;c.st[id]=v;if(c.mock){c.touched=true;const t=document.getElementById("topinfo");if(t){t.innerHTML=navTop();tickExam()}}
+  if(quiet)return labCalc();labRender()}
+function labTab(i){if(!LCTX)return;LCTX.tab=i;labRender()}
+function labRender(){if(LCTX&&LCTX.mock)showNavQ();else labScreen()}
+function labStars(n){return "★".repeat(n)+"☆".repeat(3-n)}
+function labSolHtml(L){const F=labFields(L);return `<div class="card lesson" style="margin-top:8px"><b>🔑 Solution</b><ul>${L.solution.map(([id,v])=>{const f=F.find(x=>x.id===id)||{label:id,panel:""};const shown=f.type==="toggle"?(v?(f.on||"Enabled"):(f.off||"Disabled")):(optL((f.opts||[]).find(o=>optV(o)===v)||v)||v);return `<li>${esc(f.panel)} › ${f.label}: <b class="mono">${esc(shown)}</b></li>`}).join("")}</ul>${L.wrap?`<p class="sub">${L.wrap}</p>`:""}</div>`}
+
+/* ---------- lab hub + standalone runner ---------- */
+function labList(){stopTimer();keyHandler=null;LCTX=null;window.scrollTo(0,0);const done=LABS.filter(L=>S.labs[L.id]).length;
+  app.innerHTML=`<div class="topline"><button class="back" onclick="home()">← Home</button><span class="counter">${done}/${LABS.length} finished</span></div><h1>🛠️ Hands-On Labs</h1>
+  <p class="sub">Configure realistic settings screens like you would on the job. Each lab is checked against the requirements. ★★★ = solved without hints, ★★ = used a hint, ★ = looked at the solution. One lab also appears as a PBQ in every mock exam.</p>
+  ${Object.keys(DOMS).map(d=>{const ls=LABS.filter(L=>String(domOf(L.obj))===d);return ls.length?`<h2>${d}.0 ${DOMS[d][0]}</h2><div class="modes">${ls.map(L=>`<button class="mode" onclick="startLab('${L.id}')"><span class="ic">${L.icon||"🛠️"} OBJ ${L.obj}</span><h3>${esc(L.title)}</h3><p>${S.labs[L.id]?`<span style="color:var(--amber)">${labStars(S.labs[L.id].stars)}</span> · `:""}${L.tasks.length} requirements</p></button>`).join("")}</div>`:""}).join("")}`}
+function startLab(id){const L=labById(id);if(!L)return labList();stopTimer();LB={L,st:labState(L),tab:0,used:0,hint:0,checked:false,msg:""};LCTX=LB;window.scrollTo(0,0);labScreen()}
+function labScreen(){const c=LB;if(!c)return labList();const L=c.L,res=c.checked?labChecks(L,c.st):null;
+  app.innerHTML=`<div class="topline"><button class="back" onclick="labList()">← Labs</button><span class="tag">Obj ${L.obj}</span>${S.labs[L.id]?`<span class="tag" style="color:var(--amber)">${labStars(S.labs[L.id].stars)}</span>`:""}</div>
+  <h1>${L.icon||"🛠️"} ${esc(L.title)}</h1><div class="prompt" style="font-size:17px">${L.brief}</div>
+  <div class="card" style="padding:10px 14px"><b>Requirements</b>${L.tasks.map((t,i)=>`<div class="cltask">${res?(res[i][1]?`<span style="color:var(--green)">✔</span>`:`<span style="color:var(--red)">✘</span>`):"○"} ${t[0]}</div>`).join("")}</div>
+  ${labPanelHtml(c)}
+  <div class="row"><button class="btn" onclick="labCheck()">✔ Check my work</button><button class="btn ghost" onclick="labHint()" ${c.hint>=L.hints.length?"disabled":""}>💡 Hint (${c.hint}/${L.hints.length})</button><button class="btn ghost" onclick="labShowSol()">🔑 Solution</button><button class="btn ghost" onclick="startLab('${L.id}')">↺ Reset</button></div>
+  <div id="labafter">${c.msg}</div>`;
+  keyHandler=null}
+function labCheck(){const c=LB;if(!c)return;c.checked=true;const L=c.L,res=labChecks(L,c.st),ok=res.filter(r=>r[1]).length;
+  if(ok===res.length){const stars=c.used>=2?1:c.used?2:3,prev=S.labs[L.id];S.labs[L.id]={stars:Math.max(prev?prev.stars:0,stars),t:Date.now()};
+    if(!prev){addXp(30);record(L.obj,true)}if(Object.keys(S.labs).length>=5)award("tech");markActive();save();hud();
+    c.msg=`<div class="fb"><b class="v">✔ Lab complete ${labStars(stars)}</b>${prev?"":"+30 XP. "}${L.wrap||""}</div><div class="row"><button class="btn" onclick="labNext()">Next lab →</button><button class="btn ghost" onclick="labList()">All labs</button></div>`}
+  else c.msg=`<div class="fb no"><b class="v">${ok}/${res.length} requirements met</b>Check the ✘ items above, then try again.</div>`;
+  labScreen()}
+function labHint(){const c=LB;if(!c)return;c.used=Math.max(c.used,1);c.hint=Math.min(c.hint+1,c.L.hints.length);c.msg=`<div class="card lesson"><b>💡 Hints</b><ul>${c.L.hints.slice(0,c.hint).map(h=>`<li>${h}</li>`).join("")}</ul></div>`;labScreen()}
+function labShowSol(){const c=LB;if(!c)return;c.used=2;c.msg=`${labSolHtml(c.L)}<div class="row"><button class="btn ghost" onclick="labApply()">Apply the solution</button></div>`;labScreen()}
+function labApply(){const c=LB;if(!c)return;c.used=2;c.L.solution.forEach(([id,v])=>c.st[id]=v);c.msg="";labCheck()}
+function labNext(){const i=LABS.findIndex(L=>L.id===(LB&&LB.L.id));const n=LABS[(i+1)%LABS.length];startLab(n.id)}
+
+/* ---------- labs as mock-exam PBQs ---------- */
+function mkLabPbq(L){return {pbq:true,lab:true,mock:true,key:"pbq_lab_"+L.id,L,st:labState(L),tab:0,touched:false,d:domOf(L.obj),obj:L.obj,prompt:L.title,s:{title:L.title},data:{rows:L.tasks.map(t=>({l:t[0]}))},ans:[]}}
+function labPbqBody(q){LCTX=q;return `<div class="prompt"><b>Hands-on task.</b> ${q.L.brief}</div>
+  <div class="card" style="padding:10px 14px"><b>Requirements</b> <span class="sub" style="font-size:12px">(graded when you submit; one point per requirement)</span>${q.L.tasks.map(t=>`<div class="cltask">○ ${t[0]}</div>`).join("")}</div>${labPanelHtml(q)}`}
+function labPbqGrade(q){const res=labChecks(q.L,q.st);let ok=0;q.rowRes=res.map(([t,g])=>{if(g)ok++;record(q.obj,g);return {l:t,good:g,mine:g?"done":"not met",ans:"see the solution"}});
+  q.credit=ok/res.length;q.ok=q.credit===1;q.answered=true;q.pick=[];R.xp+=ok*4;return q.credit}
+const _qDoneLab=qDone;qDone=function(q){return q&&q.lab?!!q.touched:_qDoneLab(q)};
+
+/* ---------- labs wherever you study ---------- */
+ACH.push(["tech","Bench Pro","Finish 5 hands-on labs"]);
+const _gradeLab=grade;grade=function(q,picks){_gradeLab(q,picks);if(!q.ok&&R&&!R.nav){const L=labsFor(q.obj)[0],a=document.getElementById("after");
+  if(L&&a)a.innerHTML+=`<div class="labtip">🛠️ Hands-on practice for ${q.obj}: <a href="#" onclick="startLab('${L.id}');return false">${esc(L.title)}</a></div>`}};
+const _practiceSetupLab=practiceSetup;practiceSetup=function(){_practiceSetupLab();const ls=PF.obj?labsFor(PF.obj):PF.dom&&PF.dom!=="all"?labsForDom(PF.dom):LABS;
+  if(ls.length)app.innerHTML+=`<h2>🛠️ Labs for this selection</h2><div class="row">${ls.map(L=>`<button class="btn ghost" onclick="startLab('${L.id}')">${L.icon||"🛠️"} ${esc(L.title)}${S.labs[L.id]?" "+labStars(S.labs[L.id].stars):""}</button>`).join("")}</div>`};
+const _endRoundLab=endRound;endRound=function(){_endRoundLab();if(!R)return;const objs=[...new Set(R.qs.filter(q=>(q.answered||R.nav)&&!q.ok&&!q.lab).map(q=>q.obj))];
+  const ls=[...new Set(objs.flatMap(o=>labsFor(o)))].slice(0,4);
+  if(ls.length)app.innerHTML+=`<h2>🛠️ Labs for what you missed</h2><div class="row">${ls.map(L=>`<button class="btn ghost" onclick="startLab('${L.id}')">${L.icon||"🛠️"} ${esc(L.title)}</button>`).join("")}</div>`};
 
 /* ================= BOOT ================= */
 if("serviceWorker"in navigator&&/^https?:$/.test(location.protocol)&&!window.Capacitor)navigator.serviceWorker.register("../../sw.js").catch(()=>{});

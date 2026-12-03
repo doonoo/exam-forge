@@ -18,7 +18,7 @@ window.EXAMS = [
     title: "CompTIA A+ Core 1",
     code: "220-1201",
     status: "ready",
-    blurb: "Study guide for all 27 objectives, 120 original practice questions, 10 PBQ sims, flashcards, a 90-question mock exam with PBQs, Boss Battles and Rapid Fire. Mobile devices, networking, hardware, virtualization and cloud, troubleshooting.",
+    blurb: "Study guide for all 27 objectives, 250 original practice questions, 8 hands-on labs (UEFI setup, PC build, SOHO router, phone setup, printer, sandbox VM, RAID, IPv4 fix), 10 PBQ sims, flashcards and a 90-question mock exam with a lab PBQ.",
     saveKey: "aplus1-220-1201-v1"
   }
   // { id: "security-plus-sy0-701", path: "exams/security-plus-sy0-701/index.html", title: "CompTIA Security+", code: "SY0-701", status: "planned", blurb: "..." }

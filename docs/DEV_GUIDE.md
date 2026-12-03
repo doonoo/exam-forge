@@ -72,3 +72,7 @@ Newer exams don't copy the Network+ game. They share one engine:
 - `scripts/build-exam.py` concatenates content files in name order, then the engine, into `exams/<exam-id>/index.html`. `npm run build:exams` rebuilds all of them, and `scripts/build-www.sh` runs it automatically.
 
 Rules: never change an exam's `key`; only add new state fields in `fresh()`; question keys are `q<index>`, so append questions at the end. `tests/forge.test.js` validates the content (objectives, lessons, a WHY for every wrong option, answer-length balance, sims) and plays every mode.
+
+### Hands-on labs (engine/labs.js)
+
+Put labs in a content file as `EXAM.labs=[...]`. Each lab is `{id, obj, also?, title, icon, device, brief, panels:[{name, fields}], tasks:[[text, st => bool]], hints, solution:[[fieldId, value]], wrap}`. Field types: `select` (opts are strings or `[value,label]`), `toggle` (`on`/`off` labels), `text`, `info` (static HTML) and `calc` (`fn(st)` returns HTML that updates as the user types). Tasks read the settings state `st`. `tests/forge.test.js` checks that each lab starts unsolved, that its own solution passes every task, and that the hub, study page, practice setup, missed-question tip and mock PBQ all work. Saved stars live in `S.labs[id]`. Append new labs at the end of the array.
