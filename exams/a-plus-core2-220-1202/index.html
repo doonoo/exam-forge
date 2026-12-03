@@ -2153,6 +2153,770 @@ EXAM.labs=[
 ];
 }
 
+/* ----- Command-line labs (original scenarios, run by engine/terminal.js). Appended to EXAM.labs. ----- */
+{
+const clone=o=>JSON.parse(JSON.stringify(o));
+const ran=(st,re)=>(st.hist||[]).some(h=>re.test(h));
+const lastIdx=(st,re)=>{let i=-1;(st.hist||[]).forEach((h,k)=>{if(re.test(h))i=k});return i};
+const WIN=()=>({shell:"win",host:"ACCT-PC07",user:"CONTOSO\\jdoe",home:"C:\\Users\\jdoe",admin:false,cwd:"C:\\Users\\jdoe",groups:["CONTOSO\\Accounting"],
+ dirs:["C:\\","C:\\Users","C:\\Users\\jdoe","C:\\Users\\jdoe\\Documents","C:\\Windows","C:\\Windows\\system32","D:\\"],files:{"C:\\Users\\jdoe\\Documents\\notes.txt":1200},
+ net:{dhcp:true,ip:"10.0.20.57",mask:"255.255.255.0",gw:"10.0.20.1",dns:["10.0.0.10"]},
+ env:{linkUp:true,dhcpUp:true,suffix:"contoso.local",gwIp:"10.0.20.1",dcIp:"10.0.0.10",internalDns:["10.0.0.10"],
+  up:["10.0.20.1","10.0.0.10","10.0.0.20","10.0.0.21","10.0.0.31","203.0.113.10","23.45.67.89","8.8.8.8","1.1.1.1"],
+  names:{"fs01.contoso.local":"10.0.0.20","fs02.contoso.local":"10.0.0.21","dc01.contoso.local":"10.0.0.10","intranet.contoso.local":"10.0.0.31"},
+  publicNames:{"www.contoso.com":"203.0.113.10","www.microsoft.com":"23.45.67.89"},
+  lease:{dhcp:true,ip:"10.0.20.57",mask:"255.255.255.0",gw:"10.0.20.1",dns:["10.0.0.10"]},
+  shares:{"\\\\fs01\\shared":1,"\\\\fs01\\HR":1,"\\\\fs02\\archive":1}},
+ dnsCache:{},users:{Administrator:{active:false},Guest:{active:false},jdoe:{active:true}},procs:[{pid:912,name:"svchost.exe",system:true},{pid:1888,name:"chrome.exe"},{pid:2204,name:"OUTLOOK.EXE"}],
+ conns:[{proto:"TCP",local:"0.0.0.0:135",remote:"0.0.0.0:0",state:"LISTENING",pid:912},{proto:"TCP",local:"10.0.20.57:51210",remote:"142.250.72.14:443",state:"ESTABLISHED",pid:1888}],
+ drives:{},gp:{applied:["Default Domain Policy"],pending:[]},sys:{}});
+const merge=(a,b)=>{for(const k in b){if(b[k]&&typeof b[k]==="object"&&!Array.isArray(b[k])&&a[k]&&typeof a[k]==="object")merge(a[k],b[k]);else a[k]=b[k]}return a};
+const W=o=>()=>merge(WIN(),clone(o));
+const LIN=()=>({shell:"linux",distro:"ubuntu",host:"ws-ubuntu",user:"jsmith",cwd:"/home/jsmith",sudoer:true,groups:["sudo","webteam"],users:["root","jsmith","deploy","www-data"],allGroups:["root","jsmith","webteam","users","www-data","adm"],
+ files:{"/":{t:"d",owner:"root",group:"root",mode:"755"},"/home":{t:"d",owner:"root",group:"root",mode:"755"},"/home/jsmith":{t:"d",owner:"jsmith",group:"jsmith",mode:"750"},
+  "/etc":{t:"d",owner:"root",group:"root",mode:"755"},"/etc/hosts":{t:"f",owner:"root",group:"root",mode:"644",size:80,content:"127.0.0.1   localhost\n127.0.1.1   ws-ubuntu"},
+  "/etc/resolv.conf":{t:"f",owner:"root",group:"root",mode:"644",size:60,content:"nameserver 10.0.0.10\nsearch contoso.local"},
+  "/etc/shadow":{t:"f",owner:"root",group:"shadow",mode:"640",size:900,content:"root:*:19700:0:99999:7:::\njsmith:$y$j9T$...:20420:0:99999:7:::"},
+  "/var":{t:"d",owner:"root",group:"root",mode:"755"},"/opt":{t:"d",owner:"root",group:"root",mode:"755"}},
+ pkgs:{inst:["bash","coreutils"],avail:{},updated:false},svc:{},net:{ip:"10.0.5.44",dns:["10.0.0.10"]},env:{names:{"www.contoso.com":"203.0.113.10"},up:["203.0.113.10"]},mounts:{"/":{dev:"/dev/sda2",size:50e9,base:18e9}},
+ procs:[{user:"root",pid:1,name:"/sbin/init"},{user:"root",pid:612,name:"/usr/sbin/sshd"},{user:"jsmith",pid:2290,name:"bash"}]});
+const L=o=>()=>merge(LIN(),clone(o));
+
+EXAM.labs.push(
+/* ---------- Windows ---------- */
+{id:"t-apipa",obj:"1.5",also:["1.7","3.1"],icon:"⌨️",term:"win",title:"Command Line: Get a PC Back on the Network",
+ device:"COMMAND PROMPT · ACCT-PC07 · Windows 11 Pro",
+ brief:"A user's network cable was loose. It's plugged back in, but the PC still can't reach anything and shows a 169.254.x.x address. Use the command line to get a new address, prove the gateway answers, confirm DNS works, and reach the file server <b>fs01</b> by name.",
+ init:W({net:{ip:"169.254.71.9",mask:"255.255.0.0",gw:"",dns:["10.0.0.10"]}}),
+ tasks:[["Get a DHCP lease",s=>s.net.ip==="10.0.20.57"],["Prove the default gateway (10.0.20.1) answers",s=>(s.flags.pingOk||[]).includes("10.0.20.1")],["Confirm DNS resolves fs01",s=>(s.flags.nslookup||[]).some(n=>/fs01/.test(n))&&s.net.ip==="10.0.20.57"],["Reach fs01 by name",s=>(s.flags.pingOk||[]).includes("10.0.0.20")]],
+ hints:["169.254.x.x is APIPA: the PC never heard back from DHCP. Ask again with ipconfig /renew.","Test in layers: your gateway first, then name resolution, then the server.","nslookup tests DNS on its own; ping fs01 tests DNS plus connectivity."],
+ solution:["ipconfig","ipconfig /renew","ping 10.0.20.1","nslookup fs01","ping fs01"],
+ wrap:"ipconfig shows the address; /release and /renew request a new DHCP lease; ping tests reachability; nslookup tests DNS on its own. Work bottom-up: address → gateway → DNS → destination."},
+{id:"t-dns",obj:"1.5",also:["3.1"],icon:"⌨️",term:"win",title:"Command Line: Clear a Stale DNS Cache",
+ device:"COMMAND PROMPT · ACCT-PC07 · Windows 11 Pro",
+ brief:"The intranet server moved from 10.0.0.30 to <b>10.0.0.31</b> last night and DNS was updated. Other PCs reach <b>intranet</b> fine, but this one still can't. Look at the local DNS cache, fix it, confirm DNS gives the new address, and reach the intranet by name.",
+ init:W({dnsCache:{"intranet.contoso.local":"10.0.0.30"}}),
+ tasks:[["Look at the cached DNS entries",s=>ran(s,/^ipconfig\s+\/displaydns/i)],["Clear the stale DNS cache",s=>!!s.flags.flushed],["Confirm DNS returns the new address",s=>(s.flags.nslookup||[]).some(n=>/intranet/.test(n))],["Reach intranet by name",s=>(s.flags.pingOk||[]).includes("10.0.0.31")]],
+ hints:["ipconfig /displaydns lists what this PC remembers.","ipconfig /flushdns clears the resolver cache.","nslookup always asks the DNS server, so it can show the right answer even while ping still uses the stale cache."],
+ solution:["ping intranet","ipconfig /displaydns","ipconfig /flushdns","nslookup intranet","ping intranet"],
+ wrap:"Windows caches DNS answers. After a record changes, a PC can keep using the old address until the cache entry expires. ipconfig /flushdns clears it. nslookup bypasses the cache, which is why it can disagree with ping."},
+{id:"t-sfc",obj:"1.5",also:["3.1"],icon:"⌨️",term:"win",elev:true,title:"Command Line: Repair Windows System Files",
+ device:"COMMAND PROMPT · ACCT-PC07 · Windows 11 Pro",
+ brief:"Windows on this PC is unstable and Settings crashes. Repair the protected system files. If System File Checker can't finish the job, repair the component store first and run it again. Finally, schedule a full disk check of C: for the next restart.",
+ init:W({sys:{corrupt:true,storeCorrupt:true}}),
+ tasks:[["Work from an elevated prompt",s=>s.admin===true],["Repair the component store (DISM)",s=>!!s.flags.dism],["System files repaired by sfc",s=>s.sys.corrupt===false],["A disk check of C: is scheduled for restart",s=>!!s.sys.chkdskSched]],
+ hints:["sfc and chkdsk /f need Run as administrator.","If sfc says it found corruption it couldn't fix, run DISM /Online /Cleanup-Image /RestoreHealth, then sfc again.","chkdsk C: /f can't lock the system drive, so it offers to run at the next restart."],
+ solution:["@elevate","sfc /scannow","DISM /Online /Cleanup-Image /RestoreHealth","sfc /scannow","chkdsk C: /f"],
+ wrap:"sfc /scannow repairs protected Windows files from the component store; DISM /RestoreHealth repairs that store when sfc can't. chkdsk /f fixes file system errors (and /r also scans for bad sectors); on C: it runs at the next restart."},
+{id:"t-gpo",obj:"1.5",also:["2.2","1.7"],icon:"⌨️",term:"win",title:"Command Line: Apply Group Policy and Map Drives",
+ device:"COMMAND PROMPT · ACCT-PC07 · domain CONTOSO",
+ brief:"An admin just linked two new GPOs, <b>Contoso-ScreenLock</b> and <b>Contoso-DriveMaps</b>, to the Accounting OU. Apply policy now and confirm ScreenLock applied. Drive maps only apply at the next sign-in, so map <b>S:</b> to <b>\\\\fs01\\shared</b> now so it reconnects later. Remove the old <b>P:</b> drive that points to a retired server.",
+ init:W({gp:{pending:["Contoso-ScreenLock","Contoso-DriveMaps"],logonOnly:true},drives:{"P:":"\\\\oldfs\\shared"}}),
+ tasks:[["Policy refreshed with a forced update",s=>s.flags.gpupdate==="force"],["gpresult run after the update shows Contoso-ScreenLock",s=>lastIdx(s,/^gpresult\s+\/r/i)>lastIdx(s,/^gpupdate/i)&&lastIdx(s,/^gpupdate/i)>=0&&s.gp.applied.includes("Contoso-ScreenLock")],["S: maps to \\\\fs01\\shared and is persistent",s=>/^\\\\fs01\\shared$/i.test(s.drives["S:"]||"")&&s.persist&&s.persist["S:"]],["The old P: mapping is removed",s=>!s.drives["P:"]]],
+ hints:["gpupdate /force reapplies all policies now.","gpresult /r lists the GPOs that actually applied.","net use S: \\\\fs01\\shared /persistent:yes, and net use P: /delete."],
+ solution:["gpupdate /force","gpresult /r","net use","net use P: /delete","net use S: \\\\fs01\\shared /persistent:yes"],
+ wrap:"gpupdate /force applies Group Policy immediately (some settings such as drive maps wait for the next logon); gpresult /r shows the Resultant Set of Policy. net use maps, lists and deletes network drives; /persistent:yes reconnects them at sign-in."},
+{id:"t-netstat",obj:"2.4",also:["3.4","1.5"],icon:"⌨️",term:"win",elev:true,title:"Command Line: Hunt a Suspicious Connection",
+ device:"COMMAND PROMPT · ACCT-PC07 · Windows 11 Pro",
+ brief:"The firewall team sees this PC talking to <b>198.51.100.66</b> on port <b>4444</b> every few minutes. Find the process behind that connection, identify it by name, end it, and disable the Guest account the malware turned on. (After this, the PC still needs the full malware removal process.)",
+ init:W({procs:[{pid:912,name:"svchost.exe",system:true},{pid:1888,name:"chrome.exe"},{pid:4321,name:"updsvc32.exe"},{pid:2204,name:"OUTLOOK.EXE"}],
+  conns:[{proto:"TCP",local:"0.0.0.0:135",remote:"0.0.0.0:0",state:"LISTENING",pid:912},{proto:"TCP",local:"10.0.20.57:51210",remote:"142.250.72.14:443",state:"ESTABLISHED",pid:1888},{proto:"TCP",local:"10.0.20.57:51544",remote:"198.51.100.66:4444",state:"ESTABLISHED",pid:4321}],
+  users:{Guest:{active:true}}}),
+ tasks:[["Find the owning PID with netstat",s=>s.flags.netstat==="ano"],["Identify the process name for that PID",s=>s.flags.tasklist==="4321"],["End the malicious process",s=>(s.flags.killed||[]).includes("updsvc32.exe")],["Disable the Guest account",s=>s.users.Guest.active===false]],
+ hints:["netstat -ano adds the owning process ID (PID) to each connection.","tasklist /fi \"PID eq 4321\" shows the name for one PID.","taskkill /PID 4321 /F ends it; net user Guest /active:no needs an elevated prompt."],
+ solution:["netstat -ano","tasklist /fi \"PID eq 4321\"","taskkill /PID 4321 /F","@elevate","net user Guest /active:no"],
+ wrap:"netstat -ano maps connections to PIDs; tasklist turns a PID into a program name; taskkill ends it. Killing the process is containment, not a cure: quarantine the PC and follow the full malware removal steps."},
+{id:"t-diskpart",obj:"1.5",also:["1.1","1.2"],icon:"⌨️",term:"win",elev:true,title:"Command Line: Prepare a USB Drive with diskpart",
+ device:"COMMAND PROMPT · ACCT-PC07 · three disks attached",
+ brief:"Prepare the user's <b>29 GB USB flash drive</b> so it can carry 10 GB video files between this PC and a Mac. Wipe it, create one partition, format it with the right file system, and give it the letter <b>U</b>. Don't touch the system or data disks.",
+ init:W({disks:[{n:0,size:"476 GB",desc:"NVMe system disk (C:)",system:true,part:true,fs:"ntfs",letter:"C"},{n:1,size:"931 GB",desc:"Data disk (D:)",part:true,fs:"ntfs",letter:"D"},{n:2,size:"29 GB",desc:"USB flash drive (E:)",part:true,fs:"fat32",letter:"E"}]}),
+ tasks:[["Selected the USB disk (Disk 2)",s=>(s.flags.selected||[]).includes(2)],["Cleaned it and created a primary partition",s=>s.disks[2].cleaned&&s.disks[2].part],["Formatted exFAT for Windows and macOS",s=>s.disks[2].fs==="exfat"],["Assigned letter U",s=>s.disks[2].letter==="U"],["The system and data disks were not wiped",s=>!s.flags.wipedSystem&&!s.disks[1].cleaned]],
+ hints:["diskpart needs an elevated prompt. Always run list disk and check the sizes before selecting.","clean wipes the selected disk instantly, so make sure Disk 2 is selected.","FAT32 can't hold files over 4 GB; exFAT can, and macOS reads and writes it."],
+ solution:["@elevate","diskpart","list disk","select disk 2","clean","create partition primary","format fs=exfat quick","assign letter=U","exit"],
+ wrap:"diskpart: list disk → select disk N → clean → create partition primary → format fs=... quick → assign letter=X. clean erases the selected disk with no confirmation, so verify the disk number by its size first."},
+{id:"t-robocopy",obj:"1.5",icon:"⌨️",term:"win",title:"Command Line: Move Files with robocopy",
+ device:"COMMAND PROMPT · ACCT-PC07 · Windows 11 Pro",
+ brief:"Before this PC is replaced, copy everything in <b>C:\\Data</b>, including all subfolders, to the archive share <b>\\\\fs02\\archive</b>. Create <b>C:\\Data\\Incoming</b> for new scans, delete the leftover folder <b>C:\\Temp\\old</b> and everything in it, and note the exact Windows version for the ticket.",
+ init:W({dirs:["C:\\","C:\\Users","C:\\Users\\jdoe","C:\\Windows","C:\\Windows\\system32","C:\\Data","C:\\Data\\Projects","C:\\Data\\Projects\\2026","C:\\Temp","C:\\Temp\\old"],
+  files:{"C:\\Data\\budget.xlsx":22000,"C:\\Data\\Projects\\2026\\plan.docx":48000,"C:\\Data\\Projects\\2026\\notes.txt":3000,"C:\\Temp\\old\\setup.log":900000},cwd:"C:\\"}),
+ tasks:[["C:\\Data copied with all subfolders to \\\\fs02\\archive",s=>s.flags.robocopy&&s.flags.robocopy.src==="c:\\data"&&/^\\\\fs02\\archive$/.test(s.flags.robocopy.dst)&&s.flags.robocopy.sub],["C:\\Data\\Incoming exists",s=>wIsDir(s,"C:\\Data\\Incoming")],["C:\\Temp\\old and its contents are gone",s=>!wIsDir(s,"C:\\Temp\\old")],["The Windows version was checked",s=>ran(s,/^winver/i)]],
+ hints:["robocopy C:\\Data \\\\fs02\\archive /E copies subfolders (including empty ones); /MIR also deletes extras at the destination.","md creates folders; rmdir only deletes empty folders unless you add /s.","winver shows the version and build."],
+ solution:["robocopy C:\\Data \\\\fs02\\archive /E","md C:\\Data\\Incoming","rmdir /s /q C:\\Temp\\old","winver"],
+ wrap:"robocopy is the robust way to copy folder trees (retries, logging, /E for subfolders, /MIR to mirror). md and rmdir /s manage folders, and winver reports the exact build for documentation."},
+/* ---------- Linux ---------- */
+{id:"t-perms",obj:"1.9",icon:"🐧",term:"linux",title:"Linux Terminal: Fix Script Ownership and Permissions",
+ device:"TERMINAL · jsmith@ws-ubuntu (member of sudo and webteam)",
+ brief:"The deploy script <b>/opt/app/deploy.sh</b> must be owned by user <b>deploy</b> and group <b>webteam</b>, with permissions <b>rwxr-x---</b>. Verify the result, then run the script yourself (you're in webteam) to prove the group can execute it.",
+ init:L({files:{"/opt/app":{t:"d",owner:"root",group:"root",mode:"755"},"/opt/app/deploy.sh":{t:"f",owner:"jsmith",group:"jsmith",mode:"644",size:2048,content:"#!/bin/bash\necho Deploying build 4.2...",run:"Deploying build 4.2... done."}}}),
+ tasks:[["Owned by deploy, group webteam",s=>{const f=s.files["/opt/app/deploy.sh"];return f&&f.owner==="deploy"&&f.group==="webteam"}],["Permissions are 750",s=>(s.files["/opt/app/deploy.sh"]||{}).mode==="750"],["Checked with ls -l",s=>(s.flags.lsl||[]).includes("/opt/app/deploy.sh")&&(s.files["/opt/app/deploy.sh"]||{}).mode==="750"],["Ran the script as a webteam member",s=>(s.flags.ran||[]).includes("/opt/app/deploy.sh")]],
+ hints:["Changing the owner needs root: sudo chown deploy:webteam deploy.sh.","750 = owner rwx (7), group r-x (5), others none (0).","Run it with ./deploy.sh from /opt/app."],
+ solution:["cd /opt/app","sudo chown deploy:webteam deploy.sh","sudo chmod 750 deploy.sh","ls -l","./deploy.sh"],
+ wrap:"chown user:group sets ownership (root only); chmod sets permissions numerically or symbolically; ls -l verifies. Execute permission must be granted to the class you fall into: owner, group or others."},
+{id:"t-diskfull",obj:"1.9",also:["3.1"],icon:"🐧",term:"linux",title:"Linux Terminal: Free Up a Full Disk",
+ device:"TERMINAL · jsmith@ws-ubuntu",
+ brief:"Apps on this workstation are failing because <b>/var</b> is almost full. Confirm it, find what's taking the space under <b>/var/log</b>, and delete the runaway debug log. Don't delete the application log or the system log.",
+ init:L({mounts:{"/":{dev:"/dev/sda2",size:50e9,base:18e9},"/var":{dev:"/dev/sda3",size:20e9,base:1.6e9}},
+  files:{"/var/log":{t:"d",owner:"root",group:"syslog",mode:"775"},"/var/log/syslog":{t:"f",owner:"syslog",group:"adm",mode:"640",size:0.31e9,content:"Dec  3 09:12:01 ws-ubuntu app[4410]: debug logging enabled"},"/var/log/app":{t:"d",owner:"root",group:"root",mode:"755"},"/var/log/app/app.log":{t:"f",owner:"root",group:"root",mode:"644",size:0.22e9,content:"INFO started"},"/var/log/app/debug.log":{t:"f",owner:"root",group:"root",mode:"644",size:16.9e9,content:"DEBUG ..."}}}),
+ tasks:[["Checked free space with df",s=>!!s.flags.df],["Found the big folder or file with du",s=>(s.flags.du||[]).some(x=>/\/var\/log/.test(x))],["The runaway debug.log is deleted",s=>!s.files["/var/log/app/debug.log"]],["app.log and syslog are kept",s=>!!s.files["/var/log/app/app.log"]&&!!s.files["/var/log/syslog"]]],
+ hints:["df -h shows each file system's use percentage.","du -sh /var/log/* shows the size of everything in a folder; then drill down.","Files in /var/log/app belong to root, so deleting needs sudo."],
+ solution:["df -h","sudo du -sh /var/log/*","sudo du -sh /var/log/app/*","sudo rm /var/log/app/debug.log","df -h"],
+ wrap:"df answers 'how full is each file system?'; du answers 'what is using the space?'. Remove only what you've identified, and fix the cause (here, debug logging left on) so it doesn't fill up again."},
+{id:"t-nginx",obj:"1.9",also:["1.10"],icon:"🐧",term:"linux",title:"Linux Terminal: Install and Start a Service",
+ device:"TERMINAL · jsmith@ws-ubuntu · Ubuntu 24.04",
+ brief:"Install the <b>nginx</b> web server on this Ubuntu machine, start it now, make it start at every boot, and test it locally. The package lists haven't been refreshed in months.",
+ init:L({pkgs:{inst:["bash","coreutils"],needUpdate:true,avail:{nginx:{svc:"nginx",web:"<!DOCTYPE html><h1>Welcome to nginx!</h1>"}}}}),
+ tasks:[["Package lists refreshed",s=>!!s.pkgs.updated],["nginx installed",s=>s.pkgs.inst.includes("nginx")],["nginx running and enabled at boot",s=>s.svc.nginx&&s.svc.nginx.active&&s.svc.nginx.enabled],["Tested locally with curl",s=>(s.flags.curl||[]).some(u=>/localhost|127\.0\.0\.1/.test(u))&&s.svc.nginx&&s.svc.nginx.active]],
+ hints:["Ubuntu uses apt; refresh lists with sudo apt update first.","sudo systemctl enable --now nginx starts it and enables it at boot.","curl http://localhost should return the welcome page."],
+ solution:["sudo apt update","sudo apt install nginx","sudo systemctl enable --now nginx","systemctl status nginx","curl http://localhost"],
+ wrap:"Package managers: apt (Debian/Ubuntu), dnf (Fedora/RHEL). systemd controls services: start/stop/restart for now, enable/disable for boot, status to check. Test the service itself, not just whether it installed."},
+{id:"t-hosts",obj:"1.9",icon:"🐧",term:"linux",title:"Linux Terminal: Add a Hosts File Entry",
+ device:"TERMINAL · jsmith@ws-ubuntu",
+ brief:"<b>intranet.corp</b> isn't in DNS yet, but this workstation needs to reach it at <b>10.0.5.20</b> today. Add the entry to <b>/etc/hosts</b>, confirm it's there, prove the name works, and check which DNS server the PC uses so you can tell the DNS team.",
+ init:L({env:{names:{"www.contoso.com":"203.0.113.10"},up:["10.0.5.20","203.0.113.10"]}}),
+ tasks:[["/etc/hosts maps intranet.corp to 10.0.5.20",s=>/(^|\n)\s*10\.0\.5\.20\s+intranet\.corp(\s|$)/.test(s.files["/etc/hosts"].content)],["Confirmed the entry with cat or grep",s=>(s.flags.cat||[]).includes("/etc/hosts")||(s.flags.grep||[]).length>0],["ping intranet.corp succeeds",s=>(s.flags.pingOk||[]).includes("intranet.corp")],["Checked the DNS server in /etc/resolv.conf",s=>(s.flags.cat||[]).includes("/etc/resolv.conf")]],
+ hints:["/etc/hosts is owned by root. 'sudo echo ... >> /etc/hosts' fails because the redirection runs as you.","Use: echo \"10.0.5.20 intranet.corp\" | sudo tee -a /etc/hosts","dig asks DNS directly, so it won't see the hosts entry; ping uses it."],
+ solution:["echo \"10.0.5.20 intranet.corp\" | sudo tee -a /etc/hosts","grep intranet /etc/hosts","ping intranet.corp","cat /etc/resolv.conf"],
+ wrap:"/etc/hosts is checked before DNS for most lookups; /etc/resolv.conf lists DNS servers. Edit root-owned files with sudo (sudo nano, or sudo tee -a). Remove temporary hosts entries once DNS is fixed."}
+);
+}
+
+/* ----- Troubleshooting cases (original). One good option per step. ----- */
+EXAM.cases=[
+{id:"c-bsod",obj:"3.1",icon:"💥",title:"Blue Screens After an Update",
+ story:"Monday morning, an accountant's PC blue-screens a few minutes after every sign-in. Over the weekend, Windows Update installed a new network driver. The user needs the PC for payroll by noon.",
+ steps:[
+  {q:"What should you do FIRST?",o:[["Ask what changed and note the stop code",true,"Questioning the user and recording the stop code identifies the problem and points to the recent driver."],["Reimage the PC right away",false,"Reimaging is a last resort and wastes the morning before you know the cause."],["Replace the RAM modules",false,"Hardware swaps come after evidence points to hardware; nothing does yet."],["Disable Windows Update permanently",false,"That leaves the PC unpatched and doesn't fix the current crash."]]},
+  {q:"The stop code names the network driver. Windows crashes too fast to work. How do you get in?",o:[["Boot into Safe Mode from WinRE",true,"Safe Mode loads minimal drivers, so the faulty network driver doesn't load."],["Keep restarting until it stays up",false,"Hoping for luck wastes time and risks file corruption."],["Run gpupdate /force at the lock screen",false,"Group Policy has nothing to do with a crashing driver, and there's no prompt at the lock screen."],["Unplug the monitor and restart",false,"The display isn't the problem."]]},
+  {q:"You're in Safe Mode. What's the most direct fix?",o:[["Roll back the network driver in Device Manager",true,"Rolling back restores the previous working driver."],["Run Disk Cleanup",false,"Freeing space doesn't remove a bad driver."],["Turn off the firewall",false,"The firewall isn't causing the crash."],["Delete the user's profile",false,"The crash is system-wide, not profile-related."]]},
+  {q:"The PC is stable after a normal restart. What's left?",o:[["Verify with the user, pause that driver update and document it",true,"Verify full functionality, prevent the update from returning, and document the fix."],["Close the ticket without telling anyone",false,"The user needs confirmation and the fix needs documenting."],["Reinstall the bad driver to be sure",false,"That brings the crashes back."],["Tell the user to stop installing updates",false,"Users should keep getting updates; manage the one bad driver instead."]]}],
+ wrap:"Identify (what changed, stop code) → theory (new driver) → test (Safe Mode, roll back) → verify and prevent recurrence → document."},
+{id:"c-ransom",obj:"3.4",also:["2.6","4.6"],icon:"🔒",title:"Files Locked on the Shared Drive",
+ story:"A user calls: files on their desktop and on the S: shared drive now end in '.lck' and won't open. A text file named READ_ME demands Bitcoin. Other users are starting to report the same on S:.",
+ steps:[
+  {q:"What's your FIRST action?",o:[["Disconnect the user's PC from the network",true,"Isolation stops it encrypting more files on the share and talking to the attacker."],["Pay the ransom to save time",false,"Paying funds criminals and doesn't guarantee a working key."],["Rename the files back to their old extensions",false,"Renaming doesn't decrypt anything."],["Run Disk Defragment on the server",false,"Defragmenting doesn't help and stresses the disks."]]},
+  {q:"The PC is isolated. Who needs to know now?",o:[["Report it to your manager/security team per the incident plan",true,"Ransomware is a security incident: escalate through the incident response process."],["Nobody until you've fixed it yourself",false,"Hiding an incident delays the response and may break policy or law."],["Post a warning on social media",false,"Public posts aren't how incidents are reported and can leak information."],["Only the user who called",false,"Others on the share are affected; the security team must coordinate."]]},
+  {q:"How should the encrypted data be recovered?",o:[["Restore from clean, tested backups after the threat is removed",true,"Restore from backups taken before the infection, once the malware is gone."],["Copy the encrypted files to a USB drive and hope",false,"Encrypted copies are still unreadable."],["Use the attacker's free 'test decryption' tool on the server",false,"Running attacker software on the server invites more damage."],["Turn System Restore on and roll back the share",false,"System Restore doesn't protect network shares."]]},
+  {q:"What happens to the infected PC?",o:[["Reimage it, then educate the user on how it got in",true,"Ransomware calls for a clean rebuild, plus user education to prevent a repeat."],["Run one quick scan and return it",false,"A quick scan can't prove a ransomware-infected PC is clean."],["Keep using it but disable the antivirus",false,"That leaves an infected PC in use with no protection."],["Give it to another employee",false,"An infected PC shouldn't go to anyone until it's rebuilt."]]}],
+ wrap:"Isolate → escalate per the incident response plan → eradicate (reimage) → recover from clean backups → educate and document. Tested, offline/offsite backups (3-2-1) are what make recovery possible."},
+{id:"c-phone",obj:"3.3",also:["2.8"],icon:"📱",title:"A Phone That Burns Through Data",
+ story:"A salesperson's company Android phone hit its data cap in a week, shows full-screen ads on the home screen, and runs warm. Last week they installed a 'free VPN' from a link in a text message.",
+ steps:[
+  {q:"What should you check FIRST?",o:[["Data and battery usage by app",true,"Usage per app points straight at the app doing the damage."],["The phone's screen brightness",false,"Brightness doesn't explain ads or data use."],["Whether the case is too thick",false,"The case isn't related."],["The carrier's coverage map",false,"Coverage doesn't create ads or data spikes."]]},
+  {q:"The 'free VPN' app tops both lists and has device admin rights. Next?",o:[["Remove its admin rights and uninstall it",true,"Revoking device admin lets you uninstall the malicious sideloaded app."],["Leave it, since a VPN improves security",false,"An app from a text-message link is the likely malware."],["Factory reset the phone first",false,"Try targeted removal first; reset only if cleanup fails."],["Turn off mobile data forever",false,"That hides the symptom and breaks the phone's purpose."]]},
+  {q:"The app is gone. What else should you do?",o:[["Scan with security software and change passwords used on the phone",true,"Malware may have captured credentials, so scan and rotate passwords."],["Nothing; the problem is solved",false,"Credentials may already be stolen."],["Install another free VPN from a website",false,"That repeats the original mistake."],["Root the phone to clean it deeper",false,"Rooting weakens security and violates policy."]]},
+  {q:"How do you prevent this on all company phones?",o:[["Use MDM to block unknown sources and train users",true,"Blocking sideloading and teaching users about smishing stops this path."],["Ban all phones from the office",false,"That's not a realistic security control."],["Disable app updates",false,"Updates fix vulnerabilities; disabling them makes things worse."],["Allow only rooted phones",false,"Rooted phones are less secure."]]}],
+ wrap:"Symptoms (data spike, ads, heat) → identify the app → remove it → check for compromise → prevent with MDM policy (no sideloading, no rooted devices) and user education."},
+{id:"c-redirect",obj:"3.4",also:["2.11"],icon:"🧭",title:"The Bank Site That Isn't the Bank",
+ story:"An office manager types the company bank's address and lands on a page that looks right but has a certificate warning. On a coworker's PC, the real site loads fine.",
+ steps:[
+  {q:"What should the user do right now?",o:[["Stop and not enter any credentials",true,"A certificate warning on a banking site means stop; it may be a fake or intercepted site."],["Click through the warning and log in quickly",false,"That could hand the credentials to an attacker."],["Try the password a few more times",false,"Every attempt could be captured."],["Call the number shown on the page",false,"Contact details on a suspicious page may belong to scammers."]]},
+  {q:"Only this PC is affected. Which local settings should you check?",o:[["The hosts file, DNS settings and proxy settings",true,"Local redirection usually comes from hosts file entries, rogue DNS or a malicious proxy."],["The monitor's color profile",false,"Display settings can't redirect websites."],["The printer queue",false,"Printers have nothing to do with web traffic."],["The keyboard language",false,"Keyboard settings don't affect web addresses."]]},
+  {q:"The hosts file sends the bank's name to an unknown IP, and there's a new browser extension. Next?",o:[["Remove the entry and extension, then scan for malware",true,"Undo the redirection and find the malware that made it."],["Add the real bank IP to the hosts file too",false,"Two entries don't fix the infection that edited the file."],["Ignore it since the coworker's PC works",false,"This PC is compromised and must be cleaned."],["Clear only the browser history",false,"History isn't the cause."]]},
+  {q:"The PC is clean. What else protects the company?",o:[["Have the user change banking passwords and report it",true,"Credentials may be exposed, and the bank/security team should know."],["Turn off certificate warnings in the browser",false,"Warnings are what protected the user."],["Disable the antivirus to prevent false alarms",false,"That removes protection."],["Uninstall the browser permanently",false,"The browser wasn't the root cause."]]}],
+ wrap:"Certificate warnings and redirection on one PC point to local tampering: hosts file, DNS, proxy or extensions. Stop, clean, verify and rotate any credentials that may have been exposed."},
+{id:"c-appinstall",obj:"3.2",icon:"⬇️",title:"The App That Won't Install",
+ story:"A new hire can't install the company's required time-clock app on a company iPhone. The store shows an error, and the phone is a few years old.",
+ steps:[
+  {q:"What should you check FIRST?",o:[["Free storage and the iOS version the app requires",true,"Low storage and an old OS are the most common install blockers."],["Whether the phone case is the right color",false,"Case color is irrelevant."],["The phone's ringtone volume",false,"Volume doesn't affect installs."],["Whether Bluetooth is paired",false,"Bluetooth doesn't affect App Store installs."]]},
+  {q:"Storage is fine, but the app needs a newer iOS than the phone runs. Next?",o:[["Update iOS on Wi-Fi with the phone charging",true,"Updates need storage, power and a solid connection."],["Jailbreak the phone to force the install",false,"Jailbreaking breaks security and policy."],["Download the app from a website instead",false,"Sideloading isn't how iOS apps are installed and is unsafe."],["Factory reset the phone",false,"A reset doesn't upgrade the OS."]]},
+  {q:"iOS updated, but the store now says the app is restricted. Why?",o:[["An MDM policy restricts installs; check with the admin",true,"Managed devices may only allow approved apps; the admin can assign it."],["The screen protector is cracked",false,"A cracked protector doesn't restrict apps."],["The phone's time zone is wrong",false,"Time zone settings don't block installs."],["The SIM card is missing",false,"Installs work over Wi-Fi without a SIM."]]}],
+ wrap:"App install failures: check storage, OS version, connectivity and power, then policy (MDM restrictions). Work from simple to complex."},
+{id:"c-lostlaptop",obj:"2.8",also:["2.7","4.6"],icon:"💼",title:"Laptop Left on a Train",
+ story:"A consultant calls from the station: their company laptop, which holds client contracts with personal information, was left on a train 20 minutes ago. The laptop uses BitLocker and is enrolled in device management.",
+ steps:[
+  {q:"What should happen FIRST?",o:[["Report it so IT can lock it remotely and flag it",true,"Fast reporting lets IT lock it, track it and start the incident process."],["Wait a week to see if it's returned",false,"Waiting gives a thief time to work on the device."],["Buy a new laptop and say nothing",false,"Hiding a lost device with PII breaks policy and possibly law."],["Post the laptop's serial number online",false,"Public posts don't secure data."]]},
+  {q:"The laptop hasn't checked in. What protects the data in the meantime?",o:[["BitLocker encryption plus a strong sign-in",true,"Full-disk encryption keeps data unreadable without the key."],["The laptop's screen saver",false,"A screen saver doesn't protect a powered-off, stolen laptop."],["A sticker with the company logo",false,"Stickers don't protect data."],["The Wi-Fi password",false,"Wi-Fi settings don't protect the disk."]]},
+  {q:"It still isn't found after a day. Next?",o:[["Issue a remote wipe and revoke its tokens and passwords",true,"Wiping and revoking sessions removes access even if the disk is ever unlocked."],["Disable BitLocker remotely",false,"That would remove the main protection."],["Email the client contracts to the consultant again",false,"That doesn't address the lost device."],["Do nothing more since it's encrypted",false,"Revoking access and wiping are still required."]]},
+  {q:"Client PII may be involved. What else?",o:[["Document the incident and follow breach-notification policy",true,"Regulated data requires documentation and possibly notifications."],["Delete the ticket to keep it quiet",false,"Concealment can violate regulations."],["Blame the train company",false,"Blame doesn't meet the company's obligations."],["Ask the consultant to sign a new NDA",false,"An NDA doesn't address a data incident."]]}],
+ wrap:"Lost devices: report immediately → rely on encryption → lock, locate, then remote wipe and revoke access → document and follow regulatory/incident procedures."},
+{id:"c-mfacall",obj:"2.5",also:["2.1"],icon:"📞",title:"The Helpful 'Help Desk' Call",
+ story:"An employee says someone called claiming to be from the help desk. The caller said the employee's account was locked and asked for the code just texted to their phone. The employee read it out before hanging up.",
+ steps:[
+  {q:"What kind of attack is this?",o:[["Vishing to steal an MFA code",true,"A voice call impersonating IT to get a one-time code is vishing."],["A DDoS attack",false,"Nothing is being flooded with traffic."],["Shoulder surfing",false,"No one watched the screen in person."],["A cryptominer infection",false,"No malware is involved yet."]]},
+  {q:"What should you do FIRST?",o:[["Reset the password and revoke the account's active sessions",true,"The attacker may now have password plus code; kill their access immediately."],["Tell the employee not to worry",false,"The account may already be compromised."],["Wait to see if anything happens",false,"Waiting gives the attacker time."],["Disable the employee's phone permanently",false,"The phone isn't the compromised asset; the account is."]]},
+  {q:"Logs show a login from another country one minute after the call. Next?",o:[["Escalate to security and review what was accessed",true,"A confirmed compromise is a security incident; find out what was touched."],["Delete the login logs",false,"Logs are evidence."],["Ignore it since the password changed",false,"Data may already have been accessed or forwarded."],["Change only the employee's desktop wallpaper",false,"That does nothing."]]},
+  {q:"How can the company reduce this risk going forward?",o:[["Phishing-resistant MFA and training that IT never asks for codes",true,"Authenticator/number-matching or hardware keys plus training stop code theft."],["Switch MFA from apps to SMS only",false,"SMS is weaker, not stronger."],["Remove MFA to avoid confusion",false,"That makes accounts much easier to take over."],["Publish everyone's phone numbers",false,"That helps attackers."]]}],
+ wrap:"Vishing and MFA code theft: contain (reset, revoke sessions), investigate (logs), escalate, then prevent with stronger MFA and training. IT should never ask for one-time codes."},
+{id:"c-change",obj:"4.2",also:["4.3"],icon:"🔁",title:"The Update That Broke Payroll",
+ story:"Last night's approved change updated the accounting software on the payroll server during the maintenance window. This morning, payroll exports fail with a database error. Payday is tomorrow.",
+ steps:[
+  {q:"What should you check FIRST?",o:[["The change record's rollback plan",true,"The rollback plan was written for exactly this situation."],["Whether users can change their wallpaper",false,"Unrelated to payroll."],["The office's Wi-Fi channel",false,"Wi-Fi doesn't explain a database error after an update."],["Whether the printer has toner",false,"Printers aren't the issue."]]},
+  {q:"Payday is at risk and a vendor fix will take days. What do you do?",o:[["Follow the rollback plan to restore the previous version",true,"Rolling back restores service quickly while the vendor works on a fix."],["Keep the broken version and hope",false,"That risks missing payroll."],["Edit the database by hand without approval",false,"Unapproved emergency edits can make things worse."],["Reinstall Windows on the server",false,"The OS isn't the problem."]]},
+  {q:"Before rolling back, what protects you if something goes wrong?",o:[["A current backup taken per the backup plan",true,"The backup plan ensures data can be restored if the rollback fails."],["A screenshot of the error",false,"Screenshots don't restore data."],["Turning off the firewall",false,"Irrelevant and risky."],["Closing the change ticket",false,"The change isn't finished."]]},
+  {q:"Payroll works again. What's next?",o:[["Get end-user acceptance and document lessons learned",true,"Confirm with payroll and record what happened for the next attempt."],["Never update the software again",false,"Updates are still needed; test them better next time."],["Delete the change record",false,"Records are needed for audits and learning."],["Blame the change board",false,"Improve the process instead."]]}],
+ wrap:"Change management pays off when things break: rollback and backup plans, quick restoration of service, user acceptance and documentation. Next time, test in a sandbox that matches production."},
+{id:"c-angry",obj:"4.7",icon:"🙂",title:"An Angry Customer at the Desk",
+ story:"A customer arrives at the repair desk, upset. Their laptop was promised yesterday, it isn't ready, and they have a presentation in two hours.",
+ steps:[
+  {q:"How should you open the conversation?",o:[["Listen without interrupting and acknowledge the frustration",true,"Active listening and empathy calm the situation."],["Explain that it's not your fault",false,"Defensiveness escalates conflict."],["Tell them to come back tomorrow",false,"That dismisses an urgent need."],["Keep typing on your phone while they talk",false,"Distractions are unprofessional."]]},
+  {q:"The laptop needs a part that arrives tomorrow. What do you offer?",o:[["Options: a loaner now, and a firm time for the repair",true,"Offering options and setting clear expectations solves the immediate problem."],["Promise it in one hour anyway",false,"Unrealistic promises create more anger."],["Say nothing about the delay",false,"Customers need clear status updates."],["Offer to look at their personal photos to check the drive",false,"That violates their privacy."]]},
+  {q:"The customer uses technical terms wrong. How do you explain the repair?",o:[["In plain language without correcting them condescendingly",true,"Avoid jargon and don't be judgmental."],["Use acronyms to sound expert",false,"Jargon confuses customers."],["Tell them they clearly don't understand computers",false,"Judgmental comments damage trust."],["Refuse to explain anything",false,"Customers deserve to know what's happening."]]},
+  {q:"After the repair is done, what should you do?",o:[["Document the work and follow up later to confirm satisfaction",true,"Documentation and follow-up close the loop professionally."],["Close the ticket without a note",false,"Undocumented work causes future problems."],["Post the story on social media",false,"Customer encounters should be kept private."],["Charge extra for their frustration",false,"Unprofessional and unfair."]]}],
+ wrap:"Professionalism: listen actively, stay calm, set and meet expectations, offer options, use plain language, respect privacy, document and follow up."},
+{id:"c-prohibited",obj:"4.6",icon:"⚖️",title:"Something You Shouldn't Have Found",
+ story:"While replacing a hard drive, a bench technician notices folders on the old drive with file names that suggest illegal content. The repair ticket is just a drive replacement.",
+ steps:[
+  {q:"What should the technician do FIRST?",o:[["Stop working on the device and not open more files",true,"Stop and avoid altering evidence or viewing more content."],["Open the files to confirm what they are",false,"Viewing more can be illegal and alters evidence."],["Delete the folders and finish the job",false,"Deleting destroys evidence."],["Copy the files to a USB drive as proof",false,"Copying may be illegal and breaks the evidence trail."]]},
+  {q:"Who should be told?",o:[["Your manager, who follows policy and may involve law enforcement",true,"Escalate through management; they decide on law enforcement per policy."],["The customer, by text message",false,"Tipping off the owner can lead to evidence destruction."],["Coworkers, to get a second opinion",false,"Sharing spreads the content and contaminates evidence."],["Nobody",false,"Prohibited content must be reported per policy."]]},
+  {q:"While waiting, how should the device be handled?",o:[["Secure it and start a chain of custody record",true,"Document who handles it, when and why, to preserve evidence."],["Leave it on the open bench",false,"Unsecured evidence can be tampered with."],["Return it to the customer",false,"It may be evidence."],["Wipe the drive to be safe",false,"Wiping destroys evidence."]]},
+  {q:"Investigators need to examine the drive. How is the data preserved?",o:[["They work from a forensic copy so the original stays unchanged",true,"A verified copy keeps the original intact for court."],["They boot the drive in a PC and browse it",false,"Booting changes data on the drive."],["They defragment it first",false,"Defragmenting changes the drive."],["They format it to remove malware",false,"Formatting destroys evidence."]]}],
+ wrap:"Incident response for prohibited content: stop, don't investigate yourself, report to management, secure the device with a chain of custody, and preserve data integrity with a forensic copy."}
+];
+
+/* ----- More settings labs (original). Appended to EXAM.labs. ----- */
+{
+const T=s=>String(s==null?"":s).trim(), lc=s=>T(s).toLowerCase();
+const tog=(id,label,init,on,off)=>({id,type:"toggle",label,init,on:on||"Yes",off:off||"No"});
+EXAM.labs.push(
+/* ---------- 2.2 Active Directory onboarding ---------- */
+{id:"ad",obj:"2.2",also:["4.1"],icon:"🏢",title:"Onboard a User in Active Directory",
+ device:"ACTIVE DIRECTORY USERS AND COMPUTERS · contoso.local · new user Ana Ruiz (aruiz)",
+ brief:"Set up the new accountant <b>Ana Ruiz (aruiz)</b>. Put her account where the Accounting Group Policies apply. She needs the <b>Accounting-Staff</b> and <b>VPN-Users</b> groups only, home folder <b>H:</b> at <b>\\\\fs01\\home\\aruiz</b>, the logon script <b>map.bat</b>, and her Documents redirected to the server. She must choose her own password at first sign-in.",
+ panels:[
+  {name:"Account",fields:[
+   {id:"ou",type:"select",label:"Organizational unit",opts:["Users (default container)","Contoso > Sales","Contoso > Accounting"],init:"Users (default container)"},
+   tog("enabled","Account enabled",false,"Enabled","Disabled"),
+   tog("mustChange","User must change password at next logon",false)]},
+  {name:"Member Of",fields:[
+   tog("gAcct","Accounting-Staff",false,"Member","Not a member"),
+   tog("gVpn","VPN-Users",false,"Member","Not a member"),
+   tog("gDA","Domain Admins",true,"Member","Not a member"),
+   tog("gSales","Sales-Staff",false,"Member","Not a member")]},
+  {name:"Profile",fields:[
+   {id:"home",type:"text",label:"Home folder: connect H: to",ph:"\\\\server\\share\\user",init:""},
+   {id:"script",type:"text",label:"Logon script",ph:"script.bat",init:""}]},
+  {name:"Group Policy",fields:[
+   {id:"redirect",type:"select",label:"Folder redirection (Documents)",opts:["Not configured","Redirect to \\\\fs01\\home\\%USERNAME%\\Documents"],init:"Not configured"}]}],
+ tasks:[
+  ["In the Accounting OU, enabled",s=>s.ou==="Contoso > Accounting"&&s.enabled===true],
+  ["Member of Accounting-Staff and VPN-Users only",s=>s.gAcct&&s.gVpn&&!s.gDA&&!s.gSales],
+  ["Home folder H: is \\\\fs01\\home\\aruiz",s=>lc(s.home).replace(/\//g,"\\")==="\\\\fs01\\home\\aruiz"],
+  ["Logon script map.bat",s=>lc(s.script)==="map.bat"],
+  ["Documents redirected to the server",s=>/^Redirect/.test(s.redirect)],
+  ["Must change password at first logon",s=>s.mustChange===true]],
+ hints:["Group Policies apply by OU, so the account must be in the Accounting OU.","Least privilege: Domain Admins is never for an accountant.","The home folder and logon script live on the account's Profile tab."],
+ solution:[["ou","Contoso > Accounting"],["enabled",true],["mustChange",true],["gAcct",true],["gVpn",true],["gDA",false],["home","\\\\fs01\\home\\aruiz"],["script","map.bat"],["redirect","Redirect to \\\\fs01\\home\\%USERNAME%\\Documents"]],
+ wrap:"OUs decide which GPOs apply; security groups decide permissions; home folders, logon scripts and folder redirection give users their files on any domain PC. Grant only the groups the job needs."},
+
+/* ---------- 4.1 ticket documentation ---------- */
+{id:"ticket",obj:"4.1",icon:"🎫",title:"Write a Good Ticket",
+ device:"HELP DESK · new ticket #58213",
+ brief:"The CFO calls at 8:20 AM: from home, the VPN fails with 'certificate expired' on laptop <b>CT-04471</b>; other users connect fine. The board meeting starts at 9:00. You confirm the client certificate expired and needs to be reissued by the network team. Fill in the ticket using the help desk's priority matrix.",
+ panels:[
+  {name:"Classification",fields:[
+   {type:"info",html:"<table><tr><th>Priority</th><th>When</th></tr><tr><td>Critical</td><td>Many users or a business-critical service is down</td></tr><tr><td>High</td><td>One user completely blocked with an urgent deadline</td></tr><tr><td>Medium</td><td>Degraded, or a workaround exists</td></tr><tr><td>Low</td><td>Requests and questions</td></tr></table>"},
+   {id:"cat",type:"select",label:"Category",opts:["Hardware","Software","Network / remote access","Printing","Account request"],init:"Hardware"},
+   {id:"sev",type:"select",label:"Priority",opts:["Low","Medium","High","Critical"],init:"Low"},
+   {id:"esc",type:"select",label:"Assign to",opts:["Tier 1 (help desk)","Tier 2 (network team)","Vendor support"],init:"Tier 1 (help desk)"},
+   {id:"asset",type:"text",label:"Asset tag",init:""}]},
+  {name:"Notes",fields:[
+   {id:"desc",type:"select",label:"Issue description",opts:["VPN broken again.","CFO can't connect to VPN from home since about 8:15 AM. Error: 'certificate expired.' Other users connect normally. Laptop CT-04471. Needed for 9:00 board meeting.","User is upset and says IT never works."],init:"VPN broken again."},
+   {id:"prog",type:"select",label:"Progress note",opts:["Looked at it.","Confirmed the client certificate expired yesterday; help desk can't reissue it. Escalated to Tier 2 at 8:28 AM and told the CFO the expected time.","Will check later."],init:"Looked at it."}]}],
+ tasks:[
+  ["Category: network / remote access",s=>/^Network/.test(s.cat)],
+  ["Priority: High (one user blocked, urgent deadline)",s=>s.sev==="High"],
+  ["Escalated to the team that can reissue the certificate",s=>/^Tier 2/.test(s.esc)],
+  ["Asset tag recorded",s=>T(s.asset).toUpperCase()==="CT-04471"],
+  ["Clear issue description and progress note",s=>/^CFO can't/.test(s.desc)&&/^Confirmed/.test(s.prog)]],
+ hints:["Use the matrix: is it many users, or one user blocked?","Escalate to whoever can actually fix it, and record when.","Good notes say who, what, when, the exact error, what you checked, and what's next."],
+ solution:[["cat","Network / remote access"],["sev","High"],["esc","Tier 2 (network team)"],["asset","CT-04471"],["desc","CFO can't connect to VPN from home since about 8:15 AM. Error: 'certificate expired.' Other users connect normally. Laptop CT-04471. Needed for 9:00 board meeting."],["prog","Confirmed the client certificate expired yesterday; help desk can't reissue it. Escalated to Tier 2 at 8:28 AM and told the CFO the expected time."]],
+ wrap:"A good ticket has user and device info, the right category and severity, the escalation level, and clear, concise notes: issue description, progress and resolution. Future techs (and SLAs) depend on it."},
+
+/* ---------- 4.2 change request ---------- */
+{id:"change",obj:"4.2",also:["4.3"],icon:"📋",title:"Submit a Change Request",
+ device:"CHANGE MANAGEMENT · request CHG-2291 · upgrade file server FS01's OS",
+ brief:"You're planning to upgrade the OS on file server <b>FS01</b> (200 users, about 45 minutes of downtime, reboots required). It isn't urgent and isn't a pre-approved routine task. Complete the request so the change advisory board will approve it, and so the change can be undone safely.",
+ panels:[
+  {name:"Request",fields:[
+   {id:"type",type:"select",label:"Change type",opts:["Standard (pre-approved)","Normal","Emergency"],init:"Standard (pre-approved)"},
+   {id:"when",type:"select",label:"Date and time",opts:["Tuesday 10:00 AM (business hours)","Saturday 11:00 PM (maintenance window)","During the year-end change freeze"],init:"Tuesday 10:00 AM (business hours)"},
+   tog("notify","Affected users notified in advance",false)]},
+  {name:"Risk & plans",fields:[
+   {id:"test",type:"select",label:"Testing",opts:["Not tested","Tested on a sandbox copy of FS01"],init:"Not tested"},
+   {id:"rollback",type:"select",label:"Rollback plan",opts:["None","Revert to the VM snapshot taken right before the upgrade"],init:"None"},
+   tog("backup","Verified full backup before the change",false)]},
+  {name:"Approval & close",fields:[
+   {id:"approve",type:"select",label:"Approval",opts:["Requester approves their own change","Change advisory board (CAB)"],init:"Requester approves their own change"},
+   {id:"close",type:"select",label:"Closing the change",opts:["Close right after the install finishes","Close after users confirm their shares work"],init:"Close right after the install finishes"}]}],
+ tasks:[
+  ["Normal change type",s=>s.type==="Normal"],
+  ["Scheduled in the maintenance window, users notified",s=>/^Saturday/.test(s.when)&&s.notify===true],
+  ["Tested in a sandbox first",s=>/^Tested/.test(s.test)],
+  ["A rollback plan and a verified backup",s=>/^Revert/.test(s.rollback)&&s.backup===true],
+  ["CAB approval, closed after end-user acceptance",s=>/^Change advisory/.test(s.approve)&&/^Close after users/.test(s.close)]],
+ hints:["Standard changes are routine and pre-approved; emergencies are urgent fixes. This is neither.","Avoid business hours and change freezes.","A rollback plan undoes the change; a backup plan protects the data."],
+ solution:[["type","Normal"],["when","Saturday 11:00 PM (maintenance window)"],["notify",true],["test","Tested on a sandbox copy of FS01"],["rollback","Revert to the VM snapshot taken right before the upgrade"],["backup",true],["approve","Change advisory board (CAB)"],["close","Close after users confirm their shares work"]],
+ wrap:"A complete change request covers purpose, scope, type, timing (maintenance window, not a freeze), affected systems and users, risk, sandbox testing, rollback and backup plans, CAB approval, implementation, peer review and end-user acceptance."},
+
+/* ---------- 4.9 remote access security ---------- */
+{id:"remote",obj:"4.9",icon:"🛰️",title:"Secure Remote Access",
+ device:"SECURITY REVIEW · remote access settings for a 60-person office",
+ brief:"An audit found risky remote access. Fix it: Remote Desktop must not be reachable straight from the internet and should require Network Level Authentication; the VPN needs MFA; switches still accept Telnet; Linux servers allow SSH passwords; VNC is used across the internet unencrypted; techs share one RMM login; and the support tool lets anyone with a link connect.",
+ panels:[
+  {name:"Windows & VPN",fields:[
+   {id:"rdp",type:"select",label:"Remote Desktop exposure",opts:["Port 3389 forwarded from the internet","Reachable only through the VPN or an RD Gateway"],init:"Port 3389 forwarded from the internet"},
+   tog("nla","Require Network Level Authentication (NLA)",false,"Required","Off"),
+   tog("vpnmfa","Require MFA for VPN sign-in",false,"Required","Off")]},
+  {name:"Servers & devices",fields:[
+   tog("telnet","Telnet management on network switches",true,"On","Off"),
+   {id:"ssh",type:"select",label:"SSH sign-in on Linux servers",opts:["Passwords allowed","Key-based only, passwords disabled"],init:"Passwords allowed"},
+   {id:"vnc",type:"select",label:"VNC sessions",opts:["Direct over the internet, unencrypted","Only inside an SSH tunnel or the VPN"],init:"Direct over the internet, unencrypted"}]},
+  {name:"Support tools",fields:[
+   {id:"rmm",type:"select",label:"RMM console accounts",opts:["One shared technician login","Individual accounts with MFA"],init:"One shared technician login"},
+   {id:"assist",type:"select",label:"Remote support sessions",opts:["Anyone with the session link can connect","Started from the managed tool, with user consent"],init:"Anyone with the session link can connect"}]}],
+ tasks:[
+  ["RDP reachable only through VPN or a gateway, with NLA",s=>/^Reachable/.test(s.rdp)&&s.nla===true],
+  ["MFA required on the VPN",s=>s.vpnmfa===true],
+  ["Telnet off (use SSH instead)",s=>s.telnet===false],
+  ["SSH uses keys, not passwords",s=>/^Key-based/.test(s.ssh)],
+  ["VNC only inside an encrypted tunnel",s=>/^Only inside/.test(s.vnc)],
+  ["Individual RMM accounts with MFA; consent-based support sessions",s=>/^Individual/.test(s.rmm)&&/^Started/.test(s.assist)]],
+ hints:["Internet-facing RDP is a top ransomware entry point.","Telnet and basic VNC send data unencrypted.","Shared logins remove accountability; RMM tools are powerful targets."],
+ solution:[["rdp","Reachable only through the VPN or an RD Gateway"],["nla",true],["vpnmfa",true],["telnet",false],["ssh","Key-based only, passwords disabled"],["vnc","Only inside an SSH tunnel or the VPN"],["rmm","Individual accounts with MFA"],["assist","Started from the managed tool, with user consent"]],
+ wrap:"Each remote access method needs its own controls: RDP behind a VPN/gateway with NLA, MFA on VPNs, SSH keys instead of passwords, encrypted tunnels for VNC, no Telnet, and individual MFA-protected accounts for RMM and remote support tools."}
+);
+}
+
+/* ----- Questions round 2 (appended; keep order stable). ----- */
+EXAM.qs.push(
+/* 1.1 */
+["1.1","A user copies a 6 GB disk image to a USB drive and gets 'The file is too large for the destination file system.' The drive has 50 GB free. What is the cause?",null,
+"The drive is formatted FAT32",["The drive is formatted exFAT with a large cluster size","The USB port is running at USB 2.0 speed","Windows Defender is scanning the file during the copy"],
+"FAT32 limits individual files to 4 GB, no matter how much free space the drive has. Reformat the drive as exFAT (to share with Macs) or NTFS (Windows only), after backing up its contents. USB speed and antivirus don't produce this error.",
+["exFAT handles files far larger than 6 GB.","A slow port makes the copy slower but doesn't block large files.","Antivirus scanning doesn't produce a file-too-large error."]],
+["1.1","A company still uses an application that only runs on an OS version the vendor no longer updates. Which life-cycle limitation BEST describes the risk?",null,
+"No more security updates after end-of-life",["Faster boot times on newer hardware","Automatic conversion to a newer file system","Extra licensing fees every month the app runs"],
+"After end-of-life (EOL), the vendor stops patches, so vulnerabilities stay open, and new software and drivers stop supporting the OS. Options are upgrading the app, isolating the system, or replacing it.",
+["EOL doesn't change boot speed.","File systems aren't converted automatically at EOL.","Licensing fees aren't the defining EOL risk."]],
+/* 1.2 */
+["1.2","Before upgrading 50 PCs from Windows 10 to Windows 11, which TWO steps should a technician take?",null,
+["Back up user files and preferences","Confirm apps and drivers support Windows 11"],["Reset every PC's BIOS password to blank","Disable Windows Update until the upgrade finishes","Remove the PCs from the domain"],
+"Upgrade considerations include backing up user data and settings and confirming hardware, application and driver compatibility (including backward compatibility). Clearing BIOS passwords, turning off updates or leaving the domain add risk and work without helping the upgrade.",
+["Blanking BIOS passwords weakens security.","Updates are needed, and the upgrade itself comes through update or media.","Removing PCs from the domain breaks policy and sign-in."]],
+["1.2","A technician's laptop has a hidden partition the manufacturer uses to restore the factory image. What is this partition called?",null,
+"A recovery partition",["A swap partition","An extended partition","A boot sector"],
+"OEM recovery partitions store a factory image or recovery tools so the system can be reset without separate media. Windows also has its own small recovery partition for WinRE. A swap partition is Linux virtual memory.",
+["Swap partitions are Linux virtual memory.","Extended partitions are an MBR workaround for more partitions.","A boot sector is a small boot record, not a recovery image."]],
+["1.2","A user wants to try Ubuntu on a laptop without installing it, by booting from removable media. What should the technician prepare?",null,
+"A bootable USB flash drive with the Ubuntu image",["An internal partition formatted as FAT32","A network share with the Ubuntu ISO file","A recovery partition copied from Windows"],
+"Writing the Ubuntu ISO to a USB drive with a tool such as Rufus or balenaEtcher creates bootable media; set the firmware boot order or use the boot menu to start from it. Live Linux media runs without installing.",
+["An empty FAT32 partition isn't bootable media by itself.","A plain ISO on a share isn't bootable without a network boot setup.","A Windows recovery partition contains Windows recovery tools, not Ubuntu."]],
+/* 1.3 */
+["1.3","A company needs Windows clients that can join the domain, use BitLocker and be managed with Group Policy, at the lowest license cost. Which edition fits?",null,
+"Windows 11 Pro",["Windows 11 Home","Windows 11 Home N","Windows 11 Pro for Workstations"],
+"Pro includes domain join, BitLocker, Group Policy and Remote Desktop hosting. Home lacks them. Pro for Workstations adds high-end hardware support at extra cost that this business doesn't need.",
+["Home can't join a domain or use BitLocker.","Home N is Home without media apps.","Pro for Workstations costs more and adds features this business doesn't need."]],
+["1.3","A user upgrading from Windows 10 to Windows 11 wants to keep everything. Which upgrade path keeps apps and files?",null,
+"An in-place upgrade",["A clean install from USB","A custom install that formats the drive","Reimaging with the company's standard image"],
+"An in-place upgrade (Windows Update or running setup from within Windows) keeps apps, settings and files when the hardware is supported. A clean install, custom install or reimage replaces the system.",
+["A clean install removes apps and files.","Formatting the drive erases everything.","Reimaging replaces the system with a standard build."]],
+/* 1.4 */
+["1.4","A technician wants to collect CPU, memory and disk counters over a full workday to establish a performance baseline. Which tool should be used?",null,
+"Performance Monitor (perfmon.msc)",["Task Manager's Details tab","Disk Cleanup (cleanmgr.exe)","Certificate Manager (certmgr.msc)"],
+"Performance Monitor can log chosen counters over time with data collector sets and produce reports, ideal for baselines and intermittent issues. Task Manager shows the present moment.",
+["Task Manager shows live data but doesn't log counters over a day.","Disk Cleanup removes files.","Certificate Manager handles certificates."]],
+["1.4","A help desk technician needs to stop and disable a misbehaving third-party service so it doesn't start at boot. Which Task Manager tab gives quick access to services?",null,
+"The Services tab",["The Performance tab","The Users tab","The App history tab"],
+"Task Manager's Services tab lists services with their status and lets you stop or start them; 'Open Services' launches services.msc for startup type changes such as Disabled. Performance shows graphs and Users shows signed-in users.",
+["The Performance tab shows resource graphs.","The Users tab shows signed-in users and their processes.","App history shows past resource use by apps."]],
+["1.4","A technician needs to change a setting that exists only in the registry and wants to protect against mistakes. What should be done before editing?",null,
+"Export (back up) the registry key",["Defragment the system drive","Turn off User Account Control","Delete the parent key and recreate it"],
+"In Registry Editor, File → Export saves the key to a .reg file so it can be restored if the change causes problems. A restore point is another safety net. Editing the wrong value can break Windows or apps.",
+["Defragmenting doesn't protect registry changes.","Turning off UAC lowers security and doesn't back anything up.","Deleting and recreating keys risks losing settings."]],
+/* 1.5 */
+["1.5","A technician wants to see the full list of options for the robocopy command without searching online. What should be typed?",null,
+"robocopy /?",["help me robocopy","robocopy --options-list","man robocopy"],
+"Most Windows commands show their syntax and switches with /?. The help command lists built-in commands. man is the Linux manual command and isn't available in Windows cmd.",
+["'help me' isn't valid syntax.","Windows commands don't use --options-list.","man is a Linux/macOS command."]],
+["1.5","A user needs a folder tree copied to a backup drive so the backup exactly matches the source, including deleting files that were removed from the source. Which command does this?",null,
+"robocopy C:\\Work E:\\Work /MIR",["md E:\\Work to create a matching folder first","rmdir /s E:\\Work","chkdsk E: /f"],
+"robocopy /MIR mirrors a directory tree: it copies new and changed files and deletes destination files that no longer exist in the source. Use it carefully because the wrong destination can be wiped.",
+["md only creates a folder.","rmdir deletes folders.","chkdsk checks the file system."]],
+["1.5","A technician needs to quickly see the PC's name before connecting to it remotely. Which command shows it?",null,
+"hostname",["whoami /groups","winver","net use"],
+"hostname prints the computer's name. whoami shows the user, winver shows the Windows version and net use shows mapped drives.",
+["whoami shows the user account and groups.","winver shows the Windows version.","net use lists mapped network drives."]],
+/* 1.6 */
+["1.6","A laptop user wants the computer to go to sleep when the lid is closed on battery but do nothing when plugged into a dock. Where is this set?",null,
+"Power Options lid-close settings",["Indexing Options in Control Panel","Programs and Features in Control Panel","Internet Options"],
+"Power Options (Control Panel) → 'Choose what closing the lid does' sets separate actions for on battery and plugged in: do nothing, sleep, hibernate or shut down.",
+["Indexing Options control search.","Programs and Features manage installed software.","Internet Options configure browser and proxy settings."]],
+["1.6","A user wants Windows to download updates but not restart during work hours. Where should active hours be configured?",null,
+"Settings → Windows Update",["Settings → Personalization","Control Panel → Sound","Control Panel → Mail"],
+"Windows Update settings include active hours, pause updates, restart options and update history. Personalization changes the look of Windows; Sound and Mail configure audio and Outlook profiles.",
+["Personalization controls themes and backgrounds.","Sound controls audio devices.","Mail manages Outlook profiles."]],
+["1.6","A user wants to stop apps from accessing the laptop's microphone except for the video meeting app. Which Settings area should be used?",null,
+"Privacy & security settings",["Gaming settings and Game Mode options","Time and Language settings","Ease of Access settings"],
+"Privacy & security → Microphone (and Camera, Location) controls which apps can use those devices, with a master toggle and per-app switches. Gaming, Time and Language and Ease of Access don't manage app permissions.",
+["Gaming settings control Game Mode and capture.","Time and Language sets clock, region and keyboard.","Ease of Access provides accessibility features."]],
+/* 1.7 */
+["1.7","A domain laptop can't reach file shares at the office, though it browses the internet. ipconfig shows DNS servers 8.8.8.8 and 1.1.1.1. What is the problem?",null,
+"It's using public DNS, which can't resolve internal names",["The subnet mask is too large for the network","The PC needs a static IP to reach shares","The firewall's Public profile blocks the internet"],
+"Internal names like fs01.contoso.local exist only on the company's DNS servers. Public resolvers can't answer them, so internal resources fail while internet sites work. Point the client to the internal DNS servers (usually via DHCP).",
+["The mask isn't indicated by name resolution failures.","Shares don't require static addresses.","The internet works, so the Public profile isn't blocking it."]],
+["1.7","A user wants a laptop with a built-in cellular modem to connect when no Wi-Fi is available. Which connection type is this?",null,
+"WWAN (cellular)",["VPN","Wired Ethernet","Bluetooth PAN"],
+"A wireless wide area network (WWAN) connection uses a cellular modem (4G/5G) with a SIM or eSIM. It's configured under Network & internet → Cellular. A VPN rides on top of any connection; it isn't a connection type by itself.",
+["A VPN secures a connection but doesn't provide one.","Wired Ethernet needs a cable.","A Bluetooth PAN shares a nearby device's connection over short range."]],
+/* 1.8 */
+["1.8","A user's Mac app came as a .pkg file. What happens when it's opened?",null,
+"An installer wizard runs and installs the app",["The Mac mounts it as a virtual disk to drag from","It runs immediately without installing anything","Terminal opens and asks for a script"],
+"A .pkg is an installer package: it launches the macOS Installer, which may place files in several locations and ask for an admin password. A .dmg mounts as a disk image; an .app is the application bundle itself.",
+["Mounting as a virtual disk describes a .dmg.","A .pkg installs rather than running the app directly.","Opening a .pkg launches Installer, not Terminal."]],
+["1.8","A Mac user wants to see all open windows at once and switch between multiple desktops. Which feature does this?",null,
+"Mission Control",["Keychain Access","FileVault","Time Machine"],
+"Mission Control shows all open windows, full-screen apps and desktops (Spaces) and lets you add or switch desktops. Keychain stores passwords, FileVault encrypts and Time Machine backs up.",
+["Keychain stores passwords and certificates.","FileVault encrypts the disk.","Time Machine handles backups."]],
+["1.8","Apple releases a small security fix for macOS that installs quickly between full updates. What is this called?",null,
+"Rapid Security Response",["A Time Machine snapshot","A FileVault recovery key","A Continuity handoff"],
+"Rapid Security Responses (RSR) deliver important security fixes faster, between standard macOS updates, and are part of keeping Macs patched. Keep automatic security responses enabled.",
+["Time Machine snapshots are backups.","A FileVault recovery key unlocks an encrypted disk.","Continuity links Apple devices."]],
+/* 1.9 */
+["1.9","A Linux user wants to search every file under /etc for the word 'proxy'. Which command does this?",null,
+"grep -r proxy /etc",["find /etc -name proxy","cat /etc | proxy","ls -l /etc/proxy"],
+"grep searches file contents; -r searches recursively through a directory (add -i to ignore case). find searches file names, not contents. cat can't read a directory.",
+["find matches file names, not text inside files.","cat can't read a directory, and that pipe is invalid.","ls lists files; it doesn't search contents."]],
+["1.9","Which Linux component starts services at boot and manages them with commands such as systemctl?",null,
+"systemd",["The bootloader","/etc/fstab","The kernel's file system driver"],
+"systemd is the init system on most modern distributions: it starts services in order at boot and manages them (systemctl start, stop, enable, status). The bootloader (GRUB) loads the kernel; fstab lists mounts.",
+["The bootloader loads the kernel before systemd starts.","/etc/fstab lists file systems to mount.","File system drivers don't manage services."]],
+["1.9","A Linux user wants to quickly read the whole contents of a short text file in the terminal. Which command is simplest?",null,
+"cat",["chmod","df","sudo"],
+"cat prints a file's contents to the terminal (and can concatenate files). chmod changes permissions, df shows disk space and sudo runs a command as root.",
+["chmod changes file permissions.","df reports free disk space.","sudo elevates a command."]],
+/* 1.10 */
+["1.10","An application requires a USB hardware key plugged in to run. What is this requirement called?",null,
+"An external hardware token",["A VRAM requirement","A 64-bit dependency","A downloadable package"],
+"Some licensed software uses an external hardware token (dongle) to prove the license. Plan for USB port availability, loss risk and remote-user access before deployment.",
+["VRAM is graphics memory.","A 64-bit dependency is about OS/CPU architecture.","A downloadable package is a distribution method."]],
+["1.10","A company wants a new 3D app installed identically on 200 workstations at once. Which distribution method is MOST efficient?",null,
+"Image deployment or a managed software push",["Physical installation discs at each desk","Emailing the installer to every user","Users downloading it from search results"],
+"Building the app into a deployment image, or pushing it with management tools (such as Intune or Configuration Manager), installs it consistently at scale. Downloads from random sites risk malware.",
+["Discs at each desk are slow and inconsistent.","Emailed installers rely on users and admin rights.","Search-result downloads risk malicious installers."]],
+["1.10","Before installing a large app on a laptop with a 128 GB SSD, which requirement should the technician check besides CPU and RAM?",null,
+"Storage space",["Monitor refresh rate","Keyboard layout","Printer driver version"],
+"System requirements include storage: the install size plus space for updates, caches and data. A small SSD can fill up and slow the system. Also check 32/64-bit, GPU and OS compatibility.",
+["Refresh rate isn't an install requirement.","Keyboard layout doesn't affect installation.","Printer drivers aren't related."]],
+/* 1.11 */
+["1.11","A company moves to a cloud office suite. Which feature lets users hold video meetings, chat and share screens from the same service?",null,
+"Chat and videoconferencing tools",["Identity synchronization between directories","Licensing assignment","Files On-Demand"],
+"Cloud productivity suites include collaboration tools: chat (instant messaging), videoconferencing and screen sharing, alongside word processing, spreadsheets and presentations. Identity sync and licensing are admin functions.",
+["Identity sync unifies credentials.","Licensing grants access to services.","Files On-Demand manages local storage of cloud files."]],
+/* 2.1 */
+["2.1","A data center requires staff to scan a badge, enter a PIN and pass a fingerprint scanner. How many authentication factor types is this?",null,
+"Three",["One","Two","Four"],
+"The badge is something you have, the PIN is something you know and the fingerprint is something you are: three different factor types. That's strong multifactor authentication.",
+["Each item is a different factor type, so it's more than one.","There are three distinct types: have, know and are.","Only three factor types are involved."]],
+["2.1","An organization stores user accounts, groups and computers in one central database that apps can query for authentication. What is this?",null,
+"A directory service",["A magnetometer","An access control vestibule","Data loss prevention"],
+"Directory services such as Active Directory or LDAP directories store identities and groups centrally for authentication and authorization. They're the core of identity and access management.",
+["A magnetometer is a metal detector.","An access control vestibule controls physical entry.","DLP prevents data leaks."]],
+["2.1","Which control lists which users or systems may access a resource and what they may do with it?",null,
+"An access control list",["A key fob issued to each employee","A bollard","Video surveillance"],
+"An ACL is a list of permissions attached to a resource (a file, folder or firewall interface) defining who or what is allowed or denied. NTFS permissions and firewall rules are examples.",
+["A key fob is a physical token.","A bollard is a vehicle barrier.","Surveillance records activity; it doesn't define permissions."]],
+/* 2.2 */
+["2.2","A user signs in to Windows with an email-based account that syncs settings and OneDrive across PCs. What type of account is this?",null,
+"A Microsoft account",["A local account","The Guest account","A domain service account"],
+"A Microsoft account signs in with an email address and syncs settings, passwords and OneDrive across devices. Local accounts exist only on that PC. Organizations usually use work accounts (Entra ID or AD) instead.",
+["A local account exists only on one PC and doesn't sync.","Guest is a limited, disabled-by-default account.","Service accounts run services, not user sign-ins."]],
+["2.2","A file's Read-only attribute is set, so users can't save changes to it. Where is this attribute changed?",null,
+"File Properties (General tab)",["Device Manager's driver details page","Disk Management","Task Scheduler"],
+"File and folder attributes such as Read-only and Hidden are set on the General tab of Properties (or with the attrib command). They're separate from NTFS permissions on the Security tab.",
+["Device Manager manages hardware.","Disk Management manages volumes.","Task Scheduler runs tasks."]],
+["2.2","An admin wants the Windows Defender Firewall to block a specific app from making outbound connections. What should be created?",null,
+"An outbound rule blocking that program",["An inbound rule allowing all ports","A DHCP reservation for the PC","A BitLocker recovery key"],
+"Windows Defender Firewall with Advanced Security supports outbound rules by program, port or address. A block rule for the app's executable stops it connecting out. Application rules are part of firewall application security.",
+["Allowing all inbound ports weakens security.","DHCP reservations assign IPs.","BitLocker keys unlock encrypted drives."]],
+/* 2.3 */
+["2.3","Why is WPA3-Personal more resistant to password guessing than WPA2-Personal?",null,
+"SAE blocks offline password cracking",["It hides the SSID from all wireless scanners","It requires a RADIUS server","It uses TKIP instead of AES"],
+"WPA3-Personal replaces WPA2's pre-shared key handshake with Simultaneous Authentication of Equals (SAE). A captured handshake can't be cracked offline, so attackers must guess interactively, which is slow and detectable.",
+["SSID visibility isn't the difference.","Personal mode doesn't use RADIUS.","WPA3 uses AES; TKIP is deprecated."]],
+["2.3","A company wants both a password and a hardware token for VPN logins, validated by its RADIUS server. What is being added?",null,
+"Multifactor authentication",["TKIP encryption","SSID hiding","WPS push-button pairing"],
+"Requiring a password (know) plus a hardware token (have) is MFA. RADIUS servers commonly integrate with MFA providers to validate the second factor during VPN and Wi-Fi logins.",
+["TKIP is deprecated Wi-Fi encryption.","Hiding the SSID isn't authentication.","WPS is a weak pairing shortcut."]],
+/* 2.4 */
+["2.4","Which tool scans incoming email for malware attachments and phishing links before messages reach users?",null,
+"An email security gateway",["A software firewall on each PC","A screen saver lock","A UPS"],
+"Email security gateways inspect mail for spam, malware, malicious links and spoofing before delivery. They're a key layer against phishing alongside user training.",
+["A host firewall filters network connections, not email content.","A screen lock protects unattended PCs.","A UPS provides battery power."]],
+["2.4","After removing an infection, how can users be helped to avoid the same phishing trick next time?",null,
+"Anti-phishing training",["Disabling their email accounts","Reformatting every PC monthly","Removing their antivirus"],
+"User education, especially anti-phishing training with real examples and simulated phishing, reduces infections that start with users clicking links or opening attachments.",
+["Disabling email stops work.","Monthly reformatting is disruptive and doesn't teach anything.","Removing antivirus increases risk."]],
+/* 2.5 */
+["2.5","An attacker tries thousands of common words and leaked passwords against a login page. What attack is this?",null,
+"A dictionary attack",["A zero-day attack","Tailgating","Cross-site scripting"],
+"Dictionary attacks try likely passwords from word lists and breach dumps; brute-force attacks try every combination. Account lockout, MFA and long unique passwords defeat them.",
+["A zero-day exploits an unpatched flaw.","Tailgating is physical.","XSS injects scripts into websites."]],
+["2.5","An unhappy employee with valid access copies customer data to a personal cloud account before quitting. What is this threat called?",null,
+"An insider threat",["An evil twin access point","A DDoS attack","Smishing"],
+"An insider threat comes from people with legitimate access: employees, contractors or partners. Least privilege, DLP, logging and prompt off-boarding reduce the risk.",
+["An evil twin is a fake access point.","DDoS floods services.","Smishing is SMS phishing."]],
+["2.5","An attacker on the same café Wi-Fi intercepts and alters traffic between a laptop and a website. What attack is this?",null,
+"An on-path attack",["Dumpster diving","A dictionary attack","Whaling"],
+"An on-path (formerly man-in-the-middle) attack places the attacker between two parties to read or change traffic, often through ARP spoofing or a rogue access point. HTTPS with valid certificates and VPNs protect against it.",
+["Dumpster diving is searching trash.","Dictionary attacks guess passwords.","Whaling targets executives with phishing."]],
+/* 2.6 */
+["2.6","During malware removal on Windows Home, when should System Restore be turned back on?",null,
+"After the malware is removed and scans are scheduled",["Before quarantining the PC","Before updating the anti-malware software","Immediately after verifying the symptoms"],
+"System Restore is disabled early (step 3) and re-enabled near the end (step 9), after remediation and scheduling scans and updates, then a clean restore point is created. Re-enabling it earlier could save infected restore points.",
+["Quarantine happens before System Restore is touched.","Updating the scanner happens before removal, while System Restore is still off.","It stays off until the system is clean."]],
+["2.6","A technician can't remove a stubborn infection and can't verify the PC is clean after several scans. What is the BEST next step?",null,
+"Back up the user's data and reimage the PC",["Disable the antivirus and keep using it","Tell the user to ignore the symptoms","Restore an older restore point from before cleanup"],
+"If removal can't be verified, reimage or reinstall the OS (scanning backed-up data before restoring it). That guarantees a clean system. Old restore points may contain the malware.",
+["Disabling antivirus leaves an infected PC unprotected.","Ignoring symptoms leaves the infection active.","Old restore points can bring the malware back."]],
+/* 2.7 */
+["2.7","An employee keeps passwords on a sticky note under the keyboard. What should the technician recommend?",null,
+"A password manager",["Writing them in a notebook in the drawer","Using the same password everywhere","Emailing the passwords to themselves"],
+"Password managers store unique, strong passwords securely behind one master password (ideally with MFA). Notes, reuse and emailing passwords expose them.",
+["A notebook is still easy to find.","Reusing passwords spreads one breach to every account.","Email isn't a secure password store."]],
+["2.7","Which practice protects laptops left in an open office overnight from being carried away?",null,
+"Cable locks or a locked cabinet",["Turning on Bluetooth discovery","Using a longer screen saver","Disabling BitLocker for faster boot"],
+"Securing critical hardware physically, with cable locks, locked cabinets or docking locks, prevents theft. Encryption protects the data if a device is stolen anyway.",
+["Bluetooth discovery doesn't prevent theft.","A screen saver doesn't stop someone carrying the laptop off.","Disabling BitLocker removes data protection."]],
+/* 2.8 */
+["2.8","A company issues phones it owns and fully controls. What can IT do on these that it normally shouldn't do on BYOD phones?",null,
+"Perform a full device wipe",["Require a screen lock","Push company Wi-Fi settings","Install the company email app"],
+"Corporate-owned devices can be fully managed and fully wiped. On BYOD devices, IT usually manages only a work profile and uses a selective wipe so personal data is untouched. Screen locks, Wi-Fi and email apps are normal on both.",
+["Screen lock requirements are common on BYOD too.","Pushing Wi-Fi settings is normal for both.","Company email apps are normal on BYOD work profiles."]],
+["2.8","A user wants contacts and photos saved automatically in case their company phone is lost. What should be enabled?",null,
+"A remote backup app",["Developer mode","A swipe screen lock on the home screen","Bluetooth discovery"],
+"Remote backup (cloud backup) apps copy data regularly so it can be restored to a replacement device. Combined with locator and remote wipe, users lose little when a phone disappears.",
+["Developer mode reduces security.","Swipe locks offer no security.","Bluetooth discovery doesn't back up data."]],
+/* 2.9 */
+["2.9","An old hard drive with sensitive data has failed and won't spin up, so it can't be wiped. What should be done?",null,
+"Physically destroy it",["Format it with a quick format","Throw it in the office recycling bin","Keep it in a desk drawer indefinitely"],
+"A drive that can't be wiped should be physically destroyed (shredded, drilled, crushed or incinerated), or sent to a certified destruction vendor. A failed drive can often still be read by data recovery labs.",
+["A failed drive can't be formatted, and formatting wouldn't erase it anyway.","Recycling bins expose the data.","Storing it forever just postpones the risk."]],
+["2.9","An auditor asks for proof that a vendor destroyed 120 retired drives. What document should the company provide?",null,
+"A certificate of destruction",["An end-user license agreement","An acceptable use policy","A service-level agreement"],
+"Certified data destruction vendors issue certificates of destruction or recycling listing the media (often by serial number) and the method used. These support regulatory and environmental compliance.",
+["A EULA covers software licensing.","An AUP covers employee system use.","An SLA covers service commitments."]],
+/* 2.10 */
+["2.10","A home office router's admin page is reachable from the internet. What should be changed?",null,
+"Allow admin only from the LAN, over HTTPS",["Enable UPnP so the admin page is easier to find","Disable the firewall","Broadcast the admin page's port"],
+"Secure management access means admin only from the internal network (or VPN), over HTTPS, with a strong password. Remote (WAN) management should be disabled unless it's truly needed and protected.",
+["UPnP adds risk.","Disabling the firewall exposes the network.","Advertising the admin port invites attacks."]],
+["2.10","A parent wants the home router to block adult and gambling websites for every device on the network. Which feature does this?",null,
+"Content filtering",["Port forwarding","IP filtering on one port","Disabling SSID broadcast"],
+"Router content filtering (often category-based or DNS-based) blocks categories of websites for all devices. Port forwarding exposes services, and hiding the SSID doesn't filter content.",
+["Port forwarding opens inbound access.","Filtering one port doesn't block website categories.","Hiding the SSID doesn't filter content."]],
+["2.10","Where should a small office's router and switch be placed?",null,
+"In a locked closet or cabinet",["On the reception desk","In the public lobby","Under a window near the parking lot"],
+"Physical placement matters: network equipment should be in a secure, ventilated location so visitors can't reset it, plug in or steal it. Reset buttons give full control to anyone who can reach them.",
+["The reception desk is accessible to visitors.","A public lobby is easy for anyone to reach.","A spot under a window is exposed and may overheat."]],
+["2.10","A home router supports IP filtering. What can this be used for?",null,
+"Blocking specific IP addresses",["Encrypting Wi-Fi traffic between devices","Assigning DHCP leases","Hiding the network name"],
+"IP filtering allows or denies traffic based on source or destination addresses, such as blocking a known malicious IP or limiting which devices can reach the internet. Encryption, DHCP and SSID settings are separate features.",
+["Wi-Fi encryption comes from WPA2/WPA3.","DHCP assigns addresses.","SSID broadcast settings control the name's visibility."]],
+/* 2.11 */
+["2.11","A browser shows a padlock and the certificate is issued to the correct domain by a trusted authority and isn't expired. What does this indicate?",null,
+"A valid, encrypted connection to that site",["The site is guaranteed to be safe and honest","The site can't contain malware","The connection is anonymous"],
+"A valid certificate means traffic is encrypted and the site proved control of that domain. It doesn't prove the site is trustworthy; phishing sites can have valid certificates for look-alike domains.",
+["Valid certificates don't guarantee honesty.","Encrypted sites can still host malware.","HTTPS doesn't make browsing anonymous."]],
+["2.11","A user wants pop-ups blocked except on the company's benefits portal, which needs them. What should be configured?",null,
+"Block pop-ups with an exception for that site",["Turn off the pop-up blocker entirely","Use private browsing for every site","Clear the browser cache daily"],
+"Pop-up blockers support allowed-site exceptions, so trusted sites that need pop-ups keep working while everything else is blocked.",
+["Turning it off allows malicious pop-ups everywhere.","Private browsing doesn't control pop-ups.","Clearing the cache doesn't control pop-ups."]],
+["2.11","A company wants to stop users from installing browser extensions except approved ones. What should be configured?",null,
+"Extension allow-list browser policies",["A larger browser cache","Browser sync turned on for personal accounts","Turning off HTTPS"],
+"Enterprise browser policies (through Group Policy or MDM) can block all extensions except an allow list and disable risky features or plug-ins. That prevents malicious or unwanted extensions.",
+["Cache size doesn't control extensions.","Personal sync can import unapproved extensions.","Turning off HTTPS reduces security."]],
+/* 3.1 */
+["3.1","After a new app was installed, Windows shows that several services set to Automatic aren't running after boot. What should the technician check FIRST?",null,
+"Event Viewer's service errors",["The monitor's refresh rate and resolution","The keyboard's battery","The printer's paper tray"],
+"Event Viewer's System log records Service Control Manager errors explaining why services failed: dependencies, logon failures or file problems. The new app may have changed or conflicted with them.",
+["Display settings don't stop services.","A keyboard battery isn't related.","Printer paper isn't related."]],
+["3.1","A PC is unstable only when a specific USB audio interface is connected. What is the MOST likely cause?",null,
+"A faulty or outdated driver for that device",["A failing CMOS battery","A corrupted user profile","An expired Microsoft account password"],
+"Instability tied to one device usually comes from its driver. Update it from the manufacturer, or roll back if it started after an update, and check Device Manager and Event Viewer.",
+["A CMOS battery affects the clock and settings.","A profile problem wouldn't follow one device.","Passwords don't cause device-related crashes."]],
+["3.1","Windows boots to 'Operating system not found' on a PC whose SSD is detected in firmware. The boot mode was recently switched to Legacy. What should be done?",null,
+"Switch back to UEFI boot mode",["Format the SSD and reinstall Windows","Replace the motherboard","Run gpupdate /force"],
+"A Windows install on a GPT disk boots in UEFI mode. Switching firmware to Legacy (CSM) means no bootloader is found. Change it back to UEFI (and re-enable Secure Boot if it was on).",
+["Formatting destroys the installation.","Hardware replacement isn't needed.","gpupdate can't run without a booted OS."]],
+["3.1","A user's PC is very slow; Task Manager shows memory at 98% with many browser tabs open. What is the BEST short-term fix?",null,
+"Close unneeded apps and tabs",["Defragment the SSD","Replace the power supply","Disable Windows Defender"],
+"When memory is exhausted, Windows pages to disk and slows down. Closing apps and tabs frees memory immediately; longer-term fixes include adding RAM or reducing startup apps.",
+["SSDs shouldn't be manually defragmented, and it won't free RAM.","The PSU isn't related to memory use.","Disabling antivirus weakens security."]],
+["3.1","Windows shows 'Your PC ran into a problem' with stop code CRITICAL_PROCESS_DIED after a power outage, and Startup Repair didn't help. What should be tried NEXT?",null,
+"System Restore or Uninstall Updates in WinRE",["Replacing the monitor","Changing the keyboard layout","Running Disk Cleanup from the Windows desktop"],
+"WinRE offers System Restore and Uninstall Updates to return to a working state without losing files. If they fail, a repair install or reset is the next step. The desktop isn't reachable in this state.",
+["The monitor isn't the problem.","Keyboard layout doesn't cause stop codes.","The desktop can't be reached when Windows won't start."]],
+["3.1","A domain PC keeps showing a clock several minutes off even after manual correction. Which command forces a time sync?",null,
+"w32tm /resync",["ipconfig /renew","chkdsk /r","sfc /scannow"],
+"The Windows Time service syncs from the domain hierarchy or an NTP server; w32tm /resync forces it. Persistent drift after reboots can also mean a weak CMOS battery.",
+["ipconfig /renew requests an IP address.","chkdsk checks the disk.","sfc repairs system files."]],
+/* 3.2 */
+["3.2","A user's phone apps work on Wi-Fi but not on cellular data. Other phones on the same carrier work. What should the technician check?",null,
+"Per-app cellular data settings",["The phone's screen brightness and auto-dim timer","The phone case's thickness","The ringtone volume"],
+"Phones allow per-app cellular data access. If cellular is disabled for certain apps, they work only on Wi-Fi. Also check overall cellular data, APN settings and data limits.",
+["Brightness doesn't affect data.","The case doesn't affect per-app data.","Ringtone volume isn't related."]],
+["3.2","A tablet runs very slowly and the battery drains fast. Settings show dozens of apps refreshing in the background. What should be done?",null,
+"Limit background app refresh",["Increase screen brightness","Turn off the passcode","Install a third-party 'booster' app"],
+"Background app refresh lets apps fetch data constantly. Limiting it to necessary apps saves battery and CPU. 'Booster' apps rarely help and can be adware.",
+["Higher brightness drains more battery.","Removing the passcode reduces security.","Booster apps rarely help and may be adware."]],
+["3.2","A user's phone won't pair with an NFC payment terminal or tap-to-pair speaker after a case change. What should be checked?",null,
+"Whether the new case blocks NFC",["Whether Wi-Fi calling is on","Whether the phone has a new ringtone","Whether location is set to Always"],
+"NFC works at only a few centimeters, and metal or thick cases, card wallets or magnets can block it. Remove the case and test. Also confirm NFC is enabled.",
+["Wi-Fi calling doesn't affect NFC.","A ringtone doesn't affect NFC.","Location settings don't affect NFC."]],
+["3.2","An app crashes only on one user's phone. The phone has the latest OS and app versions. What should the technician try?",null,
+"Clear the app's data or reinstall it",["Replace the phone's SIM card","Reset the router at the office","Turn off Bluetooth"],
+"Corrupted app data or cache can cause crashes on one device. Clearing the app's storage or reinstalling it resets its local data (back up anything needed first).",
+["The SIM card doesn't affect one app's crashes.","The office router isn't involved if only one phone is affected.","Bluetooth isn't related to the crash."]],
+["3.2","A phone shows 'OS update failed' because it's on cellular data with 15% battery. What should the user do?",null,
+"Connect to Wi-Fi and a charger",["Turn on airplane mode and retry the update","Clear the browser history","Remove the screen protector"],
+"Major OS updates often require Wi-Fi, sufficient battery (or charging) and free storage. Meeting those conditions usually lets the update install.",
+["Airplane mode blocks the download.","Browser history doesn't affect updates.","The screen protector isn't related."]],
+/* 3.3 */
+["3.3","A phone app keeps showing a pop-up claiming the device is infected and must be cleaned with a paid app. Who usually creates these warnings?",null,
+"Scammers trying to sell fake or malicious apps",["The phone's manufacturer for every user","The cellular carrier's billing department","Apple or Google, before every update"],
+"Fake security warnings (scareware) push users toward fake 'cleaner' apps, subscriptions or malware. Real OS warnings don't come from ads or web pages demanding payment.",
+["Manufacturers don't show infection pop-ups demanding payment.","Carriers don't send fake infection warnings.","Platform vendors don't show these before updates."]],
+["3.3","A user rooted their Android phone to remove carrier apps, and now the banking app refuses to run. Why?",null,
+"The app blocks rooted devices",["The bank app requires more storage","Rooting changes the phone's ringtone","The bank's servers are down for everyone"],
+"Many banking, payment and corporate apps check device integrity and refuse to run on rooted or jailbroken devices, because root access can bypass app protections.",
+["Storage isn't the reason.","Rooting doesn't change ringtones.","The app is blocking this device specifically."]],
+["3.3","A phone shows limited internet connectivity and very slow responses since a 'battery saver' app from an ad was installed. What should the technician do FIRST?",null,
+"Uninstall the suspicious app",["Factory reset the carrier settings","Replace the battery","Turn off the screen lock"],
+"Symptoms that start after installing an app from an ad point to that app. Remove it, check for device admin apps or profiles it installed and scan the phone.",
+["Carrier settings aren't the likely cause.","The battery isn't related.","Removing the screen lock reduces security."]],
+["3.3","An employee's personal files and photos leaked after they installed a fake copy of a popular messaging app. What attack is this?",null,
+"Application spoofing",["Screen rotation failure","Battery calibration","NFC skimming"],
+"Spoofed apps mimic legitimate ones to steal data or credentials. Install apps only from official stores, verify publishers and remove look-alikes.",
+["Screen rotation is a display setting.","Battery calibration isn't an attack.","NFC skimming is a different attack and wouldn't come from a fake app."]],
+["3.3","A company wants to know if a managed phone is rooted, jailbroken or running unofficial apps. What should report this?",null,
+"The MDM's device compliance checks",["The phone's ringtone settings","A screen protector","The phone's Bluetooth name"],
+"MDM compliance policies check for jailbreak/root, OS version, encryption and installed apps, and can block noncompliant devices from company resources.",
+["Ringtones don't report compliance.","Screen protectors don't report anything.","The Bluetooth name doesn't report compliance."]],
+/* 3.4 */
+["3.4","A user can't open a folder of their own files and gets 'Access denied.' Antivirus logs show ransomware activity blocked. What should the technician do FIRST?",null,
+"Isolate the PC and investigate",["Take ownership of the files and continue","Turn off the antivirus","Ignore the logs since the attack was blocked"],
+"Partial ransomware activity may have changed permissions or encrypted some files. Isolate the PC, investigate the scope, remove the threat and restore from backups as needed.",
+["Taking ownership doesn't address an active threat.","Disabling antivirus removes the protection that blocked it.","Blocked attempts still require investigation."]],
+["3.4","Desktop notifications repeatedly ask the user to 'renew Windows security' by calling a phone number. What is this?",null,
+"A tech support scam alert",["A genuine Windows license renewal","A normal BitLocker reminder","A printer driver update"],
+"Messages pushing users to call a number to fix security problems are tech support scams. Close them, remove any adware or malicious notification permissions and scan the PC.",
+["Windows doesn't ask users to call a number to renew security.","BitLocker doesn't show phone numbers.","Printer drivers don't send these alerts."]],
+["3.4","Windows Defender shows 'Real-time protection is off' and the setting turns itself back off after being enabled. What does this suggest?",null,
+"Malware tampering with Defender",["A normal Windows feature after monthly updates","A low screen brightness setting","A disconnected printer"],
+"Malware often disables Defender or changes policies to stay hidden. Scan with an offline or bootable scanner, check for rogue Group Policy or registry settings and restore protection.",
+["Windows doesn't turn off protection repeatedly by itself.","Brightness isn't related.","Printers aren't related."]],
+["3.4","Every web page loads slowly, the browser shows extra toolbars and the default search engine changed. What is the BEST approach?",null,
+"Remove the PUPs and reset the browser",["Increase the internet bandwidth","Replace the network card","Add more RAM"],
+"Toolbars and search changes are signs of PUPs/adware. Uninstall them, remove extensions, reset browser settings and scan. Hardware upgrades don't fix adware.",
+["More bandwidth won't remove adware.","The network card isn't the cause.","More RAM won't remove adware."]],
+["3.4","A user receives security certificate warnings only on the office guest Wi-Fi, not at home. What should the technician suspect?",null,
+"Interception on that network",["A failing laptop battery","A bad display driver","A full Recycle Bin"],
+"Certificate warnings on one network suggest something on that network is intercepting HTTPS, such as a rogue access point or on-path attacker (or a misconfigured filtering proxy). Avoid logging in and investigate the network.",
+["A battery doesn't affect certificates.","A display driver doesn't affect certificates.","The Recycle Bin isn't related."]],
+["3.4","A PC's files are being renamed with random extensions as you watch. What should you do FIRST?",null,
+"Isolate it from the network now",["Open the files to see what happened to them","Email the files to IT for review","Run Disk Cleanup"],
+"Active encryption needs to be stopped immediately: disconnect from the network (and power off if instructed by the incident plan) to protect shares and limit damage. Then report and follow incident response.",
+["Opening files can spread the damage.","Emailing infected files spreads them.","Disk Cleanup doesn't stop ransomware."]],
+/* 4.1 */
+["4.1","A help desk wants each laptop tracked from purchase through disposal, including who it's assigned to and when the warranty ends. What process is this?",null,
+"Asset management",["Change management","Incident response","Order of volatility"],
+"Asset management tracks devices with asset tags and IDs through the procurement life cycle: purchase, assignment, warranty and licensing, repair and disposal, often recorded in an inventory list or CMDB.",
+["Change management controls changes to systems.","Incident response handles security incidents.","Order of volatility guides evidence collection."]],
+["4.1","A vendor contract promises to resolve critical outages within four hours. What document defines this?",null,
+"A service-level agreement (SLA)",["A non-disclosure agreement","A knowledge base article","An acceptable use policy"],
+"SLAs define service commitments such as response and resolution times or uptime. Internal SLAs set help desk targets; external SLAs bind vendors and service providers.",
+["An NDA protects confidential information.","A KB article documents solutions.","An AUP sets rules for system use."]],
+/* 4.2 */
+["4.2","Which change type is pre-approved, low risk and done routinely, such as adding a user to a standard group?",null,
+"Standard change",["Emergency change","Normal change needing CAB review","A change freeze"],
+"Standard changes are routine, documented, low-risk tasks with pre-approved procedures. Normal changes go to the change advisory board, and emergency changes are urgent.",
+["Emergency changes are urgent fixes.","Normal changes require CAB review.","A change freeze is a period when changes are blocked."]],
+["4.2","Before approving a change, the CAB asks which servers, applications and users will be affected. Which part of the request answers this?",null,
+"Affected systems and impact",["The rollback plan for undoing the change","End-user acceptance","Peer review"],
+"The request lists affected systems and their impact so the CAB can judge risk and schedule appropriately. The rollback plan covers undoing it, and acceptance and peer review come after implementation.",
+["The rollback plan describes how to undo the change.","End-user acceptance happens after implementation.","Peer review checks the work after it's done."]],
+/* 4.3 */
+["4.3","A small business keeps one backup copy on a NAS in its office. Which change BEST protects against a fire?",null,
+"Add an offsite copy",["Run backups more often to the same NAS","Use a larger NAS","Store the NAS on a higher shelf"],
+"An offsite copy (cloud or another location) survives disasters that destroy the office, following the 3-2-1 rule. More frequent or bigger onsite backups would burn with the building.",
+["More frequent backups to the same NAS share its fate.","A larger NAS is still in the same building.","A higher shelf doesn't survive a fire."]],
+["4.3","Which backup type takes the longest each night but makes restores simplest, needing only one backup set?",null,
+"A full backup every night",["Incremental backups","Differential backups","Synthetic full backups built weekly"],
+"A full backup copies everything each time, so restores need only the latest full set, but it takes the most time and storage. Incrementals are fastest to create and slowest to restore.",
+["Incrementals are fast to create but need a chain to restore.","Differentials need the last full plus the latest differential.","Synthetic fulls are built from existing backups, not taken nightly from the source."]],
+/* 4.4 */
+["4.4","Why should a technician wear safety goggles when cleaning a PC with compressed air?",null,
+"Protecting the eyes from flying dust",["To prevent electrostatic discharge damage to parts","To meet the PC's warranty terms","To reduce fan noise"],
+"Compressed air blows dust and debris that can get into the eyes. Goggles (and an air filter mask for heavy dust or toner) are personal safety equipment. ESD protection comes from straps and mats.",
+["Goggles don't prevent ESD.","Warranty terms don't require goggles.","Goggles don't affect fan noise."]],
+["4.4","A technician is routing cables under desks in an office. Why is cable management important?",null,
+"It prevents trip hazards and cable damage",["It increases network speed to 10 Gbps","It replaces the need for a UPS","It encrypts network traffic"],
+"Tidy, secured cable runs prevent people tripping, cables being pulled out or crushed, and help airflow. Cable management is part of workplace safety.",
+["Neat cables don't increase link speed.","Cable management doesn't provide backup power.","Cables don't encrypt traffic."]],
+/* 4.5 */
+["4.5","Which device protects PCs from a brief voltage spike during a storm but doesn't keep them running during an outage?",null,
+"A surge suppressor",["An uninterruptible power supply","A KVM switch","A PoE injector"],
+"Surge suppressors absorb spikes and surges. They don't store power, so equipment loses power in an outage. A UPS provides battery runtime for outages and brownouts.",
+["A UPS also keeps systems running during outages.","A KVM switch shares keyboard, video and mouse.","A PoE injector powers network devices."]],
+["4.5","A technician must dispose of a used toner cartridge. What should be followed?",null,
+"The SDS and local recycling rules",["Burn it to save space in the trash","Throw it in the regular trash","Empty the toner into a sink"],
+"Toner cartridges should be recycled through the manufacturer's take-back program or an approved recycler, following the SDS and local regulations. Burning, trash and sinks create hazards.",
+["Burning toner can cause fires and fumes.","Regular trash may violate disposal rules.","Toner in a sink causes pollution and clogs."]],
+/* 4.6 */
+["4.6","A company must keep financial records for seven years by law, then dispose of them. What requirement is this?",null,
+"A data retention requirement",["An acceptable use policy","A perpetual license","Digital rights management"],
+"Data retention requirements set how long certain records must be kept (and sometimes when they must be destroyed), often by regulation. Backup and archive plans must follow them.",
+["An AUP sets rules for system use.","A perpetual license is a software license type.","DRM controls use of digital content."]],
+["4.6","An open-source tool's license lets the company use and modify it. What must the company do before redistributing a modified version?",null,
+"Follow its terms, such as sharing source",["Nothing, because open-source software has no terms","Buy a perpetual license from the author","Remove the author's name"],
+"Open-source licenses grant rights with conditions. Copyleft licenses like the GPL require sharing source code of modified versions when distributed; permissive licenses (MIT, BSD) mainly require keeping the copyright notice.",
+["Open-source licenses do have terms.","Open source doesn't require buying a perpetual license.","Removing attribution usually violates the license."]],
+/* 4.7 */
+["4.7","A technician is visiting a law firm that requires formal attire. What should the technician wear?",null,
+"Formal attire matching the client",["Whatever is cleanest and most comfortable that day","Gym clothes for comfort","Whatever is cleanest that day"],
+"Professional appearance means matching the environment: formal for formal settings, business casual where appropriate. It shows respect and builds trust.",
+["A gaming T-shirt doesn't match a formal environment.","Gym clothes aren't professional attire.","Personal preference doesn't override the client's dress code."]],
+["4.7","A user describes a problem using the wrong terms. What should the technician do?",null,
+"Ask clarifying questions and restate the issue",["Correct the user's vocabulary first","Assume the problem and start working","Tell the user to call back when they know the terms"],
+"Clarify with open-ended questions, then restate the issue to confirm understanding. Correcting vocabulary or dismissing the user is unprofessional and can miss the real problem.",
+["Correcting vocabulary can come across as condescending.","Assumptions lead to fixing the wrong thing.","Sending the user away dismisses their issue."]],
+/* 4.8 */
+["4.8","Which file is a shell script for Linux or macOS?",null,
+"cleanup.sh",["cleanup.ps1","cleanup.bat","cleanup.vbs"],
+".sh files are shell scripts (bash, zsh) for Linux and macOS. .ps1 is PowerShell, .bat is a Windows batch file and .vbs is VBScript.",
+[".ps1 is a PowerShell script.",".bat is a Windows batch file.",".vbs is a VBScript file."]],
+["4.8","IT wants a script that collects each PC's serial number, OS version and free disk space into a report. Which scripting use case is this?",null,
+"Gathering information/data",["Restarting machines","Remapping network drives","Installing applications"],
+"Scripts often gather inventory and status data (for example with PowerShell's Get-CimInstance or Bash commands) and write it to a file or database, saving hours of manual checking.",
+["Restarting machines is a different use case.","Remapping drives is a different use case.","Installing applications is a different use case."]],
+["4.8","A technician wants a script to install pending Windows updates on lab PCs every Sunday night. Which TWO are involved?",null,
+["A script that initiates updates","Task Scheduler to run it on a schedule"],["A BitLocker recovery key","A UPS self-test","Disk Defragment"],
+"A PowerShell or batch script can trigger update installation, and Task Scheduler (or an RMM tool) runs it at the chosen time. Initiating updates is one of the common scripting use cases.",
+["BitLocker keys aren't part of scheduling updates.","A UPS self-test isn't related.","Defragmentation doesn't install updates."]],
+/* 4.9 */
+["4.9","A technician needs to transfer large log files from a remote Linux server securely. Which tool fits BEST?",null,
+"SFTP or SCP over SSH",["Telnet","Unencrypted FTP","A screen-sharing session"],
+"SFTP and SCP transfer files over an encrypted SSH connection (port 22). Telnet and plain FTP send credentials in clear text, and screen sharing isn't a file transfer tool.",
+["Telnet isn't a file transfer tool and isn't encrypted.","Plain FTP sends credentials in clear text.","Screen sharing doesn't transfer files efficiently."]],
+["4.9","Which security practice applies to EVERY remote access method, such as RDP, VNC, SSH and RMM?",null,
+"Strong authentication (MFA) and least privilege",["Opening the tools' ports to the whole internet for ease of use","Using the same password on all systems","Opening the tools' ports to the whole internet"],
+"Each remote access method should require strong authentication (MFA where possible), least privilege, encryption, patching and logging. Exposing ports broadly and sharing passwords invite compromise.",
+["Logging is needed for accountability and investigations.","Shared passwords spread one breach everywhere.","Open internet ports invite attacks."]],
+/* 4.10 */
+["4.10","An AI tool trained mostly on data from one region gives worse answers for users elsewhere. Which limitation is this?",null,
+"Bias",["Hallucination","Encryption","Licensing"],
+"Bias comes from unbalanced or skewed training data, causing unfair or less accurate results for some groups. Hallucinations are made-up outputs; encryption and licensing aren't AI limitations.",
+["Hallucination is fabricated output.","Encryption protects data.","Licensing isn't an AI accuracy limitation."]],
+["4.10","A company wants employees to use AI assistants for drafting without exposing confidential data. What should it provide?",null,
+"An approved private AI tool and an AI policy",["Any free public chatbot that employees prefer to use","No guidance, so employees can decide","A ban on all software updates"],
+"Private or enterprise AI tools keep company data under contractual and technical controls, and an AI policy defines appropriate use, data handling and review of output. Public tools may retain or use what users enter.",
+["Public chatbots may store or reuse sensitive data.","Without guidance, employees may leak data or misuse output.","Software updates are unrelated."]],
+["4.10","An AI chatbot is integrated into the help desk portal to suggest fixes. What should technicians still do before applying a suggested command?",null,
+"Verify that it's accurate and safe",["Apply it immediately to save time","Share the customer's password with the AI","Turn off logging"],
+"AI output can be inaccurate or hallucinated. Technicians should check commands against documentation, understand what they do and test them before running them on users' systems.",
+["Running unverified commands risks damage.","Never share passwords with AI tools.","Logging should stay on."]]
+);
+
 </script>
 <script>
 /* =====================================================================
@@ -2178,7 +2942,7 @@ const domOf=o=>+String(o).split(".")[0];
 
 /* ---------- state ---------- */
 const KEY=EXAM.key;
-function fresh(){return {v:1,xp:0,dom:{},obj:{},miss:[],ach:{},fc:{},studied:{},simBest:{},labs:{},exams:[],daily:{last:"",streak:0,best:0},snd:true,theme:"dark",t:0}}
+function fresh(){return {v:1,xp:0,dom:{},obj:{},miss:[],ach:{},fc:{},studied:{},simBest:{},labs:{},cases:{},exams:[],daily:{last:"",streak:0,best:0},snd:true,theme:"dark",t:0}}
 let S=fresh();try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(fresh(),JSON.parse(raw))}catch(e){}
 function save(){S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function record(o,ok){const d=domOf(o);for(const [m,k] of [[S.dom,d],[S.obj,o]]){m[k]=m[k]||{c:0,a:0};m[k].a++;if(ok)m[k].c++}}
@@ -2421,6 +3185,7 @@ function home(){stopTimer();keyHandler=null;R=null;window.scrollTo(0,0);const r=
   <h2>🎯 Practice</h2><div class="modes">
    <button class="mode" onclick="practiceSetup()"><span class="ic">🎯 PRACTICE</span><h3>Practice Questions</h3><p>${WRITTEN.length} original questions, untimed, with every answer explained. Filter by domain or objective.</p></button>
    ${(EXAM.labs||[]).length?`<button class="mode" onclick="labList()"><span class="ic">🛠️ LABS</span><h3>Hands-On Labs</h3><p>${EXAM.labs.length} ${EXAM.labsBlurb||"labs where you configure firmware, routers, phones, printers, VMs and RAID like on the job."}</p></button>`:""}
+   ${(EXAM.cases||[]).length?`<button class="mode m3" onclick="caseList()"><span class="ic">🕵️ CASES</span><h3>Troubleshooting Cases</h3><p>${EXAM.cases.length} tickets you work one decision at a time, with feedback on every choice.</p></button>`:""}
    <button class="mode m2" onclick="simList()"><span class="ic">🧪 PBQ</span><h3>Sim Lab</h3><p>${EXAM.sims.length} performance-based matching tasks.</p></button>
    <button class="mode m3" onclick="startRound('review')" ${S.miss.length?"":"disabled"}><span class="ic">🩹 REVIEW</span><h3>Review Mistakes</h3><p>${S.miss.length?`${missDueN()} due · ${S.miss.length} in the pile`:"Nothing yet."} Missed questions come back after 1 day, then 3 days.</p></button></div>
   <h2>⏱️ Test yourself</h2><div class="modes">
@@ -2429,6 +3194,184 @@ function home(){stopTimer();keyHandler=null;R=null;window.scrollTo(0,0);const r=
    <button class="mode m3" onclick="startRound('mock')"><span class="ic">📝 MOCK</span><h3>Full Mock Exam</h3><p>${EXAM.questions} questions, ${EXAM.minutes} minutes, 3 PBQs, flag and review, graded at the end.</p></button></div>
   <h2>🏆 Achievements</h2><div class="card"><div class="row" style="margin-top:0">${ACH.map(a=>`<span class="tag" title="${esc(a[2])}" style="opacity:${S.ach[a[0]]?1:.4}">${S.ach[a[0]]?"🏆":"🔒"} ${a[1]}</span>`).join("")}</div></div>
   <div class="row"><button class="btn ghost" onclick="saveScreen()">💾 Save &amp; backup</button><button class="btn ghost" onclick="progressScreen()">📈 Progress</button></div>`}
+
+/* =====================================================================
+   COMMAND-LINE SIMULATOR — Windows cmd and Linux shell, driven by a
+   scenario state object (lab.init()). termExec(st, line) mutates st and
+   returns the output text. Used by labs.js for labs that have `term`.
+   ===================================================================== */
+function tSplit(line){const out=[];let cur="",q=null;for(const ch of String(line)){if(q){if(ch===q)q=null;else cur+=ch}else if(ch==='"'||ch==="'")q=ch;else if(/\s/.test(ch)){if(cur){out.push(cur);cur=""}}else cur+=ch}if(cur)out.push(cur);return out}
+const ip4n=s=>{const m=String(s||"").match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/);return m?m.slice(1).map(Number):null};
+function sameNet(a,b,mask){const A=ip4n(a),B=ip4n(b),M=ip4n(mask);if(!A||!B||!M)return false;return A.every((x,i)=>(x&M[i])===(B[i]&M[i]))}
+function termPrompt(st){if(st.shell==="linux"){const home="/home/"+st.user;const d=st.cwd===home?"~":st.cwd.startsWith(home+"/")?"~"+st.cwd.slice(home.length):st.cwd;return `${st.user}@${st.host}:${d}$`}
+  return st.dp?"DISKPART>":st.cwd+">"}
+function termExec(st,line){line=String(line||"").trim();if(!line)return "";st.hist=st.hist||[];st.hist.push(line);st.flags=st.flags||{};
+  try{return st.shell==="linux"?linExec(st,line):winExec(st,line)}catch(e){return "Error: "+e.message}}
+
+/* ---------------- Windows ---------------- */
+const WIN_USAGE={ipconfig:"IPCONFIG [/all | /release | /renew | /flushdns | /displaydns]",ping:"ping <host or IP>",nslookup:"nslookup <name> [server]",tracert:"tracert <host>",pathping:"pathping <host>",netstat:"netstat [-a] [-n] [-o]   (-ano is common)",net:"NET USE [drive: \\\\server\\share [/persistent:yes]] | NET USE drive: /delete | NET USER [name [/active:yes|no]]",gpupdate:"gpupdate [/force]",gpresult:"gpresult /r",sfc:"sfc /scannow   (needs an elevated prompt)",chkdsk:"chkdsk [drive:] [/f] [/r]",dir:"dir [path]",cd:"cd [path | .. | \\]",md:"md <path>",mkdir:"mkdir <path>",rmdir:"rmdir [/s] [/q] <path>",rd:"rd [/s] [/q] <path>",robocopy:"robocopy <source> <destination> [/E] [/MIR]",diskpart:"diskpart   (needs an elevated prompt; then: list disk, select disk N, clean, create partition primary, format fs=ntfs|fat32|exfat quick, assign letter=X, exit)",hostname:"hostname",whoami:"whoami [/groups]",winver:"winver",tasklist:"tasklist [/fi \"PID eq N\"]",taskkill:"taskkill /PID <n> /F",help:"help",cls:"cls",dism:"DISM /Online /Cleanup-Image /RestoreHealth"};
+function wNorm(p,st){p=String(p||"").replace(/\//g,"\\");if(/^[a-z]:$/i.test(p))p+="\\";if(!/^[a-z]:\\/i.test(p)&&!p.startsWith("\\\\")){if(p.startsWith("\\"))p=st.cwd.slice(0,2)+p;else p=(st.cwd.endsWith("\\")?st.cwd:st.cwd+"\\")+p}
+  const parts=[];for(const x of p.split("\\")){if(x===""||x===".")continue;if(x==="..")parts.pop();else parts.push(x)}const unc=p.startsWith("\\\\");return unc?"\\\\"+parts.join("\\"):(parts.length===1?parts[0]+"\\":parts.join("\\"))}
+const wKey=p=>p.toLowerCase();
+function wIsDir(st,p){return (st.dirs||[]).some(d=>wKey(d)===wKey(p))}
+function wChildren(st,p){const k=wKey(p).replace(/\\$/,"")+"\\";const dirs=(st.dirs||[]).filter(d=>wKey(d).startsWith(k)&&!wKey(d).slice(k.length).includes("\\")&&wKey(d)!==wKey(p));
+  const files=Object.keys(st.files||{}).filter(f=>wKey(f).startsWith(k)&&!wKey(f).slice(k.length).includes("\\"));return {dirs,files}}
+function wResolve(st,name){name=String(name).toLowerCase().replace(/\.$/,"");if(ip4n(name))return {ip:name};const E=st.env,N=st.net;
+  const cands=[name];if(!name.includes(".")&&E.suffix)cands.push(name+"."+E.suffix);
+  for(const c of cands){if(st.hostsFile&&st.hostsFile[c])return {ip:st.hostsFile[c],src:"hosts"};if(st.dnsCache&&st.dnsCache[c])return {ip:st.dnsCache[c],src:"cache",name:c}}
+  if(!wOnline(st))return {fail:"nonet"};
+  for(const d of N.dns||[]){if(!wReach(st,d))continue;const internal=(E.internalDns||[]).includes(d);for(const c of cands){const ip=(internal?E.names[c]:null)||E.publicNames[c];if(ip){st.dnsCache=st.dnsCache||{};st.dnsCache[c]=ip;return {ip,src:"dns",server:d,name:c}}}return {fail:"nx",server:d}}
+  return {fail:"timeout",server:(N.dns||[])[0]}}
+function wOnline(st){const N=st.net;return st.env.linkUp&&N.ip&&!/^169\.254\./.test(N.ip)}
+function wReach(st,ip){const N=st.net,E=st.env;if(ip===N.ip)return true;if(!wOnline(st))return false;if(sameNet(ip,N.ip,N.mask))return (E.up||[]).includes(ip)&&!(E.conflict&&ip===N.ip);
+  return sameNet(N.gw,N.ip,N.mask)&&N.gw===E.gwIp&&(E.up||[]).includes(ip)}
+function winExec(st,line){
+  if(st.dp)return dpExec(st,line);
+  const a=tSplit(line),cmd=(a[0]||"").toLowerCase().replace(/\.exe$/,""),args=a.slice(1),low=args.map(x=>x.toLowerCase()),F=st.flags,N=st.net,E=st.env;
+  if(low.includes("/?")){return WIN_USAGE[cmd]?"Usage: "+WIN_USAGE[cmd]:`'${a[0]}' is not recognized as an internal or external command,\noperable program or batch file.`}
+  const needAdmin=()=>st.admin?null:"Access is denied. Open an elevated prompt (Run as administrator) for this command.";
+  switch(cmd){
+  case "help":return "Supported in this lab: "+Object.keys(WIN_USAGE).join(", ")+"\nAdd /? after a command for its usage.";
+  case "cls":st.log=[];return "";
+  case "hostname":return st.host;
+  case "whoami":return low[0]==="/groups"?`${st.user}\n  Everyone\n  BUILTIN\\Users\n  ${st.admin?"BUILTIN\\Administrators (enabled, elevated)":"BUILTIN\\Administrators (deny only: not elevated)"}\n  ${(st.groups||[]).join("\n  ")}`:st.user.toLowerCase();
+  case "winver":return st.winver||"Microsoft Windows 11 Pro\nVersion 24H2 (OS Build 26100.2314)";
+  case "ipconfig":{const sw=low[0]||"";
+    if(sw==="/release"){if(!N.dhcp)return "The operation failed as no adapter is in the state permissible for this operation (static address).";N.ip="";N.mask="";N.gw="";F.released=true;return "Ethernet adapter Ethernet:\n   Connection-specific DNS Suffix  . :\n   IPv4 Address. . . . . . . . . . . : (released)"}
+    if(sw==="/renew"){if(!N.dhcp)return "The operation failed: the adapter uses a static IP address.";if(E.linkUp&&E.dhcpUp){Object.assign(N,JSON.parse(JSON.stringify(E.lease)));F.renewed=true;return "Ethernet adapter Ethernet:\n   IPv4 Address. . . . . . . . . . . : "+N.ip+"\n   Subnet Mask . . . . . . . . . . . : "+N.mask+"\n   Default Gateway . . . . . . . . . : "+N.gw}
+      N.ip="169.254.71.9";N.mask="255.255.0.0";N.gw="";return "An error occurred while renewing interface Ethernet : unable to contact your DHCP server. Request has timed out.\n   Autoconfiguration IPv4 Address. . : 169.254.71.9"}
+    if(sw==="/flushdns"){st.dnsCache={};F.flushed=true;return "Windows IP Configuration\n\nSuccessfully flushed the DNS Resolver Cache."}
+    if(sw==="/displaydns"){const c=st.dnsCache||{};const k=Object.keys(c);return k.length?k.map(n=>`    ${n}\n    ----------------------------------------\n    Record Type . . . . . : 1\n    A (Host) Record . . . : ${c[n]}`).join("\n\n"):"Windows IP Configuration\n\n(The DNS cache is empty.)"}
+    const base=`Ethernet adapter Ethernet:\n   ${E.linkUp?"":"Media State . . . . . . . . . . . : Media disconnected\n   "}Connection-specific DNS Suffix  . : ${E.suffix||""}\n   IPv4 Address. . . . . . . . . . . : ${N.ip||"(none)"}${/^169\.254/.test(N.ip)?" (Autoconfiguration)":""}\n   Subnet Mask . . . . . . . . . . . : ${N.mask||""}\n   Default Gateway . . . . . . . . . : ${N.gw||""}`;
+    if(sw==="/all"){F.ipall=true;return `Windows IP Configuration\n   Host Name . . . . . . . . . . . . : ${st.host}\n\n${base}\n   Physical Address. . . . . . . . . : ${st.mac||"3C-52-82-1A-4B-7C"}\n   DHCP Enabled. . . . . . . . . . . : ${N.dhcp?"Yes":"No"}\n   DNS Servers . . . . . . . . . . . : ${(N.dns||[]).join("\n                                       ")||"(none)"}`}
+    F.ipconfig=true;return "Windows IP Configuration\n\n"+base}
+  case "ping":{if(!args[0])return "Usage: "+WIN_USAGE.ping;const r=wResolve(st,args[0]);if(r.fail)return `Ping request could not find host ${args[0]}. Please check the name and try again.`;
+    const ok=wReach(st,r.ip),label=r.name&&r.name!==args[0].toLowerCase()?`${r.name} [${r.ip}]`:ip4n(args[0])?r.ip:`${args[0]} [${r.ip}]`;
+    if(ok){(F.pingOk=F.pingOk||[]).push(r.ip);return `Pinging ${label} with 32 bytes of data:\n`+Array(4).fill(`Reply from ${r.ip}: bytes=32 time=${sameNet(r.ip,N.ip,N.mask)?"<1ms":"14ms"} TTL=${sameNet(r.ip,N.ip,N.mask)?128:117}`).join("\n")+`\n\nPing statistics for ${r.ip}:\n    Packets: Sent = 4, Received = 4, Lost = 0 (0% loss)`}
+    return `Pinging ${label} with 32 bytes of data:\n`+Array(4).fill(wOnline(st)?"Request timed out.":"PING: transmit failed. General failure.").join("\n")+`\n\nPing statistics for ${r.ip}:\n    Packets: Sent = 4, Received = 0, Lost = 4 (100% loss)`}
+  case "nslookup":{if(!args[0])return "Usage: "+WIN_USAGE.nslookup;const save=N.dns;if(args[1])N.dns=[args[1]];const cache=st.dnsCache;st.dnsCache={};const r=wResolve(st,args[0]);st.dnsCache=Object.assign(cache||{},st.dnsCache);N.dns=save;F.nslookup=(F.nslookup||[]).concat(args[0].toLowerCase());
+    const srv=r.server||(N.dns||[])[0]||"(none)";if(r.fail==="nonet"||r.fail==="timeout")return `DNS request timed out.\n    timeout was 2 seconds.\nServer:  UnKnown\nAddress:  ${srv}\n\n*** Request to UnKnown timed-out`;
+    if(r.fail==="nx")return `Server:  ${srv}\nAddress:  ${srv}\n\n*** ${srv} can't find ${args[0]}: Non-existent domain`;
+    if(r.src==="hosts")return `Server:  ${srv}\nAddress:  ${srv}\n\n(nslookup queries DNS directly and ignores the hosts file)\n*** ${srv} can't find ${args[0]}: Non-existent domain`;
+    return `Server:  ${srv}\nAddress:  ${srv}\n\n${(E.internalDns||[]).includes(srv)?"":"Non-authoritative answer:\n"}Name:    ${r.name||args[0]}\nAddress:  ${r.ip}`}
+  case "tracert":case "pathping":{if(!args[0])return "Usage: "+WIN_USAGE[cmd];const r=wResolve(st,args[0]);if(r.fail)return `Unable to resolve target system name ${args[0]}.`;F.trace=true;
+    if(sameNet(r.ip,N.ip,N.mask)&&wReach(st,r.ip))return `Tracing route to ${r.ip}\n  1    <1 ms    <1 ms    <1 ms  ${r.ip}\n\nTrace complete.`;
+    if(!wReach(st,N.gw))return `Tracing route to ${r.ip}\n  1     *        *        *     Request timed out.\n  2     *        *        *     Request timed out.\n\n(No reply from the default gateway ${N.gw||"(none)"})`;
+    return `Tracing route to ${r.ip}\n  1    <1 ms    <1 ms    <1 ms  ${N.gw}\n  2     8 ms     7 ms     9 ms  100.64.10.1\n  3    14 ms    13 ms    14 ms  ${r.ip}\n\n${cmd==="pathping"?"Computing statistics... Hop loss: 0/100 = 0% at every hop.\n":""}Trace complete.`}
+  case "netstat":{const o=low.join("").includes("o");F.netstat=o?"ano":"basic";return "Active Connections\n\n  Proto  Local Address          Foreign Address        State           "+(o?"PID":"")+"\n"+(st.conns||[]).map(c=>`  ${c.proto.padEnd(6)} ${c.local.padEnd(22)} ${c.remote.padEnd(22)} ${c.state.padEnd(15)} ${o?c.pid:""}`).join("\n")}
+  case "tasklist":{const m=line.match(/pid\s+eq\s+(\d+)/i);const P=(st.procs||[]).filter(p=>!m||String(p.pid)===m[1]);if(m)F.tasklist=m[1];return "Image Name                     PID Session Name        Mem Usage\n========================= ======== ================ ============\n"+(P.length?P.map(p=>`${p.name.padEnd(25)} ${String(p.pid).padStart(8)} Console          ${p.mem||"12,480 K"}`).join("\n"):"INFO: No tasks are running which match the specified criteria.")}
+  case "taskkill":{const i=low.indexOf("/pid"),pid=i>=0?args[i+1]:null;if(!pid)return "ERROR: Invalid syntax. Usage: "+WIN_USAGE.taskkill;const p=(st.procs||[]).find(x=>String(x.pid)===pid);if(!p)return `ERROR: The process "${pid}" not found.`;
+    if(p.system&&!st.admin)return `ERROR: The process with PID ${pid} could not be terminated.\nReason: Access is denied.`;st.procs=st.procs.filter(x=>x!==p);st.conns=(st.conns||[]).filter(c=>String(c.pid)!==pid);(F.killed=F.killed||[]).push(p.name.toLowerCase());return `SUCCESS: The process with PID ${pid} has been terminated.`}
+  case "net":{const sub=low[0];
+    if(sub==="use"){if(!args[1])return "New connections will be remembered.\n\nStatus       Local     Remote\n-------------------------------------------\n"+Object.entries(st.drives||{}).map(([d,p])=>`OK           ${d.padEnd(9)} ${p}`).join("\n")+"\nThe command completed successfully.";
+      const d=args[1].toUpperCase();if(low[2]==="/delete"){if(!st.drives[d])return "The network connection could not be found.";delete st.drives[d];return `${d} was deleted successfully.`}
+      const path=args[2]||"";const m=path.match(/^\\\\([^\\]+)\\(.+)$/);if(!m)return "The syntax of this command is:\n"+WIN_USAGE.net;const r=wResolve(st,m[1]);
+      if(r.fail||!wReach(st,r.ip))return "System error 53 has occurred.\n\nThe network path was not found.";
+      const share=Object.keys(E.shares||{}).find(s=>s.toLowerCase()===("\\\\"+m[1].split(".")[0]+"\\"+m[2]).toLowerCase());if(!share)return "System error 67 has occurred.\n\nThe network name cannot be found.";
+      st.drives=st.drives||{};if(st.drives[d])return "System error 85 has occurred.\n\nThe local device name is already in use.";st.drives[d]=share;st.persist=st.persist||{};st.persist[d]=low.some(x=>x==="/persistent:yes");return "The command completed successfully."}
+    if(sub==="user"){if(!args[1])return "User accounts for \\\\"+st.host+"\n-------------------------------------------\n"+Object.keys(st.users||{}).join("    ")+"\nThe command completed successfully.";
+      const u=Object.keys(st.users||{}).find(x=>x.toLowerCase()===low[1]);if(!u)return "The user name could not be found.";const act=low.find(x=>x.startsWith("/active:"));
+      if(act){const e=needAdmin();if(e)return "System error 5 has occurred.\n\nAccess is denied.";st.users[u].active=act.endsWith("yes");return "The command completed successfully."}
+      return `User name                    ${u}\nAccount active               ${st.users[u].active?"Yes":"No"}\nLocal Group Memberships      ${(st.users[u].groups||["*Users"]).join(" ")}\nThe command completed successfully.`}
+    return "The syntax of this command is:\n"+WIN_USAGE.net}
+  case "gpupdate":{if(!wOnline(st)||!wReach(st,E.dcIp))return "Updating policy...\n\nUser policy could not be updated successfully. The processing of Group Policy failed because of lack of network connectivity to a domain controller.";
+    st.gp=st.gp||{applied:[],pending:[]};st.gp.applied=[...new Set(st.gp.applied.concat(st.gp.pending))];st.gp.pending=[];F.gpupdate=low.includes("/force")?"force":"normal";return "Updating policy...\n\nComputer Policy update has completed successfully.\nUser Policy update has completed successfully."+(st.gp.logonOnly?"\n\nCertain User policies are enabled that can only run during logon (for example, Drive Maps).":"")}
+  case "gpresult":{if(!low.includes("/r"))return "Usage: "+WIN_USAGE.gpresult;F.gpresult=true;const g=st.gp||{applied:[]};return `RSOP data for ${st.user} on ${st.host} : Logging Mode\n\nUSER SETTINGS\n    Applied Group Policy Objects\n    -----------------------------\n        ${(g.applied.length?g.applied:["Default Domain Policy"]).join("\n        ")}\n\n    The user is a part of the following security groups\n    ---------------------------------------------------\n        Domain Users\n        ${(st.groups||[]).join("\n        ")}`}
+  case "sfc":{if(low[0]!=="/scannow")return "Usage: "+WIN_USAGE.sfc;if(!st.admin)return "You must be an administrator running a console session in order to\nuse the sfc utility.";const s=st.sys=st.sys||{};F.sfc=true;
+    if(s.corrupt&&s.storeCorrupt)return "Beginning system scan. This process will take some time.\nVerification 100% complete.\n\nWindows Resource Protection found corrupt files but was unable to fix some\nof them. (Repair the component store with DISM, then run sfc again.)";
+    const had=s.corrupt;s.corrupt=false;return "Beginning system scan. This process will take some time.\nVerification 100% complete.\n\n"+(had?"Windows Resource Protection found corrupt files and successfully repaired\nthem. Details are included in the CBS.Log.":"Windows Resource Protection did not find any integrity violations.")}
+  case "dism":{if(!st.admin)return "Error: 740\n\nElevated permissions are required to run DISM.";if(!/restorehealth/i.test(line))return "Usage: "+WIN_USAGE.dism;const s=st.sys=st.sys||{};s.storeCorrupt=false;F.dism=true;return "Deployment Image Servicing and Management tool\n[==========================100.0%==========================]\nThe restore operation completed successfully.\nThe operation completed successfully."}
+  case "chkdsk":{const drv=(args.find(x=>/^[a-z]:$/i.test(x))||st.cwd.slice(0,2)).toUpperCase(),fix=low.includes("/f")||low.includes("/r");const s=st.sys=st.sys||{};
+    if(fix&&!st.admin)return "Access Denied as you do not have sufficient privileges or\nthe disk may be locked by another process.\nYou have to invoke this utility running in elevated mode.";
+    if(fix&&drv==="C:"){s.chkdskSched=true;F.chkdsk=drv+(low.includes("/r")?"/r":"/f");return "The type of the file system is NTFS.\nCannot lock current drive.\n\nChkdsk cannot run because the volume is in use by another\nprocess. Would you like to schedule this volume to be\nchecked the next time the system restarts? (Y/N) Y\n\nThis volume will be checked the next time the system restarts."}
+    if(fix){s.diskErr=false;F.chkdsk=drv+(low.includes("/r")?"/r":"/f");return `The type of the file system is NTFS.\nStage 1: Examining basic file system structure ...\nStage 2: Examining file name linkage ...\nStage 3: Examining security descriptors ...\n${low.includes("/r")?"Stage 4: Looking for bad clusters in user file data ...\n":""}Windows has made corrections to the file system.\nNo further action is required.`}
+    F.chkdskRO=drv;return `The type of the file system is NTFS.\nWARNING!  /F parameter not specified.\nRunning CHKDSK in read-only mode.\n${s.diskErr||drv==="C:"&&s.corrupt?"Windows has found problems with the file system.\nRun CHKDSK with the /F (fix) option to correct these.":"Windows has scanned the file system and found no problems."}`}
+  case "dir":{const p=args[0]?wNorm(args[0],st):st.cwd;if(!wIsDir(st,p))return "File Not Found";const c=wChildren(st,p);return ` Directory of ${p}\n\n`+c.dirs.map(d=>`12/03/2026  09:12 AM    <DIR>          ${d.split("\\").pop()}`).concat(c.files.map(f=>`12/03/2026  09:12 AM        ${String(st.files[f]).padStart(10)} ${f.split("\\").pop()}`)).join("\n")+`\n        ${c.files.length} File(s)\n        ${c.dirs.length} Dir(s)`}
+  case "cd":case "chdir":{if(!args[0])return st.cwd;const p=wNorm(args.join(" "),st);if(!wIsDir(st,p))return "The system cannot find the path specified.";st.cwd=(st.dirs.find(d=>wKey(d)===wKey(p)));return ""}
+  case "md":case "mkdir":{if(!args[0])return "The syntax of the command is incorrect.";const p=wNorm(args.join(" "),st);if(wIsDir(st,p))return `A subdirectory or file ${args[0]} already exists.`;
+    const parts=p.split("\\");for(let i=2;i<=parts.length;i++){const q=parts.slice(0,i).join("\\");if(!wIsDir(st,q))st.dirs.push(q)}(F.md=F.md||[]).push(wKey(p));return ""}
+  case "rmdir":case "rd":{const s=low.includes("/s"),pa=args.filter(x=>!x.startsWith("/"));if(!pa[0])return "The syntax of the command is incorrect.";const p=wNorm(pa.join(" "),st);if(!wIsDir(st,p))return "The system cannot find the file specified.";
+    const k=wKey(p)+"\\",c=wChildren(st,p);if((c.dirs.length||c.files.length)&&!s)return "The directory is not empty.";st.dirs=st.dirs.filter(d=>wKey(d)!==wKey(p)&&!wKey(d).startsWith(k));Object.keys(st.files).forEach(f=>{if(wKey(f).startsWith(k))delete st.files[f]});(F.rd=F.rd||[]).push(wKey(p));if(wKey(st.cwd).startsWith(k)||wKey(st.cwd)===wKey(p))st.cwd=p.split("\\").slice(0,-1).join("\\")||"C:\\";return ""}
+  case "robocopy":{const pa=args.filter(x=>!x.startsWith("/"));if(pa.length<2)return "ERROR : Invalid Parameter #1\n\n"+WIN_USAGE.robocopy;const src=wNorm(pa[0],st);let dst=pa[1].startsWith("\\\\")?pa[1].replace(/\//g,"\\").replace(/\\+$/,""):wNorm(pa[1],st);
+    if(!wIsDir(st,src))return `ERROR 2 (0x00000002) Accessing Source Directory ${src}\\\nThe system cannot find the file specified.`;
+    if(dst.startsWith("\\\\")){const m=dst.match(/^\\\\([^\\]+)\\([^\\]+)/);const r=m&&wResolve(st,m[1]);const share=m&&Object.keys(E.shares||{}).find(s=>s.toLowerCase()===("\\\\"+m[1].split(".")[0]+"\\"+m[2]).toLowerCase());if(!m||!r||r.fail||!wReach(st,r.ip)||!share)return `ERROR 53 (0x00000035) Accessing Destination Directory ${dst}\\\nThe network path was not found.`}
+    const k=wKey(src)+"\\",sub=low.includes("/e")||low.includes("/mir");let n=0,b=0;(st.dirs||[]).slice().forEach(d=>{if(sub&&wKey(d).startsWith(k)){const nd=dst+"\\"+d.slice(k.length);if(!wIsDir(st,nd))st.dirs.push(nd)}});
+    if(!wIsDir(st,dst))st.dirs.push(dst);Object.keys(st.files).forEach(f=>{const rel=f.slice(k.length);if(wKey(f).startsWith(k)&&(sub||!rel.includes("\\"))){st.files[dst+"\\"+rel]=st.files[f];n++;b+=+st.files[f]||0}});
+    F.robocopy={src:wKey(src),dst:wKey(dst),sub,mir:low.includes("/mir"),n};return `-------------------------------------------------------------------------------\n   ROBOCOPY     ::     Robust File Copy for Windows\n-------------------------------------------------------------------------------\n  Source : ${src}\\\n    Dest : ${dst}\\\n\n               Total    Copied   Skipped  Mismatch    FAILED    Extras\n    Files :      ${String(n).padEnd(9)}${String(n).padEnd(9)}       0         0         0         0\n    Bytes :   ${b}`}
+  case "diskpart":{const e=needAdmin();if(e)return e;st.dp={sel:null};F.diskpart=true;return "Microsoft DiskPart version 10.0.26100.1\n\nOn computer: "+st.host}
+  case "format":return "In this lab, prepare disks with diskpart (format fs=... quick).";
+  default:return `'${a[0]}' is not recognized as an internal or external command,\noperable program or batch file.`}}
+function dpExec(st,line){const a=tSplit(line.toLowerCase()),D=st.disks||[],F=st.flags,sel=st.dp.sel==null?null:D.find(d=>d.n===st.dp.sel);
+  const j=a.join(" ");
+  if(j==="exit"){st.dp=null;return "Leaving DiskPart..."}
+  if(j==="help")return "list disk, select disk N, list partition, clean, create partition primary, format fs=ntfs|fat32|exfat [quick] [label=NAME], assign letter=X, exit";
+  if(j==="list disk")return "  Disk ###  Status         Size     Free\n  --------  -------------  -------  -------\n"+D.map(d=>`${st.dp.sel===d.n?"*":" "} Disk ${d.n}    Online      ${d.size.padStart(8)}  ${d.part?"0 B":d.size}   ${d.desc||""}`).join("\n");
+  let m=j.match(/^select disk (\d+)$/);if(m){const d=D.find(x=>x.n===+m[1]);if(!d)return "The disk you specified is not valid.";st.dp.sel=d.n;(F.selected=F.selected||[]).push(d.n);return `Disk ${d.n} is now the selected disk.`}
+  if(!sel&&/^(clean|create|format|assign|list partition)/.test(j))return "There is no disk selected to perform this operation.\nPlease select a disk and try again.";
+  if(j==="list partition")return sel.part?`  Partition ###  Type      Size\n  * Partition 1  Primary   ${sel.size}`:"There are no partitions on this disk to show.";
+  if(j==="clean"){sel.part=false;sel.fs="";sel.letter="";sel.cleaned=true;if(sel.system)F.wipedSystem=true;return "DiskPart succeeded in cleaning the disk."}
+  if(j==="create partition primary"){if(sel.part)return "There is not enough usable space for this operation.";sel.part=true;return "DiskPart succeeded in creating the specified partition."}
+  m=j.match(/^format fs=(ntfs|fat32|exfat)( quick)?( label=\S+)?( quick)?$/);if(m){if(!sel.part)return "There is no volume selected.";sel.fs=m[1];return "  100 percent completed\n\nDiskPart successfully formatted the volume."}
+  m=j.match(/^assign letter=([a-z]):?$/);if(m){if(!sel.part)return "There is no volume selected.";sel.letter=m[1].toUpperCase();return "DiskPart successfully assigned the drive letter or mount point."}
+  return "Microsoft DiskPart: the command was not recognized. Type HELP for a list of commands."}
+
+/* ---------------- Linux ---------------- */
+const LIN_HELP="ls [-l], pwd, cd, cat, cp, mv, rm [-r], mkdir, chmod, chown, grep [-i], find, df -h, du -sh, ps aux, top, whoami, id, sudo, su, apt, dnf, systemctl, ip a, ping, dig, curl, man, echo ... | sudo tee -a FILE, clear";
+function lPath(st,p){if(!p)return st.cwd;p=p.replace(/^~(?=\/|$)/,"/home/"+st.user);if(!p.startsWith("/"))p=st.cwd.replace(/\/$/,"")+"/"+p;const out=[];for(const x of p.split("/")){if(!x||x===".")continue;if(x==="..")out.pop();else out.push(x)}return "/"+out.join("/")}
+const lF=(st,p)=>st.files[p];
+function lKids(st,p){const k=p==="/"?"/":p+"/";return Object.keys(st.files).filter(f=>f!==p&&f.startsWith(k)&&!f.slice(k.length).includes("/"))}
+function lCan(st,p,bit,root){if(root)return true;const f=lF(st,p);if(!f)return false;const m=String(f.mode).padStart(3,"0").split("").map(Number);const who=f.owner===st.user?0:(st.groups||[]).includes(f.group)?1:2;return (m[who]&bit)===bit}
+function lModeStr(f){return (f.t==="d"?"d":"-")+String(f.mode).padStart(3,"0").split("").map(Number).map(n=>(n&4?"r":"-")+(n&2?"w":"-")+(n&1?"x":"-")).join("")}
+function lSize(st,p){const f=lF(st,p);if(!f)return 0;if(f.t!=="d")return f.size||0;return Object.keys(st.files).filter(x=>x.startsWith(p+"/")&&st.files[x].t!=="d").reduce((t,x)=>t+(st.files[x].size||0),0)}
+const hum=b=>b>=1e9?(b/1e9).toFixed(1)+"G":b>=1e6?Math.round(b/1e6)+"M":b>=1e3?Math.round(b/1e3)+"K":b+"";
+function lResolve(st,name){const hosts=((lF(st,"/etc/hosts")||{}).content||"").split("\n");for(const l of hosts){const p=l.trim().split(/\s+/);if(p.length>1&&p.slice(1).includes(name))return p[0]}if(ip4n(name))return name;return (st.env.names||{})[name]||null}
+function linExec(st,line){const F=st.flags;
+  const pipe=line.match(/^echo\s+(.+?)\s*\|\s*(sudo\s+)?tee\s+(-a\s+)?(\S+)$/);if(pipe){const txt=tSplit(pipe[1]).join(" "),p=lPath(st,pipe[4]);if(!lF(st,p))return `tee: ${pipe[4]}: No such file or directory`;if(!pipe[2]&&!lCan(st,p,2,false))return `tee: ${pipe[4]}: Permission denied`;const f=lF(st,p);f.content=pipe[3]?(f.content.replace(/\n?$/,"\n")+txt):txt;(F.wrote=F.wrote||[]).push(p);return txt}
+  const red=line.match(/^(sudo\s+)?echo\s+(.+?)\s*>>\s*(\S+)$/);if(red){const p=lPath(st,red[3]);if(!lCan(st,p,2,false))return `bash: ${red[3]}: Permission denied${red[1]?"\n(The >> redirection runs as you, not as root. Use: echo \"...\" | sudo tee -a "+red[3]+")":""}`;const f=lF(st,p);f.content=f.content.replace(/\n?$/,"\n")+tSplit(red[2]).join(" ");(F.wrote=F.wrote||[]).push(p);return ""}
+  let a=tSplit(line),root=false;if(a[0]==="sudo"){root=true;a=a.slice(1);F.sudo=(F.sudo||0)+1;if(!st.sudoer)return `${st.user} is not in the sudoers file. This incident will be reported.`}
+  const cmd=a[0],args=a.slice(1),flags=args.filter(x=>/^-/.test(x)).join(""),pa=args.filter(x=>!/^-/.test(x));
+  const denied=x=>`${cmd}: ${x}: Permission denied`;
+  switch(cmd){
+  case "help":return "Supported in this lab: "+LIN_HELP;
+  case "clear":st.log=[];return "";
+  case "whoami":return root?"root":st.user;
+  case "id":return root?"uid=0(root) gid=0(root) groups=0(root)":`uid=1000(${st.user}) gid=1000(${st.user}) groups=1000(${st.user}),${(st.groups||[]).map((g,i)=>(1001+i)+"("+g+")").join(",")}`;
+  case "pwd":return st.cwd;
+  case "cd":{const p=lPath(st,pa[0]||"~");const f=lF(st,p);if(!f||f.t!=="d")return `bash: cd: ${pa[0]}: No such file or directory`;st.cwd=p;return ""}
+  case "ls":{const p=lPath(st,pa[0]);const f=lF(st,p);if(!f)return `ls: cannot access '${pa[0]}': No such file or directory`;const list=f.t==="d"?lKids(st,p):[p];if(/l/.test(flags)){F.lsl=(F.lsl||[]).concat(list);return list.map(x=>{const g=st.files[x];return `${lModeStr(g)} 1 ${g.owner} ${g.group} ${String(g.t==="d"?4096:g.size||0).padStart(10)} Dec  3 09:14 ${x.split("/").pop()}`}).join("\n")}return list.map(x=>x.split("/").pop()).join("  ")}
+  case "cat":{if(!pa[0])return "";const p=lPath(st,pa[0]),f=lF(st,p);if(!f)return `cat: ${pa[0]}: No such file or directory`;if(f.t==="d")return `cat: ${pa[0]}: Is a directory`;if(!lCan(st,p,4,root))return denied(pa[0]);(F.cat=F.cat||[]).push(p);return f.content||""}
+  case "grep":{const ci=/i/.test(flags),pat=pa[0],p=lPath(st,pa[1]),f=lF(st,p);if(!pat||!f)return `grep: ${pa[1]||""}: No such file or directory`;if(!lCan(st,p,4,root))return `grep: ${pa[1]}: Permission denied`;(F.grep=F.grep||[]).push(pat.toLowerCase());return (f.content||"").split("\n").filter(l=>ci?l.toLowerCase().includes(pat.toLowerCase()):l.includes(pat)).join("\n")}
+  case "find":{const p=lPath(st,pa[0]||".");const ni=args.indexOf("-name"),pat=ni>=0?args[ni+1]:"*";const re=new RegExp("^"+pat.replace(/[.+^${}()|[\]\\]/g,"\\$&").replace(/\*/g,".*").replace(/\?/g,".")+"$");return Object.keys(st.files).filter(x=>(x===p||x.startsWith(p+"/"))&&re.test(x.split("/").pop())).join("\n")}
+  case "mkdir":{if(!pa[0])return "mkdir: missing operand";const p=lPath(st,pa[0]),par=p.split("/").slice(0,-1).join("/")||"/";if(lF(st,p))return `mkdir: cannot create directory '${pa[0]}': File exists`;if(!lCan(st,par,2,root))return `mkdir: cannot create directory '${pa[0]}': Permission denied`;st.files[p]={t:"d",owner:root?"root":st.user,group:root?"root":st.user,mode:"755"};return ""}
+  case "rm":{if(!pa.length)return "rm: missing operand";const out=[];for(const x of pa){const p=lPath(st,x),f=lF(st,p);if(!f){out.push(`rm: cannot remove '${x}': No such file or directory`);continue}if(f.t==="d"&&!/r/.test(flags)){out.push(`rm: cannot remove '${x}': Is a directory`);continue}const par=p.split("/").slice(0,-1).join("/")||"/";if(!lCan(st,par,2,root)){out.push(`rm: cannot remove '${x}': Permission denied`);continue}Object.keys(st.files).forEach(k=>{if(k===p||k.startsWith(p+"/"))delete st.files[k]});(F.rm=F.rm||[]).push(p)}return out.join("\n")}
+  case "cp":case "mv":{if(pa.length<2)return `${cmd}: missing file operand`;const s=lPath(st,pa[0]),d=lPath(st,pa[1]),f=lF(st,s);if(!f)return `${cmd}: cannot stat '${pa[0]}': No such file or directory`;const dd=lF(st,d)&&lF(st,d).t==="d"?d+"/"+s.split("/").pop():d;const par=dd.split("/").slice(0,-1).join("/")||"/";if(!lCan(st,par,2,root))return `${cmd}: cannot create regular file '${pa[1]}': Permission denied`;st.files[dd]=Object.assign({},f,cmd==="cp"?{owner:root?"root":st.user}:{});if(cmd==="mv")delete st.files[s];return ""}
+  case "chmod":{const mode=pa[0],p=lPath(st,pa[1]),f=lF(st,p);if(!f)return `chmod: cannot access '${pa[1]}': No such file or directory`;if(!root&&f.owner!==st.user)return `chmod: changing permissions of '${pa[1]}': Operation not permitted`;
+    if(/^[0-7]{3}$/.test(mode))f.mode=mode;else{const m=mode.match(/^([ugoa]*)([+-])([rwx]+)$/);if(!m)return `chmod: invalid mode: '${mode}'`;const who=m[1]===""||m[1]==="a"?[0,1,2]:m[1].split("").map(c=>({u:0,g:1,o:2})[c]);const bits=m[3].split("").reduce((t,c)=>t+({r:4,w:2,x:1})[c],0);const arr=String(f.mode).padStart(3,"0").split("").map(Number);who.forEach(i=>arr[i]=m[2]==="+"?arr[i]|bits:arr[i]&~bits);f.mode=arr.join("")}(F.chmod=F.chmod||[]).push(p);return ""}
+  case "chown":{const [u,g]=(pa[0]||"").split(":"),p=lPath(st,pa[1]),f=lF(st,p);if(!f)return `chown: cannot access '${pa[1]}': No such file or directory`;if(!root)return `chown: changing ownership of '${pa[1]}': Operation not permitted`;if(u&&!(st.users||[]).includes(u))return `chown: invalid user: '${pa[0]}'`;if(g&&!(st.allGroups||[]).includes(g))return `chown: invalid group: '${pa[0]}'`;if(u)f.owner=u;if(g)f.group=g;(F.chown=F.chown||[]).push(p);return ""}
+  case "df":{F.df=true;return "Filesystem      Size  Used Avail Use% Mounted on\n"+Object.entries(st.mounts||{}).map(([mp,m])=>{const used=m.base+lSize(st,mp==="/"?"/x-none":mp);const pct=Math.round(used/m.size*100);return `${m.dev.padEnd(15)} ${hum(m.size).padStart(5)} ${hum(used).padStart(5)} ${hum(m.size-used).padStart(5)} ${String(pct).padStart(3)}% ${mp}`}).join("\n")}
+  case "du":{let targets=pa.length?pa:["."];const out=[];for(const t of targets){if(t.endsWith("/*")){const p=lPath(st,t.slice(0,-2));lKids(st,p).forEach(k=>out.push(`${hum(lSize(st,k)).padEnd(7)} ${k}`))}else{const p=lPath(st,t);if(!lF(st,p))out.push(`du: cannot access '${t}': No such file or directory`);else out.push(`${hum(lSize(st,p)).padEnd(7)} ${p}`)}}(F.du=F.du||[]).push(targets.join(" "));return out.join("\n")}
+  case "ps":case "top":{F.ps=true;return (cmd==="top"?"top - 09:14:02 up 3 days, load average: 0.42, 0.37, 0.30\n":"")+"USER       PID %CPU %MEM COMMAND\n"+(st.procs||[]).map(p=>`${p.user.padEnd(10)} ${String(p.pid).padStart(4)} ${String(p.cpu||0.3).padStart(4)} ${String(p.mem||0.8).padStart(4)} ${p.name}`).join("\n")}
+  case "su":return "su: Authentication failure (the root account is locked on this system; use sudo for single commands)";
+  case "apt":case "apt-get":case "dnf":{const sub=pa[0];if(cmd==="dnf"&&st.distro!=="fedora")return "bash: dnf: command not found (this is Ubuntu; use apt)";if(cmd!=="dnf"&&st.distro==="fedora")return "bash: apt: command not found (this is Fedora; use dnf)";
+    if(sub==="update"){if(!root)return "E: Could not open lock file /var/lib/apt/lists/lock - open (13: Permission denied)\nE: Unable to lock directory /var/lib/apt/lists/\n(Are you root? Use sudo.)";st.pkgs.updated=true;F.aptUpdate=true;return "Hit:1 http://archive.ubuntu.com/ubuntu noble InRelease\nGet:2 http://security.ubuntu.com/ubuntu noble-security InRelease\nReading package lists... Done"}
+    if(sub==="install"){const n=pa[1];if(!root)return "E: Could not open lock file /var/lib/dpkg/lock-frontend - open (13: Permission denied)\n(Are you root? Use sudo.)";if(!st.pkgs.updated&&st.pkgs.needUpdate)return `E: Unable to locate package ${n}\n(Package lists are out of date. Run: sudo apt update)`;const av=st.pkgs.avail[n];if(!av)return `E: Unable to locate package ${n}`;if(!st.pkgs.inst.includes(n))st.pkgs.inst.push(n);if(av.svc)st.svc[av.svc]=Object.assign({active:false,enabled:false,web:av.web},st.svc[av.svc]);F.installed=(F.installed||[]).concat(n);return `Reading package lists... Done\nThe following NEW packages will be installed:\n  ${n}\nSetting up ${n} ...`}
+    if(sub==="remove"){if(!root)return "E: Permission denied (use sudo)";st.pkgs.inst=st.pkgs.inst.filter(x=>x!==pa[1]);return `Removing ${pa[1]} ...`}
+    return "Usage: apt update | apt install <pkg> | apt remove <pkg>"}
+  case "systemctl":{const sub=pa[0],n=(pa[1]||"").replace(/\.service$/,""),s=st.svc[n];if(!sub)return "Usage: systemctl status|start|stop|restart|enable [--now] <service>";if(!s)return `Unit ${n}.service could not be found.`;
+    if(sub==="status"){F.status=(F.status||[]).concat(n);return `● ${n}.service\n     Loaded: loaded (/usr/lib/systemd/system/${n}.service; ${s.enabled?"enabled":"disabled"})\n     Active: ${s.active?"active (running) since Wed 2026-12-03 09:10:44 UTC":"inactive (dead)"}`}
+    if(!root)return "==== AUTHENTICATING FOR org.freedesktop.systemd1.manage-units ====\nAuthentication is required to manage system services. (Use sudo.)\nFailed.";
+    if(sub==="start"||sub==="restart")s.active=true;else if(sub==="stop")s.active=false;else if(sub==="enable"){s.enabled=true;if(/--now/.test(flags))s.active=true}else if(sub==="disable")s.enabled=false;else return "Unknown command verb "+sub;
+    return sub==="enable"?`Created symlink /etc/systemd/system/multi-user.target.wants/${n}.service → /usr/lib/systemd/system/${n}.service.`:""}
+  case "ip":return `2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500\n    inet ${st.net.ip}/24 brd ${st.net.ip.replace(/\d+$/,"255")} scope global eth0`;
+  case "ping":{const n=pa[0];if(!n)return "ping: usage error: Destination address required";const ip=lResolve(st,n);if(!ip)return `ping: ${n}: Name or service not known`;const up=(st.env.up||[]).includes(ip);(F.ping=F.ping||[]).push(n);if(up)(F.pingOk=F.pingOk||[]).push(n);return up?`PING ${n} (${ip}) 56(84) bytes of data.\n64 bytes from ${ip}: icmp_seq=1 ttl=64 time=0.41 ms\n64 bytes from ${ip}: icmp_seq=2 ttl=64 time=0.38 ms\n--- ${n} ping statistics ---\n2 packets transmitted, 2 received, 0% packet loss`:`PING ${n} (${ip}) 56(84) bytes of data.\n--- ${n} ping statistics ---\n2 packets transmitted, 0 received, 100% packet loss`}
+  case "dig":{const n=pa[0];const ip=(st.env.names||{})[n];(F.dig=F.dig||[]).push(n);return `; <<>> DiG 9.18 <<>> ${n}\n;; ANSWER SECTION:\n${ip?`${n}.\t300\tIN\tA\t${ip}`:"(no answer: NXDOMAIN. dig asks DNS directly and ignores /etc/hosts)"}\n;; SERVER: ${(st.net.dns||[])[0]}#53`}
+  case "curl":{const u=pa[0]||"";(F.curl=F.curl||[]).push(u);if(/localhost|127\.0\.0\.1/.test(u)){const w=Object.entries(st.svc).find(([k,v])=>v.web&&v.active);return w?w[1].web:"curl: (7) Failed to connect to localhost port 80: Connection refused"}const h=(u.match(/https?:\/\/([^/:]+)/)||[])[1];return h&&lResolve(st,h)?"<!doctype html><title>OK</title>":"curl: (6) Could not resolve host: "+(h||u)}
+  case "man":return pa[0]?`${pa[0].toUpperCase()}(1)  User Commands\nNAME\n       ${pa[0]} - ${({chmod:"change file mode bits",chown:"change file owner and group",grep:"print lines that match patterns",df:"report file system space usage",du:"estimate file space usage",sudo:"execute a command as another user",apt:"command-line package manager",systemctl:"control the systemd system and service manager",tee:"read from standard input and write to files"})[pa[0]]||"see the full manual"}`:"What manual page do you want?";
+  case "nano":case "vi":case "vim":return `${cmd} is an interactive editor. In this lab, append lines with: echo "text" | sudo tee -a FILE`;
+  case "mount":return Object.entries(st.mounts||{}).map(([mp,m])=>`${m.dev} on ${mp} type ext4 (rw,relatime)`).join("\n");
+  case "fsck":return "fsck from util-linux 2.39\nfsck: refusing to check a mounted file system (unmount it first)";
+  default:{if(cmd&&cmd.startsWith("./")||cmd&&cmd.startsWith("/")){const p=lPath(st,cmd),f=lF(st,p);if(!f)return `bash: ${cmd}: No such file or directory`;if(!lCan(st,p,1,root)||!lCan(st,p,4,root))return `bash: ${cmd}: Permission denied`;(F.ran=F.ran||[]).push(p);return f.run||"Done."}
+    return `${cmd}: command not found`}}}
 
 /* =====================================================================
    HANDS-ON LABS — settings-console simulations driven by EXAM.labs.
@@ -2443,8 +3386,8 @@ let LB=null,LCTX=null;
 const labById=id=>LABS.find(L=>L.id===id);
 function labsFor(o){return LABS.filter(L=>L.obj===o||(L.also||[]).includes(o))}
 function labsForDom(d){return LABS.filter(L=>String(domOf(L.obj))===String(d)||(L.also||[]).some(o=>String(domOf(o))===String(d)))}
-function labFields(L){return L.panels.flatMap(p=>p.fields.filter(f=>f.id).map(f=>Object.assign({panel:p.name},f)))}
-function labState(L){const st={};labFields(L).forEach(f=>{st[f.id]=f.init!==undefined?f.init:f.type==="toggle"?false:""});return st}
+function labFields(L){return (L.panels||[]).flatMap(p=>p.fields.filter(f=>f.id).map(f=>Object.assign({panel:p.name},f)))}
+function labState(L){if(L.init)return Object.assign({log:[],hist:[],flags:{}},L.init());const st={};labFields(L).forEach(f=>{st[f.id]=f.init!==undefined?f.init:f.type==="toggle"?false:""});return st}
 function labChecks(L,st){return L.tasks.map(([t,fn])=>{let ok=false;try{ok=!!fn(st)}catch(e){ok=false}return [t,ok]})}
 const optV=o=>Array.isArray(o)?o[0]:o,optL=o=>Array.isArray(o)?o[1]:o;
 function labFieldHtml(f,st,k){const v=st[f.id];
@@ -2454,16 +3397,16 @@ function labFieldHtml(f,st,k){const v=st[f.id];
   if(f.type==="select")return `<div class="lbf">${lab}<select id="lf_${f.id}" onchange="labSet('${f.id}',this.value)">${f.opts.map(o=>`<option value="${esc(optV(o))}" ${optV(o)===v?"selected":""}>${esc(optL(o)||"— choose —")}</option>`).join("")}</select></div>`;
   if(f.type==="toggle")return `<div class="lbf">${lab}<button class="toggle ${v?"on":""}" id="lf_${f.id}" onclick="labSet('${f.id}',${!v})">${v?(f.on||"Enabled"):(f.off||"Disabled")}</button></div>`;
   return `<div class="lbf">${lab}<input id="lf_${f.id}" class="ans sm" value="${esc(v)}" placeholder="${esc(f.ph||"")}" autocomplete="off" autocapitalize="off" spellcheck="false" oninput="labSet('${f.id}',this.value,true)"></div>`}
-function labPanelHtml(c){const L=c.L,p=L.panels[c.tab]||L.panels[0];
+function labPanelHtml(c){const L=c.L;if(L.term)return termHtml(c);const p=L.panels[c.tab]||L.panels[0];
   return `<div class="lbtabs">${L.panels.map((x,i)=>`<button class="lbtab ${i===c.tab?"on":""}" onclick="labTab(${i})">${esc(x.name)}</button>`).join("")}</div>
   <div class="lbscreen"><div class="lbdev">${L.device}</div>${p.fields.map((f,k)=>labFieldHtml(f,c.st,k)).join("")}</div>`}
-function labCalc(){const c=LCTX;if(!c)return;const p=c.L.panels[c.tab];p.fields.forEach((f,k)=>{if(f.type!=="calc")return;const el=document.getElementById("lc_"+k);if(el){try{el.innerHTML=f.fn(c.st)}catch(e){}}})}
+function labCalc(){const c=LCTX;if(!c||c.L.term)return;const p=c.L.panels[c.tab];p.fields.forEach((f,k)=>{if(f.type!=="calc")return;const el=document.getElementById("lc_"+k);if(el){try{el.innerHTML=f.fn(c.st)}catch(e){}}})}
 function labSet(id,v,quiet){const c=LCTX;if(!c)return;c.st[id]=v;if(c.mock){c.touched=true;const t=document.getElementById("topinfo");if(t){t.innerHTML=navTop();tickExam()}}
   if(quiet)return labCalc();labRender()}
 function labTab(i){if(!LCTX)return;LCTX.tab=i;labRender()}
 function labRender(){if(LCTX&&LCTX.mock)showNavQ();else labScreen()}
 function labStars(n){return "★".repeat(n)+"☆".repeat(3-n)}
-function labSolHtml(L){const F=labFields(L);return `<div class="card lesson" style="margin-top:8px"><b>🔑 Solution</b><ul>${L.solution.map(([id,v])=>{const f=F.find(x=>x.id===id)||{label:id,panel:""};const shown=f.type==="toggle"?(v?(f.on||"Enabled"):(f.off||"Disabled")):(optL((f.opts||[]).find(o=>optV(o)===v)||v)||v);return `<li>${esc(f.panel)} › ${f.label}: <b class="mono">${esc(shown)}</b></li>`}).join("")}</ul>${L.wrap?`<p class="sub">${L.wrap}</p>`:""}</div>`}
+function labSolHtml(L){if(L.term)return `<div class="card lesson" style="margin-top:8px"><b>🔑 Solution</b><pre class="mono" style="white-space:pre-wrap;margin:8px 0">${L.solution.map(x=>x==="@elevate"?"(open an elevated prompt: Run as administrator)":esc(x)).join("\n")}</pre>${L.wrap?`<p class="sub">${L.wrap}</p>`:""}</div>`;const F=labFields(L);return `<div class="card lesson" style="margin-top:8px"><b>🔑 Solution</b><ul>${L.solution.map(([id,v])=>{const f=F.find(x=>x.id===id)||{label:id,panel:""};const shown=f.type==="toggle"?(v?(f.on||"Enabled"):(f.off||"Disabled")):(optL((f.opts||[]).find(o=>optV(o)===v)||v)||v);return `<li>${esc(f.panel)} › ${f.label}: <b class="mono">${esc(shown)}</b></li>`}).join("")}</ul>${L.wrap?`<p class="sub">${L.wrap}</p>`:""}</div>`}
 
 /* ---------- lab hub + standalone runner ---------- */
 function labList(){stopTimer();keyHandler=null;LCTX=null;window.scrollTo(0,0);const done=LABS.filter(L=>S.labs[L.id]).length;
@@ -2487,7 +3430,7 @@ function labCheck(){const c=LB;if(!c)return;c.checked=true;const L=c.L,res=labCh
   labScreen()}
 function labHint(){const c=LB;if(!c)return;c.used=Math.max(c.used,1);c.hint=Math.min(c.hint+1,c.L.hints.length);c.msg=`<div class="card lesson"><b>💡 Hints</b><ul>${c.L.hints.slice(0,c.hint).map(h=>`<li>${h}</li>`).join("")}</ul></div>`;labScreen()}
 function labShowSol(){const c=LB;if(!c)return;c.used=2;c.msg=`${labSolHtml(c.L)}<div class="row"><button class="btn ghost" onclick="labApply()">Apply the solution</button></div>`;labScreen()}
-function labApply(){const c=LB;if(!c)return;c.used=2;c.L.solution.forEach(([id,v])=>c.st[id]=v);c.msg="";labCheck()}
+function labApply(){const c=LB;if(!c)return;c.used=2;if(c.L.term)labRunSolution(c.L,c.st);else c.L.solution.forEach(([id,v])=>c.st[id]=v);c.msg="";labCheck()}
 function labNext(){const i=LABS.findIndex(L=>L.id===(LB&&LB.L.id));const n=LABS[(i+1)%LABS.length];startLab(n.id)}
 
 /* ---------- labs as mock-exam PBQs ---------- */
@@ -2507,6 +3450,53 @@ const _practiceSetupLab=practiceSetup;practiceSetup=function(){_practiceSetupLab
 const _endRoundLab=endRound;endRound=function(){_endRoundLab();if(!R)return;const objs=[...new Set(R.qs.filter(q=>(q.answered||R.nav)&&!q.ok&&!q.lab).map(q=>q.obj))];
   const ls=[...new Set(objs.flatMap(o=>labsFor(o)))].slice(0,4);
   if(ls.length)app.innerHTML+=`<h2>🛠️ Labs for what you missed</h2><div class="row">${ls.map(L=>`<button class="btn ghost" onclick="startLab('${L.id}')">${L.icon||"🛠️"} ${esc(L.title)}</button>`).join("")}</div>`};
+
+/* ---------- command-line labs (uses engine/terminal.js) ---------- */
+function termHtml(c){const L=c.L,st=c.st;return `<div class="lbscreen"><div class="lbdev">${L.device}</div>
+  ${L.term==="win"&&L.elev?`<div class="row" style="margin:0 0 8px"><button class="btn ghost" onclick="termElevate()">${st.admin?"🛡️ Elevated (Administrator) · open a normal prompt":"🛡️ Open an elevated prompt (Run as administrator)"}</button></div>`:""}
+  <div class="nlterm" id="tterm">${(st.log||[]).map(x=>`<div class="e">${x}</div>`).join("")||`<div class="e sub">Type a command and press Enter. Type ${L.term==="win"?"help, or a command followed by /?":"help or man &lt;command&gt;"} for help.</div>`}</div>
+  <div class="nlin clin"><span class="mono" id="tprompt">${esc(termPrompt(st))}</span><input id="tcmd" class="ans" placeholder="type a command" autocomplete="off" autocapitalize="off" spellcheck="false" onkeydown="termKey(event)"></div></div>`}
+function termLog(st,line,out,prompt){if(/^(cls|clear)$/i.test(line.trim()))return;st.log=st.log||[];st.log.push(`<span class="pr">${esc(prompt)} ${esc(line)}</span>${out?"\n"+esc(out):""}`);if(st.log.length>80)st.log=st.log.slice(-80)}
+function termElevate(){const c=LCTX;if(!c)return;const st=c.st;st.admin=!st.admin;if(st.admin){st.cwd="C:\\Windows\\system32";st.log=[`<span class="sub">— Administrator: Command Prompt (elevated) —</span>`]}else{st.cwd=st.home||"C:\\Users\\"+String(st.user).split("\\").pop();st.log=[`<span class="sub">— Command Prompt (standard user) —</span>`]}
+  if(c.mock){c.touched=true}labRender();termFocus()}
+function termFocus(){const t=document.getElementById("tterm");if(t&&t.scrollHeight!=null)t.scrollTop=t.scrollHeight;const i=document.getElementById("tcmd");if(i&&i.focus)i.focus()}
+function termRun(line){const c=LCTX;if(!c||!c.L.term)return "";const el=document.getElementById("tcmd");if(line==null){line=el&&el.value||"";if(el)el.value=""}if(!String(line).trim())return "";
+  const st=c.st,prompt=termPrompt(st),out=termExec(st,line);termLog(st,line,out,prompt);st.hi=(st.hist||[]).length;
+  if(c.mock){c.touched=true;const t=document.getElementById("tterm");if(t)t.innerHTML=st.log.map(x=>`<div class="e">${x}</div>`).join("");const pr=document.getElementById("tprompt");if(pr)pr.textContent=termPrompt(st);const ti=document.getElementById("topinfo");if(ti){ti.innerHTML=navTop();tickExam()}termFocus();return out}
+  c.checked=true;if(labChecks(c.L,st).every(r=>r[1])&&!c.done){c.done=true;labCheck()}else labScreen();termFocus();return out}
+function termKey(e){const c=LCTX;if(!c)return;const st=c.st,el=document.getElementById("tcmd");if(e.key==="Enter"){termRun();return}
+  if(e.key==="ArrowUp"&&(st.hist||[]).length){st.hi=Math.max(0,(st.hi==null?st.hist.length:st.hi)-1);el.value=st.hist[st.hi]||"";e.preventDefault&&e.preventDefault()}
+  else if(e.key==="ArrowDown"&&(st.hist||[]).length){st.hi=Math.min(st.hist.length,(st.hi==null?st.hist.length:st.hi)+1);el.value=st.hist[st.hi]||""}}
+function labRunSolution(L,st){L.solution.forEach(x=>{if(x==="@elevate"){st.admin=true;st.cwd="C:\\Windows\\system32";return}const p=termPrompt(st);termLog(st,x,termExec(st,x),p)})}
+
+/* =====================================================================
+   TROUBLESHOOTING CASES — step-by-step scenarios driven by EXAM.cases.
+   Case: {id, obj, also?, icon, title, story, steps:[{q, o:[[text, good, feedback]]}], wrap}
+   Exactly one good option per step. Wrong picks give feedback and can be retried.
+   ===================================================================== */
+const CASES=EXAM.cases||[];
+let CS=null;
+function casesFor(o){return CASES.filter(c=>c.obj===o||(c.also||[]).includes(o))}
+function caseStars(n){return "★".repeat(n)+"☆".repeat(3-n)}
+function caseList(){stopTimer();keyHandler=null;window.scrollTo(0,0);const done=CASES.filter(c=>S.cases[c.id]).length;
+  app.innerHTML=`<div class="topline"><button class="back" onclick="home()">← Home</button><span class="counter">${done}/${CASES.length} solved</span></div><h1>🕵️ Troubleshooting Cases</h1>
+  <p class="sub">Work a real ticket one decision at a time. Pick the best next action; a wrong pick explains why, and you can try again. ★★★ = no wrong picks.</p>
+  <div class="modes">${CASES.map(c=>`<button class="mode" onclick="startCase('${c.id}')"><span class="ic">${c.icon||"🕵️"} OBJ ${c.obj}</span><h3>${esc(c.title)}</h3><p>${S.cases[c.id]?`<span style="color:var(--amber)">${caseStars(S.cases[c.id].stars)}</span> · `:""}${c.steps.length} decisions</p></button>`).join("")}</div>`}
+function startCase(id){const c=CASES.find(x=>x.id===id);if(!c)return caseList();stopTimer();CS={c,i:0,miss:0,tried:[],order:c.steps.map(s=>shuffle(s.o.map((_,k)=>k))),fb:"",done:false,stepMiss:false};window.scrollTo(0,0);caseScreen()}
+function caseScreen(){const {c,i}=CS,st=c.steps[i];
+  app.innerHTML=`<div class="topline"><button class="back" onclick="caseList()">← Cases</button><span class="tag">Obj ${c.obj}</span><span class="counter">Decision ${Math.min(i+1,c.steps.length)}/${c.steps.length}${CS.miss?" · "+CS.miss+" wrong":""}</span></div>
+  <h1>${c.icon||"🕵️"} ${esc(c.title)}</h1><div class="card lesson"><p style="margin:0">${c.story}</p></div>
+  ${CS.done?`<div class="fb"><b class="v">✔ Case closed ${caseStars(CS.stars)}</b>${c.wrap||""}</div><div class="row"><button class="btn" onclick="caseNext()">Next case →</button><button class="btn ghost" onclick="caseList()">All cases</button></div>`
+  :`<div class="prompt" style="font-size:18px">${st.q}</div><div class="opts">${CS.order[i].map(k=>{const t=CS.tried.includes(k);return `<button class="opt ${t?"bad dim":""}" id="co${k}" onclick="casePick(${k})" ${t?"disabled":""}><span>${st.o[k][0]}</span></button>`}).join("")}</div>${CS.fb}`}`;
+  keyHandler=null}
+function casePick(k){if(!CS||CS.done)return;const {c,i}=CS,st=c.steps[i],o=st.o[k];
+  if(o[1]){record(c.obj,!CS.stepMiss);CS.fb="";CS.tried=[];CS.stepMiss=false;CS.i++;if(CS.i>=c.steps.length)return caseFinish();CS.fb=`<div class="fb"><b class="v">✔ Good call</b>${o[2]||""}</div>`;return caseScreen()}
+  CS.miss++;CS.stepMiss=true;CS.tried.push(k);CS.fb=`<div class="fb no"><b class="v">✘ Not the best next step</b>${o[2]||""}</div>`;caseScreen()}
+function caseFinish(){const {c}=CS;const stars=CS.miss===0?3:CS.miss<=2?2:1,prev=S.cases[c.id];S.cases[c.id]={stars:Math.max(prev?prev.stars:0,stars),t:Date.now()};
+  if(!prev)addXp(20);if(Object.keys(S.cases).length>=5)award("detective");CS.done=true;CS.stars=stars;markActive();save();hud();caseScreen()}
+function caseNext(){const i=CASES.findIndex(x=>x.id===(CS&&CS.c.id));startCase(CASES[(i+1)%CASES.length].id)}
+if(CASES.length){ACH.push(["detective","Detective","Solve 5 troubleshooting cases"]);
+  const _studyObjCase=studyObj;studyObj=function(o){_studyObjCase(o);const cs=casesFor(o);if(cs.length)app.innerHTML+=`<h2>🕵️ Cases for ${o}</h2><div class="row">${cs.map(c=>`<button class="btn ghost" onclick="startCase('${c.id}')">${c.icon||"🕵️"} ${esc(c.title)}${S.cases[c.id]?" "+caseStars(S.cases[c.id].stars):""}</button>`).join("")}</div>`}}
 
 /* ================= BOOT ================= */
 if("serviceWorker"in navigator&&/^https?:$/.test(location.protocol)&&!window.Capacitor)navigator.serviceWorker.register("../../sw.js").catch(()=>{});

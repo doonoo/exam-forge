@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.7.0 (2026-12-03): A+ Core 2 expanded: command line, cases and more
+
+- **Command-line simulator** (`engine/terminal.js`): Windows cmd and Linux shell labs checked against what you actually do. 11 Core 2 terminal labs: get a PC off APIPA, clear a stale DNS cache, repair system files (sfc → DISM → sfc, chkdsk), apply Group Policy and map drives, hunt a suspicious connection (netstat/tasklist/taskkill), prepare a USB drive with diskpart, move files with robocopy, fix Linux permissions, free up a full disk (df/du), install and start a service (apt/systemctl/curl), add a hosts entry with sudo tee. Terminal labs can appear as mock-exam PBQs.
+- **Troubleshooting cases** (`engine/cases.js`): 10 Core 2 cases worked one decision at a time, with feedback on every option and stars for clean runs. New home card, links on Study Guide pages, and a Detective achievement.
+- **4 more settings labs:** Onboard a User in Active Directory, Write a Good Ticket, Submit a Change Request, Secure Remote Access (23 Core 2 labs in all).
+- **100 more Core 2 questions (350 total)** aimed at the thinnest objectives; correct answer is the longest option in only 22%.
+
 ## 1.6.0 (2026-12-03): CompTIA A+ Core 2 (220-1202)
 
 - **New exam: CompTIA A+ Core 2 (220-1202).** Lessons for all 36 objectives (summary, key points, deep dives, scenarios, traps and the official checklist), 250 original questions weighted 28/28/23/21, 10 PBQ sims, flashcards for Windows/macOS/Linux tools, acronyms and key facts, and a 90-question mock exam with 3 PBQs including a hands-on lab.

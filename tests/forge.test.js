@@ -89,7 +89,7 @@ function runPage(file) {
     const d = {}; R.qs.filter(q => !q.pbq).forEach(q => d[q.d] = (d[q.d] || 0) + 1);
     ok(Object.keys(d).length === Object.keys(EXAM.domains).length, "mock covers every domain");
     R.qs.forEach((q, i) => { navGo(i); ok(app.innerHTML.length > 100, "mock item " + i + " renders");
-      if (q.lab) { ok(app.innerHTML.includes("lbscreen"), "lab PBQ renders its console"); const sol = q.L.solution; sol.slice(0, Math.ceil(sol.length / 2)).forEach(([id, v]) => labSet(id, v)); ok(qDone(q), "lab PBQ counts as answered after a change"); q.L.panels.forEach((p, t) => { labTab(t); ok(app.innerHTML.includes(esc(p.name)), "lab PBQ tab " + p.name); }); }
+      if (q.lab) { ok(app.innerHTML.includes("lbscreen"), "lab PBQ renders its console"); const sol = q.L.solution; if (q.L.term) { sol.slice(0, Math.ceil(sol.length / 2)).forEach(x => x === "@elevate" ? (q.st.admin || termElevate()) : termRun(x)); } else sol.slice(0, Math.ceil(sol.length / 2)).forEach(([id, v]) => labSet(id, v)); ok(qDone(q), "lab PBQ counts as answered after a change"); (q.L.panels || []).forEach((p, t) => { labTab(t); ok(app.innerHTML.includes(esc(p.name)), "lab PBQ tab " + p.name); }); }
       else if (q.pbq) q.data.rows.forEach((r, j) => pbqSet(j, j % 2 ? r.a : q.data.choices[0]));
       else if (i % 9) { (Math.random() < .75 ? q.cs : q.opts.map((o, k) => k).filter(k => !q.cs.includes(k)).slice(0, q.cs.length)).forEach(j => answer(j)); } });
     navFlag(); navReview(); ok(app.innerHTML.length > 100, "mock review grid");
@@ -107,17 +107,19 @@ function runPage(file) {
       ok(new Set(EXAM.labs.map(L => L.id)).size === EXAM.labs.length, "lab ids unique");
       EXAM.labs.forEach((L, li) => { const F = labFields(L), ids = F.map(f => f.id); ok(new Set(ids).size === ids.length, "lab " + L.id + " field ids unique");
         ok(objIds.includes(L.obj) && (L.also || []).every(o => objIds.includes(o)), "lab " + L.id + " objectives exist"); ok(L.tasks.length >= 3 && L.hints.length >= 2 && L.wrap, "lab " + L.id + " tasks/hints/wrap");
-        L.solution.forEach(([id]) => ok(ids.includes(id), "lab " + L.id + " solution field " + id + " exists"));
+        if (!L.term) L.solution.forEach(([id]) => ok(ids.includes(id), "lab " + L.id + " solution field " + id + " exists"));
         F.filter(f => f.type === "select").forEach(f => ok(f.opts.map(optV).includes(labState(L)[f.id]), "lab " + L.id + " select " + f.id + " init is an option"));
-        L.solution.forEach(([id, v]) => { const f = F.find(x => x.id === id); if (f.type === "select") ok(f.opts.map(optV).includes(v), "lab " + L.id + " solution value for " + id + " is an option"); });
+        if (!L.term) L.solution.forEach(([id, v]) => { const f = F.find(x => x.id === id); if (f.type === "select") ok(f.opts.map(optV).includes(v), "lab " + L.id + " solution value for " + id + " is an option"); });
         ok(labChecks(L, labState(L)).some(r => !r[1]), "lab " + L.id + " isn't solved at the start");
-        startLab(L.id); L.panels.forEach((p, t) => { labTab(t); ok(app.innerHTML.includes("lbscreen"), "lab " + L.id + " tab " + t + " renders"); });
+        startLab(L.id); (L.panels || []).forEach((p, t) => { labTab(t); ok(app.innerHTML.includes("lbscreen"), "lab " + L.id + " tab " + t + " renders"); });
         labCheck(); ok(!S.labs[L.id] && LB.msg.includes("requirements met"), "lab " + L.id + " partial check reported");
         if (li % 2) { labHint(); labShowSol(); ok(app.innerHTML.includes("Solution"), "lab " + L.id + " solution shown"); labApply(); ok(S.labs[L.id] && S.labs[L.id].stars === 1, "lab " + L.id + " solved via solution = 1 star"); }
+        else if (L.term) { L.solution.forEach(x => { if (x === "@elevate") { if (!LB.st.admin) termElevate(); } else termRun(x); }); ok(app.innerHTML.includes("nlterm") || S.labs[L.id], "terminal renders");
+          ok(S.labs[L.id] && S.labs[L.id].stars === 3, "terminal lab " + L.id + " solved by typing its solution = 3 stars: " + labChecks(L, LB.st).filter(r => !r[1]).map(r => r[0]).join("; ")); }
         else { L.solution.forEach(([id, v]) => labSet(id, v, typeof v === "string")); const res = labChecks(L, LB.st); ok(res.every(r => r[1]), "lab " + L.id + " own solution passes: " + res.filter(r => !r[1]).map(r => r[0]).join("; "));
           labCheck(); ok(S.labs[L.id] && S.labs[L.id].stars === 3, "lab " + L.id + " solved unaided = 3 stars"); }
-        const sol = labState(L); L.solution.forEach(([id, v]) => sol[id] = v); ok(labChecks(L, sol).every(r => r[1]), "lab " + L.id + " solution passes every task");
-        L.panels.forEach(p => p.fields.filter(f => f.type === "calc").forEach(f => ok(typeof f.fn(sol) === "string" && typeof f.fn(labState(L)) === "string", "lab " + L.id + " calc renders"))); });
+        const sol = labState(L); if (L.term) labRunSolution(L, sol); else L.solution.forEach(([id, v]) => sol[id] = v); ok(labChecks(L, sol).every(r => r[1]), "lab " + L.id + " solution passes every task: " + labChecks(L, sol).filter(r => !r[1]).map(r => r[0]).join("; "));
+        (L.panels || []).forEach(p => p.fields.filter(f => f.type === "calc").forEach(f => ok(typeof f.fn(sol) === "string" && typeof f.fn(labState(L)) === "string", "lab " + L.id + " calc renders"))); });
       ok(S.ach.tech || EXAM.labs.length < 5, "Bench Pro achievement after 5 labs");
       // wrong configs are rejected
       const tryBad = (id, edits, taskIdx) => { const L = labById(id), s = labState(L); L.solution.forEach(([k, v]) => s[k] = v); Object.assign(s, edits); ok(!labChecks(L, s)[taskIdx][1], "lab " + id + " rejects " + JSON.stringify(edits)); };
@@ -143,6 +145,19 @@ function runPage(file) {
       startRound("obj", EXAM.labs[0].obj); const q0 = R.qs[0]; ans(q0, false); ok(q0.answered && !q0.ok, "wrong answer graded");
       ok(document.getElementById("after").innerHTML.includes("Hands-on practice"), "missed question suggests a lab"); quitRound();
     }
+    // troubleshooting cases
+    if ((EXAM.cases || []).length) {
+      ok(new Set(EXAM.cases.map(c => c.id)).size === EXAM.cases.length, "case ids unique");
+      EXAM.cases.forEach(c => { ok(objIds.includes(c.obj) && (c.also || []).every(o => objIds.includes(o)), "case " + c.id + " objectives"); ok(c.steps.length >= 3 && c.wrap, "case " + c.id + " has 3+ steps and a wrap-up");
+        c.steps.forEach((s, i) => { ok(s.o.length >= 3 && s.o.filter(o => o[1]).length === 1, "case " + c.id + " step " + i + " has exactly one good option"); ok(s.o.every(o => o[2] && o[2].length > 10), "case " + c.id + " step " + i + " feedback for every option"); }); });
+      home(); ok(app.innerHTML.includes("Troubleshooting Cases"), "home lists cases"); caseList(); ok(EXAM.cases.every(c => app.innerHTML.includes(esc(c.title))), "case list shows every case");
+      EXAM.cases.forEach((c, ci) => { startCase(c.id); c.steps.forEach((s, i) => { ok(app.innerHTML.includes("Decision " + (i + 1)), "case " + c.id + " shows decision " + (i + 1));
+          if (ci === 0) { const bad = s.o.findIndex(o => !o[1]); casePick(bad); ok(CS.miss === i + 1 && CS.i === i, "wrong pick stays on step"); }
+          casePick(s.o.findIndex(o => o[1])); });
+        ok(CS.done && S.cases[c.id], "case " + c.id + " closes"); ok(S.cases[c.id].stars === (ci === 0 ? (c.steps.length <= 2 ? 2 : 1) : 3), "case " + c.id + " stars"); });
+      ok(EXAM.cases.length < 5 || S.ach.detective, "Detective achievement");
+      studyObj(EXAM.cases[0].obj); ok(app.innerHTML.includes("startCase("), "study page links cases");
+    }
     // flashcards
     for (const id in decks()) { startFC(id, true); for (let i = 0; i < 6 && FC.cards[FC.i]; i++) { flipFC(); rateFC(i % 3 !== 0); } }
     ok(Object.keys(S.fc).length > 10, "flashcard SRS records");
@@ -153,7 +168,7 @@ function runPage(file) {
     let bad = false; try { parseBackup("NOPE:xyz"); } catch (e) { bad = true; } ok(bad, "invalid backup rejected");
     saveScreen(); vals.rcode = code; S.xp = 0; restoreAsk(); doRestore(); ok(S.xp === xp, "restore brings progress back");
     save(); ok(store[EXAM.key], "saved under " + EXAM.key);
-    home(); return { q: EXAM.qs.length, objs: objIds.length, sims: EXAM.sims.length + " sims, " + (EXAM.labs || []).length + " labs", xp: S.xp };
+    home(); return { q: EXAM.qs.length, objs: objIds.length, sims: EXAM.sims.length + " sims, " + (EXAM.labs || []).length + " labs, " + (EXAM.cases || []).length + " cases", xp: S.xp };
   })();`);
   return run(...Object.values(ctx), ok);
 }

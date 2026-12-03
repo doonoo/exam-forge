@@ -39,8 +39,10 @@
 ### What's in the A+ Core 2 game
 
 - **Study guide** for all 36 official 220-1202 objectives: operating systems, security, software troubleshooting and operational procedures.
-- **250 original practice questions**, weighted like the exam (28/28/23/21), each explaining why every wrong answer is wrong.
-- **8 hands-on labs:** lock down a shared Windows PC, set share and NTFS permissions with live effective-access results, put the SOHO malware removal steps in order, configure a traveling laptop's networking, build an MDM policy, harden a browser, plan a backup schedule, and fix Linux permissions and /etc/hosts.
+- **350 original practice questions**, weighted like the exam (28/28/23/21), each explaining why every wrong answer is wrong.
+- **Command-line simulator:** 11 terminal labs where you type real commands. Windows: ipconfig, ping, nslookup, netstat, tasklist/taskkill, gpupdate, gpresult, net use, net user, sfc, DISM, chkdsk, diskpart and robocopy. Linux: chmod, chown, sudo, apt, systemctl, df, du, grep and /etc/hosts with tee.
+- **10 troubleshooting cases** you work one decision at a time (blue screens, ransomware, a compromised phone, a hijacked browser, a lost laptop, an MFA vishing call, a failed change, an angry customer, prohibited content).
+- **12 settings labs:** Active Directory onboarding, writing a good ticket, a change request, securing remote access, plus: lock down a shared Windows PC, set share and NTFS permissions with live effective-access results, put the SOHO malware removal steps in order, configure a traveling laptop's networking, build an MDM policy, harden a browser, plan a backup schedule, and fix Linux permissions and /etc/hosts.
 - **10 PBQ sims** (Windows tools, commands, Linux commands, file systems, malware, social engineering, data destruction, backups, remote access, script types), flashcards for Windows/macOS/Linux tools, acronyms and key facts, and a 90-question mock exam with a lab PBQ.
 
 ### What's in the A+ Core 1 game
@@ -87,7 +89,7 @@ npm run android:apk # builds the Android APK (needs the Android SDK + Java 21)
 index.html              Home page, which lists the exams from exams.js
 exams.js                Exam registry (one entry per exam)
 exams/<exam-id>/        One self-contained game per exam (the page that ships)
-engine/                 Shared Exam Forge engine (forge.js, labs.js, forge.css) for new exams
+engine/                 Shared Exam Forge engine (forge.js, terminal.js, labs.js, cases.js, forge.css)
 content/<exam-id>/      Data for engine-based exams: exam.json, objectives, lessons, questions
 scripts/build-exam.py   Builds exams/<exam-id>/index.html from engine/ + content/<exam-id>/
 sw.js                   Service worker (offline cache: list every file here)

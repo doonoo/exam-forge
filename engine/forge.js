@@ -21,7 +21,7 @@ const domOf=o=>+String(o).split(".")[0];
 
 /* ---------- state ---------- */
 const KEY=EXAM.key;
-function fresh(){return {v:1,xp:0,dom:{},obj:{},miss:[],ach:{},fc:{},studied:{},simBest:{},labs:{},exams:[],daily:{last:"",streak:0,best:0},snd:true,theme:"dark",t:0}}
+function fresh(){return {v:1,xp:0,dom:{},obj:{},miss:[],ach:{},fc:{},studied:{},simBest:{},labs:{},cases:{},exams:[],daily:{last:"",streak:0,best:0},snd:true,theme:"dark",t:0}}
 let S=fresh();try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(fresh(),JSON.parse(raw))}catch(e){}
 function save(){S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function record(o,ok){const d=domOf(o);for(const [m,k] of [[S.dom,d],[S.obj,o]]){m[k]=m[k]||{c:0,a:0};m[k].a++;if(ok)m[k].c++}}
@@ -264,6 +264,7 @@ function home(){stopTimer();keyHandler=null;R=null;window.scrollTo(0,0);const r=
   <h2>🎯 Practice</h2><div class="modes">
    <button class="mode" onclick="practiceSetup()"><span class="ic">🎯 PRACTICE</span><h3>Practice Questions</h3><p>${WRITTEN.length} original questions, untimed, with every answer explained. Filter by domain or objective.</p></button>
    ${(EXAM.labs||[]).length?`<button class="mode" onclick="labList()"><span class="ic">🛠️ LABS</span><h3>Hands-On Labs</h3><p>${EXAM.labs.length} ${EXAM.labsBlurb||"labs where you configure firmware, routers, phones, printers, VMs and RAID like on the job."}</p></button>`:""}
+   ${(EXAM.cases||[]).length?`<button class="mode m3" onclick="caseList()"><span class="ic">🕵️ CASES</span><h3>Troubleshooting Cases</h3><p>${EXAM.cases.length} tickets you work one decision at a time, with feedback on every choice.</p></button>`:""}
    <button class="mode m2" onclick="simList()"><span class="ic">🧪 PBQ</span><h3>Sim Lab</h3><p>${EXAM.sims.length} performance-based matching tasks.</p></button>
    <button class="mode m3" onclick="startRound('review')" ${S.miss.length?"":"disabled"}><span class="ic">🩹 REVIEW</span><h3>Review Mistakes</h3><p>${S.miss.length?`${missDueN()} due · ${S.miss.length} in the pile`:"Nothing yet."} Missed questions come back after 1 day, then 3 days.</p></button></div>
   <h2>⏱️ Test yourself</h2><div class="modes">

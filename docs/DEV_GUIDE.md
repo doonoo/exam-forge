@@ -76,3 +76,11 @@ Rules: never change an exam's `key`; only add new state fields in `fresh()`; que
 ### Hands-on labs (engine/labs.js)
 
 Put labs in a content file as `EXAM.labs=[...]`. Each lab is `{id, obj, also?, title, icon, device, brief, panels:[{name, fields}], tasks:[[text, st => bool]], hints, solution:[[fieldId, value]], wrap}`. Field types: `select` (opts are strings or `[value,label]`), `toggle` (`on`/`off` labels), `text`, `info` (static HTML) and `calc` (`fn(st)` returns HTML that updates as the user types). Tasks read the settings state `st`. `tests/forge.test.js` checks that each lab starts unsolved, that its own solution passes every task, and that the hub, study page, practice setup, missed-question tip and mock PBQ all work. Saved stars live in `S.labs[id]`. Append new labs at the end of the array.
+
+### Command-line labs (engine/terminal.js)
+
+A lab with `term:"win"` or `term:"linux"` (and `elev:true` to show the Run as administrator button) renders a terminal instead of settings panels. `init()` returns the scenario state (see `content/a-plus-core2-220-1202/10-terminal-labs.js` for the Windows and Linux base states: network config, DNS names, shares, processes, disks, files with owner/group/mode, packages, services). Tasks read that state and `st.flags`/`st.hist` (commands typed). `solution` is a list of commands, with `"@elevate"` for opening an elevated prompt. Add a command by extending `winExec` or `linExec`.
+
+### Troubleshooting cases (engine/cases.js)
+
+`EXAM.cases=[{id, obj, also?, icon, title, story, steps:[{q, o:[[text, good, feedback], ...]}], wrap}]` with exactly one good option per step. Stars: 3 with no wrong picks, 2 with up to two, otherwise 1. Saved in `S.cases`.

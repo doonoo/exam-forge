@@ -47,7 +47,9 @@ def build(d):
 </script>
 <script>
 {r('engine/forge.js')}
+{r('engine/terminal.js')}
 {r('engine/labs.js')}
+{r('engine/cases.js')}
 /* ================= BOOT ================= */
 if("serviceWorker"in navigator&&/^https?:$/.test(location.protocol)&&!window.Capacitor)navigator.serviceWorker.register("../../sw.js").catch(()=>{{}});
 hud();home();
