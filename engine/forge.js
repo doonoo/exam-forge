@@ -72,7 +72,7 @@ function startRound(kind,arg){
   if(kind==="mock"){const qs=examSet(EXAM.questions-3);const pb=sample(EXAM.sims,3).map(mkPbq);if(typeof mkLabPbq==="function"&&(EXAM.labs||[]).length){const i=ri(pb.length),same=EXAM.labs.filter(L=>domOf(L.obj)===pb[i].d);pb[i]=mkLabPbq(pick(same.length?same:EXAM.labs))}return launch({kind,name:"Mock Exam",nav:true,deadline:Date.now()+EXAM.minutes*6e4},pb.concat(qs))}}
 function showQ(){window.scrollTo(0,0);const q=R.qs[R.i];if(R.nav)return showNavQ();const n=R.endless?"∞":R.qs.length;
   app.innerHTML=`<div class="topline"><button class="back" onclick="quitRound()">← Quit</button><span class="tag">${esc(R.name)}</span><span class="tag">Obj ${q.obj}</span>
-   <span class="counter">Q ${R.i+1}/${n} · ${R.rapid?R.points+" pts":R.score+" correct"}${R.streak>=3?" · 🔥"+R.streak:""}</span></div>
+   <span class="counter">Q ${R.i+1}/${n} · ${R.rapid?R.points+" pts":R.score+" correct"}${R.streak>=3&&typeof GFX==="undefined"?" · 🔥"+R.streak:""}</span></div>
    ${R.rapid?`<div class="timer"><i id="tbar"></i></div>`:""}
    <div class="prompt">${q.prompt}${q.multi?` <span class="choose">(Choose ${q.cs.length===2?"two":q.cs.length}.)</span>`:""}</div>
    ${q.exhibit?`<div class="log exhibit"><div class="xh">EXHIBIT</div>${q.exhibit}</div>`:""}

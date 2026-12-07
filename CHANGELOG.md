@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.13.2 (2026-12-07): one streak counter
+
+- During rounds the streak now shows once, as the 🔥 badge, instead of also appearing next to the score.
+
 ## 1.13.1 (2026-12-07): the full arcade effects in every exam
 
 - Every exam now has the same arcade effects as the Claude edition of the Network+ game (new `engine/gamefx.js`): PERFECT / GREAT / CRITICAL hit pops with particle bursts and screen flashes, combo callouts (HEATING UP → ON FIRE! → UNSTOPPABLE! → LEGENDARY!), STREAK LOST, a streak badge, round intros, and a Boss Battle arena with boss and player HP bars, damage numbers, enrage at half HP, taunts and a DEFEATED explosion.
