@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.10.0 (2026-12-07): CompTIA Security+ (SY0-801)
+
+- New exam: **CompTIA Security+ SY0-801 (V8)**, on the same engine and layout as A+. All 27 official objectives with lessons (key points, deep dives, scenarios, traps), weighted 16/24/19/27/14, pass mark 750.
+- 236 original questions with WHY entries for every wrong option, 16 with exhibits; correct answer is the longest option in only about 23% of questions.
+- 6 hands-on labs (firewall rules, SPF/DKIM/DMARC, IAM policy, Linux hardening, backup/DR, data protection), 8 incident cases, 12 PBQ sims, 5 cheat sheets, 28 secure-protocol ports, 106 official acronyms and 26 tools for flashcards and drills.
+- Tests cover all four exams; the pass-estimate test now adapts to each exam's pass mark.
+
 ## 1.9.3 (2026-12-07): updates show up right away
 
 - The website's offline cache now loads pages from the network first when you're online, so a new version appears on the next visit instead of after several reloads (the cached copy is still used offline). Install also bypasses the browser cache.

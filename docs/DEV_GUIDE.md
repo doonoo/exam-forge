@@ -62,9 +62,11 @@ npm test
 The test validates all content (alignment, duplicates, answer-length balance, objective coverage), renders every screen and plays every mode headlessly. Run it a few times before publishing, because some sections are randomized. Fix failures in the game, not by weakening the test.
 
 
-## Engine-based exams (A+ Core 1 and newer)
+## Engine-based exams (A+ Core 1, A+ Core 2, Security+ and newer)
 
-Newer exams don't copy the Network+ game. They share one engine:
+Newer exams don't copy the Network+ game. They share one engine. Current engine exams: `content/a-plus-core1-220-1201`, `content/a-plus-core2-220-1202` and `content/security-plus-sy0-801` (save key `secplus-sy0-801-v1`, backup prefix `SECPLUS`, pass 750).
+
+**Adding an exam:** create `content/<exam-id>/` with `01-meta.js`, lessons, questions and `exam.json`; add an entry to `exams.js`, the page to `PRECACHE` in `sw.js`, and the folder name to the default list at the top of `tests/forge.test.js`. Map every question to the official objectives and write it yourself.
 
 - `engine/forge.js` — the game: home, study guide, practice setup, Quick 10, objective drills, Boss Battle, Rapid Fire, mistakes pile (spaced repetition: back after 1 day, then 3, graduates after 3 correct), flashcards, PBQ sims, mock exam (flag/review, PBQs with partial credit, scaled 100–900 score), progress/readiness, achievements, Save & Backup (code prefix per exam; downloads via Claude, Capacitor Filesystem/Share, or a Blob link).
 - `engine/forge.css` — the shared stylesheet.

@@ -3,7 +3,7 @@
 // Validates the EXAM content, renders every screen and plays every mode. Exits non-zero on failure.
 const fs = require("fs"), path = require("path");
 const files = process.argv.slice(2);
-if (!files.length) files.push(...["a-plus-core1-220-1201", "a-plus-core2-220-1202"].map(d => path.join(__dirname, "..", "exams", d, "index.html")).filter(fs.existsSync));
+if (!files.length) files.push(...["a-plus-core1-220-1201", "a-plus-core2-220-1202", "security-plus-sy0-801"].map(d => path.join(__dirname, "..", "exams", d, "index.html")).filter(fs.existsSync));
 
 function runPage(file) {
   const html = fs.readFileSync(file, "utf8");
@@ -204,7 +204,7 @@ function runPage(file) {
     ok(app.innerHTML.includes("coachHome()") && app.innerHTML.includes("customSetup()") && app.innerHTML.includes("startRound('daily')") && app.innerHTML.includes("rapidHub()") && app.innerHTML.includes("refHome()") && app.innerHTML.includes("tutorHome()") && app.innerHTML.includes(EXAM.code + " Training Grounds") && app.innerHTML.includes('class="continue"') && app.innerHTML.includes('class="mission"') && app.innerHTML.includes(' XP</span></div><div class="bar">'), "home matches the Network+ layout");
     tutorHome(); ok(objIds.every(o => app.innerHTML.includes("tutorStart('" + o + "')")), "tutor home lists every objective"); setExamAsk(); ok(els.modal.innerHTML.includes("examin"), "exam date dialog"); closeModal(); confirmReset(); closeModal();
     { S.q.d = ""; const Q2 = questsToday(); const xq = S.xp; qev(Q2.list[0].id, Q2.list[0].g, true); ok(S.xp >= xq + 40, "quest pays XP"); const xq2 = S.xp; qev(Q2.list[0].id, Q2.list[0].g, true); ok(S.xp === xq2, "quest pays only once"); }
-    for (let i = 0; i < 3; i++) S.exams.push({ k: "mock", p: 82, t: Date.now() }); progressScreen(); ok(/Pass estimate/.test(app.innerHTML) && /calibration/.test(app.innerHTML) && /<svg/.test(app.innerHTML) && passEst().p > 50, "progress: estimate, charts, calibration");
+    for (let i = 0; i < 6; i++) S.exams.push({ k: "mock", p: Math.min(100, Math.round((EXAM.pass - 100) / 8) + 10), t: Date.now() }); progressScreen(); ok(/Pass estimate/.test(app.innerHTML) && /calibration/.test(app.innerHTML) && /<svg/.test(app.innerHTML) && passEst().p > 50, "progress: estimate, charts, calibration");
     themeScreen(); ok(THEMES.length === 8, "8 themes"); delete S.unl.royal; setTheme("royal"); ok(S.theme !== "royal", "locked theme refused"); S.unl.royal = 1; setTheme("royal"); ok(S.theme === "royal", "unlocked theme applied"); setTheme("dark");
     S.ui.fs = 1.25; applyTheme(); S.ui.fs = 1;
     // ---------- fx.js ----------

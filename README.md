@@ -25,7 +25,8 @@
 | **CompTIA Network+ (N10-009)** | ✅ Ready |
 | **CompTIA A+ Core 1 (220-1201)** | ✅ Ready |
 | **CompTIA A+ Core 2 (220-1202)** | ✅ Ready |
-| More exams (for example CompTIA Security+) | Planned: [help add one](https://github.com/doonoo/exam-forge/blob/main/CONTRIBUTING.md) |
+| **CompTIA Security+ (SY0-801, V8)** | ✅ Ready |
+| More exams | Planned: [help add one](https://github.com/doonoo/exam-forge/blob/main/CONTRIBUTING.md) |
 
 ### What's in the Network+ game
 
@@ -36,12 +37,20 @@
 - **Game modes:** Boss Battles, Rapid Fire, Daily Challenge, quests, streaks, achievements and music.
 - **Tracking:** Coach that targets your weakest objectives, flashcards with spaced repetition, and a readiness and progress view.
 
-### Shared by both A+ games
+### Shared by the A+ and Security+ games
 
 - **Learn:** Coach for your weakest objectives, a step-by-step Tutor for every objective, cheat sheets, an Objectives Map, and confidence tags (Sure/Unsure/Guessing) with calibration.
 - **Play:** Custom Game, Daily Challenge, Rapid Fire (Classic, Blitz, Survival, Sprint, with Fever), Boss Battles with an HP bar, daily quests and chests, streak freezes and a weekly XP goal.
 - **Track:** pass estimate, score and readiness charts, objective heatmap and exam-day countdown.
 - **Feel:** 8 themes, text size, offline music and arcade effects.
+
+### What's in the Security+ game
+
+- **Study guide** for all 27 official SY0-801 (V8) objectives, including the new AI threats objective (2.6), weighted like the exam (16/24/19/27/14).
+- **236 original practice questions** (16 with exhibits such as sign-in logs, SPF and DMARC records, firewall rule bases, nmap output, a CVSS vector, certificate details and risk tables), each explaining why every wrong answer is wrong.
+- **6 hands-on labs:** build screened-subnet firewall rules, stop spoofing with SPF/DKIM/DMARC, write an identity and access policy, harden a Linux web server, plan backups and disaster recovery around RTO/RPO, and protect customer data (tokenization, masking, deidentification, retention).
+- **8 incident cases:** a credential-phishing login page, ransomware, password spraying, data exfiltration, an exposed storage bucket, business email compromise with a deepfake call, a critical VPN flaw and an AI assistant hit by prompt injection.
+- **12 PBQ sims** (control types and categories, threat actors, malware, indicators of compromise, email security, resilience, data protection, risk treatment, agreements, access control models, AI threats), five cheat sheets, flashcards for secure ports, acronyms and tools, and a 90-question mock exam.
 
 ### What's in the A+ Core 2 game
 
@@ -80,7 +89,7 @@ After the first visit, the website also works offline.
 
 Every question is **original**. It's written for this project and mapped to the vendor's **public** exam objectives. Never add questions or text copied from real exams ("brain dumps"), practice tests, books, courses or videos. Copying infringes copyright, and certification bodies can revoke the certification of anyone who uses brain-dump material. The full rules are in [CONTRIBUTING.md](https://github.com/doonoo/exam-forge/blob/main/CONTRIBUTING.md).
 
-The official objectives PDFs aren't included. You can download them from the vendor (for example, comptia.org → Network+ or A+ → Exam objectives).
+The official objectives PDFs aren't included. You can download them from the vendor (for example, comptia.org → Network+, A+ or Security+ → Exam objectives).
 
 ## For developers
 
