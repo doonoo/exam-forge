@@ -33,16 +33,16 @@
 - **Study guide** for all 25 official objectives. Every bullet in the objectives is taught, with scenarios and common traps.
 - **519 original practice questions.** Each one has a detailed explanation, including why every wrong answer is wrong.
 - **Exam-style practice:** exhibits, "Choose two" questions, performance-based questions (PBQs), and a 90-question mock exam with flag-and-review. One of each mock's PBQs is a live Config Lab terminal, like the real exam's simulations.
-- **Hands-on labs:** 23 **Config Labs** where you type real commands on Cisco IOS-style switches and routers (VLANs, trunks, static routes, OSPF, LACP, NAT/PAT, STP root bridge, router-on-a-stick, FHRP, ACLs, port security, hardening, DHCP snooping, AAA, monitoring, IPv6), plus vendor-neutral wireless, cloud and DNS consoles. 15 Network Lab troubleshooting tickets with a simulated terminal, 21 troubleshooting cases and a subnetting trainer. Labs also appear in the Study Guide, Practice and Coach, and after a missed question.
-- **Game modes:** Boss Battles, Rapid Fire, Daily Challenge, quests, streaks, achievements and music.
-- **Tracking:** Coach that targets your weakest objectives, flashcards with spaced repetition, and a readiness and progress view.
+- **Hands-on labs:** 23 **Config Labs** where you type real commands on Cisco IOS-style switches and routers (VLANs, trunks, static routes, OSPF, LACP, NAT/PAT, STP root bridge, router-on-a-stick, FHRP, ACLs, port security, hardening, DHCP snooping, AAA, monitoring, IPv6), plus vendor-neutral wireless, cloud and DNS consoles. 15 Network Lab troubleshooting tickets with a clickable topology and a simulated terminal, a typed-answer subnetting trainer and a VLSM subnet planner.
+- **21 troubleshooting cases** that follow the CompTIA methodology step by step, showing command output after each right call, and 15 PBQ sims including firewall rule order and "allowed or denied?" puzzles that are generated fresh every time.
+- Network+ runs on the same engine as the other exams (since 1.13.0), so it has the same look and every shared feature below.
 
-### Shared by the A+ and Security+ games
+### Shared by every game
 
 - **Learn:** Coach for your weakest objectives, a step-by-step Tutor for every objective, cheat sheets, an Objectives Map, and confidence tags (Sure/Unsure/Guessing) with calibration.
 - **Play:** Custom Game, Daily Challenge, Rapid Fire (Classic, Blitz, Survival, Sprint, with Fever), Boss Battles with an HP bar, daily quests and chests, streak freezes and a weekly XP goal.
 - **Track:** pass estimate, score and readiness charts, objective heatmap and exam-day countdown.
-- **Feel:** 8 themes, text size, offline music and arcade effects.
+- **Feel:** 8 themes, text size, 16 offline music tracks (lo-fi, chiptune, synthwave, ambient, dubstep, techno, drum & bass, trance, piano, rock, punk, blues, boom bap, trap, G-funk and a boss theme) and arcade effects.
 
 ### What's in the Security+ game
 

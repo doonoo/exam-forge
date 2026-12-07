@@ -3,7 +3,7 @@
 // Extracts the page's <script>, stubs the DOM/browser APIs, validates all content,
 // then plays every mode. Exits non-zero on the first failure.
 const fs = require("fs");
-const file = process.argv[2] || require("path").join(__dirname, "..", "exams", "network-plus-n10-009", "index.html");
+const file = process.argv[2] || require("path").join(__dirname, "..", "legacy", "netplus-classic", "index.html");
 const html = fs.readFileSync(file, "utf8");
 const m = html.match(/<script>([\s\S]*)<\/script>/);
 if (!m) { console.error("FAIL: no <script> block found"); process.exit(1); }

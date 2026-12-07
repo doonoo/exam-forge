@@ -170,7 +170,7 @@ function practiceSetup(){stopTimer();keyHandler=null;window.scrollTo(0,0);if(!PF
    <p class="sub" style="font-size:12px;margin-top:8px">Endless keeps going until you press End session. Quick 10 gives you a score at the end.</p></div>`}
 
 /* ---------- PBQ sims ---------- */
-function simBuild(s){const rows=sample(s.pairs,Math.min(s.n||5,s.pairs.length)).map(([l,a])=>({l,a}));return {inst:s.inst,rows,choices:shuffle([...new Set(s.pairs.map(p=>p[1]))])}}
+function simBuild(s){if(s.build)return s.build();const rows=sample(s.pairs,Math.min(s.n||5,s.pairs.length)).map(([l,a])=>({l,a}));return {inst:s.inst,rows,choices:shuffle([...new Set(s.pairs.map(p=>p[1]))])}}
 let SM=null;
 function simList(){stopTimer();keyHandler=null;window.scrollTo(0,0);app.innerHTML=`<div class="topline"><button class="back" onclick="home()">← Home</button></div><h1>🧪 Sim Lab</h1><p class="sub">Performance-based questions (PBQs): match every row, then check. These also appear in the mock exam.</p>
   <div class="slist">${EXAM.sims.map(s=>{const b=S.simBest[s.id];return `<button class="scen" onclick="startSim('${s.id}')"><div><div class="t">${esc(s.title)} <span class="tag">Obj ${s.obj}</span></div><div class="d">${esc(s.desc)}</div></div><span class="badge ${b===100?"done":""}">${b!=null?b+"%":"new"}</span></button>`}).join("")}</div>`}

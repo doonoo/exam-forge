@@ -1,5 +1,5 @@
 /* =====================================================================
-   FX — offline music (Web Audio sequencer, 8 tracks, scene-based auto
+   FX — offline music (Web Audio sequencer; engine/music.js supplies 16 tracks; scene-based auto
    mode, shuffle) and arcade effects (hit pops, streak callouts, screen
    shake, Boss HP bar with enrage, round intros, rank stamps, confetti,
    animated background). Everything is optional, respects
@@ -36,12 +36,12 @@ function muStep(T,t){const st=MU.step%16,sx=st%2?T.swing*(60/T.bpm/4):0,tt=t+sx,
   const dens=T.mood==="chill"?.28:.55;if(MU.rnd()<dens){const k=[0,2,4,7][Math.floor(MU.rnd()*4)];tone(tt,N2F(noteOf(T,deg+k,1)),spb*(T.mood==="chill"?.9:.3),T.lead,T.lead==="sine"||T.lead==="triangle"?.07:.035)}}
 function muTick(){const c=MU.ctx,T=MU.tr;if(!c||!T)return;const dur=60/T.bpm/4;while(MU.next<c.currentTime+.15){muStep(T,MU.next);MU.next+=dur;MU.step++;if(MU.step%16===0){MU.bar++;if(MU.bar%32===0&&S.audio.mode!=="track")muPlay(muChoose(),true)}}}
 function muChoose(){const a=S.audio,sc=MU.scene;if(a.mode==="track")return TRACKS.find(t=>t.id===a.track)||TRACKS[0];const pool=a.mode==="chill"?TRACKS.filter(t=>t.mood==="chill"):a.mode==="hype"?TRACKS.filter(t=>t.mood==="hype"):a.mode==="all"?TRACKS
-  :sc==="boss"?[TRACKS[7]]:sc==="rapid"?TRACKS.filter(t=>["chip","dnb","techno"].includes(t.id)):sc==="round"?TRACKS.filter(t=>["synth","chip","rain"].includes(t.id)):TRACKS.filter(t=>t.mood==="chill");
+  :sc==="boss"?[TRACKS.find(t=>t.id==="epic"||t.id==="boss")||TRACKS[0]]:sc==="rapid"?TRACKS.filter(t=>["chip","dnb","techno","dubstep","punk","trance"].includes(t.id)):sc==="round"?TRACKS.filter(t=>["synth","chip","rain","rock","trap","techno"].includes(t.id)):TRACKS.filter(t=>t.mood==="chill");
   const others=pool.filter(t=>t!==MU.tr);return pick(others.length?others:pool)}
 function muPlay(T,keep){if(!S.audio.on||!muCtx())return;if(MU.ctx.state==="suspended"&&MU.ctx.resume)MU.ctx.resume();if(MU.tr===T&&keep!==true&&MU.timer)return;MU.tr=T;MU.step=0;MU.bar=0;MU.next=MU.ctx.currentTime+.08;let h=0;for(const ch of T.id)h=h*31+ch.charCodeAt(0);MU.rnd=seeded(T.id+Date.now()%997);
   if(!MU.timer)MU.timer=setInterval(muTick,40);muNow()}
 function muStop(){if(MU.timer){clearInterval(MU.timer);MU.timer=null}MU.tr=null;muNow()}
-function muScene(sc){if(MU.scene===sc)return;MU.scene=sc;if(S.audio.on&&S.audio.mode==="auto"){const T=muChoose();if(!MU.tr||T.mood!==MU.tr.mood||sc==="boss"||MU.tr.id==="boss")muPlay(T,true)}}
+function muScene(sc){if(MU.scene===sc)return;MU.scene=sc;if(S.audio.on&&S.audio.mode==="auto"){const T=muChoose();if(!MU.tr||T.mood!==MU.tr.mood||sc==="boss"||MU.tr.id==="boss"||MU.tr.id==="epic")muPlay(T,true)}}
 function muNow(){const el=document.getElementById("munow");if(el)el.textContent=MU.tr?"♪ "+MU.tr.n:"Music off"}
 function muToggle(){S.audio.on=!S.audio.on;save();if(S.audio.on)muPlay(muChoose(),true);else muStop();fxPanel()}
 function muNext(){if(!S.audio.on){S.audio.on=true;save()}muPlay(muChoose(),true);fxPanel()}

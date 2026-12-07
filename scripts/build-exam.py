@@ -51,9 +51,14 @@ def build(d):
 {r('engine/terminal.js')}
 {r('engine/secterm.js')}
 {r('engine/labs.js')}
+{r('engine/compat.js')}
+{r('engine/configlab.js')}
+{r('engine/netlab.js')}
+{r('engine/subnet.js')}
 {r('engine/cases.js')}
 {r('engine/plus.js')}
 {r('engine/fx.js')}
+{r('engine/music.js')}
 {r('engine/ui.js')}
 /* ================= BOOT ================= */
 if("serviceWorker"in navigator&&/^https?:$/.test(location.protocol)&&!window.Capacitor)navigator.serviceWorker.register("../../sw.js").catch(()=>{{}});
@@ -66,10 +71,11 @@ hud();home();
     open(out, "w", encoding="utf-8").write(page); print("built", cfg["out"], len(page), "bytes")
 VER = json.load(open(os.path.join(ROOT, "package.json")))["version"]
 def stamp(path, pat, rep):
+    if not os.path.exists(path): return
     t = open(path, encoding="utf-8").read(); n = re.sub(pat, rep, t, count=1)
     if n != t: open(path, "w", encoding="utf-8").write(n)
-# keep the version label in step on the hand-made pages too
-stamp(os.path.join(ROOT, "exams", "network-plus-n10-009", "index.html"), r'Free &amp; open source( · v[0-9.]+)?</div>', 'Free &amp; open source · v' + VER + '</div>')
+# keep the version label in step on the hand-made pages too (the classic Network+ game is the source of the Claude artifact)
+stamp(os.path.join(ROOT, "legacy", "netplus-classic", "index.html"), r'Free &amp; open source( · v[0-9.]+)?</div>', 'Free &amp; open source · v' + VER + '</div>')
 stamp(os.path.join(ROOT, "index.html"), r'Fonts: SIL Open Font License\.( · v[0-9.]+)?', 'Fonts: SIL Open Font License. · v' + VER)
 for d in sys.argv[1:] or sorted(os.path.relpath(p, ROOT) for p in glob.glob(os.path.join(ROOT, "content", "*")) if os.path.isdir(p)):
     build(d)

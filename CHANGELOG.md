@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.13.0 (2026-12-07): Network+ joins the shared engine
+
+- **Network+ now runs on the same engine as A+ and Security+,** so every exam looks and works the same: home screen, Practice, Study Guide, Tutor, Coach, Rapid Fire, Boss Battles, Custom Game, quests, themes and progress charts.
+- All Network+ content moved over: 519 questions with full explanations, lessons with deep dives, scenarios, traps and the official checklist for all 25 objectives, 21 troubleshooting cases (now with methodology step tags and command output after each right call), 15 PBQ sims (the firewall rule-order and "allowed or denied?" puzzles are generated fresh each time), ports, acronyms, commands and OSI flashcards, and cheat sheets.
+- **Network+-only features are now engine modules any exam can use:** Config Lab (23 labs, also as a live-terminal PBQ in the mock exam), Network Lab (15 tickets), the subnetting trainer, a new VLSM subnet planner, and generated subnetting drills in Practice.
+- **16-track music pack for every exam:** the Network+ game's hand-written tracks (lo-fi, chiptune, synthwave, ambient, dubstep, techno, drum & bass, trance, piano, rock, punk, blues, boom bap, trap, G-funk and the boss theme) replace the engine's 8 generated tracks.
+- Network+ progress starts fresh on the new version (new save key). The previous save is left untouched in the browser.
+- The original hand-built Network+ game is kept in `legacy/netplus-classic/` as the source of the Claude edition and is still tested.
+
 ## 1.12.1 (2026-12-07): one Practice screen for every exam
 
 - The A+ and Security+ Practice screens now match Network+: domain chips with a check mark, a styled objective picker, and a **Question type** row — Mixed, Written questions, Exam-style only (exhibits and Choose two), and Drills (ports, acronyms, tools). The question count updates as you choose.

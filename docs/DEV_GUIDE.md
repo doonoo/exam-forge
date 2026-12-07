@@ -62,9 +62,11 @@ npm test
 The test validates all content (alignment, duplicates, answer-length balance, objective coverage), renders every screen and plays every mode headlessly. Run it a few times before publishing, because some sections are randomized. Fix failures in the game, not by weakening the test.
 
 
-## Engine-based exams (A+ Core 1, A+ Core 2, Security+ and newer)
+## Engine-based exams (every exam since 1.13.0)
 
-Newer exams don't copy the Network+ game. They share one engine. Current engine exams: `content/a-plus-core1-220-1201`, `content/a-plus-core2-220-1202` and `content/security-plus-sy0-801` (save key `secplus-sy0-801-v1`, backup prefix `SECPLUS`, pass 750).
+All exams share one engine. Engine exams: `content/network-plus-n10-009` (save key `netplus-n10-009-v2`, backup prefix `NETPLUS2`, pass 720), `content/a-plus-core1-220-1201`, `content/a-plus-core2-220-1202` and `content/security-plus-sy0-801` (save key `secplus-sy0-801-v1`, backup prefix `SECPLUS`, pass 750).
+
+**Network+ moved to the engine in 1.13.0.** Its content was extracted from the hand-built game: `01-meta.js` (ports, acronyms, commands as tools, OSI facts, 13 static sims), `02-lessons.js` (STUDY + DEEP + official checklist), `03-questions.js` (q0–q180 written concepts, then q181–q518 exam-style; append at the end), `04-cases.js`, `05-refs.js`, `06-config-labs.js`, `07-network-lab.js`, `08-flags.js` (`EXAM.subnet=true`), `09-firewall-sims.js` (generated sims with `build()`). The original game lives on in `legacy/netplus-classic/index.html` as the source of the Claude artifact edition (cloud save + AI tutor); `tests/netplus.test.js` still tests it. The old save key `netplus-gm-v1` is untouched.
 
 **Adding an exam:** create `content/<exam-id>/` with `01-meta.js`, lessons, questions and `exam.json`; add an entry to `exams.js`, the page to `PRECACHE` in `sw.js`, and the folder name to the default list at the top of `tests/forge.test.js`. Map every question to the official objectives and write it yourself.
 
@@ -87,9 +89,21 @@ A lab with `term:"win"` or `term:"linux"` (and `elev:true` to show the Run as ad
 
 Optional quality bars an exam can set (see `content/security-plus-sy0-801/28-quality.js`), all enforced by the tests: `EXAM.minExplWords` (minimum words per explanation), `EXAM.minMulti` (minimum Choose-two questions), `EXAM.minExhibits`, and `EXAM.requireChk` (every lesson needs `chk:[[title, description], ...]` with at least 5 items — the official objective checklist). Explanation overrides can live in separate files, e.g. `[[index, "text"], ...].forEach(([i,t]) => { EXAM.qs[i][5] = t });`.
 
+### Network+ modules (engine/compat.js, configlab.js, netlab.js, subnet.js, music.js)
+
+Loaded after `labs.js` (music after `fx.js`). Each one stays inert unless the exam's content turns it on, so any exam can use them.
+
+- **compat.js:** `tEsc`, `rr(a,b)` (random int, inclusive), `confetti()`, `labsHub()` for code moved from the Network+ game. Note the engine's own `ri(n)` takes one argument.
+- **configlab.js:** the IOS/WLC/cloud/DNS command simulator. Labs go in `EXAM.clabs=[{id,obj,title,tag,brief,init()→[devices],tasks:[[text,D=>bool]],hints,solution:[[devIdx,[cmds]]],wrap}]` (device builders `clSw`, `clRouter`, `clWlc`, `clCloud`, `clDns`). Add commands by pushing `[mode, "keywords N W IP REST", handler(dev,args,neg)]` onto `CL_IOS`. State `S.clab`. In the mock, one sim PBQ is swapped for a same-domain Config Lab (`mkClPbq`, `mockClRun`), graded on submit by `labPbqGrade`.
+- **netlab.js:** troubleshooting tickets with a clickable topology (PC, SW1, R1, SRV1, ISP) and a simulated Windows terminal. Tickets go in `EXAM.nlabs=[{id,obj,title,tag,ticket,st:{flags},fault:[[text,ok,fb]×4],fix:[...]}]`; output comes from the flags in `nlRun`/`nlDevOut`. State `S.nlab`.
+- **subnet.js:** with `EXAM.subnet=true`: typed-answer trainer (`startSubnet`, best streak `S.snBest`), VLSM planner (`vlsmStart`, `S.vlsmBest`), the IPv4 helpers (`ip2i`, `i2ip`, `maskOf`, `calc`, `explainBlock`), and generated multiple-choice subnet drills mixed into `genDrill`.
+- **music.js:** the 16 hand-written tracks from the Network+ game, each with `play(step, time, stepDuration)`; it replaces the engine's generated tracks for every exam (the `muStep` wrapper calls `play`).
+- **Sims with `build()`:** an `EXAM.sims` entry may supply `build()` returning `{inst, rows:[{l,a}], choices}` instead of static `pairs`.
+- **Labs hub:** `labToolList()` in labs.js adds Config Lab, Network Lab, Subnetting and VLSM cards to the Labs screen and home card when present.
+
 ### Troubleshooting cases (engine/cases.js)
 
-`EXAM.cases=[{id, obj, also?, icon, title, story, steps:[{q, o:[[text, good, feedback], ...]}], wrap}]` with exactly one good option per step. Stars: 3 with no wrong picks, 2 with up to two, otherwise 1. Saved in `S.cases`.
+`EXAM.cases=[{id, obj, also?, icon, title, story, steps:[{q, o:[[text, good, feedback], ...], m?, r?}], wrap}]` with exactly one good option per step. Optional `m` (CompTIA troubleshooting step 1–7, shown as a tag) and `r` (output shown after the right pick). Stars: 3 with no wrong picks, 2 with up to two, otherwise 1. Saved in `S.cases`.
 
 ### Plus features (engine/plus.js) and effects (engine/fx.js)
 
@@ -100,7 +114,7 @@ Loaded after `cases.js`. Both modules wrap engine functions (`const _x=fn; fn=fu
 - **Quests:** `QUESTS` holds `[event, goal, text, tier]`; one quest per tier is picked each day. Fire progress with `qev(event, n, isMax)`.
 - **Reference sheets:** `EXAM.refs=[{id, t, html}]` in a content file (see `13-refs.js` / `14-refs.js`). Tools, ports, acronyms and facts get automatic sheets.
 - **Themes:** `THEMES` sets CSS variables; unlock rules are `lvl`, `streak`, `labsN` or `chest`.
-- **Music:** `TRACKS` are parameters for a small Web Audio sequencer (`bpm`, `root`, scale, chord degrees, drum pattern). Auto mode picks a track by scene (`home`, `study`, `round`, `rapid`, `boss`). Music never starts without a tap.
+- **Music:** `TRACKS` come from `engine/music.js` (16 tracks with `play()`); the fx.js sequencer schedules them. Auto mode picks a track by scene (`home`, `study`, `round`, `rapid`, `boss`). Music never starts without a tap.
 - Everything guards missing browser APIs (AudioContext, matchMedia, canvas), so the headless test can run it.
 - **engine/ui.js** (loaded last) replaces `home()` with the Network+ layout and adds `missionHtml()`, `tutorHome()`, `setExamAsk()`, `confirmReset()`, quest XP (`QXP`, paid once per quest via `q.paid`) and quest-first `nextStep()`. Keep A+ and Network+ home screens visually in step when changing either.
 

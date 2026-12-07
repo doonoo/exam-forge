@@ -3,7 +3,7 @@
 // Validates the EXAM content, renders every screen and plays every mode. Exits non-zero on failure.
 const fs = require("fs"), path = require("path");
 const files = process.argv.slice(2);
-if (!files.length) files.push(...["a-plus-core1-220-1201", "a-plus-core2-220-1202", "security-plus-sy0-801"].map(d => path.join(__dirname, "..", "exams", d, "index.html")).filter(fs.existsSync));
+if (!files.length) files.push(...["network-plus-n10-009", "a-plus-core1-220-1201", "a-plus-core2-220-1202", "security-plus-sy0-801"].map(d => path.join(__dirname, "..", "exams", d, "index.html")).filter(fs.existsSync));
 
 function runPage(file) {
   const html = fs.readFileSync(file, "utf8");
@@ -59,7 +59,7 @@ function runPage(file) {
     if (EXAM.requireChk) objIds.forEach(o => { const C = EXAM.lessons[o].chk; ok(Array.isArray(C) && C.length >= 5, "official checklist for " + o);
       C.forEach((it, j) => ok(Array.isArray(it) && it[0] && it[1] && it[1].length > 15, "checklist item " + o + "#" + j + " has a title and description")); });
     const lp = longest / single; ok(lp <= 0.4, "answer-length balance: correct option is longest in " + Math.round(lp * 100) + "% of questions (max 40%)");
-    EXAM.sims.forEach(s => { ok(s.id && s.title && s.obj && s.pairs.length >= (s.n || 5), "sim " + s.id + " pairs");
+    EXAM.sims.forEach(s => { ok(s.id && s.title && s.obj && (s.build || s.pairs.length >= (s.n || 5)), "sim " + s.id + " pairs");
       ok(new Set(s.pairs.map(p => p[0])).size === s.pairs.length, "sim " + s.id + " duplicate row"); ok(objIds.includes(s.obj), "sim " + s.id + " objective"); });
     ok(new Set(EXAM.acr.map(a => a[0])).size === EXAM.acr.length, "duplicate acronym");
     const TL = EXAM.tools || []; ok(new Set(TL.map(t => t[0])).size === TL.length && new Set(TL.map(t => t[1])).size === TL.length, "tools unique");
@@ -97,12 +97,15 @@ function runPage(file) {
     const d = {}; R.qs.filter(q => !q.pbq).forEach(q => d[q.d] = (d[q.d] || 0) + 1);
     ok(Object.keys(d).length === Object.keys(EXAM.domains).length, "mock covers every domain");
     R.qs.forEach((q, i) => { navGo(i); ok(app.innerHTML.length > 100, "mock item " + i + " renders");
-      if (q.lab) { ok(app.innerHTML.includes("lbscreen"), "lab PBQ renders its console"); const sol = q.L.solution; if (q.L.term) { sol.slice(0, Math.ceil(sol.length / 2)).forEach(x => x === "@elevate" ? (q.st.admin || termElevate()) : termRun(x)); } else sol.slice(0, Math.ceil(sol.length / 2)).forEach(([id, v]) => labSet(id, v)); ok(qDone(q), "lab PBQ counts as answered after a change"); (q.L.panels || []).forEach((p, t) => { labTab(t); ok(app.innerHTML.includes(esc(p.name)), "lab PBQ tab " + p.name); }); }
+      if (q.cl) { ok(app.innerHTML.includes("mterm") && !app.innerHTML.includes("cltask ok"), "config lab PBQ shows a terminal and no ticks"); ok(!qDone(q), "config lab PBQ starts unanswered");
+        for (const [dev, cmds] of q.L.solution) { if (q.st.devs.length > 1) mockClDev(dev); cmds.slice(0, Math.ceil(cmds.length / 2)).forEach(c => mockClRun(c)); } ok(qDone(q), "config lab PBQ answered after commands"); }
+      else if (q.lab) { ok(app.innerHTML.includes("lbscreen"), "lab PBQ renders its console"); const sol = q.L.solution; if (q.L.term) { sol.slice(0, Math.ceil(sol.length / 2)).forEach(x => x === "@elevate" ? (q.st.admin || termElevate()) : termRun(x)); } else sol.slice(0, Math.ceil(sol.length / 2)).forEach(([id, v]) => labSet(id, v)); ok(qDone(q), "lab PBQ counts as answered after a change"); (q.L.panels || []).forEach((p, t) => { labTab(t); ok(app.innerHTML.includes(esc(p.name)), "lab PBQ tab " + p.name); }); }
       else if (q.pbq) q.data.rows.forEach((r, j) => pbqSet(j, j % 2 ? r.a : q.data.choices[0]));
       else if (i % 9) { (Math.random() < .75 ? q.cs : q.opts.map((o, k) => k).filter(k => !q.cs.includes(k)).slice(0, q.cs.length)).forEach(j => answer(j)); } });
     navFlag(); navReview(); ok(app.innerHTML.length > 100, "mock review grid");
     navSubmitAsk(1); ok(document.getElementById("modal").innerHTML.includes("Submit"), "submit modal");
     endRound(); ok(R.graded, "mock graded"); ok(R.qs.filter(q => q.pbq).every(q => q.credit >= 0 && q.rowRes), "PBQs graded with partial credit");
+    if (CL_LABS.length && !(EXAM.labs || []).length) { const ex0 = S.exams.length; let seen = 0; for (let k = 0; k < 8; k++) { startRound("mock"); const cq = R.qs.find(q => q.cl); if (cq) { seen++; const j = R.qs.indexOf(cq); navGo(j); for (const [dev, cmds] of cq.L.solution) { if (cq.st.devs.length > 1) mockClDev(dev); cmds.forEach(c => mockClRun(c)); } endRound(); ok(cq.credit === 1 && app.innerHTML.length > 100, "full config lab solution earns full PBQ credit"); } } ok(seen >= 1, "mocks include config lab PBQs"); S.exams.length = ex0; }
     if ((EXAM.labs || []).length) { const lq = R.qs.find(q => q.lab); ok(lq, "mock includes a hands-on lab PBQ"); ok(lq.credit > 0 && lq.credit < 1, "lab PBQ gets partial credit (" + lq.credit + ")");
       ok(app.innerHTML.includes("Practice this lab") && app.innerHTML.includes("Solution"), "mock results show the lab solution"); }
     ok(/\\b\\d{3}\\b/.test(app.innerHTML), "scaled score shown");
@@ -175,6 +178,33 @@ function runPage(file) {
       ok(EXAM.cases.length < 5 || S.ach.detective, "Detective achievement");
       studyObj(EXAM.cases[0].obj); ok(app.innerHTML.includes("startCase("), "study page links cases");
     }
+    // config lab (engine/configlab.js)
+    if (CL_LABS.length) {
+      ok(new Set(CL_LABS.map(l => l.id)).size === CL_LABS.length, "config lab ids unique");
+      const run = (id, cmds) => { clStart(id); for (const [dev, list] of cmds) { clSetDev(dev, true); for (const c of list) clCmd(c); } return clChecks(); };
+      for (const L of CL_LABS) { clStart(L.id); ok(!clChecks().every(x => x[1]), "config lab " + L.id + " must not start solved"); ok(L.hints.length >= 3 && L.tasks.length >= 3 && objIds.includes(L.obj), "config lab " + L.id + " content");
+        const ch = run(L.id, L.solution); ok(ch.every(x => x[1]), "config lab " + L.id + " solved by its solution: " + ch.filter(x => !x[1]).map(x => x[0]).join(" | "));
+        ok(CL.done && S.clab[L.id] && S.clab[L.id].stars === 3, "config lab " + L.id + " gives 3 stars"); ok(!/Invalid input|Ambiguous/.test(CL.log[CL.dev].join(" ")), "config lab " + L.id + " solution has no errors"); }
+      let ch = run("acl", [[0, ["en", "conf t", "ip access-list extended PAYROLL", "permit ip any any", "interface gi0/2", "ip access-group PAYROLL out"]]]); ok(!ch[2][1], "permit ip any any must fail");
+      ch = run("pat", [[0, ["en", "conf t", "int gi0/0", "ip nat inside", "int gi0/1", "ip nat outside", "access-list 1 permit 192.168.10.0 0.0.0.255", "ip nat inside source list 1 interface gi0/1"]]]); ok(!ch[3][1], "NAT without overload isn't PAT");
+      clHome(); ok(app.innerHTML.includes("Config Lab") && app.innerHTML.includes("clStart("), "config lab home"); labList(); ok(app.innerHTML.includes("clHome()"), "labs hub links config lab");
+      home(); ok(app.innerHTML.includes("labList()"), "home shows labs when only config labs exist"); studyObj("2.1"); ok(app.innerHTML.includes("Config Labs for 2.1"), "study page lists config labs"); }
+    // network lab (engine/netlab.js)
+    if (NL_SCEN.length) {
+      NL_SCEN.forEach((s, i) => { ok(s.fault.filter(o => o[1]).length === 1 && s.fix.filter(o => o[1]).length === 1, "network lab " + s.id + " has one right fault and fix");
+        nlStart(i); for (const c of ["ipconfig /all", "ping 192.168.10.1", "ping 8.8.8.8", "nslookup www.example.com", "tracert 8.8.8.8", "arp -a", "curl https://www.example.com", "help"]) ok(typeof nlRun(c) === "string" && nlRun(c).length, "network lab command " + c);
+        for (const d of ["pc", "sw1", "r1", "srv", "isp"]) ok(nlDevOut(d).length > 10, "device output " + d);
+        const fo = NL.fo.findIndex(k => s.fault[k][1]); document.getElementById("nl" + fo).disabled = false; nlPick(fo); ok(NL.stage === "fix", "right fault moves on: " + s.id); nlNext();
+        const xo = NL.xo.findIndex(k => s.fix[k][1]); document.getElementById("nl" + xo).disabled = false; nlPick(xo); ok(NL.done && S.nlab[s.id], "network lab " + s.id + " completes"); });
+      nlStart(0); ok(nlRun("ipconfig /all").includes("169.254"), "vlan ticket shows APIPA"); nlHome(); ok(app.innerHTML.includes("Network Lab"), "network lab home"); labList(); ok(app.innerHTML.includes("nlHome()"), "labs hub links network lab"); }
+    // subnetting + VLSM (engine/subnet.js)
+    if (EXAM.subnet) {
+      startSubnet(); for (let k = 0; k < 60; k++) { document.getElementById("snin").value = sn.q.ans; checkSubnet(); ok(sn.ok === k + 1, "typed subnet answer accepted: " + sn.q.prompt); nextSubnet(); }
+      ok(S.snBest >= 60 && S.ach.sniper, "subnet streak and Sniper achievement"); for (let k = 0; k < 400; k++) { const q = genSubnetMC(); ok(q.opts.length === 4 && new Set(q.opts).size === 4 && q.cs.length === 1, "subnet drill has 4 distinct options: " + q.prompt + " " + q.opts.join("|")); }
+      for (let k = 0; k < 30; k++) { const c = calc(ip2i([10, 1, k, 77]), 26); ok(i2ip(c.net) === "10.1." + k + ".64" && i2ip(c.bc) === "10.1." + k + ".127" && c.hosts === 62, "subnet math"); }
+      for (let k = 0; k < 20; k++) { vlsmStart(); const bi = ip2i([...VL.d.base, 0]); let off = 0; VL.d.rows.forEach((r, i) => { ok(r.net === off && Math.pow(2, 32 - r.p) - 2 >= r.hosts && (r.p === 30 || Math.pow(2, 32 - r.p - 1) - 2 < r.hosts), "VLSM plan is largest-first and tight"); off += Math.pow(2, 32 - r.p);
+          document.getElementById("vp" + i).value = "/" + r.p; document.getElementById("vn" + i).value = i2ip(bi + r.net); }); ok(off <= 256, "VLSM fits in the /24"); vlsmCheck(); ok(VL.score === VL.d.rows.length, "VLSM correct plan scores full marks"); }
+      vlsmStart(); vlsmCheck(); ok(VL.score === 0, "empty VLSM plan scores zero"); labList(); ok(app.innerHTML.includes("startSubnet()") && app.innerHTML.includes("vlsmStart()"), "labs hub links subnetting and VLSM"); }
     // flashcards
     for (const id in decks()) { startFC(id, true); for (let i = 0; i < 6 && FC.cards[FC.i]; i++) { flipFC(); rateFC(i % 3 !== 0); } }
     ok(Object.keys(S.fc).length > 10, "flashcard SRS records");
@@ -219,7 +249,13 @@ function runPage(file) {
     themeScreen(); ok(THEMES.length === 8, "8 themes"); delete S.unl.royal; setTheme("royal"); ok(S.theme !== "royal", "locked theme refused"); S.unl.royal = 1; setTheme("royal"); ok(S.theme === "royal", "unlocked theme applied"); setTheme("dark");
     S.ui.fs = 1.25; applyTheme(); S.ui.fs = 1;
     // ---------- fx.js ----------
-    fxPanel(); ok(els.modal.innerHTML.includes("Boss Battle Epic") && TRACKS.length === 8, "music panel lists 8 tracks"); muToggle(); muNext(); muSet("mode", "hype"); muSet("vol", .3); muToggle(); closeModal();
+    fxPanel(); ok(els.modal.innerHTML.includes("Boss Battle Epic") && els.modal.innerHTML.includes("Arena Rock") && TRACKS.length === 16 && TRACKS.every(t => t.play && t.bpm && t.n), "music panel lists the 16-track pack");
+    { const P = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, setTargetAtTime() {}, exponentialRampToValueAtTime() {}, cancelScheduledValues() {} }); let nodes = 0;
+      const fake = { currentTime: 0, sampleRate: 8000, destination: {}, createGain() { nodes++; return { gain: P(), connect() {} }; }, createOscillator() { nodes++; return { type: "", frequency: P(), detune: P(), connect() {}, start() {}, stop() {} }; },
+        createBiquadFilter() { return { type: "", frequency: P(), Q: P(), connect() {} }; }, createBuffer(c, n) { return { getChannelData: () => new Float32Array(n) }; }, createBufferSource() { nodes++; return { buffer: null, connect() {}, start() {}, stop() {} }; }, createWaveShaper() { return { curve: null, oversample: "", connect() {} }; } };
+      const keepC = MU.ctx, keepM = MU.master; MU.ctx = fake; MU.master = fake.createGain();
+      for (const T of TRACKS) { const n0 = nodes; for (let st = 0; st < 128; st++) { MU.step = st; muStep(T, st * .1); } ok(nodes - n0 > 60, T.id + " should schedule plenty of notes"); }
+      MU.ctx = keepC; MU.master = keepM; MU.step = 0; } muToggle(); muNext(); muSet("mode", "hype"); muSet("vol", .3); muToggle(); closeModal();
     S.audio.arcade = true; startRound("boss"); ok(app.innerHTML.includes("bosshp"), "boss HP bar"); const hp0 = R.bhp; ans(R.qs[R.i], true); ok(R.bhp < hp0, "boss takes damage"); quitRound && quitRound();
     startRound("quick"); loop("quick-stamp", 12, 1); ok(app.innerHTML.includes("stamp"), "rank stamp on results");
 
@@ -229,7 +265,7 @@ function runPage(file) {
     let bad = false; try { parseBackup("NOPE:xyz"); } catch (e) { bad = true; } ok(bad, "invalid backup rejected");
     saveScreen(); vals.rcode = code; S.xp = 0; restoreAsk(); doRestore(); ok(S.xp === xp, "restore brings progress back");
     save(); ok(store[EXAM.key], "saved under " + EXAM.key);
-    home(); return { q: EXAM.qs.length, objs: objIds.length, sims: EXAM.sims.length + " sims, " + (EXAM.labs || []).length + " labs, " + (EXAM.cases || []).length + " cases", xp: S.xp };
+    home(); return { q: EXAM.qs.length, objs: objIds.length, sims: EXAM.sims.length + " sims, " + (EXAM.labs || []).length + " labs, " + (EXAM.cases || []).length + " cases" + (CL_LABS.length ? ", " + CL_LABS.length + " config labs" : "") + (NL_SCEN.length ? ", " + NL_SCEN.length + " network lab tickets" : "") + (EXAM.subnet ? ", subnetting + VLSM" : ""), xp: S.xp };
   })();`);
   return run(...Object.values(ctx), ok);
 }
