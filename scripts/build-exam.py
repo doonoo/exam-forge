@@ -2,7 +2,7 @@
 """Build a self-contained exam page from engine/ + content/<exam>/.
 Usage: python3 scripts/build-exam.py content/a-plus-core1-220-1201 [more content dirs...]
 Content files (*.js) are concatenated in name order; exam.json holds the page header and footer."""
-import json, os, sys, glob, html
+import json, os, sys, glob, html, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def r(p): return open(os.path.join(ROOT, p), encoding="utf-8").read()
 FONTS = "".join(
@@ -39,7 +39,7 @@ def build(d):
     <button class="sync snd skip" onclick="muNext()" title="Next track" aria-label="Next track">⏭</button><button id="sndbtn" class="sync snd" onclick="fxPanel()" title="Sound &amp; effects"><span class="eq"><i></i><i></i><i></i><i></i></span>🎵</button>
   </header>
   <main id="app"></main>
-  <div class="foot">{e(cfg['footer'])} · <a href="../../index.html">All exams</a> · Free &amp; open source</div>
+  <div class="foot">{e(cfg['footer'])} · <a href="../../index.html">All exams</a> · Free &amp; open source · v{VER}</div>
 </div>
 <div id="modal"></div>
 <div id="toast"></div>
@@ -63,5 +63,12 @@ hud();home();
 """
     out = os.path.join(ROOT, cfg["out"]); os.makedirs(os.path.dirname(out), exist_ok=True)
     open(out, "w", encoding="utf-8").write(page); print("built", cfg["out"], len(page), "bytes")
+VER = json.load(open(os.path.join(ROOT, "package.json")))["version"]
+def stamp(path, pat, rep):
+    t = open(path, encoding="utf-8").read(); n = re.sub(pat, rep, t, count=1)
+    if n != t: open(path, "w", encoding="utf-8").write(n)
+# keep the version label in step on the hand-made pages too
+stamp(os.path.join(ROOT, "exams", "network-plus-n10-009", "index.html"), r'Free &amp; open source( · v[0-9.]+)?</div>', 'Free &amp; open source · v' + VER + '</div>')
+stamp(os.path.join(ROOT, "index.html"), r'Fonts: SIL Open Font License\.( · v[0-9.]+)?', 'Fonts: SIL Open Font License. · v' + VER)
 for d in sys.argv[1:] or sorted(os.path.relpath(p, ROOT) for p in glob.glob(os.path.join(ROOT, "content", "*")) if os.path.isdir(p)):
     build(d)

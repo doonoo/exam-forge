@@ -1,6 +1,6 @@
 // Service worker: makes the whole site work offline after the first visit.
 // Bump VERSION whenever you change any file, so installed copies pick up the update.
-const VERSION = "exam-forge-v1.9.2";
+const VERSION = "exam-forge-v1.9.3";
 const PRECACHE = [
   "./",
   "./index.html",
@@ -24,7 +24,7 @@ const PRECACHE = [
 ];
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(PRECACHE.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", e => {
@@ -33,10 +33,18 @@ self.addEventListener("activate", e => {
     .then(() => self.clients.claim()));
 });
 
-// Cache first (instant + offline), then refresh the cached copy in the background.
+// Everything else: cache first (instant + offline), then refresh the cached copy in the background.
 self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
+  // Pages: network first, so an update shows up on the next visit; the cached copy is the offline fallback.
+  if (req.mode === "navigate") {
+    e.respondWith(caches.open(VERSION).then(async cache => {
+      try { const res = await fetch(req, { cache: "no-cache" }); if (res && res.ok) { cache.put(req, res.clone()); return res; } throw 0; }
+      catch (_) { return (await cache.match(req, { ignoreSearch: true })) || (await cache.match("./index.html")) || Response.error(); }
+    }));
+    return;
+  }
   e.respondWith(caches.open(VERSION).then(async cache => {
     const hit = await cache.match(req, { ignoreSearch: true });
     const net = fetch(req).then(res => { if (res && res.ok) cache.put(req, res.clone()); return res; }).catch(() => null);

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.3 (2026-12-07): updates show up right away
+
+- The website's offline cache now loads pages from the network first when you're online, so a new version appears on the next visit instead of after several reloads (the cached copy is still used offline). Install also bypasses the browser cache.
+- Every page footer shows the version (for example "v1.9.3"), so you can tell which build you're on.
+
 ## 1.9.2 (2026-12-03): logo goes to all exams
 
 - Tapping **EXAM·FORGE** in the top bar now opens the Exam Forge main page with every exam, on all three exams. Tapping the exam code next to it (N10-009, 220-1201, 220-1202) still returns to that exam's home screen.
