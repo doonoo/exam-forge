@@ -70,7 +70,10 @@ function runPage(file) {
 
     // ---------- screens ----------
     hud(); home(); ok(app.innerHTML.includes(EXAM.title) || app.innerHTML.includes(EXAM.code), "home renders");
-    practiceSetup(); ok(app.innerHTML.length > 200, "practice setup");
+    practiceSetup(); ok(app.innerHTML.length > 200, "practice setup"); ok(app.innerHTML.includes("chipt on") && app.innerHTML.includes("Question type") && app.innerHTML.includes("Exam-style only"), "practice setup uses chips like Network+");
+    PF.type = "exam"; for (let i = 0; i < 40; i++) { const q = genQ(PF); ok(q.exhibit || q.multi, "exam-style practice gives exhibits or Choose-two"); }
+    PF.type = "written"; for (let i = 0; i < 60; i++) ok(/^q\\d/.test(genQ(PF).key), "written practice gives no drills");
+    PF.type = "drills"; practiceSetup(); for (let i = 0; i < 20; i++) ok(!/^q\\d/.test(genQ(PF).key), "drills practice gives only drills"); PF.type = "mixed";
     studyHome(); ok(app.innerHTML.length > 200, "study home");
     objIds.forEach(o => { studyObj(o); ok(app.innerHTML.includes(o), "lesson " + o + " renders"); });
     toggleStudied(objIds[0]); ok(S.studied && S.studied[objIds[0]], "toggle studied");

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.12.1 (2026-12-07): one Practice screen for every exam
+
+- The A+ and Security+ Practice screens now match Network+: domain chips with a check mark, a styled objective picker, and a **Question type** row — Mixed, Written questions, Exam-style only (exhibits and Choose two), and Drills (ports, acronyms, tools). The question count updates as you choose.
+
 ## 1.12.0 (2026-12-07): more Network+ content
 
 - **50 new exam-style questions** (519 total), aimed at the objectives that had the fewest: OSI model, topologies, IPv4 addressing, physical installations, documentation, disaster recovery, network access and management, troubleshooting methodology, ports, appliances, cloud, wireless and performance. 9 exhibits and 7 "Choose two" questions; every one explains why each wrong answer is wrong.

@@ -397,3 +397,4 @@ input[type=range]{accent-color:var(--accent);flex:1}
 @media (prefers-reduced-motion:reduce){.fxpop,.fxban,.stamp,.cf{animation-duration:.01s}}
 .snd .eq{display:inline-flex}
 .logo .lhome{color:inherit;text-decoration:none}.logo .lsub{cursor:pointer}
+.pfsel{display:block;width:100%;max-width:560px;font-family:var(--sans);font-size:15px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px 10px}

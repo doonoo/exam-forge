@@ -419,6 +419,7 @@ input[type=range]{accent-color:var(--accent);flex:1}
 @media (prefers-reduced-motion:reduce){.fxpop,.fxban,.stamp,.cf{animation-duration:.01s}}
 .snd .eq{display:inline-flex}
 .logo .lhome{color:inherit;text-decoration:none}.logo .lsub{cursor:pointer}
+.pfsel{display:block;width:100%;max-width:560px;font-family:var(--sans);font-size:15px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px 10px}
 
 </style>
 </head>
@@ -431,7 +432,7 @@ input[type=range]{accent-color:var(--accent);flex:1}
     <button class="sync snd skip" onclick="muNext()" title="Next track" aria-label="Next track">⏭</button><button id="sndbtn" class="sync snd" onclick="fxPanel()" title="Sound &amp; effects"><span class="eq"><i></i><i></i><i></i><i></i></span>🎵</button>
   </header>
   <main id="app"></main>
-  <div class="foot">Unofficial study game for the CompTIA A+ Core 1 (220-1201) exam. All questions are original. Not affiliated with or endorsed by CompTIA. CompTIA and A+ are trademarks of CompTIA, Inc. · <a href="../../index.html">All exams</a> · Free &amp; open source · v1.12.0</div>
+  <div class="foot">Unofficial study game for the CompTIA A+ Core 1 (220-1201) exam. All questions are original. Not affiliated with or endorsed by CompTIA. CompTIA and A+ are trademarks of CompTIA, Inc. · <a href="../../index.html">All exams</a> · Free &amp; open source · v1.12.1</div>
 </div>
 <div id="modal"></div>
 <div id="toast"></div>
@@ -2812,12 +2813,13 @@ function genPort(){const p=pick(EXAM.ports);const rev=Math.random()<.5;const oth
    :mk({key:"pn"+p[0],obj:EXAM.portObj,prompt:`A packet capture shows traffic to port <b>${p[0]}</b>${p[1]?" ("+p[1]+")":""}. Which protocol is this most likely?`,c:p[2],w:others.map(o=>o[2]),ex:`Port ${p[0]} is ${p[2]}. ${p[3]}`,why:others.map(o=>`${o[2]} uses port ${o[0]}.`),gen:true})}
 function genAcr(){const a=pick(EXAM.acr);const others=sample(EXAM.acr.filter(x=>x!==a),3);
   return mk({key:"ac"+a[0],obj:a[2]||EXAM.portObj,prompt:`On the exam, what does the acronym <b>${esc(a[0])}</b> stand for?`,c:a[1],w:others.map(o=>o[1]),ex:`${a[0]} = ${a[1]}.${a[3]?" "+a[3]:""}`,why:others.map(o=>`That's ${o[0]}.`),gen:true})}
-function poolFor(f){return WRITTEN.filter(q=>(!f.dom||f.dom==="all"||domOf(q.obj)==f.dom)&&(!f.obj||q.obj===f.obj))}
+function poolFor(f){return WRITTEN.filter(q=>(!f.dom||f.dom==="all"||domOf(q.obj)==f.dom)&&(!f.obj||q.obj===f.obj)&&(f.type!=="exam"||q.exhibit||Array.isArray(q.c)))}
 function genTool(){const T=EXAM.tools,t=pick(T);const rev=Math.random()<.5;const others=sample(T.filter(x=>x!==t&&x[1]!==t[1]&&x[0]!==t[0]),3);
   return rev?mk({key:"tl"+t[0],obj:t[2],prompt:`A technician needs to <b>${t[1]}</b>. Which tool or command should be used?`,c:t[0],w:others.map(o=>o[0]),ex:`${t[0]}: ${t[1]}. ${t[3]||""}`,why:others.map(o=>`${o[0]} is used to ${o[1]}.`),gen:true})
    :mk({key:"tn"+t[0],obj:t[2],prompt:`What is <b>${esc(t[0])}</b> used for?`,c:t[1][0].toUpperCase()+t[1].slice(1),w:others.map(o=>o[1][0].toUpperCase()+o[1].slice(1)),ex:`${t[0]}: ${t[1]}. ${t[3]||""}`,why:others.map(o=>`That's ${o[0]}.`),gen:true})}
 function genDrill(){const r=Math.random(),P=(EXAM.ports||[]).length,T=(EXAM.tools||[]).length;if(P&&(r<.6||!EXAM.acr.length))return genPort();if(T&&(r<.6||!EXAM.acr.length))return genTool();return genAcr()}
-function genQ(f){f=f||{};const pool=poolFor(f);const drills=f.drills!==false&&!f.obj&&(!f.dom||f.dom==="all"||EXAM.drillDoms.includes(+f.dom));
+function genQ(f){f=f||{};const pool=poolFor(f);const drillOk=!f.obj&&(!f.dom||f.dom==="all"||EXAM.drillDoms.includes(+f.dom));if(f.type==="drills"&&drillOk)return genDrill();
+  const drills=f.drills!==false&&drillOk&&(!f.type||f.type==="mixed");
   if(drills&&Math.random()<(f.drillShare||.12))return genDrill();return mk(pick(pool.length?pool:WRITTEN))}
 function examSet(n){/* domain-weighted, no repeats */const out=[],used=new Set();const ds=Object.keys(DOMS);const counts={};let tot=0;
   ds.forEach(d=>{counts[d]=Math.round(n*DOMS[d][1]/100);tot+=counts[d]});counts[ds[ds.length-1]]+=n-tot;
@@ -2920,14 +2922,18 @@ function missHit(k){const m=S.miss.find(x=>x.key===k);if(!m||!isDue(m))return fa
 function fromMiss(m){const b=WRITTEN.find(q=>q.key===m.key);return b?mk(b):genDrill()}
 
 /* ---------- practice setup ---------- */
-let PF={dom:"all",obj:"",drills:true};
-function practiceSetup(){stopTimer();keyHandler=null;window.scrollTo(0,0);
-  app.innerHTML=`<div class="topline"><button class="back" onclick="home()">← Home</button></div><h1>🎯 Practice</h1><p class="sub">Untimed, with full explanations after every answer. Pick a focus or practice everything.</p>
-   <div class="card"><h3 style="margin-top:0">Domain</h3><div class="row" style="margin-top:0">${[["all","All domains"]].concat(Object.entries(DOMS).map(([d,v])=>[d,d+".0 "+v[0]])).map(([k,l])=>`<button class="toggle ${PF.dom==k&&!PF.obj?"on":""}" onclick="PF.dom='${k}';PF.obj='';practiceSetup()">${l}</button>`).join("")}</div>
-   <h3>Or one objective</h3><select id="objsel" onchange="PF.obj=this.value;practiceSetup()" style="max-width:100%"><option value="">— any objective —</option>${OBJS.map(([o,t])=>`<option value="${o}" ${PF.obj===o?"selected":""}>${o} ${esc(t.slice(0,70))}</option>`).join("")}</select>
-   <label class="sub" style="display:block;margin-top:10px"><input type="checkbox" ${PF.drills?"checked":""} onchange="PF.drills=this.checked"> Mix in port and acronym drills</label>
-   <p class="sub" style="font-size:13px">${poolFor(PF).length} written questions in this selection.</p>
-   <div class="row"><button class="btn" onclick="startRound('practice',Object.assign({},PF))">▶ Endless practice</button><button class="btn ghost" onclick="startRound('quick')">Quick 10</button></div></div>`}
+let PF={dom:"all",obj:"",drills:true,type:"mixed"};
+function pfChips(items,on,set){return `<div class="chips">${items.map(([v,l])=>`<button class="chipt ${on(v)?"on":""}" onclick="${set(v)};practiceSetup()">${l}</button>`).join("")}</div>`}
+function practiceSetup(){stopTimer();keyHandler=null;window.scrollTo(0,0);if(!PF.type)PF.type="mixed";
+  const drillOk=!PF.obj&&(PF.dom==="all"||EXAM.drillDoms.includes(+PF.dom));const n=poolFor(PF).length;
+  const T=[["mixed","Mixed (everything)"],["written","Written questions"],["exam","Exam-style only (exhibits & Choose two)"]].concat(drillOk?[["drills","Drills: ports, acronyms, tools"]]:[]);if(PF.type==="drills"&&!drillOk)PF.type="mixed";
+  app.innerHTML=`<div class="topline"><button class="back" onclick="home()">← Home</button></div><h1>🎯 Practice Questions</h1><p class="sub">No timer, no score pressure, no end. Questions keep coming with full explanations until you press <b>End session</b>. You get a summary when you stop.</p>
+   <div class="card"><h3 style="margin-top:0">Domain</h3>${pfChips([["all","All domains"]].concat(Object.entries(DOMS).map(([d,v])=>[d,d+".0 "+v[0]])),v=>PF.dom==v&&!PF.obj,v=>`PF.dom='${v}';PF.obj=''`)}
+   <h3>Or one objective</h3><select id="objsel" class="pfsel" onchange="PF.obj=this.value;practiceSetup()"><option value="">Any objective</option>${OBJS.map(([o,t])=>`<option value="${o}" ${PF.obj===o?"selected":""}>${o} ${esc(t.slice(0,70))}</option>`).join("")}</select>
+   <h3>Question type</h3>${pfChips(T,v=>PF.type===v,v=>`PF.type='${v}'`)}
+   <p class="sub" style="font-size:13px;margin:10px 0 0">${PF.type==="drills"?"Quick-recall drills generated from the exam's lists.":n+" question"+(n===1?"":"s")+" in this selection."+(PF.type==="mixed"&&drillOk?" Mixed also slips in a few drills.":"")}</p>
+   <div class="row"><button class="btn" onclick="${n||PF.type==="drills"?"startRound('practice',Object.assign({},PF))":"toast('No questions match. Try another domain or type.')"}">▶ Endless practice</button><button class="btn ghost" onclick="${n||PF.type==="drills"?"startRound('quick')":"toast('No questions match. Try another domain or type.')"}">Quick 10 questions</button></div>
+   <p class="sub" style="font-size:12px;margin-top:8px">Endless keeps going until you press End session. Quick 10 gives you a score at the end.</p></div>`}
 
 /* ---------- PBQ sims ---------- */
 function simBuild(s){const rows=sample(s.pairs,Math.min(s.n||5,s.pairs.length)).map(([l,a])=>({l,a}));return {inst:s.inst,rows,choices:shuffle([...new Set(s.pairs.map(p=>p[1]))])}}
