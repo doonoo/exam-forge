@@ -141,4 +141,4 @@ function hat(t,v){noiseHit(t,.03,{vol:v||.016})}
 {const L=Object.entries(NP_TRACKS).map(([id,T])=>Object.assign(T,{id,n:T.name,mood:T.hype?"hype":"chill"}));
   ["chip","synth"].forEach(id=>{const t=L.find(x=>x.id===id);if(t)t.mood="hype"});
   TRACKS.length=0;L.forEach(t=>TRACKS.push(t));}
-{const _ms=muStep;muStep=function(T,t){if(T.play){try{T.play(MU.step,t,60/T.bpm/4)}catch(e){}return}return _ms(T,t)}}
+{const _ms=muStep;muStep=function(T,t){if(T.play){try{T.play(MU.step,t,60/(T.bpm*(typeof muTempo==="function"?muTempo():1))/4)}catch(e){}return}return _ms(T,t)}}

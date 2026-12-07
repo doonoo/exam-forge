@@ -42,7 +42,7 @@
 - **Learn:** Coach for your weakest objectives, a step-by-step Tutor for every objective, cheat sheets, an Objectives Map, and confidence tags (Sure/Unsure/Guessing) with calibration.
 - **Play:** Custom Game, Daily Challenge, Rapid Fire (Classic, Blitz, Survival, Sprint, with Fever), Boss Battles with an HP bar, daily quests and chests, streak freezes and a weekly XP goal.
 - **Track:** pass estimate, score and readiness charts, objective heatmap and exam-day countdown.
-- **Feel:** 8 themes, text size, 16 offline music tracks (lo-fi, chiptune, synthwave, ambient, dubstep, techno, drum & bass, trance, piano, rock, punk, blues, boom bap, trap, G-funk and a boss theme) and full arcade effects (hit pops, combo callouts, Boss Battle arena, rank stamps).
+- **Feel:** 8 themes, text size, 16 offline music tracks (lo-fi, chiptune, synthwave, ambient, dubstep, techno, drum & bass, trance, piano, rock, punk, blues, boom bap, trap, G-funk and a boss theme) with a player (favorites, playlist, genre shuffles, Auto: Mix, previous/next), sound effects that climb with your combo, and full arcade effects (hit pops, combo callouts, Boss Battle arena, rank stamps).
 
 ### What's in the Security+ game
 

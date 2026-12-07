@@ -255,7 +255,39 @@ function runPage(file) {
         createBiquadFilter() { return { type: "", frequency: P(), Q: P(), connect() {} }; }, createBuffer(c, n) { return { getChannelData: () => new Float32Array(n) }; }, createBufferSource() { nodes++; return { buffer: null, connect() {}, start() {}, stop() {} }; }, createWaveShaper() { return { curve: null, oversample: "", connect() {} }; } };
       const keepC = MU.ctx, keepM = MU.master; MU.ctx = fake; MU.master = fake.createGain();
       for (const T of TRACKS) { const n0 = nodes; for (let st = 0; st < 128; st++) { MU.step = st; muStep(T, st * .1); } ok(nodes - n0 > 60, T.id + " should schedule plenty of notes"); }
+      { const keepS = S.snd; S.snd = true; SFXC = fake; for (const k of ["click","ok","bad","timeout","tick","flip","level","achieve","perfect","gameover"]) { const n0 = nodes; sfx(k, 3); ok(nodes > n0, "sfx " + k + " plays"); }
+        SFX_TO = true; { const n0 = nodes; sfx("bad"); ok(nodes > n0 && !SFX_TO, "time-up sound replaces the wrong buzz"); } S.snd = false; { const n0 = nodes; sfx("ok"); ok(nodes === n0, "sound effects off = silent"); } S.snd = keepS; SFXC = null; }
+      { const a = S.audio, keep = JSON.stringify(a); a.on = true; MU.tr = null; MU.q = {}; MU.hist = [];
+        a.mode = "all"; const seen = new Set(); for (let i = 0; i < TRACKS.length; i++) { const T = muChoose(); seen.add(T.id); MU.tr = T; } ok(seen.size === TRACKS.length, "shuffle plays every track before repeating");
+        a.mode = "rock"; ok(muPool("rock").length >= 2 && muPool("rock").every(t => t.genre === "rock"), "rock shuffle"); a.mode = "hiphop"; ok(muPool("hiphop").every(t => t.genre === "hiphop") && muPool("hiphop").length >= 3, "hip-hop shuffle");
+        a.fav = { rock: 1, trap: 1 }; a.mode = "fav"; for (let i = 0; i < 6; i++) { const T = muChoose(); ok(a.fav[T.id], "favorites shuffle only plays favorites"); MU.tr = T; }
+        a.mode = "all"; a.off = {}; TRACKS.forEach((t, i) => { if (i > 1) a.off[t.id] = 1; }); for (let i = 0; i < 5; i++) { const T = muChoose(); ok(!a.off[T.id], "unticked playlist tracks are skipped"); MU.tr = T; } a.off = {};
+        a.mode = "mix"; MU.scene = "boss"; ok(muPool("mix").length >= 3 && muPool("mix").some(t => t.id === "epic"), "Auto: Mix boss pool");
+        MU.hist = []; a.announce = true; a.mode = "all"; const t1 = TRACKS[0], t2 = TRACKS[3]; muPlay(t1, true); muPlay(t2, true); ok(MU.hist[MU.hist.length - 1] === t1.id, "history records the previous track"); muPrev(); ok(MU.tr === t1, "Previous goes back"); closeModal();
+        muFav(t1.id); ok(a.fav[t1.id], "favorite toggles on"); fxPanel(); ok(els.modal.innerHTML.includes("Previous") && els.modal.innerHTML.includes("Playlist") && els.modal.innerHTML.includes("Shuffle rock"), "player panel has Previous, playlist and genre shuffles"); closeModal();
+        startRound("practice", Object.assign({}, PF)); a.intense = true; R.fever = true; ok(muTempo() > 1, "Fever speeds the music up"); a.intense = false; ok(muTempo() === 1, "intensity toggle off = normal tempo"); R.fever = false; quitRound && quitRound();
+        muStop(); Object.assign(S.audio, JSON.parse(keep)); }
       MU.ctx = keepC; MU.master = keepM; MU.step = 0; } muToggle(); muNext(); muSet("mode", "hype"); muSet("vol", .3); muToggle(); closeModal();
+    // extras (engine/extras.js): labs everywhere, OSI / IP class / hard subnet drills, port reference, achievements
+    { const val = q => q.opts.length === 4 && new Set(q.opts).size === 4 && q.cs.length === 1 && q.why.length === 3 && q.ex.length > 40;
+      if (EXAM.osi) { for (let i = 0; i < 200; i++) { const q = genOsi(); ok(val(q), "OSI drill is well formed"); const it = EXAM.osi.items.find(x => q.key === "os" + x[0]); ok(it && q.opts[q.cs[0]].startsWith("Layer " + it[1] + " "), "OSI drill answer matches its layer"); } }
+      if (EXAM.ipclass) { for (let i = 0; i < 300; i++) { const q = genIpClass(); ok(val(q), "IP class drill is well formed"); const o = +q.prompt.split("<b>")[1].split(".")[0], cl = o <= 126 ? "A" : o <= 191 ? "B" : o <= 223 ? "C" : o <= 239 ? "D" : "E"; ok(o !== 127 && q.opts[q.cs[0]] === "Class " + cl, "IP class answer is right for " + o); } }
+      if (EXAM.subnet) { const iv = s => ip2i(s.split(".").map(Number));
+        for (let i = 0; i < 400; i++) { const q = genSubHard(); ok(val(q) && q.obj === "1.7", "hard subnet drill is well formed");
+          if (q.key.startsWith("sx")) { const s = q.key.slice(2).split("/"), c = calc(iv(s[0]), +s[1]), a = iv(q.opts[q.cs[0]]); ok(a >= c.first && a <= c.last && a !== iv(s[0]), "valid-host answer is in the subnet");
+            q.opts.forEach((o, j) => { if (j !== q.cs[0]) { const v = iv(o); ok(v < c.first || v > c.last, "valid-host distractor is outside the usable range"); } }); }
+          else { const p = +q.opts[q.cs[0]].split(" ")[0].slice(1); const total = +(q.prompt.includes("growth") ? q.prompt.split("(")[1].split(" ")[0] : q.prompt.split("<b>")[1].split("<")[0]);
+            ok(Math.pow(2, 32 - p) - 2 >= total && Math.pow(2, 31 - p) - 2 < total, "smallest-subnet answer is the smallest that fits " + total); } }
+        let hits = 0; for (let i = 0; i < 20; i++) hits += examSet(90).filter(q => q.key.startsWith("sx") || q.key.startsWith("sz")).length; ok(hits >= 20, "harder subnetting is mixed into boss and mock sets"); }
+      if (EXAM.portInfo) { for (let i = 0; i < 40; i++) { const q = genPort(); ok(q.ex.includes("Exam tip"), "port drills use the full port reference"); } const rl = refList(); ok(rl.some(x => x.id === "_portref" && x.html.includes("Security")), "Reference has the full port reference"); }
+      if (EXAM.clabs || EXAM.nlabs) { const o = (EXAM.nlabs || EXAM.clabs)[0].obj; const ls = labsFor(o); ok(ls.some(L => L.pseudo), "labsFor includes Config Lab / Network Lab entries");
+        if (EXAM.nlabs) { const nl = labsFor(EXAM.nlabs[0].obj).find(L => L.pseudo === "nl"); startLab(nl.id); ok(typeof NL !== "undefined" && NL && NL.s === EXAM.nlabs[0], "startLab opens a Network Lab ticket"); }
+        if (EXAM.clabs) { const cl = labsFor(EXAM.clabs[0].obj).find(L => L.pseudo === "cl"); startLab(cl.id); ok(typeof CL !== "undefined" && CL && CL.L.id === cl.id, "startLab opens a Config Lab"); }
+        home(); }
+      { const ob = OBJS.find(([o]) => (EXAM.lessons[o] || {}).chk && EXAM.lessons[o].chk.length); if (ob) { studyObj(ob[0]); ok(app.innerHTML.includes("chkAll(true)") && app.innerHTML.includes("Collapse all"), "checklist has expand/collapse all"); chkAll(true); chkAll(false); } }
+      { const keep = JSON.stringify({ d: S.dchal, a: S.ach }); S.dchal.streak = 7; save(); ok(S.ach.streak7, "7-day daily streak achievement"); S.dchal.streak = 30; save(); ok(S.ach.streak30, "30-day streak achievement");
+        const k = JSON.parse(keep); S.dchal = k.d; S.ach = k.a; save(); }
+      ok(["hardcore", "lightning", "pitcrew", "unstoppable", "centurion", "collector"].every(id => ACH.some(a => a[0] === id)), "new achievements are listed"); xpFloat(10); }
     // game FX (engine/gamefx.js): boss arena, hit pops, combos, rank stamps, no reveals in the mock
     S.audio.arcade = true; S.audio.fx = true; S.audio.shake = true; GFX.log = [];
     startRound("boss"); { const B = GFX.boss, n = R.qs.length; ok(B && B.r === R && B.max === Math.ceil(n * .8) && B.pmax === n - B.max + 1, "boss fight set up (HP = 80% of questions)"); ok(GFX.log.includes("call intro boss"), "boss FIGHT intro");

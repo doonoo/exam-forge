@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.14.0 (2026-12-07): everything else from the classic Network+ game
+
+- **Music player:** ⏮ Previous, ❤️ favorites, a playlist where you untick tracks to skip, new modes (🎲 Auto: Mix across every genre matched to what you're doing, 🎸 rock shuffle, 🎤 hip-hop shuffle, ❤️ favorites shuffle), a no-repeat queue, a "switch tracks every" setting, and a "Now playing" toast. The music speeds up during Rapid Fire Fever and when a boss is close to defeat (can be turned off).
+- **Sound effects:** correct-answer chimes that climb in pitch with your combo, a separate time's-up sound, plus level up, achievement, perfect round, game over and button clicks.
+- **Labs everywhere:** Config Labs and Network Lab tickets are now suggested after a missed question, on results ("Labs for what you missed"), in Coach and in Practice setup, not only hands-on labs.
+- **New drills:** OSI layer and IP class questions in Network+ practice and Sprint, and harder generated subnetting (pick a valid host address, pick the smallest subnet for a host count, with or without 25% growth) mixed into Network+ Boss Battles and mock exams.
+- **Full port reference:** every Network+ port with what it does, its security notes and an exam tip, in Reference and in the explanation of every port drill.
+- **+XP floats** by your rank, the classic **packet background** (data packets travel along the links), and **Expand all / Collapse all** on each objective checklist.
+- **11 new achievements:** On Fire, Unbreakable, Centurion, Collector, Promoted, By the Book, Ticket Closer, Exam Brain, Lightning Reflexes, Pit Crew and Unstoppable.
+
 ## 1.13.2 (2026-12-07): one streak counter
 
 - During rounds the streak now shows once, as the 🔥 badge, instead of also appearing next to the score.
