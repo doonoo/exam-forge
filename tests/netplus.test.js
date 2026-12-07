@@ -286,7 +286,7 @@ eval(src + `
     let guard = 0; while (!T.done && guard++ < 80) { await flush(); if (T.cur) (T.cur.final ? tutorFinalPick : tutorAnswer)(T.cur.ci); }
     ok(T.done && S.tutor["2.2"] && S.tutor["2.2"].m === S.tutor["2.2"].n, "offline tutor lesson should complete with all concepts mastered"); ok(S.ach.tutor, "tutor achievement");
     // offline: wrong 3x marks review
-    await tutorStart("1.1"); for (let k = 0; k < 3; k++) tutorAnswer((T.cur.ci + 1) % T.cur.opts.length); ok(T.res[0] === "review", "3 wrong answers should mark review");
+    await tutorStart("1.1"); for (let k = 0; k < 3; k++) tutorAnswer(T.cur.opts.findIndex((o, j) => !(T.cur.qq ? T.cur.qq.cs : [T.cur.ci]).includes(j))); ok(T.res[0] === "review", "3 wrong answers should mark review");
     tutorHint(); tutorSkip(); ok(T.res[1] === "review", "skip marks review");
     // AI tutor with a fake Claude
     const calls = []; let mode = "ok";
@@ -491,6 +491,25 @@ eval(src + `
     ch = run("dnsrec", [[0, ["zone corp.local", "record cname mail mail2.corp.local", "record a mail 192.168.10.30"]]]); ok(!ch[0][1] || CL.devs[0].zones["corp.local"].recs.filter(r => r.name === "mail").length === 1, "CNAME can't share a name");
     clStart("ospf"); clExec("en"); clExec("conf t"); clExec("router ospf 1"); clExec("network 10.0.0.0 0.0.0.255 area 0"); ok(clOspfArea(CL.devs[0], clI(CL.devs[0], "Gi0/0")) === 0 && clOspfArea(CL.devs[0], clI(CL.devs[0], "Gi0/1")) == null, "wildcard matching selects interfaces");
     clStart("routes"); clExec("en"); clExec("conf t"); ok(clExec("ip route 172.16.20.5 255.255.255.0 10.0.0.2").includes("Inconsistent"), "route with host bits set is rejected");
+    // v35 labs: wrong configurations must not pass
+    ok(HARD.length >= 338 && SCEN.length >= 21 && ["pat","stproot","roas","fhrp"].every(id => CL_LABS.some(l => l.id === id)) && ["hairpin","olddiagram","restorefail"].every(id => SCEN.some(s => s.id === id)), "v35 content present (338+ exam-style questions, 21+ cases, 4 new labs)");
+    if (CL_LABS.some(l => l.id === "pat")) {
+      ch = run("pat", [[0, ["en", "conf t", "int gi0/0", "ip nat inside", "int gi0/1", "ip nat outside", "access-list 1 permit 192.168.10.0 0.0.0.255", "ip nat inside source list 1 interface gi0/1"]]]); ok(ch[2][1] && !ch[3][1], "NAT without overload isn't PAT");
+      ok(clExec("do show ip nat translations").includes("waiting"), "one-to-one NAT shows waiting hosts");
+      ch = run("pat", [[0, ["en", "conf t", "int gi0/1", "ip nat outside", "access-list 1 permit 192.168.10.0 0.0.0.255", "ip nat inside source list 1 interface gi0/1 overload"]]]); ok(!ch[0][1] && clExec("do show ip nat translations").includes("no translations"), "missing ip nat inside means no translations");
+      ch = run("pat", [[0, ["en", "conf t", "access-list 1 permit any", "int gi0/0", "ip nat inside", "int gi0/1", "ip nat outside", "ip nat inside source list 1 interface gi0/1 overload"]]]); ok(!ch[2][1], "permit any is broader than the LAN");
+      run("pat", CL_LABS.find(l => l.id === "pat").solution); ok(clExec("show ip nat translations").includes("203.0.113.2:10") && clExec("show running-config").includes("overload"), "PAT translations and running-config");
+      clStart("stproot"); clExec("en"); clExec("conf t"); ok(clExec("spanning-tree vlan 10 priority 5000").includes("4096"), "STP priority must be a multiple of 4096");
+      ch = run("stproot", [[0, ["en", "conf t", "spanning-tree vlan 10,20 root primary"]]]); ok(ch[0][1] && ch[1][1] && !ch[2][1], "no secondary root means SW3 wins if SW1 fails");
+      ch = run("stproot", [[0, ["en", "conf t", "spanning-tree vlan 10 root primary"]], [1, ["en", "conf t", "spanning-tree vlan 10,20 root secondary"]]]); ok(ch[0][1] && !ch[1][1], "VLAN 20 left out");
+      ok(clExec("do show spanning-tree vlan 10").includes("root is SW1") || clExec("do show spanning-tree vlan 10").includes("This bridge is the root"), "show spanning-tree names the root");
+      ch = run("roas", [[0, ["en", "conf t", "int gi0/0", "no shut", "ip address 192.168.10.1 255.255.255.0", "int gi0/0.20", "encapsulation dot1q 20", "ip address 192.168.20.1 255.255.255.0"]]]); ok(!ch[1][1] && !ch[3][1] && ch[2][1], "gateway on the physical port fails");
+      ch = run("roas", [[0, ["en", "conf t", "int gi0/0", "no shut", "int gi0/0.10", "ip address 192.168.10.1 255.255.255.0", "int gi0/0.20", "encapsulation dot1q 10", "ip address 192.168.20.1 255.255.255.0"]]]); ok(!ch[1][1] && !ch[2][1], "missing or wrong dot1Q tag fails");
+      ok(clExec("do show ip int br").includes("Gi0/0.20"), "subinterfaces listed"); clExec("int gi0/1"); ok(clExec("encapsulation dot1q 30").includes("subinterface"), "encapsulation only on subinterfaces");
+      ch = run("fhrp", [[0, ["en", "conf t", "int gi0/0", "standby 1 ip 10.1.1.1", "standby 1 priority 110"]], [1, ["en", "conf t", "int gi0/0", "standby 1 ip 10.1.1.1"]]]); ok(ch[0][1] && ch[1][1] && !ch[2][1], "no preempt fails");
+      ok(clExec("do show standby brief").includes("10.1.1.1"), "show standby brief");
+      ch = run("fhrp", [[0, ["en", "conf t", "int gi0/0", "standby 1 ip 10.1.1.1", "standby 1 preempt"]], [1, ["en", "conf t", "int gi0/0", "standby 1 ip 10.1.1.1", "standby 1 priority 120"]]]); ok(!ch[1][1], "R2 with the higher priority fails");
+      clStart("fhrp"); clExec("en"); clExec("conf t"); clExec("int gi0/0"); ok(clExec("standby 1 ip 10.1.1.2").includes("must not"), "virtual IP can't be the interface address"); }
     clHome(); ok(els.app.innerHTML.includes("Config Lab") && els.app.innerHTML.includes("Services & cloud"), "config lab home"); labsHub(); ok(els.app.innerHTML.includes("clHome()") && els.app.innerHTML.includes("nlHome()"), "labs hub links config lab");
     clStart("vlan20"); clHint(); clHint(); clSolution(); run("vlan20", CL_LABS[0].solution); ok(S.clab.vlan20.stars === 3, "best stars are kept");
     clStart("trunk"); clHint(); for (const c of CL_LABS[1].solution[0][1]) clCmd(c); ok(CL.done, "lab with a hint completes");
