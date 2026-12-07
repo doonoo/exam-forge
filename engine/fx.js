@@ -66,21 +66,9 @@ function fxShake(){if(!S.audio.shake||RM)return;const w=document.querySelector("
 function fxConfetti(){if(!S.audio.arcade||RM)return;const l=fxLayer();if(!l||!document.createElement)return;const cols=["#3ee6c4","#7cc4ff","#ffcc66","#ff6b8a","#a78bfa"];
   for(let i=0;i<60;i++){const d=document.createElement("i");d.className="cf";d.style.left=Math.random()*100+"vw";d.style.background=cols[i%cols.length];d.style.animationDelay=Math.random()*.6+"s";d.style.transform=`rotate(${Math.random()*360}deg)`;l.appendChild(d);setTimeout(()=>{if(d.remove)d.remove()},3200)}}
 function fxBanner(txt,cls){if(!S.audio.arcade)return;const l=fxLayer();if(!l||!document.createElement)return;const d=document.createElement("div");d.className="fxban "+(cls||"");d.textContent=txt;l.appendChild(d);setTimeout(()=>{if(d.remove)d.remove()},1300)}
-const CALLS={3:"COMBO x3",5:"ON FIRE! x5",10:"UNSTOPPABLE x10",15:"LEGENDARY x15",20:"GODLIKE x20",30:"NETWORK DEITY x30"};
-const TAUNTS=["Is that all you've got?","My packets are faster than you!","You'll never pass this domain!","I've seen better answers from a toaster.","Come on, hit me with your best shot!"];
-const BHP=()=>R&&R.kind==="boss"&&S.audio.arcade?R:null;
-const _launchFx=launch;launch=function(o,qs){_launchFx(o,qs);if(!R)return;muScene(R.kind==="boss"?"boss":R.rapid?"rapid":"round");
-  if(R.kind==="boss"){fxBanner("FIGHT!","boss")}else if(R.rapid||R.kind==="daily"||R.kind==="mock")fxBanner(R.kind==="mock"?"EXAM START":"GO!")};
-const _showQFx=showQ;showQ=function(){_showQFx();const B=BHP();if(B&&B.bhp==null){B.bhp=100;B.bmax=100}if(B&&!B.nav&&app.innerHTML.indexOf('class="bosshp"')<0){const p=Math.max(0,Math.round(B.bhp/B.bmax*100));
-  app.innerHTML=app.innerHTML.replace('<div class="prompt">',`<div class="bosshp ${p<=30?"enrage":""}"><span>👾 ${p<=30?"ENRAGED ":""}BOSS</span><div class="bar"><i style="width:${p}%"></i></div><span class="mono">${p}%</span></div><div class="prompt">`)}};
-const _gradeFx=grade;grade=function(q,picks){_gradeFx(q,picks);if(!R)return;const fast=q.t0?Date.now()-q.t0:null;
-  if(q.ok){const lbl=R.rapid&&fast!=null&&fast<R.limit*300?"PERFECT!":R.streak>=5?"GREAT!":"NICE!";fxPop(lbl,"ok",PTR.x,PTR.y);if(CALLS[R.streak])fxBanner(CALLS[R.streak],"combo")}
-  else{fxPop(picks.length?"MISS":"TIME!","bad",PTR.x,PTR.y);fxShake()}
-  const B=BHP();if(B){const dmg=Math.round(100/Math.max(1,B.qs.length)*(q.ok?1:0));const was=B.bhp;B.bhp=Math.max(0,B.bhp-dmg);if(!q.ok&&Math.random()<.6)fxPop(pick(TAUNTS),"taunt");if(was>30&&B.bhp<=30&&B.bhp>0)fxBanner("BOSS ENRAGED!","boss");if(B.bhp===0&&was>0)fxBanner("K.O.!","boss")}};
-const _endRoundFx=endRound;endRound=function(){const r=R;_endRoundFx();if(!r||!R)return;muScene("home");const qs=r.qs.filter(q=>q.answered||r.nav);if(!qs.length)return;
-  const ok=qs.reduce((t,q)=>t+(q.pbq?(q.credit||0):q.ok?1:0),0),p=Math.round(ok/qs.length*100),stars=p>=90?3:p>=75?2:p>=50?1:0,rank=p>=95?"S":p>=85?"A":p>=70?"B":p>=55?"C":"D";
-  if(!r.rapid||r.kind!=="sprint"){app.innerHTML=app.innerHTML.replace('<div class="card" style="text-align:center">',`<div class="card" style="text-align:center"><div class="stamp r${rank}">${rank}</div><div class="stars">${"★".repeat(stars)}${"☆".repeat(3-stars)}</div>`)}
-  if(p>=80)fxConfetti()};
+/* round hooks: music scene only; the arcade layer (pops, combos, boss arena, rank stamps) lives in engine/gamefx.js */
+const _launchFx=launch;launch=function(o,qs){_launchFx(o,qs);if(!R)return;muScene(R.kind==="boss"?"boss":R.rapid?"rapid":"round")};
+const _endRoundFx=endRound;endRound=function(){const r=R;_endRoundFx();if(!r||!R)return;muScene("home")};
 const _homeFx=home;home=function(){_homeFx();muScene("home");app.innerHTML=app.innerHTML.replace('<button class="btn ghost" onclick="themeScreen()">🎨 Themes</button>','<button class="btn ghost" onclick="themeScreen()">🎨 Themes</button><button class="btn ghost" onclick="fxPanel()">🎵 Music &amp; FX</button>')};
 const _studyObjFx=studyObj;studyObj=function(o){_studyObjFx(o);muScene("study")};
 

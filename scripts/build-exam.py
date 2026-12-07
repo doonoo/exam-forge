@@ -59,6 +59,7 @@ def build(d):
 {r('engine/plus.js')}
 {r('engine/fx.js')}
 {r('engine/music.js')}
+{r('engine/gamefx.js')}
 {r('engine/ui.js')}
 /* ================= BOOT ================= */
 if("serviceWorker"in navigator&&/^https?:$/.test(location.protocol)&&!window.Capacitor)navigator.serviceWorker.register("../../sw.js").catch(()=>{{}});

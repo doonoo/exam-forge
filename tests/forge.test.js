@@ -256,8 +256,16 @@ function runPage(file) {
       const keepC = MU.ctx, keepM = MU.master; MU.ctx = fake; MU.master = fake.createGain();
       for (const T of TRACKS) { const n0 = nodes; for (let st = 0; st < 128; st++) { MU.step = st; muStep(T, st * .1); } ok(nodes - n0 > 60, T.id + " should schedule plenty of notes"); }
       MU.ctx = keepC; MU.master = keepM; MU.step = 0; } muToggle(); muNext(); muSet("mode", "hype"); muSet("vol", .3); muToggle(); closeModal();
-    S.audio.arcade = true; startRound("boss"); ok(app.innerHTML.includes("bosshp"), "boss HP bar"); const hp0 = R.bhp; ans(R.qs[R.i], true); ok(R.bhp < hp0, "boss takes damage"); quitRound && quitRound();
-    startRound("quick"); loop("quick-stamp", 12, 1); ok(app.innerHTML.includes("stamp"), "rank stamp on results");
+    // game FX (engine/gamefx.js): boss arena, hit pops, combos, rank stamps, no reveals in the mock
+    S.audio.arcade = true; S.audio.fx = true; S.audio.shake = true; GFX.log = [];
+    startRound("boss"); { const B = GFX.boss, n = R.qs.length; ok(B && B.r === R && B.max === Math.ceil(n * .8) && B.pmax === n - B.max + 1, "boss fight set up (HP = 80% of questions)"); ok(GFX.log.includes("call intro boss"), "boss FIGHT intro");
+      for (let i = 0; i < n; i++) { ans(R.qs[R.i], true); nextQ(); } ok(B.dead && B.hp === 0 && B.rage, "boss enrages at half HP and is defeated at the pass mark"); ok(GFX.lastRank && GFX.lastRank.rk === "S", "perfect boss = S rank"); }
+    startRound("boss"); { const B = GFX.boss; for (let i = 0; i < R.qs.length; i++) { ans(R.qs[R.i], false); nextQ(); } ok(B.down && !B.dead && B.taunt && GFX.lastRank.rk === "D", "player goes down; boss taunts on misses"); }
+    PF.type = "mixed"; startRound("practice", Object.assign({}, PF)); GFX.log = []; for (let i = 0; i < 6; i++) { ans(R.qs[R.i], true); nextQ(); }
+    ok(GFX.streak === 6 && GFX.log.filter(c => c === "call").length >= 2 && GFX.log.some(c => /^pop (good|crit)/.test(c)), "hit pops and combo callouts"); GFX.log = []; ans(R.qs[R.i], false); ok(GFX.streak === 0 && GFX.log.includes("pop miss") && GFX.log.includes("call lost"), "miss pop and STREAK LOST"); quitRound && quitRound();
+    startRound("mock"); GFX.log = []; R.qs.forEach((q, i) => { if (q.pbq) return; navGo(i); navPick(q.cs[0]); }); ok(GFX.log.every(c => c.startsWith("call intro")), "mock picks never trigger hit FX");
+    S.audio.arcade = false; GFX.log = []; startRound("practice", Object.assign({}, PF)); ans(R.qs[R.i], true); ok(!GFX.log.length, "arcade off = no FX"); S.audio.arcade = true; quitRound && quitRound();
+    startRound("quick"); loop("quick-stamp", 12, 1); ok(GFX.lastRank && "SABCD".includes(GFX.lastRank.rk), "rank on quick-10 results");
 
     // backup round trip
     const xp = S.xp; ok(xp > 0, "xp earned"); const code = backupCode(); ok(code.startsWith(EXAM.codePrefix + ":"), "backup prefix");

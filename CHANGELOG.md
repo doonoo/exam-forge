@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.13.1 (2026-12-07): the full arcade effects in every exam
+
+- Every exam now has the same arcade effects as the Claude edition of the Network+ game (new `engine/gamefx.js`): PERFECT / GREAT / CRITICAL hit pops with particle bursts and screen flashes, combo callouts (HEATING UP → ON FIRE! → UNSTOPPABLE! → LEGENDARY!), STREAK LOST, a streak badge, round intros, and a Boss Battle arena with boss and player HP bars, damage numbers, enrage at half HP, taunts and a DEFEATED explosion.
+- Results show stars, an S/A/B/C/D rank stamp and a score count-up; leveling up shows a LEVEL UP banner with rings; achievements show a trophy toast.
+- Effects never fire during the mock exam or answers-at-end rounds, so they can't give answers away, and they turn off with Arcade effects, Animations or your device's reduced-motion setting.
+
 ## 1.13.0 (2026-12-07): Network+ joins the shared engine
 
 - **Network+ now runs on the same engine as A+ and Security+,** so every exam looks and works the same: home screen, Practice, Study Guide, Tutor, Coach, Rapid Fire, Boss Battles, Custom Game, quests, themes and progress charts.

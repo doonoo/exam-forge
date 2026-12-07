@@ -421,6 +421,72 @@ input[type=range]{accent-color:var(--accent);flex:1}
 .logo .lhome{color:inherit;text-decoration:none}.logo .lsub{cursor:pointer}
 .pfsel{display:block;width:100%;max-width:560px;font-family:var(--sans);font-size:15px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px 10px}
 
+/* ===== game FX from the Network+ game (engine/gamefx.js) ===== */
+/* v22 arcade game FX: hit pops, flashes, combo callouts, boss fight, rank stamps */
+.gfx{position:fixed;z-index:42;pointer-events:none}
+.gfx.pop{transform:translate(-50%,-50%);font-family:var(--mono);font-weight:800;font-size:22px;letter-spacing:1px;white-space:nowrap;text-align:center;text-shadow:0 0 12px currentColor,0 3px 0 rgba(0,0,0,.55);animation:gpop 1s cubic-bezier(.2,1.6,.4,1) forwards}
+.gfx.pop small{display:block;font-size:12px;font-weight:700;color:var(--text);text-shadow:0 2px 6px rgba(0,0,0,.8)}
+.gfx.pop.good{color:var(--green)}.gfx.pop.crit{color:var(--amber);font-size:28px}.gfx.pop.miss{color:var(--red)}.gfx.pop.dmg{color:#fff;font-size:26px;text-shadow:0 0 10px #ff6b6b,0 3px 0 rgba(0,0,0,.6)}.gfx.pop.dmg.crit{color:var(--amber);font-size:32px}
+@keyframes gpop{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.25)}30%{transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-150%) scale(1)}}
+.gfx.flash,.gfx.vign{inset:0;opacity:0;animation:gflash .45s ease-out}
+.gfx.flash.g{background:radial-gradient(circle,rgba(62,230,138,0) 45%,rgba(62,230,138,.26))}
+.gfx.flash.r{background:radial-gradient(circle,rgba(255,107,107,0) 35%,rgba(255,107,107,.38))}
+.gfx.flash.y{background:radial-gradient(circle,rgba(255,209,102,.3),rgba(255,209,102,0) 70%);animation-duration:.7s}
+.gfx.vign{box-shadow:inset 0 0 90px 12px rgba(255,107,107,.42);animation-duration:.55s}
+@keyframes gflash{0%{opacity:1}100%{opacity:0}}
+.gfx.call{left:50%;top:36%;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;font-family:var(--mono);font-weight:900;font-size:44px;line-height:1.05;color:var(--amber);text-shadow:0 0 24px rgba(255,181,71,.7),0 4px 0 rgba(0,0,0,.55);animation:gcall 1.4s cubic-bezier(.2,1.5,.4,1) forwards}
+.gfx.call small{display:block;font-size:14px;letter-spacing:5px;color:var(--text);margin-bottom:8px;text-shadow:0 2px 8px rgba(0,0,0,.8)}
+.gfx.call.intro{color:var(--accent);text-shadow:0 0 26px rgba(62,230,196,.75),0 4px 0 rgba(0,0,0,.55);animation-duration:1.05s}
+.gfx.call.boss{color:var(--red);text-shadow:0 0 26px rgba(255,107,107,.75),0 4px 0 rgba(0,0,0,.55)}
+.gfx.call.lost{color:var(--red);font-size:32px;text-shadow:0 0 20px rgba(255,107,107,.6),0 4px 0 rgba(0,0,0,.55);animation-name:glost}
+@keyframes gcall{0%{opacity:0;transform:translate(-50%,-50%) scale(2.6)}14%{opacity:1;transform:translate(-50%,-50%) scale(.92)}22%{transform:translate(-50%,-50%) scale(1)}78%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.15)}}
+@keyframes glost{0%{opacity:0;transform:translate(-50%,-50%) scale(1.4)}12%{opacity:1;transform:translate(-50%,-50%) scale(1)}20%{transform:translate(-53%,-50%) rotate(-3deg)}28%{transform:translate(-47%,-50%) rotate(3deg)}36%{transform:translate(-50%,-50%)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-10%) rotate(6deg)}}
+.wrap.shk1{animation:gshk .35s}.wrap.shk2{animation:gshk2 .5s}
+@keyframes gshk{0%,100%{transform:none}25%{transform:translate(-4px,2px)}50%{transform:translate(4px,-2px)}75%{transform:translate(-2px,1px)}}
+@keyframes gshk2{0%,100%{transform:none}15%{transform:translate(-9px,4px) rotate(-.4deg)}30%{transform:translate(8px,-5px) rotate(.4deg)}45%{transform:translate(-6px,3px)}60%{transform:translate(5px,-2px)}80%{transform:translate(-2px,1px)}}
+.gstreak{margin-left:8px;font-family:var(--mono);font-weight:800;font-size:13px;padding:3px 10px;border-radius:999px;background:rgba(255,181,71,.14);color:var(--amber);border:1px solid rgba(255,181,71,.4);white-space:nowrap}
+.gstreak.bump{animation:bigpop .35s cubic-bezier(.2,1.5,.4,1)}
+.gstreak.hot{background:linear-gradient(90deg,#ff6b6b,#ffb547);color:#2a1300;border-color:transparent;box-shadow:0 0 14px rgba(255,140,60,.6)}
+.gstreak.hot:not(.bump){animation:gfire 1s ease-in-out infinite}
+@keyframes gfire{0%,100%{box-shadow:0 0 8px rgba(255,120,60,.5)}50%{box-shadow:0 0 22px rgba(255,180,70,.95)}}
+.arena{display:flex;align-items:center;gap:14px;margin:4px 0 14px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,rgba(255,107,107,.11),rgba(199,155,255,.08));border:1px solid rgba(255,107,107,.28)}
+.bsprite{font-size:48px;line-height:1;flex:none;animation:gbob 1.6s ease-in-out infinite;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
+.bsprite.hit{animation:ghit .35s}.bsprite.atk{animation:gatk .45s}.bsprite.dead{animation:gdie .9s forwards}
+@keyframes gbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes ghit{0%{transform:none;filter:brightness(3) drop-shadow(0 0 12px #fff)}30%{transform:translateX(9px) rotate(8deg)}100%{transform:none}}
+@keyframes gatk{0%{transform:none}40%{transform:scale(1.4) translateY(8px)}100%{transform:none}}
+@keyframes gdie{0%{transform:none;opacity:1}30%{transform:scale(1.35) rotate(-10deg);filter:brightness(3)}100%{transform:scale(0) rotate(50deg);opacity:0}}
+.bars{flex:1;min-width:0}.bname{display:flex;justify-content:space-between;gap:8px;font-family:var(--mono);font-weight:800;font-size:11px;letter-spacing:2px;color:var(--red)}.bname.me{color:var(--green)}
+.hpb{height:11px;border-radius:6px;background:rgba(0,0,0,.35);overflow:hidden;margin:4px 0 8px;border:1px solid rgba(255,255,255,.08)}
+.hpb i{display:block;height:100%;background:linear-gradient(90deg,#ff6b6b,#ffb547);transition:width .5s cubic-bezier(.2,1,.3,1)}
+.hpb.me{margin-bottom:0}.hpb.me i{background:linear-gradient(90deg,#3ee68a,#3ee6c4)}
+.rhead{margin:0 0 4px}.rstars{display:flex;justify-content:center;gap:10px;font-size:40px;line-height:1.1}
+.rstars i{font-style:normal;color:rgba(255,255,255,.12);display:inline-block}
+.rstars i.on{color:var(--amber);text-shadow:0 0 16px rgba(255,181,71,.7);animation:gstar .5s cubic-bezier(.2,1.6,.4,1) both;animation-delay:calc(var(--d)*.28s + .2s)}
+@keyframes gstar{0%{transform:scale(3) rotate(-30deg);opacity:0}60%{transform:scale(.9);opacity:1}100%{transform:scale(1)}}
+.rstamp{display:inline-block;margin:8px 0 2px;font-family:var(--mono);font-weight:900;font-size:30px;width:58px;height:58px;line-height:52px;border-radius:12px;border:3px solid currentColor;transform:rotate(-8deg);animation:gstamp .45s cubic-bezier(.2,1.6,.4,1) both;animation-delay:1.05s}
+.rstamp+small{display:block;font-family:var(--mono);font-size:11px;letter-spacing:3px;color:var(--muted)}
+@keyframes gstamp{0%{transform:scale(3) rotate(-25deg);opacity:0}100%{transform:scale(1) rotate(-8deg);opacity:1}}
+.rk-S{color:#ffd166;text-shadow:0 0 14px rgba(255,209,102,.8);box-shadow:0 0 22px rgba(255,209,102,.45)}.rk-A{color:var(--green)}.rk-B{color:var(--accent)}.rk-C{color:var(--amber)}.rk-D{color:var(--red)}
+#toast.achv{border-color:var(--amber)!important;box-shadow:0 0 30px rgba(255,181,71,.35)}
+#toast .tro{float:left;font-size:30px;margin:0 12px 0 0;display:inline-block;animation:gtro 1s ease both}
+@keyframes gtro{0%{transform:scale(0) rotateY(0)}50%{transform:scale(1.3) rotateY(360deg)}100%{transform:scale(1) rotateY(720deg)}}
+.lvlbanner::before,.lvlbanner::after{content:"";position:absolute;inset:-4px;border-radius:22px;border:3px solid rgba(255,209,102,.9);animation:gring 1s ease-out .1s both}
+.lvlbanner::after{animation-delay:.4s;border-color:rgba(62,230,196,.9)}
+@keyframes gring{0%{opacity:1;transform:scale(.9)}100%{opacity:0;transform:scale(1.7)}}
+@keyframes gchest{0%{transform:scale(.6) rotate(0)}15%{transform:scale(1) rotate(-12deg)}30%{transform:rotate(12deg)}45%{transform:rotate(-10deg)}60%{transform:rotate(8deg)}75%{transform:scale(1.35) rotate(0)}100%{transform:scale(1)}}
+.lvlbanner{position:fixed;left:50%;top:42%;z-index:41;pointer-events:none;text-align:center;background:linear-gradient(135deg,rgba(62,230,196,.95),rgba(90,169,255,.95));color:#06241e;border-radius:18px;padding:18px 34px;box-shadow:0 20px 60px rgba(0,0,0,.5);animation:banner 2.6s ease forwards}
+.lvlbanner div{font-family:var(--mono);letter-spacing:4px;font-size:13px;font-weight:700}
+.lvlbanner span{font-weight:600}
+.lvlbanner::before,.lvlbanner::after{content:"";position:absolute;inset:-4px;border-radius:22px;border:3px solid rgba(255,209,102,.9);animation:gring 1s ease-out .1s both}
+.lvlbanner::after{animation-delay:.4s;border-color:rgba(62,230,196,.9)}
+.arena.rage{border-color:rgba(255,80,80,.7);box-shadow:0 0 22px rgba(255,80,80,.35)}
+.btaunt{margin-top:8px;font-size:12px;font-style:italic;color:var(--red);animation:enter .3s ease both}
+#bgcv,#fxcv{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none}
+#fxcv{z-index:30}
+@keyframes banner{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}25%{transform:translate(-50%,-50%) scale(1)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
+.lvlbanner b{display:block;font-size:40px;line-height:1.1}
+
 </style>
 </head>
 <body>
@@ -432,7 +498,7 @@ input[type=range]{accent-color:var(--accent);flex:1}
     <button class="sync snd skip" onclick="muNext()" title="Next track" aria-label="Next track">⏭</button><button id="sndbtn" class="sync snd" onclick="fxPanel()" title="Sound &amp; effects"><span class="eq"><i></i><i></i><i></i><i></i></span>🎵</button>
   </header>
   <main id="app"></main>
-  <div class="foot">Unofficial study game for the CompTIA Network+ (N10-009) exam. All questions are original. Not affiliated with or endorsed by CompTIA. CompTIA and Network+ are trademarks of CompTIA, Inc. · <a href="../../index.html">All exams</a> · Free &amp; open source · v1.13.0</div>
+  <div class="foot">Unofficial study game for the CompTIA Network+ (N10-009) exam. All questions are original. Not affiliated with or endorsed by CompTIA. CompTIA and Network+ are trademarks of CompTIA, Inc. · <a href="../../index.html">All exams</a> · Free &amp; open source · v1.13.1</div>
 </div>
 <div id="modal"></div>
 <div id="toast"></div>
@@ -2049,7 +2115,6 @@ function labRunSolution(L,st){L.solution.forEach(x=>{if(x==="@elevate"){st.admin
    ===================================================================== */
 function tEsc(s){return esc(String(s==null?"":s))}
 function rr(a,b){return a+Math.floor(Math.random()*(b-a+1))}
-function confetti(){if(typeof fxConfetti==="function")fxConfetti()}
 function labsHub(){labList()}
 
 /* =====================================================================
@@ -2970,21 +3035,9 @@ function fxShake(){if(!S.audio.shake||RM)return;const w=document.querySelector("
 function fxConfetti(){if(!S.audio.arcade||RM)return;const l=fxLayer();if(!l||!document.createElement)return;const cols=["#3ee6c4","#7cc4ff","#ffcc66","#ff6b8a","#a78bfa"];
   for(let i=0;i<60;i++){const d=document.createElement("i");d.className="cf";d.style.left=Math.random()*100+"vw";d.style.background=cols[i%cols.length];d.style.animationDelay=Math.random()*.6+"s";d.style.transform=`rotate(${Math.random()*360}deg)`;l.appendChild(d);setTimeout(()=>{if(d.remove)d.remove()},3200)}}
 function fxBanner(txt,cls){if(!S.audio.arcade)return;const l=fxLayer();if(!l||!document.createElement)return;const d=document.createElement("div");d.className="fxban "+(cls||"");d.textContent=txt;l.appendChild(d);setTimeout(()=>{if(d.remove)d.remove()},1300)}
-const CALLS={3:"COMBO x3",5:"ON FIRE! x5",10:"UNSTOPPABLE x10",15:"LEGENDARY x15",20:"GODLIKE x20",30:"NETWORK DEITY x30"};
-const TAUNTS=["Is that all you've got?","My packets are faster than you!","You'll never pass this domain!","I've seen better answers from a toaster.","Come on, hit me with your best shot!"];
-const BHP=()=>R&&R.kind==="boss"&&S.audio.arcade?R:null;
-const _launchFx=launch;launch=function(o,qs){_launchFx(o,qs);if(!R)return;muScene(R.kind==="boss"?"boss":R.rapid?"rapid":"round");
-  if(R.kind==="boss"){fxBanner("FIGHT!","boss")}else if(R.rapid||R.kind==="daily"||R.kind==="mock")fxBanner(R.kind==="mock"?"EXAM START":"GO!")};
-const _showQFx=showQ;showQ=function(){_showQFx();const B=BHP();if(B&&B.bhp==null){B.bhp=100;B.bmax=100}if(B&&!B.nav&&app.innerHTML.indexOf('class="bosshp"')<0){const p=Math.max(0,Math.round(B.bhp/B.bmax*100));
-  app.innerHTML=app.innerHTML.replace('<div class="prompt">',`<div class="bosshp ${p<=30?"enrage":""}"><span>👾 ${p<=30?"ENRAGED ":""}BOSS</span><div class="bar"><i style="width:${p}%"></i></div><span class="mono">${p}%</span></div><div class="prompt">`)}};
-const _gradeFx=grade;grade=function(q,picks){_gradeFx(q,picks);if(!R)return;const fast=q.t0?Date.now()-q.t0:null;
-  if(q.ok){const lbl=R.rapid&&fast!=null&&fast<R.limit*300?"PERFECT!":R.streak>=5?"GREAT!":"NICE!";fxPop(lbl,"ok",PTR.x,PTR.y);if(CALLS[R.streak])fxBanner(CALLS[R.streak],"combo")}
-  else{fxPop(picks.length?"MISS":"TIME!","bad",PTR.x,PTR.y);fxShake()}
-  const B=BHP();if(B){const dmg=Math.round(100/Math.max(1,B.qs.length)*(q.ok?1:0));const was=B.bhp;B.bhp=Math.max(0,B.bhp-dmg);if(!q.ok&&Math.random()<.6)fxPop(pick(TAUNTS),"taunt");if(was>30&&B.bhp<=30&&B.bhp>0)fxBanner("BOSS ENRAGED!","boss");if(B.bhp===0&&was>0)fxBanner("K.O.!","boss")}};
-const _endRoundFx=endRound;endRound=function(){const r=R;_endRoundFx();if(!r||!R)return;muScene("home");const qs=r.qs.filter(q=>q.answered||r.nav);if(!qs.length)return;
-  const ok=qs.reduce((t,q)=>t+(q.pbq?(q.credit||0):q.ok?1:0),0),p=Math.round(ok/qs.length*100),stars=p>=90?3:p>=75?2:p>=50?1:0,rank=p>=95?"S":p>=85?"A":p>=70?"B":p>=55?"C":"D";
-  if(!r.rapid||r.kind!=="sprint"){app.innerHTML=app.innerHTML.replace('<div class="card" style="text-align:center">',`<div class="card" style="text-align:center"><div class="stamp r${rank}">${rank}</div><div class="stars">${"★".repeat(stars)}${"☆".repeat(3-stars)}</div>`)}
-  if(p>=80)fxConfetti()};
+/* round hooks: music scene only; the arcade layer (pops, combos, boss arena, rank stamps) lives in engine/gamefx.js */
+const _launchFx=launch;launch=function(o,qs){_launchFx(o,qs);if(!R)return;muScene(R.kind==="boss"?"boss":R.rapid?"rapid":"round")};
+const _endRoundFx=endRound;endRound=function(){const r=R;_endRoundFx();if(!r||!R)return;muScene("home")};
 const _homeFx=home;home=function(){_homeFx();muScene("home");app.innerHTML=app.innerHTML.replace('<button class="btn ghost" onclick="themeScreen()">🎨 Themes</button>','<button class="btn ghost" onclick="themeScreen()">🎨 Themes</button><button class="btn ghost" onclick="fxPanel()">🎵 Music &amp; FX</button>')};
 const _studyObjFx=studyObj;studyObj=function(o){_studyObjFx(o);muScene("study")};
 
@@ -3143,6 +3196,115 @@ function hat(t,v){noiseHit(t,.03,{vol:v||.016})}
   ["chip","synth"].forEach(id=>{const t=L.find(x=>x.id===id);if(t)t.mood="hype"});
   TRACKS.length=0;L.forEach(t=>TRACKS.push(t));}
 {const _ms=muStep;muStep=function(T,t){if(T.play){try{T.play(MU.step,t,60/T.bpm/4)}catch(e){}return}return _ms(T,t)}}
+
+/* =====================================================================
+   GAME FX — the arcade layer from the Network+ game, for every exam:
+   PERFECT/GREAT/CRITICAL hit pops with particle bursts and screen flashes,
+   combo callouts (HEATING UP → LEGENDARY), STREAK LOST, a Boss Battle
+   arena (boss HP = 80% of the questions, your HP = misses you can afford,
+   damage numbers, enrage at half HP, taunts, DEFEATED explosion), round
+   intros, results with stars + S/A/B/C/D rank stamp + score count-up,
+   level-up banner with rings, and trophy toasts. Never fires in
+   no-feedback modes (mock exam, answers-at-end Custom), so it can't
+   reveal answers. Off with Animations/Arcade effects or reduced motion.
+   ===================================================================== */
+const GFX={streak:0,boss:null,log:[],lastRank:null};
+const BOSSES=[["👹","BROADCAST STORM"],["🐉","THE ROUTING LOOP"],["👾","ROGUE ACCESS POINT"],["☠️","DNS POISONER"],["🦑","PACKET LOSS HYDRA"],["🤖","THE BOTNET"],["👻","PHANTOM ARP"],["🧟","ZOMBIE VLAN"]];
+const GCALLS=[[3,"🔥","HEATING UP"],[5,"🔥","ON FIRE!"],[10,"⚡","UNSTOPPABLE!"],[15,"💥","RAMPAGE!"],[20,"👑","GODLIKE!"],[30,"🌌","LEGENDARY!"]];
+function gfxOn(){const a=S.audio||{};return a.fx!==false&&a.arcade!==false&&!RM}
+function gfxDom(){return gfxOn()&&!!document.body&&!!document.body.appendChild&&typeof document.createElement==="function"}
+function gfxEl(cls,html,x,y,ms){if(!gfxOn())return null;GFX.log.push(cls);if(GFX.log.length>60)GFX.log.shift();if(!gfxDom())return null;
+  const e=document.createElement("div");e.className="gfx "+cls;e.innerHTML=html||"";if(x!=null){e.style.left=x+"px";e.style.top=y+"px"}
+  document.body.appendChild(e);setTimeout(()=>{if(e.remove)e.remove()},ms||1200);return e}
+function gfxShake(lv){if(!gfxOn()||!(S.audio||{}).shake)return;GFX.log.push("shake"+lv);const w=document.querySelector&&document.querySelector(".wrap");if(!w||!w.classList)return;
+  w.classList.remove("shk1","shk2");void w.offsetWidth;w.classList.add(lv>1?"shk2":"shk1");setTimeout(()=>w.classList.remove("shk1","shk2"),550)}
+function gfxAt(id){const W=typeof innerWidth==="number"?innerWidth:800,H=typeof innerHeight==="number"?innerHeight:600;const b=document.getElementById(id);
+  if(!b||!b.getBoundingClientRect)return [W/2,H*.4];const r=b.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]}
+function gfxCls(id,cls,ms){const e=document.getElementById(id);if(!e||!e.classList)return;e.classList.remove("hit","atk");void e.offsetWidth;e.classList.add(cls);if(ms)setTimeout(()=>e.classList.remove(cls),ms)}
+/* one answer: pop text at the button, flash, particles, streak callouts */
+function gfxHit(id,ok,o){o=o||{};if(!gfxOn()){if(ok)GFX.streak++;else GFX.streak=0;return}const [x,y]=gfxAt(id);
+  if(ok){GFX.streak++;const s=GFX.streak;const lab=o.crit?"CRITICAL!":o.fast?"PERFECT!":o.el!=null&&o.el<15?"GREAT!":"NICE!";
+    gfxEl("pop "+(o.crit?"crit":"good"),`${lab}${o.xp||s>1?`<small>${o.xp?`+${o.xp} XP`:""}${o.xp&&s>1?" · ":""}${s>1?`streak ${s}`:""}</small>`:""}`,x,y-30,1000);
+    gfxEl("flash g","",null,null,450);if(gfxDom())gfxBurst(o.crit?36:16,x,y);
+    const c=GCALLS.find(c=>c[0]===s)||(s>30&&s%10===0?[s,"🌌","LEGENDARY!"]:null);
+    if(c){gfxEl("call",`<small>${s} IN A ROW</small>${c[1]} ${c[2]}`,null,null,1400);if(s>=5)setTimeout(()=>sfx("level"),120)}}
+  else{const lost=GFX.streak;GFX.streak=0;gfxEl("pop miss",o.timeout?"TIME UP!":"MISS!",x,y-30,1000);gfxEl("flash r","",null,null,450);gfxShake(o.timeout||lost>=5?2:1);
+    if(lost>=3)gfxEl("call lost",`<small>STREAK LOST</small>💔 ×${lost}`,null,null,1400)}
+  gfxBadge()}
+function gfxBadge(){const b=document.getElementById("gstreak");if(!b)return;const s=GFX.streak;b.innerHTML=s>=2?`🔥 ${s}`:"";b.style.display=s>=2?"":"none";
+  if(b.classList){b.classList.toggle("hot",s>=5);b.classList.remove("bump");void b.offsetWidth;if(s>=2)b.classList.add("bump")}}
+/* Boss Battle: defeat the boss by reaching the 80% pass mark (its HP = 80% of the questions); your HP = misses you can afford */
+function gfxBossInit(){const n=R.qs.length,need=Math.ceil(n*.8),b=pick(BOSSES);GFX.boss={r:R,ico:b[0],name:b[1],max:need,hp:need,pmax:n-need+1,php:n-need+1,dead:false,down:false}}
+function gfxArena(){const B=GFX.boss;return `<div class="arena" id="arena"><div class="bsprite${B.dead?" dead":""}" id="bspr">${B.ico}</div><div class="bars">
+  <div class="bname"><span>${B.name}</span><span id="bhpt">${B.dead?"DEFEATED":`HP ${Math.round(B.hp/B.max*100)}%`}</span></div><div class="hpb"><i id="bhp" style="width:${B.hp/B.max*100}%"></i></div>
+  <div class="bname me"><span>YOU</span><span id="phpt">${B.down?"DOWN · keep practicing":`HP ${B.php}/${B.pmax}`}</span></div><div class="hpb me"><i id="php" style="width:${B.php/B.pmax*100}%"></i></div></div></div>`}
+function gfxBossBars(){const B=GFX.boss,set=(id,w,t)=>{const e=document.getElementById(id);if(e&&e.style)e.style.width=w+"%";const l=document.getElementById(id+"t");if(l)l.innerHTML=t};
+  set("bhp",B.hp/B.max*100,B.dead?"DEFEATED":`HP ${Math.round(B.hp/B.max*100)}%`);set("php",B.php/B.pmax*100,B.down?"DOWN · keep practicing":`HP ${B.php}/${B.pmax}`)}
+function gfxBossHit(ok,crit){const B=GFX.boss;if(!B||B.r!==R)return;const [x,y]=gfxAt("bspr");
+  if(ok){if(B.dead){gfxEl("pop dmg","OVERKILL",x,y-10,900);return}B.hp=Math.max(0,B.hp-1);
+    gfxEl("pop dmg"+(crit?" crit":""),`-${crit?150:100}${crit?"<small>CRIT</small>":""}`,x+rr(-18,18),y-12,900);gfxCls("bspr","hit",350);
+    if(!B.hp){B.dead=true;gfxCls("bspr","dead");setTimeout(()=>{gfxEl("call boss",`<small>${B.name}</small>💥 DEFEATED!`,null,null,1600);sfx("level");if(gfxDom())gfxBurst(130)},300)}}
+  else{if(!B.dead)gfxCls("bspr","atk",450);B.php=Math.max(0,B.php-1);if(!B.php&&!B.down&&!B.dead){B.down=true;setTimeout(()=>gfxEl("call lost",`<small>YOU'RE DOWN · 80% IS OUT OF REACH</small>☠️ FIGHT ON FOR XP`,null,null,1700),300)}}
+  gfxBossBars()}
+/* results: stars, letter rank stamp, score count-up */
+function gfxRank(r){const qs=r.qs.filter(q=>q.answered);if(!qs.length)return null;const pts=qs.reduce((t,q)=>t+(q.pbq?(q.credit||0):q.ok?1:0),0),pct=Math.round(pts/qs.length*100);
+  return {pct,rk:pct>=95?"S":pct>=85?"A":pct>=75?"B":pct>=60?"C":"D",st:pct>=90?3:pct>=75?2:pct>=60?1:0}}
+function gfxResults(r){const k=gfxRank(r);GFX.lastRank=k;if(!k||!gfxOn())return;GFX.log.push("rank"+k.rk);
+  const c=app.querySelector&&app.querySelector(".card");if(!c||!c.insertAdjacentHTML)return;
+  c.insertAdjacentHTML("afterbegin",`<div class="rhead"><div class="rstars">${[0,1,2].map(i=>`<i class="${i<k.st?"on":""}" style="--d:${i}">★</i>`).join("")}</div><div class="rstamp rk-${k.rk}">${k.rk}</div><small>RANK</small></div>`);
+  for(let i=0;i<k.st;i++)setTimeout(()=>sfx("ok"),200+i*280);setTimeout(()=>{sfx(k.rk==="S"?"level":"flip");if(k.rk==="S"&&gfxDom())gfxBurst(90)},1100);
+  gfxCount(c.querySelector&&c.querySelector(".big"))}
+function gfxCount(el){if(!el||typeof requestAnimationFrame==="undefined")return;const txt=el.textContent||"",m=txt.match(/\d[\d,]*/);if(!m||/^\d[\d,]*\.\d/.test(txt.slice(m.index)))return;
+  const target=+m[0].replace(/,/g,"");if(!(target>0))return;const pre=txt.slice(0,m.index),post=txt.slice(m.index+m[0].length),comma=m[0].includes(","),t0=performance.now();
+  const f=()=>{const p=Math.min(1,(performance.now()-t0)/900),v=Math.round(target*(1-Math.pow(1-p,3)));el.textContent=pre+(comma?v.toLocaleString():v)+post;if(p<1)requestAnimationFrame(f)};f()}
+/* round UI: intro callout, streak badge, boss arena (added after each question renders) */
+function gfxRoundUi(){
+  if(R.i===0&&!R._gfx){R._gfx=1;GFX.streak=0;GFX.boss=null;if(R.kind==="boss")gfxBossInit();
+    const t=GFX.boss?GFX.boss.name:(R.name||(R.kind==="practice"?"Practice":R.kind==="daily"?"Daily Challenge":R.kind==="review"?"Review":R.kind==="speed"?"Speed round":"Round 1"));
+    gfxEl("call intro"+(GFX.boss?" boss":""),`<small>${GFX.boss?GFX.boss.ico+" ":""}${String(t).toUpperCase()}</small>${GFX.boss?"FIGHT!":R.nav?"BEGIN":"GO!"}`,null,null,1050)}
+  if(R.nav||R.noFb)return;
+  const tl=app.querySelector&&app.querySelector(".topline");if(!tl||!tl.insertAdjacentHTML)return;const s=GFX.streak;
+  tl.insertAdjacentHTML("beforeend",`<span id="gstreak" class="gstreak${s>=5?" hot":""}" style="${s>=2?"":"display:none"}">${s>=2?"🔥 "+s:""}</span>`);
+  if(GFX.boss&&GFX.boss.r===R)tl.insertAdjacentHTML("afterend",gfxArena())}
+
+
+/* particle burst on a full-screen canvas */
+const GB={cv:null,cx:null,parts:[],run:false};
+function gfxCanvas(){if(GB.cx)return GB.cx;if(!document.body||!document.createElement)return null;let c=document.getElementById("fxcv");
+  if(!c){c=document.createElement("canvas");c.id="fxcv";if(!document.body.appendChild)return null;document.body.appendChild(c)}if(!c.getContext)return null;GB.cv=c;GB.cx=c.getContext("2d");return GB.cx}
+function gfxBurst(n,x,y){if(!gfxOn()||typeof requestAnimationFrame==="undefined")return;const cx=gfxCanvas();if(!cx)return;
+  const W=GB.cv.width=innerWidth,H=GB.cv.height=innerHeight;x=x==null?W/2:x;y=y==null?H*.35:y;const cols=["#3ee6c4","#5aa9ff","#ffb547","#ff6b6b","#3ee68a","#c79bff"];
+  for(let i=0;i<(n||80);i++){const a=Math.random()*Math.PI*2,s=4+Math.random()*7;GB.parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-4,r:3+Math.random()*4,c:pick(cols),rot:Math.random()*6,vr:(Math.random()-.5)*.3,life:90+Math.random()*50})}
+  if(!GB.run){GB.run=true;requestAnimationFrame(gfxLoop)}}
+function gfxLoop(){const cx=GB.cx;cx.clearRect(0,0,GB.cv.width,GB.cv.height);GB.parts=GB.parts.filter(p=>p.life-->0);
+  for(const p of GB.parts){p.vy+=.18;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;cx.save();cx.globalAlpha=Math.min(1,p.life/40);cx.translate(p.x,p.y);cx.rotate(p.rot);cx.fillStyle=p.c;cx.fillRect(-p.r,-p.r/2,p.r*2,p.r);cx.restore()}
+  if(GB.parts.length)requestAnimationFrame(gfxLoop);else{GB.run=false;cx.clearRect(0,0,GB.cv.width,GB.cv.height)}}
+
+/* boss phases: enrage at half HP and taunts on misses */
+const GTAUNTS=["Is that all you've got?","Wrong again, rookie!","You'll never pass this domain!","I've seen better answers from a toaster.","Did you even read the question?","Methodology, rookie! Identify the problem first!","That objective is mine now."];
+{const _b=gfxBossHit;gfxBossHit=function(ok,crit){_b(ok,crit);const B=GFX.boss;if(!B||B.r!==R)return;
+  if(ok&&!B.rage&&!B.dead&&B.hp<=B.max/2){B.rage=true;gfxEl("call boss",`<small>${B.name}</small>😡 ENRAGED!`,null,null,1400);const a=document.getElementById("arena");if(a&&a.classList)a.classList.add("rage")}
+  if(!ok&&!B.dead){B.taunt=pick(GTAUNTS);const t=document.getElementById("btaunt");if(t){t.textContent="💬 "+B.taunt;t.style.display=""}}}}
+{const _a=gfxArena;gfxArena=function(){const B=GFX.boss;let h=_a();if(B.rage&&!B.dead)h=h.replace('class="arena"','class="arena rage"');
+  return h.replace(/<\/div><\/div>$/,`<div class="btaunt" id="btaunt" style="${B.taunt&&!B.dead?"":"display:none"}">💬 ${B.taunt||""}</div></div></div>`)}}
+
+/* ---------- engine wrappers ---------- */
+{const _s=showQ;showQ=function(){_s();if(!R)return;const q=R.qs[R.i];if(q&&!q.t0)q.t0=Date.now();if(!R.nav)gfxRoundUi()}}
+{const _g=grade;grade=function(q,picks){const was=q.answered,xp0=S.xp;_g(q,picks);if(was||!R||R.noFb||R.nav)return;
+  const lim=R.qlimit||R.limit||0,el=q.t0?(Date.now()-q.t0)/1000:99,fast=lim?el<lim/2:el<7,ok=q.ok,crit=ok&&!!(q.exhibit||q.multi)&&fast,p=(picks||[])[0];
+  gfxHit("o"+(ok||p==null||p<0?q.cs[0]:p),ok,{fast,el,crit,xp:Math.max(0,S.xp-xp0),timeout:!picks||!picks.length});
+  if(R.kind==="boss")gfxBossHit(ok,crit);
+  if(!ok&&R.lives!=null){const [x,y]=gfxAt("topinfo");gfxEl("pop miss","💔",x,y+12,1000)}}}
+{const _e=endRound;endRound=function(t){const r=R;_e(t);if(r&&r===R&&r.kind!=="practice")gfxResults(r)}}
+if(typeof casePick==="function"){const _c=casePick;casePick=function(k){const st=CS&&!CS.done?CS.c.steps[CS.i]:null,first=CS&&!CS.stepMiss,b=document.getElementById("co"+k);_c(k);
+  if(!st||!st.o[k])return;const ok=!!st.o[k][1];gfxHit("co"+k,ok,{fast:ok&&first,xp:0})}}
+{const _x=addXp;addXp=function(n){const b=level().l;_x(n);const a=level().l;if(a>b&&(!R||!R.noFb||!R.qs.some(q=>!q.answered)))gfxLevelUp(a)}}
+function gfxLevelUp(l){if(!gfxOn())return;GFX.log.push("levelup");gfxBurst(140);gfxEl("flash y","",null,null,700);gfxShake(1);if(!document.body||!document.body.appendChild)return;
+  const el=document.createElement("div");el.className="lvlbanner";el.innerHTML=`<div>LEVEL UP</div><b>Lv ${l}</b><span>${level().name}</span>`;document.body.appendChild(el);setTimeout(()=>{if(el.remove)el.remove()},2600)}
+{const _sf=sfx;sfx=function(n,l){_sf(n,l);if(n==="tick"&&R&&!R.nav)gfxEl("vign","",null,null,550)}}
+{const _t=toast;toast=function(h){const t=document.getElementById("toast");if(t&&t.classList)t.classList.remove("achv");_t(h)}}
+{const _aw=award;award=function(id){const had=S.ach[id];_aw(id);if(had||!gfxOn())return;const t=document.getElementById("toast");if(t&&t.classList){t.innerHTML=`<span class="tro">🏆</span>`+t.innerHTML;t.classList.add("achv")}}}
+function confetti(n,x,y){gfxBurst(n||90,x,y)}
 
 /* =====================================================================
    UI — home screen and top bar laid out exactly like the Network+ game
