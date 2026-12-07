@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.12.0 (2026-12-07): more Network+ content
+
+- **50 new exam-style questions** (519 total), aimed at the objectives that had the fewest: OSI model, topologies, IPv4 addressing, physical installations, documentation, disaster recovery, network access and management, troubleshooting methodology, ports, appliances, cloud, wireless and performance. 9 exhibits and 7 "Choose two" questions; every one explains why each wrong answer is wrong.
+- **4 new Config Labs** (23 total): share one public IP with **PAT**, take back the **STP root bridge**, **router-on-a-stick** subinterfaces for two VLANs, and an **FHRP** virtual gateway that survives a router failure. The simulator learned `ip nat inside/outside`, `ip nat inside source list … overload`, `show ip nat translations`, `spanning-tree vlan … priority/root`, `show spanning-tree vlan`, subinterfaces with `encapsulation dot1Q`, `standby` groups and `show standby brief`.
+- **3 new troubleshooting cases** (21 total): branch calls hairpinning through a hub-and-spoke WAN, an outage caused by an out-of-date rack diagram, and "successful" backups that couldn't be restored. Every objective now has at least one lab or case.
+
 ## 1.11.0 (2026-12-07): Security+ goes deep
 
 - **355 questions** (was 236): 119 new original questions aimed at the thinner objectives (asset management, automation, incident response, governance, third-party risk, compliance, audits, awareness and AI threats), including 23 "Choose two" questions and 25 exhibits in total. Correct answer is the longest option in only about 24% of questions.
