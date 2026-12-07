@@ -47,10 +47,13 @@
 ### What's in the Security+ game
 
 - **Study guide** for all 27 official SY0-801 (V8) objectives, including the new AI threats objective (2.6), weighted like the exam (16/24/19/27/14).
-- **236 original practice questions** (16 with exhibits such as sign-in logs, SPF and DMARC records, firewall rule bases, nmap output, a CVSS vector, certificate details and risk tables), each explaining why every wrong answer is wrong.
-- **6 hands-on labs:** build screened-subnet firewall rules, stop spoofing with SPF/DKIM/DMARC, write an identity and access policy, harden a Linux web server, plan backups and disaster recovery around RTO/RPO, and protect customer data (tokenization, masking, deidentification, retention).
-- **8 incident cases:** a credential-phishing login page, ransomware, password spraying, data exfiltration, an exposed storage bucket, business email compromise with a deepfake call, a critical VPN flaw and an AI assistant hit by prompt injection.
-- **12 PBQ sims** (control types and categories, threat actors, malware, indicators of compromise, email security, resilience, data protection, risk treatment, agreements, access control models, AI threats), five cheat sheets, flashcards for secure ports, acronyms and tools, and a 90-question mock exam.
+- **355 original practice questions** (25 with exhibits such as sign-in logs, SPF and DMARC records, firewall rule bases, nmap output, a CVSS vector, certificate details and risk tables, plus 23 "Choose two" questions). Every explanation is detailed (about 90 words): why the right answer is right, why each wrong answer is wrong, and an exam tip.
+- **Official objective checklist** on every lesson: each bullet CompTIA lists for that objective (713 in all), explained.
+- **4 command-line labs** where you type real commands: hunt a brute-force attack in auth.log with grep/awk/sort/uniq and respond (ufw, usermod -L, crontab, kill), verify downloads with sha256sum, generate a key and CSR and inspect certificates with openssl, and find rogue listeners with nmap and ss.
+- **3 interactive PBQs:** order a firewall rule base with live test traffic, triage a SOC alert queue, and collect evidence in order of volatility.
+- **6 settings labs:** build screened-subnet firewall rules, stop spoofing with SPF/DKIM/DMARC, write an identity and access policy, harden a Linux web server, plan backups and disaster recovery around RTO/RPO, and protect customer data (tokenization, masking, deidentification, retention).
+- **12 incident cases:** a credential-phishing login page, ransomware, password spraying, data exfiltration, an exposed storage bucket, business email compromise with a deepfake call, a critical VPN flaw, an AI assistant hit by prompt injection, a leaked cloud key, a DDoS, an evil twin access point and a change that went wrong.
+- **15 PBQ sims** (control types and categories, threat actors, malware, indicators of compromise, email security, resilience, data protection, risk treatment, agreements, access control models, AI threats, incident response phases, secure protocols, data sources), five cheat sheets, flashcards for secure ports, acronyms and tools, and a 90-question mock exam.
 
 ### What's in the A+ Core 2 game
 

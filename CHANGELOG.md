@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.11.0 (2026-12-07): Security+ goes deep
+
+- **355 questions** (was 236): 119 new original questions aimed at the thinner objectives (asset management, automation, incident response, governance, third-party risk, compliance, audits, awareness and AI threats), including 23 "Choose two" questions and 25 exhibits in total. Correct answer is the longest option in only about 24% of questions.
+- **Detailed explanations everywhere:** every Security+ question now explains why the right answer is right, why each wrong answer is wrong, and gives an exam tip (about 90 words each).
+- **Official objective checklist** on every lesson — all 713 bullets from the SY0-801 objectives, each explained.
+- **Command-line labs** for Security+: brute-force hunting in auth.log (grep, awk, sort, uniq, ufw, usermod, crontab, kill), file hashing with sha256sum, keys/CSRs/certificates with openssl, and rogue listeners with nmap and ss (new `engine/secterm.js`).
+- **Interactive PBQs:** firewall rule ordering with live test traffic, SOC alert triage, and order of volatility; 3 more PBQ sims (IR phases, secure protocols, data sources).
+- **4 more incident cases** (leaked cloud key, DDoS, evil twin, failed change): 12 in total.
+- Tests now enforce explanation length, Choose-two and exhibit counts, a checklist on every lesson, and reject wrong answers in the new PBQs.
+
 ## 1.10.0 (2026-12-07): CompTIA Security+ (SY0-801)
 
 - New exam: **CompTIA Security+ SY0-801 (V8)**, on the same engine and layout as A+. All 27 official objectives with lessons (key points, deep dives, scenarios, traps), weighted 16/24/19/27/14, pass mark 750.

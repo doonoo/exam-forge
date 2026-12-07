@@ -51,8 +51,13 @@ function runPage(file) {
       ok(new Set([...cs, ...w]).size === cs.length + w.length, tag + " duplicate option");
       ok(Array.isArray(why) && why.length === w.length && why.every(x => x && x.length > 10), tag + " WHY for every wrong option");
       ok(e && e.length >= 80, tag + " explanation");
+      if (EXAM.minExplWords) ok(e.split(" ").filter(Boolean).length >= EXAM.minExplWords, tag + " explanation has at least " + EXAM.minExplWords + " words");
       ok(!/\\(Choose (two|three)/.test(p), tag + " prompt must not hard-code (Choose two)");
       if (!Array.isArray(c)) { single++; if (c.length > Math.max(...w.map(s => s.length))) longest++; } });
+    if (EXAM.minMulti) ok(EXAM.qs.filter(q => Array.isArray(q[3])).length >= EXAM.minMulti, "at least " + EXAM.minMulti + " Choose-two questions");
+    if (EXAM.minExhibits) ok(EXAM.qs.filter(q => q[2]).length >= EXAM.minExhibits, "at least " + EXAM.minExhibits + " exhibit questions");
+    if (EXAM.requireChk) objIds.forEach(o => { const C = EXAM.lessons[o].chk; ok(Array.isArray(C) && C.length >= 5, "official checklist for " + o);
+      C.forEach((it, j) => ok(Array.isArray(it) && it[0] && it[1] && it[1].length > 15, "checklist item " + o + "#" + j + " has a title and description")); });
     const lp = longest / single; ok(lp <= 0.4, "answer-length balance: correct option is longest in " + Math.round(lp * 100) + "% of questions (max 40%)");
     EXAM.sims.forEach(s => { ok(s.id && s.title && s.obj && s.pairs.length >= (s.n || 5), "sim " + s.id + " pairs");
       ok(new Set(s.pairs.map(p => p[0])).size === s.pairs.length, "sim " + s.id + " duplicate row"); ok(objIds.includes(s.obj), "sim " + s.id + " objective"); });
@@ -144,6 +149,9 @@ function runPage(file) {
       if (labById("t1-spool")) { const r = runT("t1-spool", ["@elevate", "del C:\\Windows\\System32\\spool\\PRINTERS\\*.*"]); ok(!r[2][1], "t1-spool: files stay locked while the spooler runs"); }
       if (labById("t1-static")) { const r = runT("t1-static", ["@elevate", 'netsh interface ip set address "Ethernet" static 192.168.10.21 255.255.255.0 192.168.10.1']); ok(!r[0][1], "t1-static: a taken address is rejected"); }
       if (labById("t-diskpart")) { const r = runT("t-diskpart", ["@elevate", "diskpart", "select disk 0", "clean"]); ok(!r[4][1], "t-diskpart: wiping the system disk is flagged"); }
+      if (labById("fworder")) { const RN = labById("fworder").panels[0].fields[0].opts; tryBad("fworder", { p1: RN[1], p2: RN[0] }, 0); tryBad("fworder", { p2: RN[2], p3: RN[1] }, 1); tryBad("fworder", { p4: RN[4] }, 4); }
+      if (labById("triage")) { const S = Object.fromEntries(labById("triage").solution); tryBad("triage", { l2: S.l6, l6: S.l2 }, 1); }
+      if (labById("volatility")) { const S = Object.fromEntries(labById("volatility").solution); tryBad("volatility", { v1: S.v2, v2: S.v1 }, 0); }
       if (labById("phone")) { tryBad("phone", { wifi: "CORP-GUEST (WPA2-Personal)" }, 0); tryBad("phone", { lock: "4-digit PIN" }, 2); }
       // labs appear where you study
       studyObj(EXAM.labs[0].obj); ok(app.innerHTML.includes("startLab("), "study page links its lab");

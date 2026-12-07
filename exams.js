@@ -36,7 +36,7 @@ window.EXAMS = [
     title: "CompTIA Security+",
     code: "SY0-801",
     status: "ready",
-    blurb: "Study guide for all 27 SY0-801 (V8) objectives, 236 original practice questions with exhibits, a Tutor, Coach and cheat sheets, 6 hands-on labs (firewall rules, SPF/DKIM/DMARC, IAM policy, server hardening, backups, data protection), 8 incident cases, 12 PBQ sims, port and acronym flashcards, and a 90-question mock exam.",
+    blurb: "Study guide for all 27 SY0-801 (V8) objectives with the full official checklist, 355 original practice questions with exhibits and Choose-two items, detailed explanations, a Tutor, Coach and cheat sheets, 4 command-line labs (log hunting, hashing, openssl, nmap/ss), 3 interactive PBQs, 6 settings labs, 12 incident cases, 15 PBQ sims, flashcards and a 90-question mock exam.",
     saveKey: "secplus-sy0-801-v1"
   }
 ];

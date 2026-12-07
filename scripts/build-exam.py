@@ -49,6 +49,7 @@ def build(d):
 <script>
 {r('engine/forge.js')}
 {r('engine/terminal.js')}
+{r('engine/secterm.js')}
 {r('engine/labs.js')}
 {r('engine/cases.js')}
 {r('engine/plus.js')}
