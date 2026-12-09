@@ -1,8 +1,7 @@
 # Changelog
 
-## Website update (2026-12-09): fixes from a review
+## 1.14.1 (2026-12-09): fixes from a review
 
-Website only. The Android APK and the v1.14.0 release are unchanged; these fixes reach the app with the next APK build.
 
 - **Quest fix:** the "Solve a troubleshooting case" quest showed NaN/1 after a Config Lab or Network Lab. Labs now add 1, and a NaN count already saved is reset to 0 when the game loads.
 - **Achievements:** removed four duplicate Network+ entries (two of them could never be earned) and renamed two that shared a label with a different badge: the Tutor badge is now **Teacher's Pet** and the weekly XP badge is **Goal Getter**. Earned awards are kept (they are saved by id).
