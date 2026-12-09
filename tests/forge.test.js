@@ -220,9 +220,20 @@ function runPage(file) {
             ok(f.t && f.note && f.hint && B.hints.length === B.hints.length && B.hints.slice(-1)[0] === f.hint && B.wrap.includes(f.t), "break/fix " + B.id + " fault " + i + " text");
             for (const [dev, cmds] of B.solution) { clSetDev(dev, true); cmds.forEach(c => clCmd(c)); }
             ok(!/Invalid input|Ambiguous|Incomplete/.test(CL.log[CL.dev].join(" ")), "break/fix " + B.id + " fault " + i + " fix has no errors");
-            ok(!CL.done, "break/fix " + B.id + " waits for Close ticket"); ok(clVerify() === true && CL.done, "break/fix " + B.id + " fault " + i + " fixed by its fix: " + clChecks().filter(x => !x[1]).map(x => x[0]).join(" | ")); });
+            ok(!CL.done, "break/fix " + B.id + " waits for Close ticket"); ok(clVerify() === "rc" && !CL.done, "break/fix " + B.id + " fault " + i + " fixed by its fix, then asks the root cause: " + clChecks().filter(x => !x[1]).map(x => x[0]).join(" | "));
+            ok(CL.rcOpts.length === 4 && new Set(CL.rcOpts).size === 4 && CL.rcOpts[CL.rcAns] === f.cause && CL.rcOpts.includes(B.decoy), "break/fix " + B.id + " root-cause options");
+            ok(rgIsCmd(B.solution[0][1][1], (f.proof || []).concat(["show running-config"])), "break/fix " + B.id + " fault " + i + " fix starts with a proving show command");
+            ok(rcPick(CL.rcAns) === true && CL.done && S.clabReal[B.id] && els.cldone.innerHTML.includes("You looked before you touched"), "break/fix " + B.id + " fault " + i + " clean close"); });
           delete B.force; }
         ok(S.ach.breakfix && S.ach.baremetal, "Break/Fix Tech and Bare Metal achievements");
+        // explain-it-or-it-doesn't-count: wrong root cause, shotgun fix, looking at the wrong thing
+        { const T = BF.find(x => x.id === "bf_acct"), sol = c => { T.force = 0; clStart(T.id); c.forEach(x => clCmd(x)); return clVerify(); }; const base = S.clabReal[T.id]; delete S.clabReal[T.id];
+          ok(sol(T.faults[0].fix[0][1]) === "rc"); rcPick((CL.rcAns + 1) % 4); ok(CL.done && !S.clabReal[T.id] && S.clab[T.id] && els.cldone.innerHTML.includes("you picked") && els.cldone.innerHTML.includes("not clean"), "wrong root cause closes the ticket but isn't clean");
+          sol(["en", "conf t", "int gi0/5", "switchport access vlan 30", "end", "wr"]); rcPick(CL.rcAns); ok(CL.done && !S.clabReal[T.id] && els.cldone.innerHTML.includes("Shotgun fix"), "fix without any show command is called out");
+          sol(["en", "show interfaces trunk", "conf t", "int gi0/5", "switchport access vlan 30", "end", "wr"]); rcPick(CL.rcAns); ok(!S.clabReal[T.id] && els.cldone.innerHTML.includes("Looked, but not at the fault"), "show commands that don't show the fault are called out");
+          sol(["en", "conf t", "do sh vl br", "int gi0/5", "switchport access vlan 30", "end", "wr"]); rcPick(CL.rcAns); ok(S.clabReal[T.id] && els.cldone.innerHTML.includes("You looked before you touched"), "an abbreviated do show in config mode counts as looking");
+          sol(["en", "show run", "conf t", "int gi0/5", "switchport access vlan 30", "end", "wr"]); ok(rcPick(CL.rcAns) === true, "show running-config counts as evidence"); ok(rcPick(0) === undefined, "root cause can only be answered once");
+          if (base) S.clabReal[T.id] = base; delete T.force; }
         // collateral damage is caught: replacing the trunk list instead of adding to it
         const A = BF.find(x => x.id === "bf_acct"); A.force = 2; clStart(A.id); ["en", "conf t", "int gi0/24", "switchport trunk allowed vlan 30", "end", "wr"].forEach(c => clCmd(c)); ok(!clVerify(), "replacing the allowed list breaks the floor and fails"); delete A.force;
         const P = BF.find(x => x.id === "bf_acl"); P.force = 0; clStart(P.id); ["en", "conf t", "interface gi0/2", "no ip access-group PAYROLL out", "end", "wr"].forEach(c => clCmd(c)); ok(!clVerify(), "removing the ACL opens payroll to everyone and fails"); delete P.force;
