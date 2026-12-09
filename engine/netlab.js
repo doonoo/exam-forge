@@ -130,7 +130,6 @@ function nlFinish(o){NL.done=true;const s=NL.s,eff=NL.probes<=6;const stars=(NL.
    <div class="card" style="text-align:center;margin-top:14px"><p class="sub">Ticket resolved · ${s.title}</p><div class="big">${"★".repeat(stars)}${"☆".repeat(3-stars)}</div>
    <p>${NL.faultOk?"✔":"✘"} Fault on the first try · ${NL.fixOk?"✔":"✘"} Fix on the first try · ${eff?"✔":"✘"} ${NL.probes} probes (6 or fewer for the efficiency star)</p><p class="mono">+${xp} XP</p>
    <div class="row" style="justify-content:center"><button class="btn" onclick="nlHome()">More lab tickets</button><button class="btn ghost" onclick="nlStart(${NL.i})">Replay</button></div></div>`}
-ACH.push(["netlab","Packet Detective","Solve a Network Lab ticket for 3 stars"],["coach","Coached Up","Finish 5 Coach rounds"],["fever","Fever Pitch","Trigger Fever mode in Rapid Fire"],["calibrated","Know What You Know","Answer 50 questions marked Sure with 90%+ accuracy"]);
 
 
 /* ---------- engine glue ---------- */

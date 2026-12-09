@@ -37,6 +37,16 @@ function runPage(file) {
         if (last) { ok(/%|correct/i.test(app.innerHTML), kind + " results screen"); break; } } };
 
     // ---------- content validation ----------
+    // achievements: unique ids and unique labels (saved awards are keyed by id)
+    { const ids = ACH.map(a => a[0]), names = ACH.map(a => a[1]);
+      ids.forEach((x, i) => ok(ids.indexOf(x) === i, "duplicate achievement id " + x));
+      names.forEach((x, i) => ok(names.indexOf(x) === i, "duplicate achievement label " + x)); }
+    // quests: qev with no count adds 1, and a NaN count from an old save is repaired
+    if (typeof qev === "function") { const Q = questsToday(); Q.list.forEach(q => { q.n = 0; });
+      const qq = { id: "case_t", g: 2, t: "t", n: 0 }; Q.list.push(qq); qev("case_t"); ok(qq.n === 1, "qev without a count adds 1 (Config/Network Lab case quest)");
+      Q.list.forEach(q => ok(Number.isFinite(q.n), "quest count is a number after qev"));
+      qq.n = NaN; questsToday(); ok(qq.n === 0, "NaN quest count repaired on load");
+      Q.list.pop(); Q.list.forEach(q => { q.n = 0; }); }
     ok(EXAM.id && EXAM.key && EXAM.codePrefix && EXAM.title, "EXAM header");
     const objIds = EXAM.objs.map(o => o[0]);
     ok(new Set(objIds).size === objIds.length, "duplicate objective id");

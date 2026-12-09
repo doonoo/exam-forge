@@ -1,5 +1,15 @@
 # Changelog
 
+## Website update (2026-12-09): fixes from a review
+
+Website only. The Android APK and the v1.14.0 release are unchanged; these fixes reach the app with the next APK build.
+
+- **Quest fix:** the "Solve a troubleshooting case" quest showed NaN/1 after a Config Lab or Network Lab. Labs now add 1, and a NaN count already saved is reset to 0 when the game loads.
+- **Achievements:** removed four duplicate Network+ entries (two of them could never be earned) and renamed two that shared a label with a different badge: the Tutor badge is now **Teacher's Pet** and the weekly XP badge is **Goal Getter**. Earned awards are kept (they are saved by id).
+- **Wording:** a 3-star Config Lab no longer says "That's exam-ready"; it says the lab is complete and suggests practice questions on the objective.
+- **Docs:** CONTRIBUTING.md and docs/DEV_GUIDE.md now point Network+ contributors to `content/network-plus-n10-009/` instead of the classic game's `HARD4` array.
+- Tests: achievement ids and labels must be unique, and quest counts must stay numbers.
+
 ## 1.14.0 (2026-12-07): everything else from the classic Network+ game
 
 - **Music player:** ⏮ Previous, ❤️ favorites, a playlist where you untick tracks to skip, new modes (🎲 Auto: Mix across every genre matched to what you're doing, 🎸 rock shuffle, 🎤 hip-hop shuffle, ❤️ favorites shuffle), a no-repeat queue, a "switch tracks every" setting, and a "Now playing" toast. The music speeds up during Rapid Fire Fever and when a boss is close to defeat (can be turned off).

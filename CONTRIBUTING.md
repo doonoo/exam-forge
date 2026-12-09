@@ -11,15 +11,17 @@ Thanks for helping. Please read the content rules first. They keep the project l
 5. **No length tells.** Wrong answers should be as specific and as long as the right one (the tests check this).
 6. **Trademarks.** Write certification names in full the way their owner asks ("CompTIA Security+", not "Security+"). Don't use vendor logos, and don't put trademarks in an exam folder name, domain or app name. Don't say or imply the project is official, approved or endorsed.
 
-## Adding a question to the Network+ game
+## Adding a question to any exam
 
-See `docs/DEV_GUIDE.md`. In short: append new exam-style questions to the **end** of the `HARD4` array in `exams/network-plus-n10-009/index.html` (never insert in the middle, because saved progress points at question positions), then run `npm test`.
-
-## Adding a question to an engine-based exam (A+ and newer)
+All exams, including CompTIA Network+, run on the shared engine. Never edit `exams/<exam-id>/index.html` directly: it is generated, and `npm run build:exams` overwrites it.
 
 Questions live in `content/<exam-id>/*.js` as `EXAM.qs.push([...])` entries:
 `[objective, prompt, exhibit-or-null, correct (or [two correct]), [wrong options], explanation, [why each wrong option is wrong]]`.
-Append new questions to the **end** of the last questions file (saved progress points at question positions), don't type "(Choose two.)" in the prompt (the game adds it), then run `npm run build:exams && npm test`. The test also checks that the correct answer isn't usually the longest option.
+Append new questions to the **end** of the last questions file (saved progress points at question positions). For Network+ that is `content/network-plus-n10-009/03-questions.js`. Don't type "(Choose two.)" in the prompt (the game adds it), then run `npm run build:exams && npm test`. The test also checks that the correct answer isn't usually the longest option.
+
+## The classic CompTIA Network+ game
+
+`legacy/netplus-classic/index.html` is the original hand-built CompTIA Network+ game (its questions are in the `HARD4` array there). It is kept for the Claude artifact build only and is no longer served on the website or in the APK. Content for the website goes in `content/network-plus-n10-009/`. If you change the classic file, run `node tests/netplus.test.js legacy/netplus-classic/index.html`.
 
 ## Adding a new exam
 
