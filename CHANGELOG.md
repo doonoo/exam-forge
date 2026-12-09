@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.15.0 (2026-12-09): real-gear mode and Break/Fix tickets
+
+Config Lab gets harder, so the jump to a real console is smaller.
+
+- **Real-gear mode** (toggle at the top of Config Lab): no live checkmarks while you type, errors look like real IOS (`% Invalid input detected at '^' marker.` with the caret under the bad word, `% Incomplete command.`), and `?` works like on a real switch: `?`, `show ?`, `show ip ?`, `interface gi0/1 ?` and `conf?` list what can come next. You press **Submit** when you think you're done; it only tells you how many requirements are met, not which. After two misses you can reveal which ones fail (counts as a hint). A clean clear earns ⚙ and a one-time +20 XP.
+- **6 Break/Fix tickets** (objective 5.3): a network that used to work now has one fault, picked at random from 3 per ticket (18 in all). The ticket describes only the symptom: a PC with no network (wrong VLAN, shut port or VLAN missing from the trunk), the office losing the internet (bad or missing default route, ISP port shut), HR locked out of payroll (wrong port, rule order, subnet typo in the ACL), a VLAN that can't leave its subnet (SVI down, wrong gateway address, `ip routing` off), a branch with no OSPF neighbor (passive link, wrong area, bad network statement) and new hires stuck on 169.254 addresses (missing, wrong or shut DHCP relay). The fix also has to leave everything else working: replacing a trunk's VLAN list or deleting the ACL fails the ticket. Always played with real-gear rules, and each finish explains which fault it was.
+- **Simulator:** ACL entries get IOS sequence numbers (`show access-lists` shows them, `no 20` deletes one, `15 permit ...` inserts one), and a Layer 3 switch with `ip routing` off shows a default gateway instead of a routing table, like real IOS.
+- **2 new achievements:** Bare Metal (5 real-gear clears) and Break/Fix Tech (every Break/Fix ticket clean).
+- Tests: every fault of every ticket is fixed by its own solution with no errors, the working network meets every requirement, collateral damage fails, and real-gear mode never auto-completes or shows checkmarks.
+
 ## 1.14.1 (2026-12-09): fixes from a review
 
 

@@ -53,6 +53,7 @@ def build(d):
 {r('engine/labs.js')}
 {r('engine/compat.js')}
 {r('engine/configlab.js')}
+{r('engine/realgear.js')}
 {r('engine/netlab.js')}
 {r('engine/subnet.js')}
 {r('engine/cases.js')}

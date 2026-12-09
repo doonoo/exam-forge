@@ -192,11 +192,42 @@ function runPage(file) {
     if (CL_LABS.length) {
       ok(new Set(CL_LABS.map(l => l.id)).size === CL_LABS.length, "config lab ids unique");
       const run = (id, cmds) => { clStart(id); for (const [dev, list] of cmds) { clSetDev(dev, true); for (const c of list) clCmd(c); } return clChecks(); };
-      for (const L of CL_LABS) { clStart(L.id); ok(!clChecks().every(x => x[1]), "config lab " + L.id + " must not start solved"); ok(L.hints.length >= 3 && L.tasks.length >= 3 && objIds.includes(L.obj), "config lab " + L.id + " content");
+      for (const L of CL_LABS.filter(x => !x.bf)) { clStart(L.id); ok(!clChecks().every(x => x[1]), "config lab " + L.id + " must not start solved"); ok(L.hints.length >= 3 && L.tasks.length >= 3 && objIds.includes(L.obj), "config lab " + L.id + " content");
         const ch = run(L.id, L.solution); ok(ch.every(x => x[1]), "config lab " + L.id + " solved by its solution: " + ch.filter(x => !x[1]).map(x => x[0]).join(" | "));
         ok(CL.done && S.clab[L.id] && S.clab[L.id].stars === 3, "config lab " + L.id + " gives 3 stars"); ok(!/Invalid input|Ambiguous/.test(CL.log[CL.dev].join(" ")), "config lab " + L.id + " solution has no errors"); }
       let ch = run("acl", [[0, ["en", "conf t", "ip access-list extended PAYROLL", "permit ip any any", "interface gi0/2", "ip access-group PAYROLL out"]]]); ok(!ch[2][1], "permit ip any any must fail");
       ch = run("pat", [[0, ["en", "conf t", "int gi0/0", "ip nat inside", "int gi0/1", "ip nat outside", "access-list 1 permit 192.168.10.0 0.0.0.255", "ip nat inside source list 1 interface gi0/1"]]]); ok(!ch[3][1], "NAT without overload isn't PAT");
+      // real-gear mode + Break/Fix tickets (engine/realgear.js)
+      { const real0 = S.clReal; S.clReal = true; const L = CL_LABS.find(x => x.id === "vlan20");
+        clStart(L.id); ok(CL.real && app.innerHTML.includes("REAL GEAR") && app.innerHTML.includes("clVerify()"), "real-gear lab screen");
+        ok(!clVerify() && !CL.done, "verify fails on an unsolved lab"); ok(/0 of \\d+ requirements met/.test(els.clhint.innerHTML), "verify reports a count only");
+        clVerify(); ok(els.clhint.innerHTML.includes("clReveal()"), "reveal offered after two failed verifies");
+        let out = clCmd("swtchport mode access"); ok(/\\^\\n% Invalid input detected at '\\^' marker\\./.test(out), "IOS-style invalid input with caret: " + out);
+        ok(clCmd("show") === "% Incomplete command.", "incomplete command"); ok(/vlan brief/.test(clCmd("show vlan ?")) || /brief/.test(clCmd("show vlan ?")), "context help after a keyword");
+        ok(/configure/.test(clCmd("enable") + clCmd("?")), "context help lists keywords"); ok(clCmd("conf?").trim() === "configure", "partial-word help");
+        clStart(L.id); CL.real = true; for (const [, cmds] of L.solution) cmds.forEach(c => clCmd(c));
+        ok(!CL.done && clChecks().every(x => x[1]), "real gear never auto-completes"); ok(!/✔/.test(els.cltasks.innerHTML), "real gear hides checkmarks");
+        ok(clVerify() === true && CL.done && S.clabReal[L.id] && S.clab[L.id].stars === 3, "verify closes a solved real-gear lab with 3 stars");
+        clStart(L.id); CL.real = true; clHint(); for (const [, cmds] of L.solution) cmds.forEach(c => clCmd(c)); delete S.clabReal.x; const before = Object.keys(S.clabReal).length; clVerify(); ok(CL.done && Object.keys(S.clabReal).length === before, "hinted real-gear clear earns no gear badge");
+        S.clReal = real0;
+        clStart("acl"); CL.real = false; ["en", "conf t", "ip access-list extended PAYROLL", "permit tcp any host 10.10.10.10 eq 443", "permit ip any any", "do show access-lists"].forEach(c => clCmd(c));
+        ok(/10 permit tcp[\\s\\S]*20 permit ip any any/.test(CL.log[0].join("\\n")), "ACL entries get IOS sequence numbers"); clCmd("no 10"); ok(CL.devs[0].acls.PAYROLL.aces.length === 1, "no <seq> removes an ACL entry");
+        const BF = CL_LABS.filter(x => x.bf); ok(BF.length >= 6, "at least 6 Break/Fix tickets");
+        for (const B of BF) { ok(B.faults.length >= 3 && B.tasks.length >= 3 && objIds.includes(B.obj), "break/fix " + B.id + " content");
+          B.faults.forEach((f, i) => { B.force = i; clStart(B.id); ok(CL.real && B._f === i, "break/fix " + B.id + " forced fault " + i);
+            ok(!clChecks().every(x => x[1]), "break/fix " + B.id + " fault " + i + " starts broken");
+            const fresh0 = B.base(); const good = B.tasks.slice(0, -1).every(([, fn]) => fn(fresh0)); ok(good, "break/fix " + B.id + " working base meets every non-save task");
+            ok(f.t && f.note && f.hint && B.hints.length === B.hints.length && B.hints.slice(-1)[0] === f.hint && B.wrap.includes(f.t), "break/fix " + B.id + " fault " + i + " text");
+            for (const [dev, cmds] of B.solution) { clSetDev(dev, true); cmds.forEach(c => clCmd(c)); }
+            ok(!/Invalid input|Ambiguous|Incomplete/.test(CL.log[CL.dev].join(" ")), "break/fix " + B.id + " fault " + i + " fix has no errors");
+            ok(!CL.done, "break/fix " + B.id + " waits for Close ticket"); ok(clVerify() === true && CL.done, "break/fix " + B.id + " fault " + i + " fixed by its fix: " + clChecks().filter(x => !x[1]).map(x => x[0]).join(" | ")); });
+          delete B.force; }
+        ok(S.ach.breakfix && S.ach.baremetal, "Break/Fix Tech and Bare Metal achievements");
+        // collateral damage is caught: replacing the trunk list instead of adding to it
+        const A = BF.find(x => x.id === "bf_acct"); A.force = 2; clStart(A.id); ["en", "conf t", "int gi0/24", "switchport trunk allowed vlan 30", "end", "wr"].forEach(c => clCmd(c)); ok(!clVerify(), "replacing the allowed list breaks the floor and fails"); delete A.force;
+        const P = BF.find(x => x.id === "bf_acl"); P.force = 0; clStart(P.id); ["en", "conf t", "interface gi0/2", "no ip access-group PAYROLL out", "end", "wr"].forEach(c => clCmd(c)); ok(!clVerify(), "removing the ACL opens payroll to everyone and fails"); delete P.force;
+        clHome(); ok(app.innerHTML.includes("Break/Fix tickets") && app.innerHTML.includes("clToggleReal()"), "config lab home shows Break/Fix and the real-gear toggle");
+        clToggleReal(); ok(S.clReal === !real0, "real-gear toggle"); clToggleReal(); }
       clHome(); ok(app.innerHTML.includes("Config Lab") && app.innerHTML.includes("clStart("), "config lab home"); labList(); ok(app.innerHTML.includes("clHome()"), "labs hub links config lab");
       home(); ok(app.innerHTML.includes("labList()"), "home shows labs when only config labs exist"); studyObj("2.1"); ok(app.innerHTML.includes("Config Labs for 2.1"), "study page lists config labs"); }
     // network lab (engine/netlab.js)
