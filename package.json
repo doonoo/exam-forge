@@ -1,6 +1,6 @@
 {
   "name": "exam-forge",
-  "version": "1.14.1",
+  "version": "1.15.0",
   "private": true,
   "description": "Free, open-source, offline study games for IT certification exams (unofficial).",
   "license": "MIT",
