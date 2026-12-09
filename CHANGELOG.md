@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.16.0 (2026-12-09): explain it or it doesn't count
+
+Follow-up to Reddit feedback that "no hints can teach guessing instead of understanding; the better test is whether a student can explain why a command failed."
+
+- **Root cause before you close:** when a Break/Fix ticket is fixed, you have to say what was broken before it closes. The choices are the ticket's three possible faults plus one plausible decoy (a duplex mismatch, mismatched OSPF timers, an exhausted DHCP scope...). A wrong answer still closes the ticket, but it isn't a clean clear: the finish screen shows what you picked and what it really was.
+- **Look before you touch:** the game checks whether you ran a show command that actually reveals the fault (for example `show interfaces trunk` for a missing trunk VLAN, or `show ip ospf interface brief` for a passive OSPF link) *before* your first config change. `show running-config` always counts, and so do abbreviations and `do show` from config mode. Changing config without running any show command first is called out as a **shotgun fix**. Running show commands that don't reveal the fault gets "looked, but not at the fault" plus the command that would have shown it.
+- A ⚙ real-gear clear on a Break/Fix ticket now needs no help, the right root cause, and evidence before the change. Missing either of the last two counts like a hint (2 stars).
+- Tests: every fault's fix starts with a show command that proves it; wrong answers, shotgun fixes and looking at the wrong thing are all caught, and an abbreviated `do sh vl br` counts as evidence.
+
 ## 1.15.0 (2026-12-09): real-gear mode and Break/Fix tickets
 
 Config Lab gets harder, so the jump to a real console is smaller.
