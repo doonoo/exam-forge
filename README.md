@@ -47,7 +47,7 @@
 ### What's in the Security+ game
 
 - **Study guide** for all 27 official SY0-801 (V8) objectives, including the new AI threats objective (2.6), weighted like the exam (16/24/19/27/14).
-- **355 original practice questions** (25 with exhibits such as sign-in logs, SPF and DMARC records, firewall rule bases, nmap output, a CVSS vector, certificate details and risk tables, plus 23 "Choose two" questions). Every explanation is detailed (about 90 words): why the right answer is right, why each wrong answer is wrong, and an exam tip.
+- **383 original practice questions** (29 with exhibits such as sign-in logs, SPF and DMARC records, firewall rule bases, nmap output, a CVSS vector, certificate details and risk tables, plus 23 "Choose two" questions). Every explanation is detailed (about 90 words): why the right answer is right, why each wrong answer is wrong, and an exam tip.
 - **Official objective checklist** on every lesson: each bullet CompTIA lists for that objective (713 in all), explained.
 - **4 command-line labs** where you type real commands: hunt a brute-force attack in auth.log with grep/awk/sort/uniq and respond (ufw, usermod -L, crontab, kill), verify downloads with sha256sum, generate a key and CSR and inspect certificates with openssl, and find rogue listeners with nmap and ss.
 - **3 interactive PBQs:** order a firewall rule base with live test traffic, triage a SOC alert queue, and collect evidence in order of volatility.
