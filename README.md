@@ -1,0 +1,137 @@
+<p align="center">
+  <img src="https://doonoo.github.io/exam-forge/assets/icons/icon-192.png" width="96" alt="Exam Forge icon">
+</p>
+
+<h1 align="center">Exam Forge</h1>
+
+<p align="center">
+  Free, open-source study games for IT certification exams.<br>
+  They work <b>offline</b> and install like an app on your phone or computer.
+</p>
+
+<p align="center">
+  <a href="https://doonoo.github.io/exam-forge/"><b>▶ Play in your browser</b></a> &nbsp;·&nbsp;
+  <a href="https://doonoo.github.io/exam-forge/downloads/exam-forge.apk"><b>⬇ Android app (APK)</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/doonoo/exam-forge/releases"><b>📦 Releases</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/doonoo/exam-forge/tree/main"><b>Source code</b></a>
+</p>
+
+> **Unofficial.** Exam Forge is a free, non-commercial study aid. It is not affiliated with, sponsored by or endorsed by CompTIA or any other certification body. CompTIA, Network+ and other certification names are trademarks of their respective owners, used here only to say which exam the material helps you prepare for.
+
+## Exams
+
+| Exam | Status |
+|---|---|
+| **CompTIA Network+ (N10-009)** | ✅ Ready |
+| **CompTIA A+ Core 1 (220-1201)** | ✅ Ready |
+| **CompTIA A+ Core 2 (220-1202)** | ✅ Ready |
+| **CompTIA Security+ (SY0-801, V8)** | ✅ Ready |
+| More exams | Planned: [help add one](https://github.com/doonoo/exam-forge/blob/main/CONTRIBUTING.md) |
+
+### What's in the Network+ game
+
+- **Study guide** for all 25 official objectives. Every bullet in the objectives is taught, with scenarios and common traps.
+- **548 original practice questions.** Each one has a detailed explanation, including why every wrong answer is wrong.
+- **Exam-style practice:** exhibits, "Choose two" questions, performance-based questions (PBQs), and a 90-question mock exam with flag-and-review. One of each mock's PBQs is a live Config Lab terminal, like the real exam's simulations.
+- **Hands-on labs:** 23 **Config Labs** where you type real commands on Cisco IOS-style switches and routers (VLANs, trunks, static routes, OSPF, LACP, NAT/PAT, STP root bridge, router-on-a-stick, FHRP, ACLs, port security, hardening, DHCP snooping, AAA, monitoring, IPv6), plus vendor-neutral wireless, cloud and DNS consoles. 6 **Break/Fix tickets** (a working network with one random fault: find it with show commands, fix only that, then name the root cause to close the ticket), an optional **real-gear mode** (no live checkmarks, IOS-style errors and `?` help, you submit when you think you're done), 15 Network Lab troubleshooting tickets with a clickable topology and a simulated terminal, a typed-answer subnetting trainer and a VLSM subnet planner.
+- **21 troubleshooting cases** that follow the CompTIA methodology step by step, showing command output after each right call, and 15 PBQ sims including firewall rule order and "allowed or denied?" puzzles that are generated fresh every time.
+- Network+ runs on the same engine as the other exams (since 1.13.0), so it has the same look and every shared feature below.
+
+### Shared by every game
+
+- **Learn:** Coach for your weakest objectives, a step-by-step Tutor for every objective, cheat sheets, an Objectives Map, and confidence tags (Sure/Unsure/Guessing) with calibration.
+- **Play:** Custom Game, Daily Challenge, Rapid Fire (Classic, Blitz, Survival, Sprint, with Fever), Boss Battles with an HP bar, daily quests and chests, streak freezes and a weekly XP goal.
+- **Track:** pass estimate, score and readiness charts, objective heatmap and exam-day countdown.
+- **Feel:** 8 themes, text size, 16 offline music tracks (lo-fi, chiptune, synthwave, ambient, dubstep, techno, drum & bass, trance, piano, rock, punk, blues, boom bap, trap, G-funk and a boss theme) with a player (favorites, playlist, genre shuffles, Auto: Mix, previous/next), sound effects that climb with your combo, and full arcade effects (hit pops, combo callouts, Boss Battle arena, rank stamps).
+
+### What's in the Security+ game
+
+- **Study guide** for all 27 official SY0-801 (V8) objectives, including the new AI threats objective (2.6), weighted like the exam (16/24/19/27/14).
+- **383 original practice questions** (29 with exhibits such as sign-in logs, SPF and DMARC records, firewall rule bases, nmap output, a CVSS vector, certificate details and risk tables, plus 23 "Choose two" questions). Every explanation is detailed (about 90 words): why the right answer is right, why each wrong answer is wrong, and an exam tip.
+- **Official objective checklist** on every lesson: each bullet CompTIA lists for that objective (713 in all), explained.
+- **4 command-line labs** where you type real commands: hunt a brute-force attack in auth.log with grep/awk/sort/uniq and respond (ufw, usermod -L, crontab, kill), verify downloads with sha256sum, generate a key and CSR and inspect certificates with openssl, and find rogue listeners with nmap and ss.
+- **3 interactive PBQs:** order a firewall rule base with live test traffic, triage a SOC alert queue, and collect evidence in order of volatility.
+- **6 settings labs:** build screened-subnet firewall rules, stop spoofing with SPF/DKIM/DMARC, write an identity and access policy, harden a Linux web server, plan backups and disaster recovery around RTO/RPO, and protect customer data (tokenization, masking, deidentification, retention).
+- **12 incident cases:** a credential-phishing login page, ransomware, password spraying, data exfiltration, an exposed storage bucket, business email compromise with a deepfake call, a critical VPN flaw, an AI assistant hit by prompt injection, a leaked cloud key, a DDoS, an evil twin access point and a change that went wrong.
+- **15 PBQ sims** (control types and categories, threat actors, malware, indicators of compromise, email security, resilience, data protection, risk treatment, agreements, access control models, AI threats, incident response phases, secure protocols, data sources), five cheat sheets, flashcards for secure ports, acronyms and tools, and a 90-question mock exam.
+
+### What's in the A+ Core 2 game
+
+- **Study guide** for all 36 official 220-1202 objectives: operating systems, security, software troubleshooting and operational procedures.
+- **391 original practice questions** (12 with exhibits like netstat, Event Viewer and NTFS permissions), weighted like the exam (28/28/23/21), each explaining why every wrong answer is wrong.
+- **Command-line simulator:** 11 terminal labs where you type real commands. Windows: ipconfig, ping, nslookup, netstat, tasklist/taskkill, gpupdate, gpresult, net use, net user, sfc, DISM, chkdsk, diskpart and robocopy. Linux: chmod, chown, sudo, apt, systemctl, df, du, grep and /etc/hosts with tee.
+- **10 troubleshooting cases** you work one decision at a time (blue screens, ransomware, a compromised phone, a hijacked browser, a lost laptop, an MFA vishing call, a failed change, an angry customer, prohibited content).
+- **12 settings labs:** Active Directory onboarding, writing a good ticket, a change request, securing remote access, plus: lock down a shared Windows PC, set share and NTFS permissions with live effective-access results, put the SOHO malware removal steps in order, configure a traveling laptop's networking, build an MDM policy, harden a browser, plan a backup schedule, and fix Linux permissions and /etc/hosts.
+- **10 PBQ sims** (Windows tools, commands, Linux commands, file systems, malware, social engineering, data destruction, backups, remote access, script types), flashcards for Windows/macOS/Linux tools, acronyms and key facts, and a 90-question mock exam with a lab PBQ.
+
+### What's in the A+ Core 1 game
+
+- **Study guide** for all 27 official 220-1201 objectives, with key points, deep dives, scenarios, common traps and a checklist for each one.
+- **290 original practice questions** (13 with exhibits like ipconfig output, RAID status and printer status pages), weighted like the exam (mobile devices, networking, hardware, virtualization and cloud, hardware and network troubleshooting). Every question explains the right answer and why each wrong answer is wrong.
+- **8 hands-on labs** where you work real-looking settings screens: UEFI setup for Windows 11 and Hyper-V, a compatible PC build, securing a SOHO router, setting up a company phone, deploying a multifunction printer, a malware-sandbox VM, a RAID 6 array with a hot spare, and fixing a PC's IPv4 settings with live ping and nslookup results. Labs link from the Study Guide, Practice and missed questions, and every mock exam includes one as a PBQ.
+- **6 command-line labs** that use the same simulator as Core 2: fix a hand-typed static IP with netsh, find where the internet breaks (ping/tracert), work around a dead DNS server, back up a failing drive before checking it (SMART, robocopy, chkdsk), clear a stuck print queue (net stop/start spooler) and move a laptop to 5 GHz Wi-Fi (netsh wlan).
+- **10 troubleshooting cases:** no POST after a RAM upgrade, a dim laptop screen, a degraded RAID, smudged laser prints, a swollen phone battery, lunchtime Wi-Fi drops, an overheating gaming PC, an office-wide internet outage, a VM that won't start and a second monitor with no signal.
+- **10 PBQ sims** (ports, connectors, RAID, tools, printers, cloud and VMs, DNS/DHCP, internet types, hardware symptoms, display problems) and a **90-question, 90-minute mock exam** with 3 PBQs, flag-and-review and a scaled score.
+- **Modes:** Practice by domain or objective, Quick 10, Boss Battle, Rapid Fire, a mistakes pile that brings missed questions back after 1 and 3 days, and flashcards for ports, acronyms and key facts.
+
+## How to use it
+
+**📱 Android.** On your phone, download [exam-forge.apk](https://doonoo.github.io/exam-forge/downloads/exam-forge.apk) (or pick a version from [Releases](https://github.com/doonoo/exam-forge/releases)) and open it. If Android asks, allow your browser to install unknown apps. Everything is inside the app, so it works with no internet.
+
+**🍎 iPhone.** Open the [website](https://doonoo.github.io/exam-forge/) in Safari, tap **Share**, then tap **Add to Home Screen**.
+
+**💻 Computer.** Open the [website](https://doonoo.github.io/exam-forge/) and click **Install app**, or click the install icon in the Chrome or Edge address bar.
+
+**🔌 No internet at all.** Download the [source ZIP](https://github.com/doonoo/exam-forge/archive/refs/heads/main.zip), unzip it, and double-click the game you want inside `exams/` (for example `exams/a-plus-core1-220-1201/index.html`).
+
+After the first visit, the website also works offline.
+
+**Your progress** is saved on your device only. Nothing is sent anywhere. To move to another device, or to keep a backup, use **Save & Backup** inside the game.
+
+## Content rules
+
+Every question is **original**. It's written for this project and mapped to the vendor's **public** exam objectives. Never add questions or text copied from real exams ("brain dumps"), practice tests, books, courses or videos. Copying infringes copyright, and certification bodies can revoke the certification of anyone who uses brain-dump material. The full rules are in [CONTRIBUTING.md](https://github.com/doonoo/exam-forge/blob/main/CONTRIBUTING.md).
+
+The official objectives PDFs aren't included. You can download them from the vendor (for example, comptia.org → Network+, A+ or Security+ → Exam objectives).
+
+## For developers
+
+The source code is on the [`main` branch](https://github.com/doonoo/exam-forge/tree/main). The `gh-pages` branch is the published website, and a workflow builds it automatically.
+
+```bash
+npm install         # only needed for the Android app (Capacitor)
+npm test            # plays every mode headlessly and validates all content
+npm run build:exams # rebuilds exam pages made with the shared engine (content/ + engine/)
+npm start           # serves the site at http://localhost:3000
+npm run android:apk # builds the Android APK (needs the Android SDK + Java 21)
+```
+
+```
+index.html              Home page, which lists the exams from exams.js
+exams.js                Exam registry (one entry per exam)
+exams/<exam-id>/        One self-contained game per exam (the page that ships)
+engine/                 Shared Exam Forge engine (forge.js, terminal.js, labs.js, cases.js, forge.css)
+content/<exam-id>/      Data for engine-based exams: exam.json, objectives, lessons, questions
+scripts/build-exam.py   Builds exams/<exam-id>/index.html from engine/ + content/<exam-id>/
+sw.js                   Service worker (offline cache: list every file here)
+manifest.webmanifest    App name, icons and colors
+android/                Android app project (Capacitor)
+assets/                 Fonts and icons
+tests/                  Headless tests
+docs/DEV_GUIDE.md       How the game is built and how to add content
+```
+
+**Publishing:**
+- **Website.** Every push to `main` runs the tests and publishes the site to `gh-pages`, using `.github/workflows/pages.yml`.
+- **Android releases.** Raise `version` in `package.json` (and add a `## x.y.z` section to CHANGELOG.md), put the new signed APK on gh-pages, then push to `main`. The Release workflow publishes a GitHub Release `vx.y.z` with the APK and that version's CHANGELOG notes. Pushing a `v1.2.3` tag or running the workflow by hand also works. It builds and signs the APK itself if the signing secrets are set, and otherwise attaches the signed APK already on the website. **Actions → Build Android APK** makes a quick test build.
+- **Updates.** Bump `VERSION` in `sw.js` so installed copies refresh. For the app, also raise `versionCode` and `versionName` in `android/app/build.gradle`.
+
+For more detail, see [docs/DEV_GUIDE.md](https://github.com/doonoo/exam-forge/blob/main/docs/DEV_GUIDE.md) and [CONTRIBUTING.md](https://github.com/doonoo/exam-forge/blob/main/CONTRIBUTING.md).
+
+## License
+
+- **Code:** [MIT](https://github.com/doonoo/exam-forge/blob/main/LICENSE)
+- **Study content** (questions, explanations and lessons): [CC BY-SA 4.0](https://github.com/doonoo/exam-forge/blob/main/LICENSE-CONTENT.md)
+- **Fonts:** Space Grotesk and JetBrains Mono, under the [SIL Open Font License 1.1](https://github.com/doonoo/exam-forge/tree/main/assets/fonts)
+
+Created by Emmanuel Davis.
