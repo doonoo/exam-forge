@@ -58,7 +58,7 @@
 ### What's in the A+ Core 2 game
 
 - **Study guide** for all 36 official 220-1202 objectives: operating systems, security, software troubleshooting and operational procedures.
-- **362 original practice questions** (12 with exhibits like netstat, Event Viewer and NTFS permissions), weighted like the exam (28/28/23/21), each explaining why every wrong answer is wrong.
+- **391 original practice questions** (12 with exhibits like netstat, Event Viewer and NTFS permissions), weighted like the exam (28/28/23/21), each explaining why every wrong answer is wrong.
 - **Command-line simulator:** 11 terminal labs where you type real commands. Windows: ipconfig, ping, nslookup, netstat, tasklist/taskkill, gpupdate, gpresult, net use, net user, sfc, DISM, chkdsk, diskpart and robocopy. Linux: chmod, chown, sudo, apt, systemctl, df, du, grep and /etc/hosts with tee.
 - **10 troubleshooting cases** you work one decision at a time (blue screens, ransomware, a compromised phone, a hijacked browser, a lost laptop, an MFA vishing call, a failed change, an angry customer, prohibited content).
 - **12 settings labs:** Active Directory onboarding, writing a good ticket, a change request, securing remote access, plus: lock down a shared Windows PC, set share and NTFS permissions with live effective-access results, put the SOHO malware removal steps in order, configure a traveling laptop's networking, build an MDM policy, harden a browser, plan a backup schedule, and fix Linux permissions and /etc/hosts.

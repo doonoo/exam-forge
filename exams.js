@@ -27,7 +27,7 @@ window.EXAMS = [
     title: "CompTIA A+ Core 2",
     code: "220-1202",
     status: "ready",
-    blurb: "Study guide for all 36 objectives, 362 original practice questions, a Tutor, Coach and cheat sheets, a Windows and Linux command-line simulator with 11 terminal labs, 12 settings labs, 10 troubleshooting cases, 10 PBQ sims, tool and acronym flashcards, Daily Challenge, Custom Game, music and themes, and a 90-question mock exam.",
+    blurb: "Study guide for all 36 objectives, 391 original practice questions, a Tutor, Coach and cheat sheets, a Windows and Linux command-line simulator with 11 terminal labs, 12 settings labs, 10 troubleshooting cases, 10 PBQ sims, tool and acronym flashcards, Daily Challenge, Custom Game, music and themes, and a 90-question mock exam.",
     saveKey: "aplus2-220-1202-v1"
   },
   {
