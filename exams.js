@@ -18,7 +18,7 @@ window.EXAMS = [
     title: "CompTIA A+ Core 1",
     code: "220-1201",
     status: "ready",
-    blurb: "Study guide for all 27 objectives, 262 original practice questions, a Tutor, Coach and cheat sheets, 6 command-line troubleshooting labs, 8 hands-on settings labs, 10 troubleshooting cases, 10 PBQ sims, flashcards, Daily Challenge, Custom Game, music and themes, and a 90-question mock exam.",
+    blurb: "Study guide for all 27 objectives, 290 original practice questions, a Tutor, Coach and cheat sheets, 6 command-line troubleshooting labs, 8 hands-on settings labs, 10 troubleshooting cases, 10 PBQ sims, flashcards, Daily Challenge, Custom Game, music and themes, and a 90-question mock exam.",
     saveKey: "aplus1-220-1201-v1"
   },
   {
