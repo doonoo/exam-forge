@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.17.0 (2026-12-11): more questions for every exam
+
+- **Network+:** 29 new exam-style questions (548 total), aimed at the objectives with the fewest questions: 1.1 OSI (TCP zero window, media converters, the 802.1Q tag, Layer 2 devices), 1.6 topologies (core layer, partial mesh, star single point of failure), 5.3 network services (wrong subnet mask, longest prefix vs administrative distance, a normal STP alternate port, an ACL's implicit deny), 1.7 (a valid .0 host in a /23, loopback), 1.4 (TFTP → SFTP/SCP, DNS zone transfers on TCP 53), 2.4 (80% PDU load, fiber distribution panel), 3.3 (cold site, validation test), 3.5 (client-to-site VPN, console baud rate), 4.3 (NAC posture, guest network as an untrusted zone), 1.2 (NGFW app awareness), 2.1 (OSPF reference bandwidth, eBGP vs OSPF AD), 1.3 (VPC peering isn't transitive), 3.1 (rollback plan) and 5.2 (NEXT from untwisted pairs). 7 have exhibits and 1 is Choose two. Same questions added to the classic game (`HARD4`) for the Claude edition.
+
 ## 1.16.0 (2026-12-09): explain it or it doesn't count
 
 Follow-up to Reddit feedback that "no hints can teach guessing instead of understanding; the better test is whether a student can explain why a command failed."
