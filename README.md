@@ -31,7 +31,7 @@
 ### What's in the Network+ game
 
 - **Study guide** for all 25 official objectives. Every bullet in the objectives is taught, with scenarios and common traps.
-- **519 original practice questions.** Each one has a detailed explanation, including why every wrong answer is wrong.
+- **548 original practice questions.** Each one has a detailed explanation, including why every wrong answer is wrong.
 - **Exam-style practice:** exhibits, "Choose two" questions, performance-based questions (PBQs), and a 90-question mock exam with flag-and-review. One of each mock's PBQs is a live Config Lab terminal, like the real exam's simulations.
 - **Hands-on labs:** 23 **Config Labs** where you type real commands on Cisco IOS-style switches and routers (VLANs, trunks, static routes, OSPF, LACP, NAT/PAT, STP root bridge, router-on-a-stick, FHRP, ACLs, port security, hardening, DHCP snooping, AAA, monitoring, IPv6), plus vendor-neutral wireless, cloud and DNS consoles. 6 **Break/Fix tickets** (a working network with one random fault: find it with show commands, fix only that, then name the root cause to close the ticket), an optional **real-gear mode** (no live checkmarks, IOS-style errors and `?` help, you submit when you think you're done), 15 Network Lab troubleshooting tickets with a clickable topology and a simulated terminal, a typed-answer subnetting trainer and a VLSM subnet planner.
 - **21 troubleshooting cases** that follow the CompTIA methodology step by step, showing command output after each right call, and 15 PBQ sims including firewall rule order and "allowed or denied?" puzzles that are generated fresh every time.

@@ -9,7 +9,7 @@ window.EXAMS = [
     title: "CompTIA Network+",
     code: "N10-009",
     status: "ready",          // "ready" | "beta" | "planned"
-    blurb: "Study guide for all 25 objectives, 519 original practice questions, exam-style PBQs, a 90-question mock exam, 23 Config Labs where you type real commands, 15 Network Lab tickets, a subnetting trainer and VLSM planner, and 21 troubleshooting cases.",
+    blurb: "Study guide for all 25 objectives, 548 original practice questions, exam-style PBQs, a 90-question mock exam, 23 Config Labs where you type real commands, 15 Network Lab tickets, a subnetting trainer and VLSM planner, and 21 troubleshooting cases.",
     saveKey: "netplus-gm-v1"  // localStorage key the game saves under (used to show progress here)
   },
   {
