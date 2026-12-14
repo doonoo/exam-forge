@@ -16,6 +16,11 @@
   <a href="https://github.com/doonoo/exam-forge/tree/main"><b>Source code</b></a>
 </p>
 
+<p align="center">
+  <a href="docs/media/exam-forge-trailer.mp4"><img src="docs/media/exam-forge-trailer.gif" width="800" alt="Exam Forge trailer: the exam picker, practice questions with explanations, a Config Lab terminal, a Boss Battle, a Network Lab ticket, a Linux terminal lab and a Security+ lesson"></a><br>
+  <sub>34-second trailer · <a href="docs/media/exam-forge-trailer.mp4">watch the full-quality MP4</a></sub>
+</p>
+
 > **Unofficial.** Exam Forge is a free, non-commercial study aid. It is not affiliated with, sponsored by or endorsed by CompTIA or any other certification body. CompTIA, Network+ and other certification names are trademarks of their respective owners, used here only to say which exam the material helps you prepare for.
 
 ## Exams
@@ -27,6 +32,16 @@
 | **CompTIA A+ Core 2 (220-1202)** | ✅ Ready |
 | **CompTIA Security+ (SY0-801, V8)** | ✅ Ready |
 | More exams | Planned: [help add one](https://github.com/doonoo/exam-forge/blob/main/CONTRIBUTING.md) |
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Pick an exam](docs/media/01-all-exams.png) <br><sub>Four CompTIA exams in one app</sub> | ![Network+ home](docs/media/02-netplus-home.png) <br><sub>Home: Continue button, streaks, weekly XP and daily quests</sub> |
+| ![Exam-style question](docs/media/03-question.png) <br><sub>Exam-style questions with exhibits</sub> | ![Explanation](docs/media/04-explained.png) <br><sub>Every answer explained, including why each wrong option is wrong</sub> |
+| ![Config Lab](docs/media/05-configlab.png) <br><sub>Config Lab: type real IOS-style commands</sub> | ![Boss Battle](docs/media/06-boss.png) <br><sub>Boss Battle with HP bars</sub> |
+| ![Network Lab](docs/media/07-netlab.png) <br><sub>Network Lab: troubleshoot a broken network</sub> | ![Linux terminal lab](docs/media/08-aplus-terminal.png) <br><sub>A+ Core 2 Linux and Windows terminal labs</sub> |
+| ![Security+ lesson](docs/media/09-secplus-study.png) <br><sub>Lessons for every official objective</sub> | <img src="docs/media/10-mobile-home.png" width="220" alt="Phone layout"> <br><sub>Works on phones too (website or Android app)</sub> |
 
 ### What's in the Network+ game
 
