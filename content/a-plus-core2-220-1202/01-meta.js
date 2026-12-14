@@ -196,5 +196,3 @@ const EXAM={id:"aplus-core2-220-1202",key:"aplus2-220-1202-v1",codePrefix:"APLUS
   {id:"scripts",obj:"4.8",title:"Script File Types",inst:"Match each file to its scripting language.",pairs:[
    ["logon.bat","Windows batch file"],["deploy.ps1","PowerShell script"],["legacy.vbs","VBScript"],["backup.sh","Linux/macOS shell script"],["inventory.py","Python script"],["widget.js","JavaScript"]],n:5}]
  ,lessons:{},qs:[]};
-/* Giveaway ratchet (tests/giveaways.js): current counts; lower these as questions are rewritten, never raise them. */
-EXAM.maxGiveaways=14;EXAM.maxSilly=1;

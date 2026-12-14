@@ -163,5 +163,3 @@ const EXAM={id:"aplus-core1-220-1201",key:"aplus1-220-1201-v1",codePrefix:"APLUS
    pairs:[["Wide viewing angles and accurate color for design work","IPS"],["Very fast response and cheap, but narrow viewing angles","TN"],["High contrast and deep blacks for movies","VA"],["Each pixel makes its own light; true blacks; burn-in risk","OLED"],["Thousands of tiny backlight zones behind an LCD","Mini-LED"],["Powers the fluorescent backlight in older LCDs","Inverter"],["Layer that converts finger touches into input","Digitizer"],["How many pixels fit in an inch of screen","Pixel density"],["How many times per second the image is redrawn","Refresh rate"]]}
  ],
  lessons:{},qs:[]};
-/* Giveaway ratchet (tests/giveaways.js): current counts; lower these as questions are rewritten, never raise them. */
-EXAM.maxGiveaways=6;EXAM.maxSilly=4;

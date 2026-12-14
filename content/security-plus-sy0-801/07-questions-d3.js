@@ -126,7 +126,7 @@ EXAM.qs.push(
 ["3.4","A company runs its virtualization on two different hypervisor platforms so a single vendor flaw can't take everything down. What is this?",null,"Platform diversity",["Data masking","Capacity planning","Clustering only"],
  "Platform diversity uses different vendors, hardware or virtualization platforms to avoid a single common weakness. It improves resilience at the cost of extra management effort.",
  ["Masking protects displayed data.","Capacity planning sizes resources for demand.","Clustering adds redundant nodes, often on the same platform."]],
-["3.4","Which document identifies critical business functions and the impact of losing them, and is used to set RTO and RPO?",null,"Business impact analysis",["Acceptable use policy","Penetration test report","Change request"],
+["3.4","Which document identifies an organization's critical processes and what losing each one would cost over time, and is used to set RTO and RPO?",null,"Business impact analysis",["Business continuity plan","Disaster recovery plan","Risk register"],
  "A business impact analysis (BIA) identifies critical processes, their dependencies and the operational and financial impact of downtime. It drives recovery priorities, RTO/RPO targets and continuity planning.",
- ["An AUP defines acceptable use of systems.","A penetration test report covers security weaknesses.","A change request proposes a specific change."]]
+ ["A business continuity plan is built from the BIA's results; it describes how to keep operating, not how targets are derived.","A disaster recovery plan describes how to restore IT systems to meet the targets the BIA set.","A risk register tracks identified risks, owners and treatments, not the impact of losing each process over time."]]
 );
