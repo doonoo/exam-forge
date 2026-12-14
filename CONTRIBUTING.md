@@ -17,7 +17,7 @@ All exams, including CompTIA Network+, run on the shared engine. Never edit `exa
 
 Questions live in `content/<exam-id>/*.js` as `EXAM.qs.push([...])` entries:
 `[objective, prompt, exhibit-or-null, correct (or [two correct]), [wrong options], explanation, [why each wrong option is wrong]]`.
-Append new questions to the **end** of the last questions file (saved progress points at question positions). For Network+ that is `content/network-plus-n10-009/03-questions.js`. Don't type "(Choose two.)" in the prompt (the game adds it), then run `npm run build:exams && npm test`. The test also checks that the correct answer isn't usually the longest option.
+Append new questions to the **end** of the last questions file (saved progress points at question positions). For Network+ that is `content/network-plus-n10-009/03-questions.js`. Don't type "(Choose two.)" in the prompt (the game adds it), then run `npm run build:exams && npm test`. The test also checks that the correct answer isn't usually the longest option. It also fails on **giveaways** (`tests/giveaways.js`): a correct option that repeats two or more distinctive words from the prompt that no wrong option uses (so it can be found by word-matching), and wrong options that rule themselves out ("regardless of", "doesn't matter", "without checking"...). Write wrong options as near-misses someone who half-knows the topic would pick.
 
 ## The classic CompTIA Network+ game
 

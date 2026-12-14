@@ -22,7 +22,7 @@ function runPage(file) {
     setInterval: () => 1, clearInterval() {}, setTimeout: f => { Promise.resolve().then(f); return 1; }, clearTimeout() {},
     btoa: s => Buffer.from(s, "binary").toString("base64"), atob: s => Buffer.from(s, "base64").toString("binary"),
     URL: { createObjectURL: () => "blob:x", revokeObjectURL() {} }, Blob: class { constructor(p) { this.p = p; } },
-    console, els, vals, store };
+    console, els, vals, store, giveaways: require("./giveaways.js") };
   const ok = (c, msg) => { if (!c) throw new Error(path.basename(path.dirname(file)) + ": " + msg); };
   const run = new Function(...Object.keys(ctx), "ok", src + `
   return (async () => {
@@ -68,6 +68,10 @@ function runPage(file) {
     if (EXAM.minExhibits) ok(EXAM.qs.filter(q => q[2]).length >= EXAM.minExhibits, "at least " + EXAM.minExhibits + " exhibit questions");
     if (EXAM.requireChk) objIds.forEach(o => { const C = EXAM.lessons[o].chk; ok(Array.isArray(C) && C.length >= 5, "official checklist for " + o);
       C.forEach((it, j) => ok(Array.isArray(it) && it[0] && it[1] && it[1].length > 15, "checklist item " + o + "#" + j + " has a title and description")); });
+    // giveaways (tests/giveaways.js): 0 allowed by default; an exam may set a ratchet cap until its bank is cleaned up
+    { const G = giveaways(EXAM.qs), cap = EXAM.maxGiveaways || 0;
+      ok(G.silly.length <= (EXAM.maxSilly || 0), "wrong options that rule themselves out: " + G.silly.length + " (max " + (EXAM.maxSilly || 0) + "): " + G.silly.join(", "));
+      ok(G.echo.length <= cap, "giveaway questions (correct option echoes the stem): " + G.echo.length + " (max " + cap + "): " + G.echo.join("; ")); }
     const lp = longest / single; ok(lp <= 0.4, "answer-length balance: correct option is longest in " + Math.round(lp * 100) + "% of questions (max 40%)");
     EXAM.sims.forEach(s => { ok(s.id && s.title && s.obj && (s.build || s.pairs.length >= (s.n || 5)), "sim " + s.id + " pairs");
       ok(new Set(s.pairs.map(p => p[0])).size === s.pairs.length, "sim " + s.id + " duplicate row"); ok(objIds.includes(s.obj), "sim " + s.id + " objective"); });

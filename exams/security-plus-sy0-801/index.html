@@ -744,6 +744,8 @@ const EXAM={id:"security-plus-sy0-801",key:"secplus-sy0-801-v1",codePrefix:"SECP
   {id:"aithreat",obj:"2.6",title:"AI Threats",inst:"Match each scenario to the AI threat.",pairs:[
    ["Hidden text in a web page tells the assistant to email the user's files","Prompt injection"],["Attacker slips mislabeled samples into the training data","Poisoning"],["User role-plays to get the chatbot past its safety rules","Jailbreaking"],["The model confidently cites a law that doesn't exist","Hallucinations"],["Staff paste customer records into a public chatbot","Data loss"],["Slightly altered malware gets past an AI-based detector","Evasion"]],n:5}]
  ,lessons:{},qs:[]};
+/* Giveaway ratchet (tests/giveaways.js): current counts; lower these as questions are rewritten, never raise them. */
+EXAM.maxGiveaways=3;EXAM.maxSilly=5;
 
 /* ----- Lessons: Domains 1–2. Original notes. ----- */
 Object.assign(EXAM.lessons,{

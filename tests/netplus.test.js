@@ -78,6 +78,13 @@ eval(src + `
       ok(r.l >= 0.10 && r.l <= 0.40, k + ": correct answer is the longest option " + Math.round(r.l * 100) + "% of the time (keep 10–40%)");
       ok(r.t <= 0.03, k + ": " + Math.round(r.t * 100) + "% have a clearly-longer correct answer (keep ≤3%)"); }
     console.log("✔ answer-length balance (no length tells)"); }
+  // ---------- difficulty: no word-match giveaways or self-eliminating distractors (tests/giveaways.js) ----------
+  { const bank = CONCEPTS.map((x, i) => [x[0], x[1], null, x[2], x[3], x[4], WHY["cq" + i]]).concat(HARD.map((x, i) => [x[0], x[1], x[2], x[3], x[4], x[5], WHY["hq" + i]]));
+    const G = require("./giveaways.js")(bank, i => i < CONCEPTS.length ? "cq" + i : "hq" + (i - CONCEPTS.length));
+    ok(!G.echo.length, "correct option echoes the stem (word-match giveaway): " + G.echo.join("; "));
+    ok(!G.silly.length, "wrong option rules itself out: " + G.silly.join(", "));
+    ok(Object.keys(GFIX).every(k => { const i = +k.slice(2), x = k[0] === "c" ? CONCEPTS[i] : HARD[i], f = GFIX[k]; return x && (!f.w || (x[k[0] === "c" ? 3 : 4] === f.w && WHY[k] === f.y)) && (!f.c || x[k[0] === "c" ? 2 : 3] === f.c); }), "every GFIX rewrite applied");
+    console.log("✔ no giveaways:", bank.length, "questions,", Object.keys(GFIX).length, "rewritten in v37"); }
 
   // ---------- screens ----------
   home(); objMap(); domainPick(); simList(); fcHome(); studyHome(); studyHome("dhcp"); portRef(); glossary(); glossary("vlan");
