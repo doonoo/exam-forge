@@ -164,6 +164,6 @@ const EXAM={id:"aplus-core1-220-1201",key:"aplus1-220-1201-v1",codePrefix:"APLUS
  ],
  lessons:{},qs:[]};
 /* Giveaway ratchet (tests/giveaways.js "single"): questions whose correct option is the only one repeating a key word from the prompt.
-   Lower this as those questions get near-miss wrong options; never raise it. Echoes of 2+ words, number tells and
-   self-eliminating options are not allowed at all. */
-EXAM.maxSingleEcho=76;
+   Lower this as those questions get near-miss wrong options; never raise it. Echoes of 2+ words, number tells, lone echoes (the correct
+   option is the only one sharing any prompt word) and self-eliminating options are not allowed at all. */
+EXAM.maxSingleEcho=16;

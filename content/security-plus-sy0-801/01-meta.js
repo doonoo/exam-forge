@@ -240,6 +240,6 @@ const EXAM={id:"security-plus-sy0-801",key:"secplus-sy0-801-v1",codePrefix:"SECP
    ["Hidden text in a web page tells the assistant to email the user's files","Prompt injection"],["Attacker slips mislabeled samples into the training data","Poisoning"],["User role-plays to get the chatbot past its safety rules","Jailbreaking"],["The model confidently cites a law that doesn't exist","Hallucinations"],["Staff paste customer records into a public chatbot","Data loss"],["Slightly altered malware gets past an AI-based detector","Evasion"]],n:5}]
  ,lessons:{},qs:[]};
 /* Giveaway ratchet (tests/giveaways.js "single"): questions whose correct option is the only one repeating a key word from the prompt.
-   Lower this as those questions get near-miss wrong options; never raise it. Echoes of 2+ words, number tells and
-   self-eliminating options are not allowed at all. */
-EXAM.maxSingleEcho=42;
+   Lower this as those questions get near-miss wrong options; never raise it. Echoes of 2+ words, number tells, lone echoes (the correct
+   option is the only one sharing any prompt word) and self-eliminating options are not allowed at all. */
+EXAM.maxSingleEcho=9;

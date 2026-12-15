@@ -4,7 +4,7 @@
 // then plays every mode. Exits non-zero on the first failure.
 const fs = require("fs");
 // single-word echo cap for Network+ lives with the engine copy of the same questions
-const NET_SINGLE_CAP = +((fs.readFileSync(require("path").join(__dirname, "..", "content", "network-plus-n10-009", "01-meta.js"), "utf8").match(/EXAM\.maxSingleEcho=(\d+)/) || [])[1] || 0);
+const NET_SINGLE_CAP = +((fs.readFileSync(require("path").join(__dirname, "..", "content", "network-plus-n10-009", "01-meta.js"), "utf8").match(/EXAM\.maxSingleEcho=(\d+)/) || [])[1] ?? -1);
 const file = process.argv[2] || require("path").join(__dirname, "..", "legacy", "netplus-classic", "index.html");
 const html = fs.readFileSync(file, "utf8");
 const m = html.match(/<script>([\s\S]*)<\/script>/);
@@ -86,7 +86,8 @@ eval(src + `
     ok(!G.echo.length, "correct option echoes the stem (word-match giveaway): " + G.echo.join("; "));
     ok(!G.silly.length, "wrong option rules itself out: " + G.silly.join(", "));
     ok(!G.number.length, "a number from the stem reappears only in the correct option (like 6 GHz -> Wi-Fi 6E): " + G.number.join("; "));
-    ok(NET_SINGLE_CAP > 0 && G.single.length <= NET_SINGLE_CAP, "single-word echoes " + G.single.length + " (max " + NET_SINGLE_CAP + " from content/network-plus-n10-009/01-meta.js): " + G.single.join("; "));
+    ok(!G.lone.length, "the correct option is the only one repeating any key word from the stem: " + G.lone.join("; "));
+    ok(NET_SINGLE_CAP >= 0 && G.single.length <= NET_SINGLE_CAP, "single-word echoes " + G.single.length + " (max " + NET_SINGLE_CAP + " from content/network-plus-n10-009/01-meta.js): " + G.single.join("; "));
     ok(Object.keys(GFIX).every(k => { const i = +k.slice(2), c = k[0] === "c", x = c ? CONCEPTS[i] : HARD[i], f = GFIX[k];
       return x && (!f.w || x[c ? 3 : 4] === f.w) && (!f.y || WHY[k] === f.y) && (!f.c || x[c ? 2 : 3] === f.c) && (!f.s || (x[1] === f.s && (!c || STEMS[k] === f.s))) && (!f.e || (x[c ? 4 : 5] === f.e && (!EXPL[k] || EXPL[k] === f.e))); }), "every GFIX rewrite applied");
     console.log("✔ no giveaways:", bank.length, "questions,", Object.keys(GFIX).length, "GFIX rewrites,", G.single.length, "single-word echoes (cap " + NET_SINGLE_CAP + ")"); }

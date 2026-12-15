@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.17.2 (2026-12-15): the last word-match giveaways, and 12 new A+ questions
+
+- **All 261 questions where only the right answer repeated a key word from the question were reviewed, and 194 were rewritten.** 125 were real giveaways: the right answer was the only option that shared any word with the question, so someone matching words would pick it ("a cheap twinax cable" → "A DAC cable"). Each now has a near-miss wrong answer that a half-prepared student would pick, with its own "why it's wrong" note, and explanations that described a replaced option were updated. Examples: an AOC cable beside the DAC, HOTP beside TOTP, BPDU Guard beside PortFast, proxy ARP and a captive portal beside an on-path attack, a replay attack beside a relay, Task Manager's Performance tab beside Performance Monitor, a business impact analysis beside the BCP.
+- **69 more were fixed where the matching word was still a clue**, such as "Discretionary access" next to "Role-based access control", or a stem that described a warm site and then asked what a warm site offers. A few stems lost a word that named the answer ("short patch cables", "orders", "the platform handle"), and three Network+ stems lost stray spaces before punctuation.
+- **Stricter check:** `tests/giveaways.js` now fails on any question whose correct option is the only one repeating any distinctive word from the prompt (a "lone" echo), folds acronym plurals (VLANs = VLAN) and ignores contraction stems such as "doesn". The 66 single-word echoes left are balanced (for example "The static route" vs "The OSPF route" vs "The EIGRP route" for a prompt that names all three); the caps dropped from 64/76/79/42 to 25/16/16/9 (Network+, A+ Core 1, A+ Core 2, Security+).
+- **12 new A+ questions** for the thinnest objectives. Core 1 (297 total): 2.7 evening slowdowns on a shared cable node, cellular internet for a job site that moves, WAN vs MAN; 2.8 the Wi-Fi analyzer; 3.1 color gamut, VA panels for contrast, a damaged digitizer. Core 2 (396 total): 1.3 BitLocker needs Pro, workgroups; 4.2 the responsible staff member and the risk level of a change; 4.10 an AI tool working from outdated data.
+- Keys and correct answers are unchanged, so saved progress and the mistakes pile carry over. The Claude edition (v39) has the same Network+ text.
+
 ## 1.17.1 (2026-12-14): no more giveaway questions, and the Android app catches up
 
 Prompted by a question where the stem said "6 GHz" and only one option had a 6 in it.

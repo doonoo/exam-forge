@@ -73,6 +73,7 @@ function runPage(file) {
       ok(G.silly.length <= (EXAM.maxSilly || 0), "wrong options that rule themselves out: " + G.silly.length + " (max " + (EXAM.maxSilly || 0) + "): " + G.silly.join(", "));
       ok(G.echo.length <= cap, "giveaway questions (correct option echoes the stem): " + G.echo.length + " (max " + cap + "): " + G.echo.join("; "));
       ok(!G.number.length, "a number from the prompt reappears only in the correct option (like 6 GHz -> Wi-Fi 6E): " + G.number.join("; "));
+      ok(!G.lone.length, "the correct option is the only one repeating any key word from the prompt: " + G.lone.join("; "));
       const sc = EXAM.maxSingleEcho || 0;
       ok(G.single.length <= sc, "correct option is the only one repeating a key word from the prompt: " + G.single.length + " (max " + sc + "; give these near-miss wrong options and lower EXAM.maxSingleEcho): " + G.single.join("; "));
       if (G.single.length < sc) console.log("  note: " + EXAM.id + " has " + G.single.length + " single-word echoes; lower EXAM.maxSingleEcho to " + G.single.length); }

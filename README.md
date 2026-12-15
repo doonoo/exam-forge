@@ -73,7 +73,7 @@
 ### What's in the A+ Core 2 game
 
 - **Study guide** for all 36 official 220-1202 objectives: operating systems, security, software troubleshooting and operational procedures.
-- **391 original practice questions** (12 with exhibits like netstat, Event Viewer and NTFS permissions), weighted like the exam (28/28/23/21), each explaining why every wrong answer is wrong.
+- **396 original practice questions** (12 with exhibits like netstat, Event Viewer and NTFS permissions), weighted like the exam (28/28/23/21), each explaining why every wrong answer is wrong.
 - **Command-line simulator:** 11 terminal labs where you type real commands. Windows: ipconfig, ping, nslookup, netstat, tasklist/taskkill, gpupdate, gpresult, net use, net user, sfc, DISM, chkdsk, diskpart and robocopy. Linux: chmod, chown, sudo, apt, systemctl, df, du, grep and /etc/hosts with tee.
 - **10 troubleshooting cases** you work one decision at a time (blue screens, ransomware, a compromised phone, a hijacked browser, a lost laptop, an MFA vishing call, a failed change, an angry customer, prohibited content).
 - **12 settings labs:** Active Directory onboarding, writing a good ticket, a change request, securing remote access, plus: lock down a shared Windows PC, set share and NTFS permissions with live effective-access results, put the SOHO malware removal steps in order, configure a traveling laptop's networking, build an MDM policy, harden a browser, plan a backup schedule, and fix Linux permissions and /etc/hosts.
@@ -82,7 +82,7 @@
 ### What's in the A+ Core 1 game
 
 - **Study guide** for all 27 official 220-1201 objectives, with key points, deep dives, scenarios, common traps and a checklist for each one.
-- **290 original practice questions** (13 with exhibits like ipconfig output, RAID status and printer status pages), weighted like the exam (mobile devices, networking, hardware, virtualization and cloud, hardware and network troubleshooting). Every question explains the right answer and why each wrong answer is wrong.
+- **297 original practice questions** (13 with exhibits like ipconfig output, RAID status and printer status pages), weighted like the exam (mobile devices, networking, hardware, virtualization and cloud, hardware and network troubleshooting). Every question explains the right answer and why each wrong answer is wrong.
 - **8 hands-on labs** where you work real-looking settings screens: UEFI setup for Windows 11 and Hyper-V, a compatible PC build, securing a SOHO router, setting up a company phone, deploying a multifunction printer, a malware-sandbox VM, a RAID 6 array with a hot spare, and fixing a PC's IPv4 settings with live ping and nslookup results. Labs link from the Study Guide, Practice and missed questions, and every mock exam includes one as a PBQ.
 - **6 command-line labs** that use the same simulator as Core 2: fix a hand-typed static IP with netsh, find where the internet breaks (ping/tracert), work around a dead DNS server, back up a failing drive before checking it (SMART, robocopy, chkdsk), clear a stuck print queue (net stop/start spooler) and move a laptop to 5 GHz Wi-Fi (netsh wlan).
 - **10 troubleshooting cases:** no POST after a RAM upgrade, a dim laptop screen, a degraded RAID, smudged laser prints, a swollen phone battery, lunchtime Wi-Fi drops, an overheating gaming PC, an office-wide internet outage, a VM that won't start and a second monitor with no signal.
