@@ -99,9 +99,9 @@ EXAM.qs.push(
 ["Wake-on-LAN powers on PCs remotely and doesn't block USB.","Memory channel mode doesn't affect USB access.","Fan curves control cooling only."]],
 /* 3.6 */
 ["3.6","A technician brings an older PC with a fixed-voltage power supply from the US to Germany, where outlets supply 230 V. What must be done before plugging it in?",null,
-"Set the PSU's voltage switch to 230 V",["Nothing, because all PSUs adjust automatically","Use a US-style extension cord to lower the voltage","Replace the CMOS battery for the new voltage"],
+"Set the PSU's voltage switch to 230 V",["Set the PSU's voltage switch to 115 V to protect it","Use a US-style extension cord to lower the voltage","Use a plug adapter, which converts 230 V to 120 V"],
 "North America uses about 110–120 VAC, and much of the world uses 220–240 VAC. Most modern PSUs are auto-switching, but some older ones have a manual selector. Plugging a PSU set to 115 V into 230 V can destroy it. A plug adapter changes the plug shape only, not the voltage.",
-["Many PSUs auto-switch, but this one has a fixed selector, so it must be set.","An extension cord doesn't change voltage.","The CMOS battery has nothing to do with mains voltage."]],
+["115 V is the North American setting. Feeding 230 V into a supply set for 115 V can destroy it the moment it's plugged in.","An extension cord doesn't change voltage.","A plug adapter only changes the plug's shape. Changing voltage takes a step-down transformer, and this PSU can run on 230 V directly once its switch is set."]],
 ["3.6","What does an 80 PLUS Gold rating on a power supply indicate?",null,
 "It converts power efficiently, wasting less as heat",["It can deliver at least 800 watts","It has gold-plated connectors on every modular cable","It includes a built-in battery backup"],
 "80 PLUS ratings certify how efficiently a PSU converts AC to DC. Gold units are roughly 87–90% efficient at typical loads, so less power is wasted as heat and electricity costs drop. Ratings go Bronze, Silver, Gold, Platinum and Titanium. They say nothing about wattage.",

@@ -3,6 +3,8 @@
 // Extracts the page's <script>, stubs the DOM/browser APIs, validates all content,
 // then plays every mode. Exits non-zero on the first failure.
 const fs = require("fs");
+// single-word echo cap for Network+ lives with the engine copy of the same questions
+const NET_SINGLE_CAP = +((fs.readFileSync(require("path").join(__dirname, "..", "content", "network-plus-n10-009", "01-meta.js"), "utf8").match(/EXAM\.maxSingleEcho=(\d+)/) || [])[1] || 0);
 const file = process.argv[2] || require("path").join(__dirname, "..", "legacy", "netplus-classic", "index.html");
 const html = fs.readFileSync(file, "utf8");
 const m = html.match(/<script>([\s\S]*)<\/script>/);
@@ -83,8 +85,11 @@ eval(src + `
     const G = require("./giveaways.js")(bank, i => i < CONCEPTS.length ? "cq" + i : "hq" + (i - CONCEPTS.length));
     ok(!G.echo.length, "correct option echoes the stem (word-match giveaway): " + G.echo.join("; "));
     ok(!G.silly.length, "wrong option rules itself out: " + G.silly.join(", "));
-    ok(Object.keys(GFIX).every(k => { const i = +k.slice(2), x = k[0] === "c" ? CONCEPTS[i] : HARD[i], f = GFIX[k]; return x && (!f.w || (x[k[0] === "c" ? 3 : 4] === f.w && WHY[k] === f.y)) && (!f.c || x[k[0] === "c" ? 2 : 3] === f.c); }), "every GFIX rewrite applied");
-    console.log("✔ no giveaways:", bank.length, "questions,", Object.keys(GFIX).length, "rewritten in v37"); }
+    ok(!G.number.length, "a number from the stem reappears only in the correct option (like 6 GHz -> Wi-Fi 6E): " + G.number.join("; "));
+    ok(NET_SINGLE_CAP > 0 && G.single.length <= NET_SINGLE_CAP, "single-word echoes " + G.single.length + " (max " + NET_SINGLE_CAP + " from content/network-plus-n10-009/01-meta.js): " + G.single.join("; "));
+    ok(Object.keys(GFIX).every(k => { const i = +k.slice(2), c = k[0] === "c", x = c ? CONCEPTS[i] : HARD[i], f = GFIX[k];
+      return x && (!f.w || x[c ? 3 : 4] === f.w) && (!f.y || WHY[k] === f.y) && (!f.c || x[c ? 2 : 3] === f.c) && (!f.s || (x[1] === f.s && (!c || STEMS[k] === f.s))) && (!f.e || (x[c ? 4 : 5] === f.e && (!EXPL[k] || EXPL[k] === f.e))); }), "every GFIX rewrite applied");
+    console.log("✔ no giveaways:", bank.length, "questions,", Object.keys(GFIX).length, "GFIX rewrites,", G.single.length, "single-word echoes (cap " + NET_SINGLE_CAP + ")"); }
 
   // ---------- screens ----------
   home(); objMap(); domainPick(); simList(); fcHome(); studyHome(); studyHome("dhcp"); portRef(); glossary(); glossary("vlan");
@@ -176,7 +181,16 @@ eval(src + `
     const keep = S.miss; S.miss = [{ key: "zz1", d: 1, due: Date.now() + 5 * D, box: 1 }, { key: "zz2", d: 1, due: 0, box: 0 }]; ok(missPick(10)[0].key !== "zz1" && missPick(10).some(x => x.key === "zz1"), "due items come first in Review"); S.miss = keep;
     S.miss = S.miss.filter(x => !String(x.key).startsWith("zz")); const old = { key: "cq1", d: 1, prompt: "p", c: "a", ds: ["b", "c", "d"], ex: "e" }; S.miss.push(old); ok(missIsDue(old), "old saves' entries (no box/due) count as due");
     S.miss = S.miss.filter(x => x !== old); home(); ok(els.app.innerHTML.includes("graduates"), "review card explains spacing");
-    console.log("✔ spaced-repetition mistakes pile"); }
+    // v38: Review rebuilds bank questions from the current bank (a rewritten question must not come back with its old options)
+    { const keep = S.miss, i = 333, x = HARD[i];
+      S.miss = [{ key: "hq" + i, d: x[0], prompt: "OLD PROMPT", c: "OLD ANSWER", ds: ["old 1", "old 2", "old 3"], ex: "old", why: ["a", "b", "c"], box: 0, due: 0 },
+        { key: "zzgen", d: 1, prompt: "Generated drill", c: "right", ds: ["w1", "w2", "w3"], ex: "e", why: ["1", "2", "3"], box: 0, due: 0 }];
+      startRound("review"); const q = R.qs.find(z => z.key === "hq" + i), g = R.qs.find(z => z.key === "zzgen");
+      ok(q && q.prompt === x[1] && q.c === x[3] && q.ds.slice().sort().join("|") === x[4].slice().sort().join("|"), "review shows the current bank text, not the snapshot saved when it was missed");
+      ok(g && g.prompt === "Generated drill" && g.c === "right", "generated drills still come back from their snapshot");
+      addMiss(q); ok(S.miss.find(m => m.key === "hq" + i).prompt === x[1], "a repeat miss refreshes the saved snapshot");
+      S.miss = keep; }
+    console.log("✔ spaced-repetition mistakes pile (+ review uses the current bank)"); }
 
   // ---------- practice / rapid / custom ----------
   for (const t of ["mixed", "written", "hard", "drills"]) for (const d of ["all", "1", "4"]) { PC = { dom: d, type: t }; startPractice(); if (!R || R.kind !== "practice") continue;

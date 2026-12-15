@@ -163,3 +163,7 @@ const EXAM={id:"aplus-core1-220-1201",key:"aplus1-220-1201-v1",codePrefix:"APLUS
    pairs:[["Wide viewing angles and accurate color for design work","IPS"],["Very fast response and cheap, but narrow viewing angles","TN"],["High contrast and deep blacks for movies","VA"],["Each pixel makes its own light; true blacks; burn-in risk","OLED"],["Thousands of tiny backlight zones behind an LCD","Mini-LED"],["Powers the fluorescent backlight in older LCDs","Inverter"],["Layer that converts finger touches into input","Digitizer"],["How many pixels fit in an inch of screen","Pixel density"],["How many times per second the image is redrawn","Refresh rate"]]}
  ],
  lessons:{},qs:[]};
+/* Giveaway ratchet (tests/giveaways.js "single"): questions whose correct option is the only one repeating a key word from the prompt.
+   Lower this as those questions get near-miss wrong options; never raise it. Echoes of 2+ words, number tells and
+   self-eliminating options are not allowed at all. */
+EXAM.maxSingleEcho=76;

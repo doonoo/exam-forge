@@ -63,6 +63,10 @@ npm test
 
 The test validates all content (alignment, duplicates, answer-length balance, objective coverage), renders every screen and plays every mode headlessly. Run it a few times before publishing, because some sections are randomized. Fix failures in the game, not by weakening the test.
 
+**Giveaways** (`tests/giveaways.js`, used by both test files): no correct option may echo 2+ distinctive prompt words that no wrong option uses, repeat a number from the prompt that no wrong option uses, or sit next to a wrong option that rules itself out. Single-word echoes are capped per exam by `EXAM.maxSingleEcho` in `content/<exam>/01-meta.js` (the classic Network+ test reads the Network+ cap from there): lower the cap when you fix some, never raise it. Fix a flagged question by giving it near-miss wrong options, not by rewording the correct option until the test stops noticing.
+
+**Classic Network+ (Claude edition):** rewrites of existing questions go in the `GFIX` block after `/* EXPL-END */` (`GFIX[key]={s?,c?,w?,y?,e?}`, keys `cqN`/`hqN`), and the same text must go into `content/network-plus-n10-009/03-questions.js` (question N is `cqN` for N < 181, otherwise `hq(N-181)`). Review Mistakes rebuilds bank questions from the current bank, so rewrites reach questions already in a player's mistakes pile. Build the artifact with `python3 scripts/to_artifact.py legacy/netplus-classic/index.html <out.html>`.
+
 
 ## Engine-based exams (every exam since 1.13.0)
 
