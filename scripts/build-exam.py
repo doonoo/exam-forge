@@ -56,6 +56,7 @@ def build(d):
 {r('engine/realgear.js')}
 {r('engine/netlab.js')}
 {r('engine/subnet.js')}
+{r('engine/sprint.js')}
 {r('engine/cases.js')}
 {r('engine/plus.js')}
 {r('engine/fx.js')}

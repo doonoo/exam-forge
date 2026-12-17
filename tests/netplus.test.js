@@ -205,6 +205,28 @@ eval(src + `
 
   // ---------- subnetting, cases, sims, flashcards ----------
   startSubnet(); for (let i = 0; i < 200; i++) { vals.snin = sn.q.ans; checkSubnet(); nextSubnet(); }
+  // Subnet Sprint: every generated answer is checked against independent math, then played right, wrong, skipped and timed out
+  { const mk = p => p ? (0xFFFFFFFF << (32 - p)) >>> 0 : 0, toI = s => s.split(".").reduce((a, x) => a * 256 + +x, 0) >>> 0,
+      toS = n => [n >>> 24, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join(".");
+    for (let i = 0; i < 3000; i++) { const q = spGen(i % 2), t = q.prompt.replace(/<[^>]+>/g, "");
+      let exp = null;
+      if (q.t === "net" || q.t === "bc") { const [, ip, p] = t.match(/(\\d+\\.\\d+\\.\\d+\\.\\d+)\\/(\\d+)/); const n = toI(ip) & mk(+p); exp = toS(q.t === "net" ? n >>> 0 : (n | ~mk(+p)) >>> 0); }
+      else if (q.t === "block") { const p = +t.match(/\\/(\\d+)/)[1]; exp = String(Math.pow(2, (32 - p) % 8 || 8)); }
+      else if (q.t === "mask") { exp = toS(mk(+t.match(/\\/(\\d+)/)[1])); }
+      else if (q.t === "hosts") { exp = String(Math.pow(2, 32 - +t.match(/\\/(\\d+)/)[1]) - 2); }
+      else if (q.t === "vsize") { const n = +t.match(/needs (\\d+)/)[1]; let p = 30; while (Math.pow(2, 32 - p) - 2 < n) p--; exp = String(p); }
+      else if (q.t === "vnext") { const [, ip, p] = t.match(/(\\d+\\.\\d+\\.\\d+\\.\\d+)\\/(\\d+)/); exp = toS(toI(ip) + Math.pow(2, 32 - p)); }
+      else if (q.t === "vcarve") { const placed = [...t.matchAll(/(\\d+\\.\\d+\\.\\d+\\.\\d+)\\/(\\d+)/g)].slice(1); const last = placed[placed.length - 1];
+        const need = +t.match(/Next: (\\d+) hosts/)[1]; let p = 30; while (Math.pow(2, 32 - p) - 2 < need) p--;
+        exp = toS(toI(last[1]) + Math.pow(2, 32 - +last[2])) + "/" + p;
+        ok(toI(exp.split("/")[0]) % Math.pow(2, 32 - p) === 0, "vcarve misaligned " + exp); }
+      ok(exp !== null && q.ans === exp, \`sprint \${q.t}: \${t} → \${q.ans}, expected \${exp}\`); ok(q.ex && q.ex.length > 20, "sprint explanation " + q.t); }
+    ok(spSame("/26", "26") && spSame("26", "26") && spSame("10.001.2.0", "10.1.2.0") && spSame("10.1.2.128 /26", "10.1.2.128/26") && !spSame("10.1.2.128", "10.1.2.128/26") && !spSame("10.1.2.128/25", "10.1.2.128/26"), "sprint answer matching");
+    sprintIntro(); ok(els.app.innerHTML.includes("Subnet Sprint"), "sprint intro"); sprintStart();
+    for (let i = 0; i < 300; i++) { vals.spin = (SP.q.t === "vsize" && i % 2 ? "/" : "") + SP.q.ans; spCheck(); }
+    ok(SP.ok === 300 && SP.combo === 300 && !SP.wait, "sprint right answers " + SP.ok);
+    vals.spin = "999"; spCheck(); ok(SP.wait && SP.combo === 0 && SP.miss.length === 1, "sprint miss"); spNext(); spCheck(true); ok(SP.miss.length === 2, "sprint skip"); spNext();
+    SP.end = 0; timers[timers.length - 1](); ok(SP.over && els.app.innerHTML.includes("Time!") && S.spBest === 300, "sprint end"); spCheck(); ok(SP.n === 302, "no answers after time"); }
   SCEN.forEach((s, i) => { playScen(i); s.steps.forEach(() => { const k = sc.opts.findIndex(o => o.ok); pickStep(k); advanceStep(); }); });
   for (let k = 0; k < 50; k++) for (const s of SIMS) { startSim(s.id); const d = SM.data;
     d.rows.forEach((r, i) => { if (s.vlsm) { const base = ip2i([...d.base, 0]); vals["p" + i] = "/" + r.p; vals["n" + i] = i2ip(base + r.net); } else vals["p" + i] = r.a; });

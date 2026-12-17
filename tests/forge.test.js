@@ -266,7 +266,9 @@ function runPage(file) {
       for (let k = 0; k < 30; k++) { const c = calc(ip2i([10, 1, k, 77]), 26); ok(i2ip(c.net) === "10.1." + k + ".64" && i2ip(c.bc) === "10.1." + k + ".127" && c.hosts === 62, "subnet math"); }
       for (let k = 0; k < 20; k++) { vlsmStart(); const bi = ip2i([...VL.d.base, 0]); let off = 0; VL.d.rows.forEach((r, i) => { ok(r.net === off && Math.pow(2, 32 - r.p) - 2 >= r.hosts && (r.p === 30 || Math.pow(2, 32 - r.p - 1) - 2 < r.hosts), "VLSM plan is largest-first and tight"); off += Math.pow(2, 32 - r.p);
           document.getElementById("vp" + i).value = "/" + r.p; document.getElementById("vn" + i).value = i2ip(bi + r.net); }); ok(off <= 256, "VLSM fits in the /24"); vlsmCheck(); ok(VL.score === VL.d.rows.length, "VLSM correct plan scores full marks"); }
-      vlsmStart(); vlsmCheck(); ok(VL.score === 0, "empty VLSM plan scores zero"); labList(); ok(app.innerHTML.includes("startSubnet()") && app.innerHTML.includes("vlsmStart()"), "labs hub links subnetting and VLSM"); }
+      vlsmStart(); vlsmCheck(); ok(VL.score === 0, "empty VLSM plan scores zero"); labList(); ok(app.innerHTML.includes("startSubnet()") && app.innerHTML.includes("vlsmStart()") && app.innerHTML.includes("sprintIntro()"), "labs hub links subnetting, VLSM and Subnet Sprint");
+      sprintIntro(); sprintStart(); for (let k = 0; k < 120; k++) { document.getElementById("spin").value = SP.q.ans; spCheck(); } ok(SP.ok === 120, "sprint accepts generated answers");
+      document.getElementById("spin").value = "1"; spCheck(); ok(SP.wait && SP.miss.length === 1, "sprint miss waits"); spNext(); SP.end = 0; spCheck(true); sprintEnd(); ok(SP.over && app.innerHTML.includes("Time!") && S.spBest === 120, "sprint ends and saves best"); labList(); }
     // flashcards
     for (const id in decks()) { startFC(id, true); for (let i = 0; i < 6 && FC.cards[FC.i]; i++) { flipFC(); rateFC(i % 3 !== 0); } }
     ok(Object.keys(S.fc).length > 10, "flashcard SRS records");

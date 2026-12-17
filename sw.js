@@ -1,6 +1,6 @@
 // Service worker: makes the whole site work offline after the first visit.
 // Bump VERSION whenever you change any file, so installed copies pick up the update.
-const VERSION = "exam-forge-v1.17.3";
+const VERSION = "exam-forge-v1.18.0";
 const PRECACHE = [
   "./",
   "./index.html",

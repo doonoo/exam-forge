@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.18.0 (2026-12-17): Subnet Sprint, a timed subnetting and VLSM drill
+
+- **New lab: ⏱️ Subnet Sprint** (Network+, Labs). 90 seconds to answer as many typed subnetting and VLSM questions as you can: block size (magic number), prefix → mask, usable hosts, network and broadcast IDs, VLSM sizing (hosts + 2, rounded up to a power of 2), where the next VLSM block starts, and placing the next subnet in a largest-first plan (`network/prefix`). Third-octet prefixes (/17–/23) join after 5 correct.
+- Right answers move on instantly and build a combo. A miss shows the worked block-size explanation while the clock keeps running, and every miss is listed for review at the end. Best score is saved.
+- Same code in the website/app engine (`engine/sprint.js`) and the Claude edition.
+- Tests: 3,000 generated sprint questions are checked against independent math, plus answer formats (`/26` or `26`, leading zeros, `network/prefix`), misses, skips and the time-out.
+
 ## 1.17.3 (2026-12-17): see why the other answers are wrong, even when you're right
 
 - **"Why the other answers are wrong" now shows after every answer**, not only after a miss (it already worked that way in the Claude edition). When you miss, the option you picked is marked **Your pick**. Applies to every exam and to the Tutor's questions.
