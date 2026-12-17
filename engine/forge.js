@@ -85,14 +85,14 @@ function answer(i){const q=R.qs[R.i];if(q.answered)return;if(q.multi){const j=q.
     const b=document.getElementById("o"+i);if(b&&b.classList)b.classList.toggle("sel",q.sel.includes(i));const s=document.getElementById("msub");if(s)s.disabled=q.sel.length!==q.cs.length;const c=document.getElementById("mcount");if(c)c.textContent=`${q.sel.length}/${q.cs.length} selected`;return}
   grade(q,[i])}
 function submitMulti(){const q=R.qs[R.i];if(q.sel.length===q.cs.length)grade(q,q.sel.slice())}
-function whyHtml(q){const wr=q.opts.map((o,i)=>[o,i]).filter(([o,i])=>!q.cs.includes(i));
-  return wr.length&&q.why?`<div class="why"><b>Why the other answers are wrong</b>${wr.map(([o])=>{const k=q.w.indexOf(o);return `<div class="wy"><span class="x">✘</span> <b>${o}</b><br><span class="sub">${q.why[k]||""}</span></div>`}).join("")}</div>`:""}
+function whyHtml(q){const wr=q.opts.map((o,i)=>[o,i]).filter(([o,i])=>!q.cs.includes(i));const pk=q.pick||q.sel||[];
+  return wr.length&&q.why?`<div class="why"><b>Why the other answers are wrong</b>${wr.map(([o,i])=>{const k=q.w.indexOf(o),mine=pk.includes(i);return `<div class="wy${mine?" mine":""}"><span class="x">✘</span> ${mine?`<span class="yp">Your pick:</span> `:""}<b>${o}</b><br><span class="sub">${q.why[k]||""}</span></div>`}).join("")}</div>`:""}
 function grade(q,picks){stopTimer();q.answered=true;q.pick=picks.slice().sort((a,b)=>a-b);q.ok=q.pick.join()===q.cs.join();record(q.obj,q.ok);markActive();
   if(q.ok){R.score++;R.streak++;R.best=Math.max(R.best,R.streak);const x=R.rapid?0:q.gen?5:10;R.xp+=x;if(R.rapid){const left=Math.max(0,R.limit*1000-(Date.now()-q.t0));R.points+=Math.round(100+left/100)*Math.min(4,1+Math.floor(R.streak/3))}
     if(missHit(q.key)==="grad")award("review");sfx("ok");award("first");if(R.streak>=10)award("ten")}else{R.streak=0;addMiss(q);sfx("bad")}
   q.opts.forEach((_,i)=>{const b=document.getElementById("o"+i);if(!b)return;b.disabled=true;if(b.classList){if(q.cs.includes(i))b.classList.add("ok");else if(q.pick.includes(i))b.classList.add("bad");else b.classList.add("dim")}});
   const s=document.getElementById("msub");if(s)s.style.display="none";const a=document.getElementById("after");
-  if(a)a.innerHTML=`<div class="fb ${q.ok?"":"no"}"><b class="v">${q.ok?"✔ Correct":q.pick.length?"✘ Not quite":"⏱ Time's up"}</b>${q.ex}</div>${q.ok?"":whyHtml(q)}
+  if(a)a.innerHTML=`<div class="fb ${q.ok?"":"no"}"><b class="v">${q.ok?"✔ Correct":q.pick.length?"✘ Not quite":"⏱ Time's up"}</b>${q.ex}</div>${whyHtml(q)}
    <div class="row"><button class="btn" onclick="nextQ()">${R.endless||R.i<R.qs.length-1?"Next →":"See results"}</button>${R.endless?`<button class="btn ghost" onclick="endRound()">End session</button>`:""}</div>`;save()}
 function nextQ(){if(R.endless){R.qs.push(genQ(R.f));R.i++;return showQ()}if(R.i<R.qs.length-1){R.i++;showQ()}else endRound()}
 function quitRound(){stopTimer();R=null;home()}

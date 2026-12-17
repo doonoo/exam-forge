@@ -366,6 +366,7 @@ body.mlock{overflow:hidden}
 /* ----- Exam Forge engine v1 additions ----- */
 .why{margin-top:12px;padding:12px 16px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);font-size:14px;animation:enter .3s ease both}
 .why .wy{margin:10px 0 0;line-height:1.45}.why .x{color:var(--red);font-weight:700}
+.why .wy.mine{padding:8px 10px;margin-left:-10px;border-left:3px solid var(--red);border-radius:6px;background:rgba(255,90,90,.07)}.why .yp{color:var(--red);font-weight:700;font-size:13px}
 .fc{transition:transform .2s ease}.fc:active{transform:scale(.99)}
 .lesson h3{margin:14px 0 6px}.lesson ul{margin:6px 0;padding-left:20px}.lesson li{margin:4px 0}
 .wrap{position:relative;z-index:1}
@@ -498,7 +499,7 @@ input[type=range]{accent-color:var(--accent);flex:1}
     <button class="sync snd skip" onclick="muNext()" title="Next track" aria-label="Next track">⏭</button><button id="sndbtn" class="sync snd" onclick="fxPanel()" title="Sound &amp; effects"><span class="eq"><i></i><i></i><i></i><i></i></span>🎵</button>
   </header>
   <main id="app"></main>
-  <div class="foot">Unofficial study game for the CompTIA Network+ (N10-009) exam. All questions are original. Not affiliated with or endorsed by CompTIA. CompTIA and Network+ are trademarks of CompTIA, Inc. · <a href="../../index.html">All exams</a> · Free &amp; open source · v1.17.2</div>
+  <div class="foot">Unofficial study game for the CompTIA Network+ (N10-009) exam. All questions are original. Not affiliated with or endorsed by CompTIA. CompTIA and Network+ are trademarks of CompTIA, Inc. · <a href="../../index.html">All exams</a> · Free &amp; open source · v1.17.3</div>
 </div>
 <div id="modal"></div>
 <div id="toast"></div>
@@ -1745,14 +1746,14 @@ function answer(i){const q=R.qs[R.i];if(q.answered)return;if(q.multi){const j=q.
     const b=document.getElementById("o"+i);if(b&&b.classList)b.classList.toggle("sel",q.sel.includes(i));const s=document.getElementById("msub");if(s)s.disabled=q.sel.length!==q.cs.length;const c=document.getElementById("mcount");if(c)c.textContent=`${q.sel.length}/${q.cs.length} selected`;return}
   grade(q,[i])}
 function submitMulti(){const q=R.qs[R.i];if(q.sel.length===q.cs.length)grade(q,q.sel.slice())}
-function whyHtml(q){const wr=q.opts.map((o,i)=>[o,i]).filter(([o,i])=>!q.cs.includes(i));
-  return wr.length&&q.why?`<div class="why"><b>Why the other answers are wrong</b>${wr.map(([o])=>{const k=q.w.indexOf(o);return `<div class="wy"><span class="x">✘</span> <b>${o}</b><br><span class="sub">${q.why[k]||""}</span></div>`}).join("")}</div>`:""}
+function whyHtml(q){const wr=q.opts.map((o,i)=>[o,i]).filter(([o,i])=>!q.cs.includes(i));const pk=q.pick||q.sel||[];
+  return wr.length&&q.why?`<div class="why"><b>Why the other answers are wrong</b>${wr.map(([o,i])=>{const k=q.w.indexOf(o),mine=pk.includes(i);return `<div class="wy${mine?" mine":""}"><span class="x">✘</span> ${mine?`<span class="yp">Your pick:</span> `:""}<b>${o}</b><br><span class="sub">${q.why[k]||""}</span></div>`}).join("")}</div>`:""}
 function grade(q,picks){stopTimer();q.answered=true;q.pick=picks.slice().sort((a,b)=>a-b);q.ok=q.pick.join()===q.cs.join();record(q.obj,q.ok);markActive();
   if(q.ok){R.score++;R.streak++;R.best=Math.max(R.best,R.streak);const x=R.rapid?0:q.gen?5:10;R.xp+=x;if(R.rapid){const left=Math.max(0,R.limit*1000-(Date.now()-q.t0));R.points+=Math.round(100+left/100)*Math.min(4,1+Math.floor(R.streak/3))}
     if(missHit(q.key)==="grad")award("review");sfx("ok");award("first");if(R.streak>=10)award("ten")}else{R.streak=0;addMiss(q);sfx("bad")}
   q.opts.forEach((_,i)=>{const b=document.getElementById("o"+i);if(!b)return;b.disabled=true;if(b.classList){if(q.cs.includes(i))b.classList.add("ok");else if(q.pick.includes(i))b.classList.add("bad");else b.classList.add("dim")}});
   const s=document.getElementById("msub");if(s)s.style.display="none";const a=document.getElementById("after");
-  if(a)a.innerHTML=`<div class="fb ${q.ok?"":"no"}"><b class="v">${q.ok?"✔ Correct":q.pick.length?"✘ Not quite":"⏱ Time's up"}</b>${q.ex}</div>${q.ok?"":whyHtml(q)}
+  if(a)a.innerHTML=`<div class="fb ${q.ok?"":"no"}"><b class="v">${q.ok?"✔ Correct":q.pick.length?"✘ Not quite":"⏱ Time's up"}</b>${q.ex}</div>${whyHtml(q)}
    <div class="row"><button class="btn" onclick="nextQ()">${R.endless||R.i<R.qs.length-1?"Next →":"See results"}</button>${R.endless?`<button class="btn ghost" onclick="endRound()">End session</button>`:""}</div>`;save()}
 function nextQ(){if(R.endless){R.qs.push(genQ(R.f));R.i++;return showQ()}if(R.i<R.qs.length-1){R.i++;showQ()}else endRound()}
 function quitRound(){stopTimer();R=null;home()}
@@ -3215,7 +3216,7 @@ function tutorShow(){const T=TU,s=T.steps[T.i];window.scrollTo(0,0);keyHandler=n
 function tutorPick(i){const q=TU.steps[TU.i].q;if(q.answered)return;if(q.multi){if(!q.sel.includes(i))q.sel.push(i);const b=document.getElementById("o"+i);if(b&&b.classList)b.classList.add("sel");if(q.sel.length<q.cs.length)return}else q.sel=[i];
   q.answered=true;q.ok=q.sel.slice().sort().join()===q.cs.join();TU.n++;if(q.ok)TU.ok++;else addMiss(q);record(q.obj,q.ok);
   q.opts.forEach((_,k)=>{const b=document.getElementById("o"+k);if(b&&b.classList){b.disabled=true;b.classList.add(q.cs.includes(k)?"ok":q.sel.includes(k)?"bad":"dim")}});
-  const a=document.getElementById("after");if(a)a.innerHTML=`<div class="fb ${q.ok?"":"no"}"><b class="v">${q.ok?"✔ Correct":"✘ Not quite"}</b>${q.ex}</div>${q.ok?"":whyHtml(q)}<div class="row"><button class="btn" onclick="TU.i++;tutorShow()">Continue →</button></div>`;save()}
+  const a=document.getElementById("after");if(a)a.innerHTML=`<div class="fb ${q.ok?"":"no"}"><b class="v">${q.ok?"✔ Correct":"✘ Not quite"}</b>${q.ex}</div>${whyHtml(q)}<div class="row"><button class="btn" onclick="TU.i++;tutorShow()">Continue →</button></div>`;save()}
 const _studyObjTutor=studyObj;studyObj=function(o){_studyObjTutor(o);app.innerHTML=app.innerHTML.replace(/(<h1[^>]*>[\s\S]*?<\/h1>)/,`$1<div class="row"><button class="btn" onclick="tutorStart('${o}')">🧑‍🏫 Learn it step by step${S.tut[o]?" ✔":""}</button></div>`)};
 
 /* ---------------- daily quests, chests, freezes, weekly goal ---------------- */
@@ -3732,8 +3733,12 @@ if(EXAM.subnet){const _es=examSet;examSet=function(n){const qs=_es(n);const k=Ma
   for(let i=0;i<qs.length&&done<k;i++){const q=qs[i];if(!q.pbq&&String(q.d)==="1"&&q.obj!=="1.7"&&Math.random()<.5){qs[i]=genSubHard();done++}}return qs}}
 
 /* ---------- full port reference ---------- */
+function portFirst(s){const m=String(s||"").match(/^[\s\S]*?[.!?](?=\s|$)/);return m?m[0]:String(s||"")}
+function portWhy(q){const P=EXAM.ports||[],I=EXAM.portInfo||{},rev=q.key.startsWith("pp");
+  return q.w.map((w,k)=>{const o=P.find(x=>rev?(x[0]+(x[1]?" ("+x[1]+")":""))===w:x[2]===w);if(!o)return (q.why||[])[k]||"";const d=portFirst((I[o[0]]||{}).what||o[3]||"");
+    return rev?`${w} is ${o[2]}, not this protocol. ${d}`:`${o[2]} uses ${o[1]?o[1]+" ":""}${o[0]}, not this port. ${d}`})}
 function portRich(p){const i=(EXAM.portInfo||{})[p[0]];if(!i)return null;return `<b>${p[2]} uses ${p[1]?p[1]+" ":""}${p[0]}.</b> ${i.what}${i.sec?`<br><br><b>🔒 Security:</b> ${i.sec}`:""}${i.tip?`<br><b>🎯 Exam tip:</b> ${i.tip}`:""}`}
-if(EXAM.portInfo){const _gp=genPort;genPort=function(){const q=_gp();const p=(EXAM.ports||[]).find(x=>q.key==="pp"+x[0]||q.key==="pn"+x[0]);const r=p&&portRich(p);if(r)q.ex=r;return q};
+if(EXAM.portInfo){const _gp=genPort;genPort=function(){const q=_gp();const p=(EXAM.ports||[]).find(x=>q.key==="pp"+x[0]||q.key==="pn"+x[0]);const r=p&&portRich(p);if(r)q.ex=r;if(p)q.why=portWhy(q);return q};
   const _rl=refList;refList=function(){const L=_rl();if(L.some(x=>x.id==="_portref"))return L;L.splice(1,0,{id:"_portref",t:"Port reference (full)",html:EXAM.ports.map(p=>{const i=EXAM.portInfo[p[0]]||{};return `<div class="card portcard"><h3 class="mono" style="margin:0 0 4px">${p[0]} ${p[1]||""} · ${esc(p[2])}</h3><p>${i.what||p[3]}</p>${i.sec?`<p><b>🔒 Security:</b> ${i.sec}</p>`:""}${i.tip?`<p><b>🎯 Exam tip:</b> ${i.tip}</p>`:""}</div>`}).join("")});return L}}
 
 /* ---------- +XP float by the rank ---------- */

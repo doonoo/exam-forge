@@ -45,8 +45,12 @@ if(EXAM.subnet){const _es=examSet;examSet=function(n){const qs=_es(n);const k=Ma
   for(let i=0;i<qs.length&&done<k;i++){const q=qs[i];if(!q.pbq&&String(q.d)==="1"&&q.obj!=="1.7"&&Math.random()<.5){qs[i]=genSubHard();done++}}return qs}}
 
 /* ---------- full port reference ---------- */
+function portFirst(s){const m=String(s||"").match(/^[\s\S]*?[.!?](?=\s|$)/);return m?m[0]:String(s||"")}
+function portWhy(q){const P=EXAM.ports||[],I=EXAM.portInfo||{},rev=q.key.startsWith("pp");
+  return q.w.map((w,k)=>{const o=P.find(x=>rev?(x[0]+(x[1]?" ("+x[1]+")":""))===w:x[2]===w);if(!o)return (q.why||[])[k]||"";const d=portFirst((I[o[0]]||{}).what||o[3]||"");
+    return rev?`${w} is ${o[2]}, not this protocol. ${d}`:`${o[2]} uses ${o[1]?o[1]+" ":""}${o[0]}, not this port. ${d}`})}
 function portRich(p){const i=(EXAM.portInfo||{})[p[0]];if(!i)return null;return `<b>${p[2]} uses ${p[1]?p[1]+" ":""}${p[0]}.</b> ${i.what}${i.sec?`<br><br><b>🔒 Security:</b> ${i.sec}`:""}${i.tip?`<br><b>🎯 Exam tip:</b> ${i.tip}`:""}`}
-if(EXAM.portInfo){const _gp=genPort;genPort=function(){const q=_gp();const p=(EXAM.ports||[]).find(x=>q.key==="pp"+x[0]||q.key==="pn"+x[0]);const r=p&&portRich(p);if(r)q.ex=r;return q};
+if(EXAM.portInfo){const _gp=genPort;genPort=function(){const q=_gp();const p=(EXAM.ports||[]).find(x=>q.key==="pp"+x[0]||q.key==="pn"+x[0]);const r=p&&portRich(p);if(r)q.ex=r;if(p)q.why=portWhy(q);return q};
   const _rl=refList;refList=function(){const L=_rl();if(L.some(x=>x.id==="_portref"))return L;L.splice(1,0,{id:"_portref",t:"Port reference (full)",html:EXAM.ports.map(p=>{const i=EXAM.portInfo[p[0]]||{};return `<div class="card portcard"><h3 class="mono" style="margin:0 0 4px">${p[0]} ${p[1]||""} · ${esc(p[2])}</h3><p>${i.what||p[3]}</p>${i.sec?`<p><b>🔒 Security:</b> ${i.sec}</p>`:""}${i.tip?`<p><b>🎯 Exam tip:</b> ${i.tip}</p>`:""}</div>`}).join("")});return L}}
 
 /* ---------- +XP float by the rank ---------- */

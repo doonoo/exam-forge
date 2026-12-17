@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.17.3 (2026-12-17): see why the other answers are wrong, even when you're right
+
+- **"Why the other answers are wrong" now shows after every answer**, not only after a miss (it already worked that way in the Claude edition). When you miss, the option you picked is marked **Your pick**. Applies to every exam and to the Tutor's questions.
+- **Port questions explain each wrong option properly.** Instead of a bare "514 is Syslog", each line names the protocol, says why it isn't the answer and adds a one-sentence description from the port reference (Network+).
+- Tests: `tests/forge.test.js` checks the breakdown appears on right and wrong answers, marks your pick, and that every generated port question has a detailed line for each wrong option.
+- Website only; the Android app picks this up in the next APK release.
+
 ## 1.17.2 (2026-12-15): the last word-match giveaways, and 12 new A+ questions
 
 - **All 261 questions where only the right answer repeated a key word from the question were reviewed, and 194 were rewritten.** 125 were real giveaways: the right answer was the only option that shared any word with the question, so someone matching words would pick it ("a cheap twinax cable" → "A DAC cable"). Each now has a near-miss wrong answer that a half-prepared student would pick, with its own "why it's wrong" note, and explanations that described a replaced option were updated. Examples: an AOC cable beside the DAC, HOTP beside TOTP, BPDU Guard beside PortFast, proxy ARP and a captive portal beside an on-path attack, a replay attack beside a relay, Task Manager's Performance tab beside Performance Monitor, a business impact analysis beside the BCP.

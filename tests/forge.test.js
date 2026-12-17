@@ -29,10 +29,11 @@ function runPage(file) {
     const app = document.getElementById("app");
     const ans = (q, right) => { if (q.multi) { (right ? q.cs : q.opts.map((o, i) => i).filter(i => !q.cs.includes(i)).slice(0, q.cs.length)).forEach(j => answer(j)); submitMulti(); }
       else answer(right ? q.cs[0] : q.opts.findIndex((o, i) => !q.cs.includes(i))); };
+    if (EXAM.portInfo && EXAM.ports) for (let k = 0; k < 80; k++) { const q = genPort(); ok(q.why.length === q.w.length && q.why.every(y => y.length >= 40 && /not this (protocol|port)\./.test(y)), "port question explains every wrong option in detail: " + q.key); }
     const playRound = (kind, arg, rightP) => { startRound(kind, arg); ok(R && R.qs.length, kind + " round has questions"); let n = 0;
       while (R && !R.nav && n < 200) { const q = R.qs[R.i]; ok(q && q.prompt && q.opts && q.opts.length >= 2, kind + " question renders");
         ok(app.innerHTML.includes("opt"), kind + " options rendered"); ans(q, Math.random() < rightP); ok(q.answered, kind + " graded");
-        const fb = document.getElementById("after").innerHTML; ok(/Correct|Not quite/.test(fb), kind + " feedback shown"); if (!q.ok) ok(fb.includes("Why the other answers"), kind + " WHY shown on a miss");
+        const fb = document.getElementById("after").innerHTML; ok(/Correct|Not quite/.test(fb), kind + " feedback shown"); if (q.why && q.why.length) ok(fb.includes("Why the other answers"), kind + " WHY shown after every answer, right or wrong"); if (!q.ok && q.why && q.pick.length) ok(fb.includes("Your pick:"), kind + " WHY marks the option you picked");
         if (R.endless && n >= 12) { quitRound(); break; } const last = !R.endless && R.i >= R.qs.length - 1; nextQ(); n++;
         if (last) { ok(/%|correct/i.test(app.innerHTML), kind + " results screen"); break; } } };
 
