@@ -1,0 +1,42 @@
+// Exam registry: the home page builds its list of games from this file.
+// To add an exam: put its game in exams/<id>/index.html, add an entry below,
+// and add its file to the PRECACHE list in sw.js so it works offline.
+// Name certifications the way their owners ask (e.g. "CompTIA Security+", never "Security+" alone).
+window.EXAMS = [
+  {
+    id: "network-plus-n10-009",
+    path: "exams/network-plus-n10-009/index.html",
+    title: "CompTIA Network+",
+    code: "N10-009",
+    status: "ready",          // "ready" | "beta" | "planned"
+    blurb: "Study guide for all 25 objectives, 548 original practice questions, exam-style PBQs, a 90-question mock exam, 23 Config Labs where you type real commands, 15 Network Lab tickets, a subnetting trainer and VLSM planner, and 21 troubleshooting cases.",
+    saveKey: "netplus-gm-v1"  // localStorage key the game saves under (used to show progress here)
+  },
+  {
+    id: "a-plus-core1-220-1201",
+    path: "exams/a-plus-core1-220-1201/index.html",
+    title: "CompTIA A+ Core 1",
+    code: "220-1201",
+    status: "ready",
+    blurb: "Study guide for all 27 objectives, 290 original practice questions, a Tutor, Coach and cheat sheets, 6 command-line troubleshooting labs, 8 hands-on settings labs, 10 troubleshooting cases, 10 PBQ sims, flashcards, Daily Challenge, Custom Game, music and themes, and a 90-question mock exam.",
+    saveKey: "aplus1-220-1201-v1"
+  },
+  {
+    id: "a-plus-core2-220-1202",
+    path: "exams/a-plus-core2-220-1202/index.html",
+    title: "CompTIA A+ Core 2",
+    code: "220-1202",
+    status: "ready",
+    blurb: "Study guide for all 36 objectives, 391 original practice questions, a Tutor, Coach and cheat sheets, a Windows and Linux command-line simulator with 11 terminal labs, 12 settings labs, 10 troubleshooting cases, 10 PBQ sims, tool and acronym flashcards, Daily Challenge, Custom Game, music and themes, and a 90-question mock exam.",
+    saveKey: "aplus2-220-1202-v1"
+  },
+  {
+    id: "security-plus-sy0-801",
+    path: "exams/security-plus-sy0-801/index.html",
+    title: "CompTIA Security+",
+    code: "SY0-801",
+    status: "ready",
+    blurb: "Study guide for all 27 SY0-801 (V8) objectives with the full official checklist, 383 original practice questions with exhibits and Choose-two items, detailed explanations, a Tutor, Coach and cheat sheets, 4 command-line labs (log hunting, hashing, openssl, nmap/ss), 3 interactive PBQs, 6 settings labs, 12 incident cases, 15 PBQ sims, flashcards and a 90-question mock exam.",
+    saveKey: "secplus-sy0-801-v1"
+  }
+];
