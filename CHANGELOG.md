@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.19.0 (2026-12-17): explain the root cause in your own words
+
+Follow-up to Reddit feedback on the Break/Fix tickets: the look-before-you-touch check is a real improvement, but picking the cause from a list still only proves recognition, not explanation.
+
+- **Explain it before you pick it:** when a Break/Fix ticket is fixed, you first type the root cause in your own words (what was broken, where, and which command showed you). Only then do you get the multiple-choice root cause, so the list can't feed you the answer.
+- **Scored separately:** an offline keyword rubric checks 3–4 key points per fault: two or three about the cause (for example "VLAN 30 wasn't allowed across the trunk", "the uplink trunk Gi0/24") plus the show command that proves it (abbreviations like `sh int trunk` count). The finish screen shows which points you hit, the model answer, and a self-check (✅ Nailed it / 🟡 Partly / ❌ Missed it), because a keyword match can't read meaning. Skipping scores 0. The explanation score doesn't change whether the clear is clean; the Config Lab screen shows your running explanation stats.
+- **New achievement:** Explain It (5 explanations that hit every key point).
+- Rubric for all 18 faults in `content/network-plus-n10-009/12-breakfix-why.js`. Tests: every fault's own model answer hits every point, other faults' answers don't, vague text scores 0, too-short text is refused, typed text is escaped, and skipping doesn't change the clean clear.
+- Website and Android only; the Claude edition (classic) has no Break/Fix tickets.
+
 ## 1.18.0 (2026-12-17): Subnet Sprint, a timed subnetting and VLSM drill
 
 - **New lab: ⏱️ Subnet Sprint** (Network+, Labs). 90 seconds to answer as many typed subnetting and VLSM questions as you can: block size (magic number), prefix → mask, usable hosts, network and broadcast IDs, VLSM sizing (hosts + 2, rounded up to a power of 2), where the next VLSM block starts, and placing the next subnet in a largest-first plan (`network/prefix`). Third-octet prefixes (/17–/23) join after 5 correct.

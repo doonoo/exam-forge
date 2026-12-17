@@ -230,19 +230,36 @@ function runPage(file) {
             ok(f.t && f.note && f.hint && B.hints.length === B.hints.length && B.hints.slice(-1)[0] === f.hint && B.wrap.includes(f.t), "break/fix " + B.id + " fault " + i + " text");
             for (const [dev, cmds] of B.solution) { clSetDev(dev, true); cmds.forEach(c => clCmd(c)); }
             ok(!/Invalid input|Ambiguous|Incomplete/.test(CL.log[CL.dev].join(" ")), "break/fix " + B.id + " fault " + i + " fix has no errors");
-            ok(!CL.done, "break/fix " + B.id + " waits for Close ticket"); ok(clVerify() === "rc" && !CL.done, "break/fix " + B.id + " fault " + i + " fixed by its fix, then asks the root cause: " + clChecks().filter(x => !x[1]).map(x => x[0]).join(" | "));
+            ok(!CL.done, "break/fix " + B.id + " waits for Close ticket"); ok(clVerify() === "why" && !CL.done && els.clhint.innerHTML.includes("clwhy"), "break/fix " + B.id + " fault " + i + " asks for an explanation first");
+            ok(f.kw && f.kw.length >= 2 && f.kw.every(([l, re]) => l && re instanceof RegExp), "break/fix " + B.id + " fault " + i + " has a rubric");
+            const model = f.t + ". " + f.cause + ". " + f.note.replace(/<[^>]+>/g, "") + " I found it with " + ((f.proof && f.proof[0]) || "show running-config") + ".", sc = whyScore(model, f);
+            ok(sc.hit === sc.tot, "break/fix " + B.id + " fault " + i + " model answer hits every key point: " + sc.res.filter(x => !x[1]).map(x => x[0]).join(" | "));
+            B.faults.forEach((g, j) => { if (j !== i) { const o = whyScore(g.t + ". " + g.cause + ".", f); ok(o.res.slice(0, -1).some(x => !x[1]), "break/fix " + B.id + ": fault " + j + "'s answer doesn't fully explain fault " + i + ": " + g.t); } });
+            ok(whyScore("", f).hit === 0 && whyScore("it was broken so i fixed it", f).hit === 0, "break/fix " + B.id + " fault " + i + " vague text scores 0");
+            vals.clwhy = "too short"; ok(whySubmit() === "why" && !CL.why, "too-short explanation is refused"); vals.clwhy = model;
+            const wn = S.bfWhy.n; ok(whySubmit() === "rc" && CL.why && CL.why.hit === CL.why.tot && S.bfWhy.n === wn + 1, "explanation scored, then the root-cause list");
+            ok(clVerify() === "rc" && !CL.done, "break/fix " + B.id + " fault " + i + " fixed by its fix, then asks the root cause: " + clChecks().filter(x => !x[1]).map(x => x[0]).join(" | "));
             ok(CL.rcOpts.length === 4 && new Set(CL.rcOpts).size === 4 && CL.rcOpts[CL.rcAns] === f.cause && CL.rcOpts.includes(B.decoy), "break/fix " + B.id + " root-cause options");
             ok(rgIsCmd(B.solution[0][1][1], (f.proof || []).concat(["show running-config"])), "break/fix " + B.id + " fault " + i + " fix starts with a proving show command");
-            ok(rcPick(CL.rcAns) === true && CL.done && S.clabReal[B.id] && els.cldone.innerHTML.includes("You looked before you touched"), "break/fix " + B.id + " fault " + i + " clean close"); });
+            ok(rcPick(CL.rcAns) === true && CL.done && S.clabReal[B.id] && els.cldone.innerHTML.includes("You looked before you touched"), "break/fix " + B.id + " fault " + i + " clean close");
+            ok(els.cldone.innerHTML.includes("Your explanation") && els.cldone.innerHTML.includes("Model answer") && els.cldone.innerHTML.includes("whySelf("), "break/fix " + B.id + " finish shows the explanation, the model answer and the self-check");
+            const sy = S.bfWhy.self.y; ok(whySelf("y") === "y" && S.bfWhy.self.y === sy + 1 && whySelf("n") === undefined, "self-check logged once"); });
           delete B.force; }
         ok(S.ach.breakfix && S.ach.baremetal, "Break/Fix Tech and Bare Metal achievements");
         // explain-it-or-it-doesn't-count: wrong root cause, shotgun fix, looking at the wrong thing
-        { const T = BF.find(x => x.id === "bf_acct"), sol = c => { T.force = 0; clStart(T.id); c.forEach(x => clCmd(x)); return clVerify(); }; const base = S.clabReal[T.id]; delete S.clabReal[T.id];
+        { const T = BF.find(x => x.id === "bf_acct"), sol = c => { T.force = 0; clStart(T.id); c.forEach(x => clCmd(x)); const r = clVerify(); return r === "why" ? whySubmit(true) : r; }; const base = S.clabReal[T.id]; delete S.clabReal[T.id];
           ok(sol(T.faults[0].fix[0][1]) === "rc"); rcPick((CL.rcAns + 1) % 4); ok(CL.done && !S.clabReal[T.id] && S.clab[T.id] && els.cldone.innerHTML.includes("you picked") && els.cldone.innerHTML.includes("not clean"), "wrong root cause closes the ticket but isn't clean");
           sol(["en", "conf t", "int gi0/5", "switchport access vlan 30", "end", "wr"]); rcPick(CL.rcAns); ok(CL.done && !S.clabReal[T.id] && els.cldone.innerHTML.includes("Shotgun fix"), "fix without any show command is called out");
           sol(["en", "show interfaces trunk", "conf t", "int gi0/5", "switchport access vlan 30", "end", "wr"]); rcPick(CL.rcAns); ok(!S.clabReal[T.id] && els.cldone.innerHTML.includes("Looked, but not at the fault"), "show commands that don't show the fault are called out");
           sol(["en", "conf t", "do sh vl br", "int gi0/5", "switchport access vlan 30", "end", "wr"]); rcPick(CL.rcAns); ok(S.clabReal[T.id] && els.cldone.innerHTML.includes("You looked before you touched"), "an abbreviated do show in config mode counts as looking");
           sol(["en", "show run", "conf t", "int gi0/5", "switchport access vlan 30", "end", "wr"]); ok(rcPick(CL.rcAns) === true, "show running-config counts as evidence"); ok(rcPick(0) === undefined, "root cause can only be answered once");
+          // typed explanation: scored separately, skip scores 0, not counted toward the clean clear, text is escaped
+          { const f = T.faults[0]; T.force = 0; clStart(T.id); f.fix[0][1].forEach(x => clCmd(x)); ok(clVerify() === "why"); vals.clwhy = "<b>wrong VLAN</b> on GigabitEthernet 0/5, should be vlan 30; sh vlan br showed it";
+            const s0 = whyScore(vals.clwhy, f); ok(s0.hit === s0.tot, "normalizes GigabitEthernet 0/5 and abbreviated show commands"); whySubmit(); rcPick(CL.rcAns); ok(!els.cldone.innerHTML.includes("<b>wrong VLAN</b>") && els.cldone.innerHTML.includes("&lt;b&gt;"), "typed text is escaped");
+            T.force = 0; clStart(T.id); f.fix[0][1].forEach(x => clCmd(x)); clVerify(); ok(whySubmit(true) === "rc" && CL.why.skip && CL.why.hit === 0, "skip scores 0"); rcPick(CL.rcAns); ok(S.clabReal[T.id] && els.cldone.innerHTML.includes("skipped"), "explanation doesn't change the clean clear");
+            const pr = whyScore("show interfaces trunk proved the trunk was missing vlan 30", T.faults[2]); ok(pr.hit === pr.tot, "trunk explanation with evidence"); ok(whyScore("show int trunk", T.faults[2]).res.slice(-1)[0][1] === true, "abbreviated evidence command counts");
+            ok(!whyScore("the port was shut down, show vlan brief", T.faults[1]).res.slice(-1)[0][1], "the wrong show command doesn't count as evidence"); }
+          clHome(); ok(app.innerHTML.includes("explanations written") || app.innerHTML.includes("explanation written"), "config lab home shows explanation stats");
           if (base) S.clabReal[T.id] = base; delete T.force; }
         // collateral damage is caught: replacing the trunk list instead of adding to it
         const A = BF.find(x => x.id === "bf_acct"); A.force = 2; clStart(A.id); ["en", "conf t", "int gi0/24", "switchport trunk allowed vlan 30", "end", "wr"].forEach(c => clCmd(c)); ok(!clVerify(), "replacing the allowed list breaks the floor and fails"); delete A.force;

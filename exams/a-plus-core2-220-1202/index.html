@@ -499,7 +499,7 @@ input[type=range]{accent-color:var(--accent);flex:1}
     <button class="sync snd skip" onclick="muNext()" title="Next track" aria-label="Next track">⏭</button><button id="sndbtn" class="sync snd" onclick="fxPanel()" title="Sound &amp; effects"><span class="eq"><i></i><i></i><i></i><i></i></span>🎵</button>
   </header>
   <main id="app"></main>
-  <div class="foot">Unofficial study game for the CompTIA A+ Core 2 (220-1202) exam. All questions are original. Not affiliated with or endorsed by CompTIA. CompTIA and A+ are trademarks of CompTIA, Inc. · <a href="../../index.html">All exams</a> · Free &amp; open source · v1.18.0</div>
+  <div class="foot">Unofficial study game for the CompTIA A+ Core 2 (220-1202) exam. All questions are original. Not affiliated with or endorsed by CompTIA. CompTIA and A+ are trademarks of CompTIA, Inc. · <a href="../../index.html">All exams</a> · Free &amp; open source · v1.19.0</div>
 </div>
 <div id="modal"></div>
 <div id="toast"></div>
@@ -4321,7 +4321,8 @@ function mockClPrompt(q){const keep=CL;CL=q.st;try{return clPrompt()}finally{CL=
      faults:[{t:"what was wrong", apply(D){...}, fix:[[devIdx,[cmds]]], hint:"last hint", note:"why"}],
      tasks:[[text, D=>bool]], hints:[generic hints], wrap}
    ===================================================================== */
-{const _f=fresh;fresh=function(){return Object.assign(_f(),{clReal:false,clabReal:{}})};if(S.clReal==null)S.clReal=false;if(!S.clabReal)S.clabReal={};}
+{const _f=fresh;fresh=function(){return Object.assign(_f(),{clReal:false,clabReal:{},bfWhy:{n:0,hit:0,tot:0,full:0,self:{y:0,p:0,n:0},last:{}}})};if(S.clReal==null)S.clReal=false;if(!S.clabReal)S.clabReal={};
+  if(!S.bfWhy)S.bfWhy={n:0,hit:0,tot:0,full:0,self:{y:0,p:0,n:0},last:{}};}
 
 /* ---------- Break/Fix: turn `faults` entries into normal Config Labs ---------- */
 for(const L of CL_LABS){if(!L.faults)continue;L.bf=true;const H=L.hints.slice(),W=L.wrap;
@@ -4331,6 +4332,7 @@ for(const L of CL_LABS){if(!L.faults)continue;L.bf=true;const H=L.hints.slice(),
   Object.defineProperty(L,"hints",{get:()=>H.concat([cur().hint]),configurable:true});
   Object.defineProperty(L,"wrap",{get:()=>`<p><b>The fault this time:</b> ${cur().t}. ${cur().note}</p>${W}<p class="sub">Replay the ticket for a different fault (there are ${L.faults.length}).</p>`,configurable:true})}
 const CL_BF=CL_LABS.filter(L=>L.bf);
+CL_BF.forEach(L=>{const W=(EXAM.bfWhy||{})[L.id];if(W)L.faults.forEach((f,i)=>{if(!f.kw&&W[i])f.kw=W[i]})});
 
 /* ---------- simulator realism used by Break/Fix (safe for every lab) ---------- */
 /* ACL entries get sequence numbers like IOS (10, 20, 30...), so "no 20" and "15 permit ..." work */
@@ -4353,9 +4355,36 @@ function rgIsCmd(c,list){const t=c.replace(/^do\s+/i,"").toLowerCase().split(/\s
 function rgLooked(){const f=CL.L.faults[CL.L._f||0],proofs=(f.proof||[]).concat(["show running-config"]),T=(CL.trace||[]).filter(x=>!x.bad);
   const first=T.findIndex(x=>!/^(exec|priv)$/.test(x.mode)&&!/^(do\s|end$|exit$)/i.test(x.c)),pre=first<0?T:T.slice(0,first);
   return {anyShow:pre.some(x=>/^(do\s+)?sh/i.test(x.c)),proofed:pre.some(x=>rgIsCmd(x.c,proofs)),proof:(f.proof||["show running-config"])[0]}}
+/* Explain-it step (before the multiple-choice root cause): the learner types the cause in their own words.
+   Scored separately from the clear: a keyword rubric (EXAM.bfWhy + "which show command proved it"),
+   then the model answer and a self-check, because a keyword match can't read meaning. */
+function whyNorm(t){return String(t||"").toLowerCase().replace(/[\u2018\u2019]/g,"'").replace(/gigabit ?ethernet\s*/g,"gi").replace(/\bg(?:i|ig)?\s*(\d+\/\d+)/g,"gi$1").replace(/\s+/g," ")}
+function whyProofRe(f){const cmds=(f.proof||[]).concat(["show running-config"]);
+  return new RegExp(cmds.map(c=>{const T=c.toLowerCase().split(/\s+/).slice(1);return "\\bsh\\w*"+T.map((t,i)=>{const s="\\s+"+t.replace(/[^a-z0-9]/g,"").slice(0,2)+"[\\w-]*";return (i===T.length-1&&t==="brief"&&T.length>1)?"(?:"+s+")?":s}).join("")}).join("|")+"|running[- ]?config|\\bsh\\w* run")}
+function whyPoints(f){return (f.kw||[[f.cause,new RegExp(f.cause.toLowerCase().split(/\s+/).filter(w=>w.length>4).slice(0,2).join("|")||"$^")]]).concat([["How you proved it ("+(f.proof&&f.proof[0]||"show running-config")+")",whyProofRe(f)]])}
+function whyScore(text,f){const t=whyNorm(text),P=whyPoints(f);const res=P.map(([l,re])=>[l,!!t.trim()&&re.test(t)]);const hit=res.filter(x=>x[1]).length;return {res,hit,tot:P.length,pct:Math.round(100*hit/P.length)}}
+function whyShow(msg){const draft=CL.whyDraft||"";sfx("ok");
+  const e=document.getElementById("clhint");if(e)e.innerHTML=`<div class="fb"><b class="v">✔ It works. Before you close it: explain the root cause in your own words.</b><div>Picking from a list only proves you recognize the answer. Say what was broken, where, and which command showed you. This is scored on its own, separate from the clear.</div>
+  <textarea id="clwhy" class="ans" rows="3" style="width:100%;margin-top:10px;font:inherit;resize:vertical" placeholder="e.g. The ... on ... was ..., and 'show ...' proved it" oninput="CL.whyDraft=this.value">${tEsc(draft)}</textarea>
+  ${msg?`<div class="sub" style="color:var(--amber);font-size:13px">${msg}</div>`:""}
+  <div class="row"><button class="btn" onclick="whySubmit()">📝 Submit explanation</button><button class="btn ghost" onclick="whySubmit(true)">Skip (scores 0)</button></div></div>`;return "why"}
+function whySubmit(skip){if(!CL||CL.done||CL.why||!CL.L||!CL.L.bf)return;const el=document.getElementById("clwhy"),text=skip?"":String(el&&el.value!=null&&el.value!==""?el.value:CL.whyDraft||"").trim();
+  if(!skip&&text.split(/\s+/).filter(Boolean).length<4)return whyShow("Write at least a short sentence (4+ words), or skip it.");
+  const L=CL.L,f=L.faults[L._f||0],sc=whyScore(text,f);CL.why=Object.assign({text,skip:!!skip},sc);
+  const W=S.bfWhy;W.n++;W.hit+=sc.hit;W.tot+=sc.tot;if(sc.hit===sc.tot){W.full++;if(W.full>=5)award("explainer")}W.last[L.id]={pct:sc.pct,t:Date.now()};save();
+  return rcShow()}
+function whySelf(k){if(!CL||!CL.why||CL.why.self)return;CL.why.self=k;const W=S.bfWhy;W.self[k]=(W.self[k]||0)+1;if(CL.L&&W.last[CL.L.id])W.last[CL.L.id].self=k;save();
+  const e=document.getElementById("clwhyself");if(e)e.innerHTML=`<span class="sub" style="font-size:13px">Logged: ${{y:"✅ nailed it",p:"🟡 partly",n:"❌ missed it"}[k]}. ${k==="y"?"Nice.":"Read the model answer once more and say it out loud; that's what makes it stick."}</span>`;return k}
+function bfWhyHtml(f){const w=CL.why;if(!w)return "";const proof=f.proof&&f.proof[0]||"show running-config";
+  return `<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line,#2a3450)"><div>📝 <b>Your explanation: ${w.skip?"skipped (0 points)":`${w.hit} of ${w.tot} key points`}</b> <span class="sub" style="font-size:12px">(scored separately from the clear)</span></div>
+  ${w.skip?"":`<div class="mono" style="font-size:13px;margin:6px 0;white-space:pre-wrap;opacity:.9">"${tEsc(w.text)}"</div>`}
+  <div style="font-size:14px">${w.res.map(([l,ok])=>`<div>${ok?"✔":"○"} ${l}</div>`).join("")}</div>
+  <div style="margin-top:6px"><b>Model answer:</b> ${f.t.charAt(0).toUpperCase()+f.t.slice(1)}. <code>${proof}</code> shows it before you change anything.</div>
+  <div class="sub" style="font-size:12px">The keyword check can't read meaning, so compare your words with the model answer and be honest:</div>
+  <div class="row" id="clwhyself"><button class="btn ghost" onclick="whySelf('y')">✅ Nailed it</button><button class="btn ghost" onclick="whySelf('p')">🟡 Partly</button><button class="btn ghost" onclick="whySelf('n')">❌ Missed it</button></div></div>`}
 /* Root cause step: the ticket's own faults are the distractors, plus one decoy */
 function rcShow(){const L=CL.L,f=L.faults[L._f||0];if(!CL.rcOpts){CL.rcOpts=shuffle(L.faults.map(x=>x.cause).concat(L.decoy?[L.decoy]:[]));CL.rcAns=CL.rcOpts.indexOf(f.cause)}sfx("ok");
-  const e=document.getElementById("clhint");if(e)e.innerHTML=`<div class="fb"><b class="v">✔ Fixed. Before you close it: what was the root cause?</b><div>A fix you can't explain is a guess. Pick what was actually broken.</div><div style="display:grid;gap:8px;margin-top:10px">${CL.rcOpts.map((o,i)=>`<button class="btn ghost" style="text-align:left" onclick="rcPick(${i})">${o}</button>`).join("")}</div></div>`;return "rc"}
+  const e=document.getElementById("clhint");if(e)e.innerHTML=`<div class="fb"><b class="v">${CL.why?"📝 Explanation saved. Last step: pick":"✔ Fixed. Before you close it: what was"} the root cause${CL.why?" from the list.":"?"}</b><div>A fix you can't explain is a guess. Pick what was actually broken.</div><div style="display:grid;gap:8px;margin-top:10px">${CL.rcOpts.map((o,i)=>`<button class="btn ghost" style="text-align:left" onclick="rcPick(${i})">${o}</button>`).join("")}</div></div>`;return "rc"}
 function rcPick(i){if(!CL||CL.done||CL.rc!=null||!CL.rcOpts)return;CL.rc=i===CL.rcAns;CL.rcPicked=CL.rcOpts[i];const e=document.getElementById("clhint");if(e)e.innerHTML="";CL.verifying=true;try{clFinish()}finally{CL.verifying=false}return CL.rc}
 
 /* ---------- IOS-style errors and context help (real-gear mode) ---------- */
@@ -4383,7 +4412,7 @@ function rgHelp(d,pre){const words=pre.trim()?pre.trim().split(/\s+/):[];const t
 clShow=function(){window.scrollTo(0,0);const L=CL.L;if(CL.real==null)CL.real=!!(S.clReal||L.bf);const real=CL.real,ch=clChecks();
   app.innerHTML=`<div class="topline"><button class="back" onclick="clHome()">← Config Lab</button><span class="tag">Obj ${L.obj}</span><span class="tag">${L.tag}</span>${real?`<span class="tag" style="color:var(--amber)">⚙ REAL GEAR</span>`:`<span class="counter" id="clcount">${ch.filter(x=>x[1]).length}/${ch.length} done</span>`}</div>
   <div class="ticket"><div class="h">${L.bf?"TICKET":"TASK"} · ${L.title.toUpperCase()}</div>${L.brief}</div>
-  ${real?`<p class="sub" style="font-size:12px">Real-gear rules: no checkmarks while you work, IOS-style errors, and <code>?</code> works like on a real switch (try <code>show ?</code> or <code>interface gi0/1 ?</code>). Prove your fix with show commands, then press <b>${L.bf?"Close ticket":"Submit"}</b>.${L.bf?" Look before you touch: run the show command that proves the fault <i>before</i> you change config, and be ready to name the root cause when you close.":""}</p>`:""}
+  ${real?`<p class="sub" style="font-size:12px">Real-gear rules: no checkmarks while you work, IOS-style errors, and <code>?</code> works like on a real switch (try <code>show ?</code> or <code>interface gi0/1 ?</code>). Prove your fix with show commands, then press <b>${L.bf?"Close ticket":"Submit"}</b>.${L.bf?" Look before you touch: run the show command that proves the fault <i>before</i> you change config, and be ready to explain the root cause in your own words when you close.":""}</p>`:""}
   ${CL.devs.length>1?`<div class="row" style="margin:0 0 6px">${CL.devs.map((d,i)=>`<button class="cldev ${i===CL.dev?"on":""}" onclick="clSetDev(${i})">${d.kind==="ios"?"🖥️":d.kind==="wlc"?"📶":d.kind==="cloud"?"☁️":"🗂️"} ${d.name}</button>`).join("")}</div>`:""}
   <div class="nlterm" id="clterm">${(CL.log[CL.dev]||[]).map(x=>`<div class="e">${x}</div>`).join("")}</div>
   <div class="nlin clin"><span class="mono" id="clprompt">${tEsc(clPrompt())}</span><input id="clcmd" class="ans" placeholder="${real?"":"type a command, ? for help"}" autocomplete="off" autocapitalize="off" spellcheck="false" onkeydown="clKey(event)"><button class="btn" onclick="clCmd()">Run</button></div>
@@ -4394,6 +4423,7 @@ clTasksHtml=function(ch){const hide=CL&&CL.real&&!CL.reveal&&!CL.done;
   if(hide)return `<h3 style="margin-top:0">📋 ${CL.L.bf?"Definition of done":"Requirements"}</h3>${ch.map(([t])=>`<div class="cltask">○ ${t}</div>`).join("")}<p class="sub" style="font-size:12px;margin-bottom:0">Not checked until you ${CL.L.bf?"close the ticket":"submit"}.</p>`;
   return `<h3 style="margin-top:0">✅ Tasks</h3>${ch.map(([t,ok])=>`<div class="cltask ${ok?"ok":""}">${ok?"✔":"○"} ${t}</div>`).join("")}`};
 function clVerify(){if(!CL||CL.done)return;CL.ver=(CL.ver||0)+1;const ch=clChecks(),n=ch.filter(x=>x[1]).length;
+  if(n===ch.length&&CL.L.bf&&!CL.why)return whyShow();
   if(n===ch.length&&CL.L.bf&&CL.rc==null)return rcShow();
   if(n===ch.length){CL.verifying=true;try{clFinish()}finally{CL.verifying=false}return true}
   sfx("bad");const e=document.getElementById("clhint");if(e)e.innerHTML=`<div class="fb"><b class="v">Not fixed yet (try ${CL.ver})</b><div>${n} of ${ch.length} requirements met. On real gear nobody tells you which one. Go back to your show commands, find what's still wrong, and try again.</div>${CL.ver>=2&&!CL.reveal?`<div class="row"><button class="btn ghost" onclick="clReveal()">👀 Show which ones fail (counts as a hint)</button></div>`:""}</div>`;return false}
@@ -4402,7 +4432,7 @@ function clReveal(){if(!CL)return;CL.reveal=true;CL.hint=Math.max(CL.hint,0);con
   if(L.bf&&CL.real){const f=L.faults[L._f||0],lk=rgLooked();bfOk=!!CL.rc&&lk.proofed;if(!bfOk)CL.hint=Math.max(CL.hint,0);
     bfMsg=`<div class="fb"><div>${CL.rc?`✔ <b>Root cause:</b> right, ${f.cause.charAt(0).toLowerCase()+f.cause.slice(1)}.`:`✘ <b>Root cause:</b> you picked "${CL.rcPicked||"nothing"}". It was: ${f.cause}.`}</div>
     <div>${lk.proofed?`✔ <b>You looked before you touched:</b> you ran a command that shows this fault before changing anything.`:lk.anyShow?`✘ <b>Looked, but not at the fault:</b> none of your show commands before the first change shows this problem. <code>${lk.proof}</code> would have.`:`✘ <b>Shotgun fix:</b> you changed the config before running a single show command. It worked this time; on a production network that's how one outage becomes two. Start with <code>${lk.proof}</code>.`}</div>
-    ${bfOk?"":`<div class="sub" style="font-size:12px">A real-gear clear needs the right root cause <i>and</i> evidence before the change, so this counts like a hint.</div>`}</div>`}
+    ${bfOk?"":`<div class="sub" style="font-size:12px">A real-gear clear needs the right root cause <i>and</i> evidence before the change, so this counts like a hint.</div>`}${bfWhyHtml(f)}</div>`}
   const clean=CL.real&&!CL.sol&&CL.hint<0&&!CL.reveal&&bfOk;_fin();if(!CL.real)return;
   let extra="";if(clean){const first=!S.clabReal[L.id];S.clabReal[L.id]=Date.now();if(first){addXp(20);extra=" · +20 XP real-gear bonus"}
     if(Object.keys(S.clabReal).length>=5)award("baremetal");if(CL_BF.length&&CL_BF.every(x=>S.clabReal[x.id]))award("breakfix");save();hud()}
@@ -4414,10 +4444,10 @@ clHome=function(){stopTimer();keyHandler=null;window.scrollTo(0,0);const groups=
   app.innerHTML=`<div class="topline"><button class="back" onclick="labsHub()">← Labs</button>${nReal?`<span class="counter">⚙ ${nReal} real-gear clears</span>`:""}</div><h1>⌨️ Config Lab</h1>
   <p class="sub">Type real commands to build or fix a configuration. Switches and routers use Cisco IOS-style commands (abbreviations like <code>conf t</code> and <code>int gi0/3</code> work). The wireless, cloud and DNS consoles use simple vendor-neutral commands. Type <code>?</code> any time.</p>
   <div class="card"><div class="row" style="margin:0;align-items:center;justify-content:space-between"><div><b>⚙ Real-gear mode: ${S.clReal?"ON":"OFF"}</b><div class="sub" style="font-size:13px">No live checkmarks, IOS-style errors and <code>?</code> help, and you submit when you think you're done. Closer to a real console. Clearing a lab this way with no hints earns ⚙.</div></div><button class="btn ${S.clReal?"":"ghost"}" onclick="clToggleReal()">${S.clReal?"Turn off":"Turn on"}</button></div></div>
-  ${CL_BF.length?`<h2>🔥 Break/Fix tickets</h2><p class="sub">Something that used to work is broken. You get the symptom, a console and nothing else: find the fault with show commands, fix it without breaking anything else, then name the root cause to close the ticket. Changing config before you've looked doesn't count as a clean clear. Each run picks a random fault. Always played with real-gear rules.</p><div class="slist">${CL_BF.map(card).join("")}</div>`:""}
+  ${CL_BF.length?`<h2>🔥 Break/Fix tickets</h2><p class="sub">Something that used to work is broken. You get the symptom, a console and nothing else: find the fault with show commands, fix it without breaking anything else, then explain the root cause in your own words and name it to close the ticket. Changing config before you've looked doesn't count as a clean clear. Each run picks a random fault. Always played with real-gear rules.</p>${S.bfWhy.n?`<p class="mono" style="font-size:13px">📝 ${S.bfWhy.n} explanation${S.bfWhy.n===1?"":"s"} written · ${Math.round(100*S.bfWhy.hit/Math.max(1,S.bfWhy.tot))}% of key points · ${S.bfWhy.full} complete · self-check ✅${S.bfWhy.self.y} 🟡${S.bfWhy.self.p} ❌${S.bfWhy.self.n}</p>`:""}<div class="slist">${CL_BF.map(card).join("")}</div>`:""}
   ${groups.map(([g,objs])=>{const l=reg.filter(x=>objs.includes(x.obj));return l.length?`<h2>${g}</h2><div class="slist">${l.map(card).join("")}</div>`:""}).join("")}
   ${(()=>{const known=groups.flatMap(g=>g[1]);const l=reg.filter(x=>!known.includes(x.obj));return l.length?`<h2>More labs</h2><div class="slist">${l.map(card).join("")}</div>`:""})()}`};
-if(CL_LABS.length){ACH.push(["baremetal","Bare Metal","Clear 5 Config Labs in real-gear mode with no hints"]);if(CL_BF.length)ACH.push(["breakfix","Break/Fix Tech","Clear every Break/Fix ticket in real-gear mode with no hints"])}
+if(CL_LABS.length){ACH.push(["baremetal","Bare Metal","Clear 5 Config Labs in real-gear mode with no hints"]);if(CL_BF.length){ACH.push(["breakfix","Break/Fix Tech","Clear every Break/Fix ticket in real-gear mode with no hints"]);ACH.push(["explainer","Explain It","Write 5 Break/Fix explanations that hit every key point"])}}
 
 /* =====================================================================
    NETWORK LAB — troubleshooting tickets with a clickable topology and a
