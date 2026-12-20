@@ -9,7 +9,7 @@ window.EXAMS = [
     title: "CompTIA Network+",
     code: "N10-009",
     status: "ready",          // "ready" | "beta" | "planned"
-    blurb: "Study guide for all 25 objectives, 548 original practice questions, exam-style PBQs, a 90-question mock exam, 23 Config Labs where you type real commands, 15 Network Lab tickets, a subnetting trainer and VLSM planner, and 21 troubleshooting cases.",
+    blurb: "Study guide for all 25 objectives, 554 original practice questions, exam-style PBQs, a 90-question mock exam, 23 Config Labs where you type real commands, 15 Network Lab tickets, a subnetting trainer and VLSM planner, and 27 troubleshooting cases.",
     saveKey: "netplus-n10-009-v2"  // localStorage key the game saves under (used to show progress here)
   },
   {
@@ -18,7 +18,7 @@ window.EXAMS = [
     title: "CompTIA A+ Core 1",
     code: "220-1201",
     status: "ready",
-    blurb: "Study guide for all 27 objectives, 297 original practice questions, a Tutor, Coach and cheat sheets, 6 command-line troubleshooting labs, 8 hands-on settings labs, 10 troubleshooting cases, 10 PBQ sims, flashcards, Daily Challenge, Custom Game, music and themes, and a 90-question mock exam.",
+    blurb: "Study guide for all 27 objectives, 303 original practice questions, a Tutor, Coach and cheat sheets, 6 command-line troubleshooting labs, 8 hands-on settings labs, 16 troubleshooting cases, 10 PBQ sims, flashcards, Daily Challenge, Custom Game, music and themes, and a 90-question mock exam.",
     saveKey: "aplus1-220-1201-v1"
   },
   {
@@ -27,7 +27,7 @@ window.EXAMS = [
     title: "CompTIA A+ Core 2",
     code: "220-1202",
     status: "ready",
-    blurb: "Study guide for all 36 objectives, 396 original practice questions, a Tutor, Coach and cheat sheets, a Windows and Linux command-line simulator with 11 terminal labs, 12 settings labs, 10 troubleshooting cases, 10 PBQ sims, tool and acronym flashcards, Daily Challenge, Custom Game, music and themes, and a 90-question mock exam.",
+    blurb: "Study guide for all 36 objectives, 402 original practice questions, a Tutor, Coach and cheat sheets, a Windows and Linux command-line simulator with 11 terminal labs, 12 settings labs, 16 troubleshooting cases, 10 PBQ sims, tool and acronym flashcards, Daily Challenge, Custom Game, music and themes, and a 90-question mock exam.",
     saveKey: "aplus2-220-1202-v1"
   },
   {
@@ -36,7 +36,7 @@ window.EXAMS = [
     title: "CompTIA Security+",
     code: "SY0-801",
     status: "ready",
-    blurb: "Study guide for all 27 SY0-801 (V8) objectives with the full official checklist, 383 original practice questions with exhibits and Choose-two items, detailed explanations, a Tutor, Coach and cheat sheets, 4 command-line labs (log hunting, hashing, openssl, nmap/ss), 3 interactive PBQs, 6 settings labs, 12 incident cases, 15 PBQ sims, flashcards and a 90-question mock exam.",
+    blurb: "Study guide for all 27 SY0-801 (V8) objectives with the full official checklist, 389 original practice questions with exhibits and Choose-two items, detailed explanations, a Tutor, Coach and cheat sheets, 4 command-line labs (log hunting, hashing, openssl, nmap/ss), 3 interactive PBQs, 6 settings labs, 18 security cases, 15 PBQ sims, flashcards and a 90-question mock exam.",
     saveKey: "secplus-sy0-801-v1"
   }
 ];

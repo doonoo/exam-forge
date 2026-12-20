@@ -441,6 +441,72 @@ async function main(){
     deleted.length===1 && deleted[0]==='exam-forge-v0.1.0',{deleted}
   ]);
 
+  check('12a','Every On Call step keeps its evidence and explains each choice on a retry',()=>{
+    const detail=exams.map((_,i)=>game(i).run(`(()=>{
+      let decisions=0;
+      for(const c of ON_CALL){
+        startCase(c.id);
+        for(const [step,s] of c.steps.entries()){
+          if(!s.evidence||!app.innerHTML.includes(esc(s.evidence)))throw Error(c.id+' missing initial evidence');
+          for(const [k,o] of s.o.entries()){
+            if(o[1])continue;
+            casePick(k);
+            if(CS.i!==step||!app.innerHTML.includes(esc(s.evidence))||!app.innerHTML.includes(o[2]))
+              throw Error(c.id+' lost feedback or evidence');
+          }
+          const good=s.o.findIndex(o=>o[1]);
+          casePick(good);
+          if(!app.innerHTML.includes(s.o[good][2]))throw Error(c.id+' missing explanation');
+          decisions++;
+        }
+        if(!CS.done||!app.innerHTML.includes('caseFollowUp()'))throw Error(c.id+' did not close');
+      }
+      return [EXAM.code,ON_CALL.length,decisions];
+    })()`));
+    return [detail.every(([,n,d])=>n>=6&&d>=24),detail];
+  });
+  check('12b','Follow-ups use distinct practice questions and preserve case stars on a miss',()=>{
+    const detail=exams.map((_,i)=>{
+      const g=game(i);
+      const count=g.run(`(()=>{
+        const keys=new Set();
+        caseList();
+        if(!app.innerHTML.includes('On Call')||!app.innerHTML.includes(esc(ON_CALL[0].title)))throw Error('Missing On Call section');
+        startCase(ON_CALL[0].id);
+        for(const c of ON_CALL){
+          if(CS.c!==c)throw Error('Next case order changed');
+          for(const s of c.steps)casePick(s.o.findIndex(o=>o[1]));
+          if(S.cases[c.id].stars!==3)throw Error(c.id+' case stars');
+          caseFollowUp();
+          const q=R.qs[0];
+          if(R.kind!=='followUp'||q.obj!==c.obj||!q.exhibit||q.key!=='q'+c.followUp||keys.has(q.key)||
+            !poolFor({obj:c.obj}).some(x=>x.key===q.key))throw Error(c.id+' invalid question link');
+          keys.add(q.key);
+          const correct=keys.size%2===0;
+          answer(correct?q.cs[0]:q.opts.findIndex((_,j)=>!q.cs.includes(j)));
+          const fb=document.getElementById('after').innerHTML;
+          if(q.ok!==correct||!fb.includes(q.ex)||!q.why.every(w=>fb.includes(w)))throw Error(c.id+' feedback');
+          nextQ();
+          if(!R.finished||!app.innerHTML.includes('caseNext()')||S.cases[c.id].stars!==3)throw Error(c.id+' results');
+          if(!correct&&!S.miss.some(m=>m.key===q.key))throw Error(c.id+' missing review item');
+          caseNext();
+        }
+        if(CS.c!==OTHER_CASES[0])throw Error('Existing cases disconnected');
+        return keys.size;
+      })()`);
+      const restored=game(i,g.local);
+      return restored.run('[EXAM.code,ON_CALL.length,ON_CALL.filter(c=>S.cases[c.id]?.stars===3).length,S.miss.length]').concat(count);
+    });
+    return [detail.every(([,n,saved,misses,questions])=>n===saved&&n===questions&&misses===Math.ceil(n/2)),detail];
+  });
+  check('12c','The picker shows the actual number of troubleshooting cases in each game',()=>{
+    const detail=exams.map((_,i)=>{
+      const g=game(i);g.run(read('exams.js'));
+      return g.run(`[EXAM.code,Number(window.EXAMS.find(x=>x.code===EXAM.code).blurb.match(/(\\d+) (?:security|troubleshooting) cases/)?.[1]),CASES.length]`);
+    });
+    return [detail.every(([,label,count])=>label===count),detail];
+  });
+
   for(const q of results)console.log(q.status.padEnd(5),q.id.padEnd(3),q.description,'\n         '+JSON.stringify(q.detail));
   const fail=results.filter(x=>x.status==='FAIL').length,errors=results.filter(x=>x.status==='ERROR').length;
   console.log(`\n${results.length} checks, ${results.length-fail-errors} passed, ${fail} failed, ${errors} harness errors`);

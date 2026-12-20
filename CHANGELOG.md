@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.21.0 (2026-12-19) — On Call
+
+- Play **24 new troubleshooting cases** across all four games. Find **On Call** at the top of **Troubleshooting Cases**. Each ticket includes four decisions, with fresh evidence and feedback for every choice. The evidence stays visible when you retry.
+- Close a ticket and select **Try the follow-up** for a different situation using the same skill. The 24 new questions include exhibits and explanations for every option. They also join the regular practice bank. Existing question numbers and case IDs are unchanged.
+- **Network+** now has 554 questions and 27 cases. Trace a missing VLAN, a checkout server dropped from rotation, or a DNS lookup that fails only for large answers.
+- **A+ Core 1** now has 303 questions and 16 cases. Diagnose a dock with no video, trace an unlabeled cable or restore private printing.
+- **A+ Core 2** now has 402 questions and 16 cases. Recover an earlier Mac recording, check Linux and Windows permissions or verify an AI-generated support article.
+- **Security+** now has 389 questions and 18 cases. Check recovery targets, review a supplier, or find a privacy risk hidden in a table of totals.
+
 ## 1.20.0 (2026-12-19) — Reliable scores, saves and labs
 
 - **Protect progress.** New backup files identify the exam. Restore checks progress before replacing it, keeps one previous save for Undo, and warns when device storage fails. Existing prefixed codes still work. Older JSON files ask you to verify the exam.

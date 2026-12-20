@@ -46,13 +46,15 @@
 ### What's in the Network+ game
 
 - **Study guide** for all 25 official objectives. Every bullet in the objectives is taught, with scenarios and common traps.
-- **548 original practice questions.** Each one has a detailed explanation, including why every wrong answer is wrong.
+- **554 original practice questions.** Each one has a detailed explanation, including why every wrong answer is wrong.
 - **Exam-style practice:** exhibits, "Choose two" questions, performance-based questions (PBQs), and a 90-question mock exam with flag-and-review. One of each mock's PBQs is a live Config Lab terminal, like the real exam's simulations.
 - **Hands-on labs:** 23 **Config Labs** where you type real commands on Cisco IOS-style switches and routers (VLANs, trunks, static routes, OSPF, LACP, NAT/PAT, STP root bridge, router-on-a-stick, FHRP, ACLs, port security, hardening, DHCP snooping, AAA, monitoring, IPv6), plus vendor-neutral wireless, cloud and DNS consoles. 6 **Break/Fix tickets** (a working network with one random fault: find it with show commands, fix only that, then name the root cause to close the ticket), an optional **real-gear mode** (no live checkmarks, IOS-style errors and `?` help, you submit when you think you're done), 15 Network Lab troubleshooting tickets with a clickable topology and a simulated terminal, a typed-answer subnetting trainer, a VLSM subnet planner and a 90-second Subnet Sprint.
-- **21 troubleshooting cases** that follow the CompTIA methodology step by step, showing command output after each right call, and 15 PBQ sims including firewall rule order and "allowed or denied?" puzzles that are generated fresh every time.
+- **27 troubleshooting cases** with step-by-step decisions, including subnet boundaries, VLAN trunks, Wi-Fi channels, flow data, load balancing and DNS. There are also 15 PBQ sims including firewall rule order and packet filtering puzzles.
 - Network+ runs on the same engine as the other exams (since 1.13.0), so it has the same look and every shared feature below.
 
 ### Shared by every game
+
+**On Call** is at the top of **Troubleshooting Cases**. Each exam has six tickets. Read the evidence, make four decisions, then choose **Try the follow-up** to apply the same skill to a different problem. Your case stars and follow-up score are separate. The 24 follow-ups also appear in regular practice. See the [case topics and technical references](https://github.com/doonoo/exam-forge/blob/main/docs/on-call.md).
 
 - **Learn:** Coach for your weakest objectives, a step-by-step Tutor for every objective, cheat sheets, an Objectives Map, and confidence tags (Sure/Unsure/Guessing) with calibration.
 - **Play:** Custom Game, Daily Challenge, Rapid Fire (Classic, Blitz, Survival, Sprint, with Fever), Boss Battles with an HP bar (24/30 to win), daily quests and chests, streak freezes and a weekly XP goal.
@@ -62,30 +64,30 @@
 ### What's in the Security+ game
 
 - **Study guide** for all 27 official SY0-801 (V8) objectives, including the new AI threats objective (2.6), weighted like the exam (16/24/19/27/14).
-- **383 original practice questions** (29 with exhibits such as sign-in logs, SPF and DMARC records, firewall rule bases, nmap output, a CVSS vector, certificate details and risk tables, plus 23 "Choose two" questions). Every explanation is detailed (about 90 words): why the right answer is right, why each wrong answer is wrong, and an exam tip.
+- **389 original practice questions** (35 with exhibits such as sign-in logs, SPF and DMARC records, firewall rule bases, nmap output, a CVSS vector, certificate details and risk tables, plus 26 "Choose two" questions). Every explanation is detailed (about 90 words): why the right answer is right, why each wrong answer is wrong, and an exam tip.
 - **Official objective checklist** on every lesson: each bullet CompTIA lists for that objective (713 in all), explained.
 - **4 command-line labs** where you type real commands: hunt a brute-force attack in auth.log with grep/awk/sort/uniq and respond (ufw, usermod -L, crontab, kill), verify downloads with sha256sum, generate a key and CSR and inspect certificates with openssl, and find rogue listeners with nmap and ss.
 - **3 interactive PBQs:** order a firewall rule base with live test traffic, triage a SOC alert queue, and collect evidence in order of volatility.
 - **6 settings labs:** build screened-subnet firewall rules, stop spoofing with SPF/DKIM/DMARC, write an identity and access policy, harden a Linux web server, plan backups and disaster recovery around RTO/RPO, and protect customer data (tokenization, masking, deidentification, retention).
-- **12 incident cases:** a credential-phishing login page, ransomware, password spraying, data exfiltration, an exposed storage bucket, business email compromise with a deepfake call, a critical VPN flaw, an AI assistant hit by prompt injection, a leaked cloud key, a DDoS, an evil twin access point and a change that went wrong.
+- **18 security cases** covering phishing, ransomware, data exposure, access reviews, supplier assessments, monitoring gaps, recovery exercises and automated ticket handling.
 - **15 PBQ sims** (control types and categories, threat actors, malware, indicators of compromise, email security, resilience, data protection, risk treatment, agreements, access control models, AI threats, incident response phases, secure protocols, data sources), five cheat sheets, flashcards for secure ports, acronyms and tools, and a 90-question mock exam.
 
 ### What's in the A+ Core 2 game
 
 - **Study guide** for all 36 official 220-1202 objectives: operating systems, security, software troubleshooting and operational procedures.
-- **396 original practice questions** (12 with exhibits like netstat, Event Viewer and NTFS permissions), weighted like the exam (28/28/23/21), each explaining why every wrong answer is wrong.
+- **402 original practice questions** (19 with exhibits like netstat, Event Viewer and NTFS permissions), weighted like the exam (28/28/23/21), each explaining why every wrong answer is wrong.
 - **Command-line simulator:** 11 terminal labs where you type real commands. Windows: ipconfig, ping, nslookup, netstat, tasklist/taskkill, gpupdate, gpresult, net use, net user, sfc, DISM, chkdsk, diskpart and robocopy. Linux: chmod, chown, sudo, apt, systemctl, df, du, grep and /etc/hosts with tee.
-- **10 troubleshooting cases** you work one decision at a time (blue screens, ransomware, a compromised phone, a hijacked browser, a lost laptop, an MFA vishing call, a failed change, an angry customer, prohibited content).
+- **16 troubleshooting cases** covering Windows startup, macOS recovery, Linux file permissions, shared folders, offline OneDrive files, AI-assisted support, mobile incidents and customer communication.
 - **12 settings labs:** Active Directory onboarding, writing a good ticket, a change request, securing remote access, plus: lock down a shared Windows PC, set share and NTFS permissions with live effective-access results, put the SOHO malware removal steps in order, configure a traveling laptop's networking, build an MDM policy, harden a browser, plan a backup schedule, and fix Linux permissions and /etc/hosts.
 - **10 PBQ sims** (Windows tools, commands, Linux commands, file systems, malware, social engineering, data destruction, backups, remote access, script types), flashcards for Windows/macOS/Linux tools, acronyms and key facts, and a 90-question mock exam with a lab PBQ.
 
 ### What's in the A+ Core 1 game
 
 - **Study guide** for all 27 official 220-1201 objectives, with key points, deep dives, scenarios, common traps and a checklist for each one.
-- **297 original practice questions** (13 with exhibits like ipconfig output, RAID status and printer status pages), weighted like the exam (mobile devices, networking, hardware, virtualization and cloud, hardware and network troubleshooting). Every question explains the right answer and why each wrong answer is wrong.
+- **303 original practice questions** (19 with exhibits like ipconfig output, RAID status and printer status pages), weighted like the exam (mobile devices, networking, hardware, virtualization and cloud, hardware and network troubleshooting). Every question explains the right answer and why each wrong answer is wrong.
 - **8 hands-on labs** where you work real-looking settings screens: UEFI setup for Windows 11 and Hyper-V, a compatible PC build, securing a SOHO router, setting up a company phone, deploying a multifunction printer, a malware-sandbox VM, a RAID 6 array with a hot spare, and fixing a PC's IPv4 settings with live ping and nslookup results. Labs link from the Study Guide, Practice and missed questions, and every mock exam includes one as a PBQ.
 - **6 command-line labs** that use the same simulator as Core 2: fix a hand-typed static IP with netsh, find where the internet breaks (ping/tracert), work around a dead DNS server, back up a failing drive before checking it (SMART, robocopy, chkdsk), clear a stuck print queue (net stop/start spooler) and move a laptop to 5 GHz Wi-Fi (netsh wlan).
-- **10 troubleshooting cases:** no POST after a RAM upgrade, a dim laptop screen, a degraded RAID, smudged laser prints, a swollen phone battery, lunchtime Wi-Fi drops, an overheating gaming PC, an office-wide internet outage, a VM that won't start and a second monitor with no signal.
+- **16 troubleshooting cases** including failed upgrades, display problems, private printing, cable tracing, dock compatibility, mobile sync, RAID failures and Wi-Fi dropouts.
 - **10 PBQ sims** (ports, connectors, RAID, tools, printers, cloud and VMs, DNS/DHCP, internet types, hardware symptoms, display problems) and a **90-question, 90-minute mock exam** with 3 PBQs, flag-and-review and a scaled score.
 - **Modes:** Practice by domain or objective, Quick 10, Boss Battle, Rapid Fire, a mistakes pile that brings missed questions back after 1 and 3 days, and flashcards for ports, acronyms and key facts.
 

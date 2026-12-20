@@ -193,7 +193,7 @@ function finishRound(){
   app.innerHTML=`<div class="topline"><button class="back" onclick="home()">← Home</button><span class="tag">${esc(R.name)} · results</span></div>
    ${R.timedOut?'<p class="sub">⏱ Time is up. Your round was submitted automatically.</p>':""}
    <div class="card" style="text-align:center">${head}<p class="mono">+${R.xp+(R.rapid?Math.round(R.points/200):0)} XP</p>
-   <div class="row" style="justify-content:center"><button class="btn" onclick="${again}">Play again</button>${S.miss.length?`<button class="btn ghost" onclick="startRound('review')">Review mistakes (${missDueN()} due)</button>`:""}<button class="btn ghost" onclick="home()">Home</button></div></div>
+   <div class="row" style="justify-content:center">${R.kind==="followUp"?'<button class="btn" onclick="caseNext()">Next case →</button><button class="btn ghost" onclick="caseList()">All cases</button>':`<button class="btn" onclick="${again}">Play again</button>`}${S.miss.length?`<button class="btn ghost" onclick="startRound('review')">Review mistakes (${missDueN()} due)</button>`:""}<button class="btn ghost" onclick="home()">Home</button></div></div>
    ${dt?`<h2>By domain</h2><div class="card"><table class="cheat">${dt}</table></div>`:""}
    ${ml?`<h2>Review what you missed (${missed.length})</h2><div id="missedList">${ml}</div>`:""}`;keyHandler=null;save()}
 function moreMisses(limit){
