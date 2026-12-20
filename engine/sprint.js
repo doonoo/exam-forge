@@ -10,7 +10,7 @@ const spPick=a=>a[Math.floor(Math.random()*a.length)];
 const spEsc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* engine (website/app) and Claude edition differ in a few helper names */
 const SPX=(typeof addXp==="function")
-  ?{back:"labList()",score:ok=>{record("1.7",ok);if(ok)addXp(5)},good:()=>sfx("ok"),bad:()=>sfx("bad"),done:()=>{save();hud()}}
+  ?{back:"labList()",score:ok=>{markActive();record("1.7",ok);if(ok)addXp(5);else save()},good:()=>sfx("ok"),bad:()=>sfx("bad"),done:()=>{save();hud()}}
   :{back:"labsHub()",score:ok=>record(1,ok,ok?5:0,"1.7"),good:()=>sfx("correct"),bad:()=>sfx("wrong"),done:()=>{save();hud()}};
 if(S.spBest==null)S.spBest=0;
 function spBlockLine(p){const idx=Math.ceil(p/8)-1,mo=(maskOf(p)>>>(24-8*idx))&255,names=["1st","2nd","3rd","4th"];
@@ -57,19 +57,19 @@ function sprintIntro(){stopTimer();spStop();keyHandler=null;window.scrollTo(0,0)
 function sprintStart(){stopTimer();spStop();SP={end:Date.now()+SP_SECS*1000,n:0,ok:0,combo:0,maxCombo:0,miss:[],over:false};spNext();
   spId=setInterval(()=>{const bar=document.getElementById("sptbar");if(!bar||!SP){spStop();return}const left=SP.end-Date.now();
     bar.style.width=Math.max(0,left/(SP_SECS*1000)*100)+"%";const tl=document.getElementById("sptleft");if(tl)tl.textContent=Math.max(0,Math.ceil(left/1000))+"s";if(left<=0)sprintEnd()},100)}
-function spNext(){if(!SP||SP.over)return;SP.q=spGen(SP.ok>=5?1:0);SP.wait=false;const left=Math.max(0,SP.end-Date.now());
+function spNext(){if(!SP||SP.over)return;if(Date.now()>=SP.end)return sprintEnd();SP.q=spGen(SP.ok>=5?1:0);SP.wait=false;const left=Math.max(0,SP.end-Date.now());
   app.innerHTML=`<div class="topline"><button class="back" onclick="spStop();sprintIntro()">✕ Quit</button><span class="tag">${SP.q.cat}</span><span class="counter">Score ${SP.ok} · Combo ${SP.combo}</span></div>
   <div class="timer"><i id="sptbar" style="width:${left/(SP_SECS*1000)*100}%"></i></div><div class="tleft" id="sptleft">${Math.ceil(left/1000)}s</div>
   <div class="card"><div class="prompt" style="margin-bottom:6px">${SP.q.prompt}</div>
-  <div class="row"><input class="ans" id="spin" placeholder="${SP.q.ph}" autocomplete="off" spellcheck="false" inputmode="decimal">
+  <div class="row"><input class="ans" id="spin" placeholder="${SP.q.ph}" autocomplete="off" spellcheck="false" inputmode="${SP.q.t==="vcarve"?"text":"decimal"}">
   <button class="btn" id="spbtn" onclick="spCheck()">Enter</button><button class="btn ghost" id="spskip" onclick="spCheck(true)">Skip</button></div><div id="spafter"></div></div>`;
   const inp=document.getElementById("spin");if(inp)inp.focus();
   keyHandler=e=>{if(e.key==="Enter"){if(SP&&SP.wait)spNext();else spCheck()}}}
 function spSame(raw,ans){const r=norm(raw),a=ans.replace(/^\//,"");if(r===a)return true;
   const ipn=s=>s.split(".").map(Number).join(".");
-  if(a.includes("/")){const [x,y]=r.split("/"),[ax,ay]=a.split("/");return !!y&&/^\d+(\.\d+){3}$/.test(x)&&ipn(x)===ax&&+y===+ay}
+  if(a.includes("/")){const [x,y,extra]=r.split("/"),[ax,ay]=a.split("/");return extra===undefined&&!!y&&/^\d+$/.test(y)&&/^\d+(\.\d+){3}$/.test(x)&&ipn(x)===ax&&+y===+ay}
   return /^\d+(\.\d+){3}$/.test(r)&&ipn(r)===a}
-function spCheck(skip){if(!SP||SP.wait||SP.over)return;const inp=document.getElementById("spin"),raw=inp?inp.value:"";if(!skip&&!raw.trim())return;
+function spCheck(skip){if(!SP||SP.wait||SP.over)return;if(Date.now()>=SP.end)return sprintEnd();const inp=document.getElementById("spin"),raw=inp?inp.value:"";if(!skip&&!raw.trim())return;
   const q=SP.q,ok=!skip&&spSame(raw,q.ans);SP.n++;SPX.score(ok);
   if(ok){SP.ok++;SP.combo++;SP.maxCombo=Math.max(SP.maxCombo,SP.combo);SPX.good();if(SP.combo%10===0&&typeof confetti==="function")confetti(60);spNext();return}
   SP.combo=0;SP.wait=true;SPX.bad();SP.miss.push({q,raw:skip?"(skipped)":raw});

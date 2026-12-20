@@ -68,7 +68,7 @@ function fxConfetti(){if(!S.audio.arcade||RM)return;const l=fxLayer();if(!l||!do
 function fxBanner(txt,cls){if(!S.audio.arcade)return;const l=fxLayer();if(!l||!document.createElement)return;const d=document.createElement("div");d.className="fxban "+(cls||"");d.textContent=txt;l.appendChild(d);setTimeout(()=>{if(d.remove)d.remove()},1300)}
 /* round hooks: music scene only; the arcade layer (pops, combos, boss arena, rank stamps) lives in engine/gamefx.js */
 const _launchFx=launch;launch=function(o,qs){_launchFx(o,qs);if(!R)return;muScene(R.kind==="boss"?"boss":R.rapid?"rapid":"round")};
-const _endRoundFx=endRound;endRound=function(){const r=R;_endRoundFx();if(!r||!R)return;muScene("home")};
+const _endRoundFx=finishRound;finishRound=function(){const r=R;_endRoundFx();if(!r||!R)return;muScene("home")};
 const _homeFx=home;home=function(){_homeFx();muScene("home");app.innerHTML=app.innerHTML.replace('<button class="btn ghost" onclick="themeScreen()">🎨 Themes</button>','<button class="btn ghost" onclick="themeScreen()">🎨 Themes</button><button class="btn ghost" onclick="fxPanel()">🎵 Music &amp; FX</button>')};
 const _studyObjFx=studyObj;studyObj=function(o){_studyObjFx(o);muScene("study")};
 

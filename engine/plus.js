@@ -22,10 +22,13 @@ const tagRound=()=>R&&!R.nav&&!R.rapid&&S.conf!==false;
 function setConf(k){const q=R&&R.qs[R.i];if(!q||q.answered)return;q.conf=k;["sure","unsure","guess"].forEach(x=>{const b=document.getElementById("cf_"+x);if(b&&b.classList)b.classList.toggle("on",x===k)})}
 const _showQPlus=showQ;showQ=function(){
   if(R&&R.lives!=null)R.name="Survival "+"❤️".repeat(Math.max(0,R.lives));
-  if(R&&R.deadline&&!R.nav&&Date.now()>R.deadline){return endRound()}
-  _showQPlus();if(!R||R.nav)return;const q=R.qs[R.i];
+  if(roundClosed())return;
+  _showQPlus();if(!R||R.nav||R.finished)return;const q=R.qs[R.i];
   if(tagRound()){q.conf=q.conf||"sure";app.innerHTML=app.innerHTML.replace('<div id="after"></div>',`<div class="row conf" id="confrow"><span class="sub" style="font-size:13px">How sure are you?</span>${[["sure","😎 Sure","S"],["unsure","🤔 Unsure","U"],["guess","🎲 Guessing","G"]].map(([k,l,h])=>`<button class="chip ${q.conf===k?"on":""}" id="cf_${k}" onclick="setConf('${k}')" title="Key ${h}">${l}</button>`).join("")}</div><div id="after"></div>`)}
-  if(R.qlimit&&!R.rapid){const lim=R.qlimit*1000,st=Date.now();app.innerHTML=app.innerHTML.replace('<div class="prompt">',`<div class="timer"><i id="tbar"></i></div><div class="prompt">`);stopTimer();timerId=setInterval(()=>{const left=lim-(Date.now()-st);const b=document.getElementById("tbar");if(b)b.style.width=Math.max(0,left/lim*100)+"%";if(left<=0){stopTimer();if(!q.answered)grade(q,[])}},100)}
+  if(R.qlimit&&!R.rapid){
+    app.innerHTML=app.innerHTML.replace('<div class="prompt">',`<div class="timer"><i id="tbar"></i></div><div class="prompt">`);
+    startQuestionTimer(q,R.qlimit*1000);
+  }
   const kh=keyHandler;keyHandler=e=>{if(!q.answered&&tagRound()&&/^[sug]$/i.test(e.key)){setConf({s:"sure",u:"unsure",g:"guess"}[e.key.toLowerCase()]);return}if(kh)kh(e)}};
 const _gradePlus=grade;grade=function(q,picks){const before=R?R.points||0:0,conf=tagRound()?(q.conf||"sure"):null;_gradePlus(q,picks);if(!R)return;
   if(conf){const c=S.cf[conf];c.n++;if(q.ok)c.ok++;const tagged=S.cf.sure.n+S.cf.unsure.n+S.cf.guess.n;if(tagged>=50)award("calib");
@@ -40,9 +43,21 @@ const _readinessPlus=readiness;readiness=function(){const r=_readinessPlus();if(
 function dailyQs(){const rnd=seeded(EXAM.id+dayKey());return sShuffle(WRITTEN,rnd).slice(0,10).map(mk)}
 function coachWeak(n){return OBJS.map(([o,t])=>{const x=S.obj[o]||{c:0,a:0};return {o,t,s:(x.c+1)/(x.a+2),a:x.a,p:x.a?x.c/x.a:null}}).sort((a,b)=>a.s-b.s||a.a-b.a).slice(0,n||3)}
 let CG={doms:Object.keys(DOMS),type:"mixed",n:20,qt:0,lim:0,end:false};
-function customQs(c){const doms=c.doms.map(String);let pool;if(c.type==="mistakes")return missPick(c.n).map(fromMiss);
-  const W=shuffle(WRITTEN.filter(q=>doms.includes(String(domOf(q.obj)))));const out=[];
-  for(let i=0;i<c.n;i++){if(c.type==="written"||(c.type==="mixed"&&Math.random()<.75)){if(W.length)out.push(mk(W.pop()));continue}let d=null;for(let k=0;k<20&&!d;k++){const g=genDrill();if(doms.includes(String(domOf(g.obj))))d=g}if(d)out.push(d);else if(W.length)out.push(mk(W.pop()))}return out}
+function customQs(c){
+  const doms=c.doms.map(String);
+  const pool=WRITTEN.filter(q=>doms.includes(String(domOf(q.obj))));
+  if(c.type==="mistakes"){
+    const keys=new Set(pool.map(q=>q.key));
+    return missPick(c.n,S.miss.filter(m=>keys.has(m.key))).map(fromMiss);
+  }
+  const written=shuffle(pool),out=[];
+  const draws=c.type==="mixed"?drillFamilies(doms):[];
+  while(out.length<c.n&&(written.length||draws.length)){
+    if(draws.length&&(!written.length||Math.random()<.25))out.push(pick(draws)());
+    else out.push(mk(written.pop()));
+  }
+  return out;
+}
 const _startRoundPlus=startRound;startRound=function(kind,arg){
   if(kind==="daily")return launch({kind,name:"Daily Challenge"},dailyQs());
   if(kind==="coach"){const w=coachWeak(3);let qs=[];w.forEach(x=>qs=qs.concat(shuffle(poolFor({obj:x.o})).slice(0,4).map(mk)));while(qs.length<12){const g=genQ({});qs.push(g)}return launch({kind,name:"Coach"},shuffle(qs).slice(0,12))}
@@ -50,15 +65,17 @@ const _startRoundPlus=startRound;startRound=function(kind,arg){
   if(kind==="survival")return launch({kind,name:"Survival",rapid:true,limit:20,points:0,lives:3,endless:true,f:{drillShare:.35}},[genQ({drillShare:.35})]);
   if(kind==="sprint")return launch({kind,name:"Sprint",rapid:true,limit:10,points:0},Array.from({length:25},()=>genDrill()));
   if(kind==="custom"){const c=arg||CG,qs=customQs(c);if(!qs.length){toast("No questions match those settings.");return customSetup()}const o={kind,name:"Custom Game",custom:Object.assign({},c)};
-    if(c.end){o.nav=true;o.deadline=Date.now()+(c.lim?c.lim*6e4:qs.length*90e3)}else{if(c.qt)o.qlimit=c.qt;if(c.lim)o.deadline=Date.now()+c.lim*6e4}return launch(o,qs)}
+    if(c.end)o.nav=true;
+    else if(c.qt)o.qlimit=c.qt;
+    if(c.lim)o.deadline=Date.now()+c.lim*6e4;
+    return launch(o,qs)}
   return _startRoundPlus(kind,arg)};
-const _endRoundPlus=endRound;endRound=function(){const r=R;if(!r)return;const answered=r.qs.filter(q=>q.answered).length;const firstDaily=r.kind==="daily"&&S.dchal.last!==dayKey();
-  if(r.kind==="custom"&&r.nav&&!r.graded){/* mock-style grading without logging as an exam */}
-  _endRoundPlus();if(!R)return;const qs=r.qs.filter(q=>q.answered||r.nav),ok=qs.reduce((t,q)=>t+(q.pbq?(q.credit||0):q.ok?1:0),0),p=pct0(ok,qs.length);
+const _endRoundPlus=finishRound;finishRound=function(){const r=R;if(!r)return;const answered=r.qs.filter(q=>r.nav?qDone(q):q.answered).length;const firstDaily=r.kind==="daily"&&S.dchal.last!==dayKey();
+  _endRoundPlus();if(!R)return;
   if(r.kind==="daily"&&firstDaily){const y=dayKey(Date.now()-DAY);S.dchal.streak=S.dchal.last===y?S.dchal.streak+1:1;S.dchal.best=Math.max(S.dchal.best,S.dchal.streak);S.dchal.last=dayKey();addXp(50);qev("daily",1);if(S.dchal.streak>=3)award("daily3");
     app.innerHTML=app.innerHTML.replace('<p class="mono">',`<p>📅 Daily streak: <b>${S.dchal.streak}</b> day${S.dchal.streak===1?"":"s"} · +50 bonus XP</p><p class="mono">`)}
   if(r.kind==="coach"){S.coachN++;award("coached");qev("coach",1)}
-  if(r.kind==="boss"&&p>=80)qev("boss80",1);if(r.rapid)qev("rapid",r.points,true);if(r.kind==="survival"&&answered>=25)award("survivor");if(r.kind==="custom")qev("custom",answered,true);
+  if(r.kind==="boss"&&r.score>=bossTarget(r.qs.length))qev("boss80",1);if(r.rapid)qev("rapid",r.points,true);if(r.kind==="survival"&&answered>=25)award("survivor");if(r.kind==="custom")qev("custom",answered,true);
   if(r.kind==="custom"&&r.custom){CG=Object.assign({},r.custom);app.innerHTML=app.innerHTML.replace(`startRound('custom')`,`startRound('custom',CG)`)}
   const rp=readiness().pct;if(rp!=null)S.rh[dayKey()]=rp;save()};
 
@@ -77,7 +94,7 @@ function customSetup(){stopTimer();keyHandler=null;window.scrollTo(0,0);const se
   <div class="card lbscreen" style="border-radius:10px">
    <div class="lbf"><span class="lbl">Question source</span>${sel("type",[["mixed","Mixed (written + drills)"],["written","Written questions only"],["mistakes","My mistakes pile only"]],CG.type)}</div>
    <div class="lbf"><span class="lbl">Number of questions</span>${sel("n",[5,10,20,30,60,90].map(x=>[x,x]),CG.n)}</div>
-   <div class="lbf"><span class="lbl">Timer per question</span>${sel("qt",[[0,"Off"],[20,"20 seconds"],[45,"45 seconds"],[90,"90 seconds"]],CG.qt)}</div>
+   <div class="lbf"><span class="lbl">Timer per question</span>${CG.end?"Off during review mode":sel("qt",[[0,"Off"],[20,"20 seconds"],[45,"45 seconds"],[90,"90 seconds"]],CG.qt)}</div>
    <div class="lbf"><span class="lbl">Overall time limit</span>${sel("lim",[[0,"Off"],[15,"15 minutes"],[30,"30 minutes"],[60,"60 minutes"],[90,"90 minutes"]],CG.lim)}</div>
    <div class="lbf"><span class="lbl">Show answers</span>${sel("end",[["0","After each question"],["1","At the end, like the real exam"]],CG.end?"1":"0")}</div></div>
   <div class="row"><button class="btn" onclick="startRound('custom',CG)">▶ Start</button></div>`}
@@ -129,8 +146,19 @@ function objMap(){stopTimer();keyHandler=null;window.scrollTo(0,0);const cnt=o=>
 /* ---------------- step-by-step Tutor (offline) ---------------- */
 let TU=null;
 function tutorCards(o){const L=EXAM.lessons[o]||{},c=[];if(L.sum)c.push({h:"The big idea",b:`<p>${L.sum}</p>`});(L.k||[]).forEach((k,i)=>{if(i%2===0)c.push({h:"Key point",b:`<ul><li>${k}</li>${L.k[i+1]?`<li>${L.k[i+1]}</li>`:""}</ul>`})});(L.s||[]).forEach(s=>c.push({h:s[0],b:s[1]}));(L.sc||[]).forEach(s=>c.push({h:"Scenario",b:`<p><b>${s[0]}</b></p><details><summary>Show answer</summary><p>${s[1]}</p></details>`}));if((L.tr||[]).length)c.push({h:"Common traps",b:`<ul>${L.tr.map(t=>`<li>${t}</li>`).join("")}</ul>`});return c}
-function tutorStart(o){const cards=tutorCards(o),qs=shuffle(poolFor({obj:o})).slice(0,3).map(mk);const steps=[];cards.forEach((c,i)=>{steps.push({t:"card",c});if(i%3===2&&qs.length>steps.filter(s=>s.t==="q").length+1)steps.push({t:"q",q:qs[steps.filter(s=>s.t==="q").length]})});
-  const used=steps.filter(s=>s.t==="q").length;qs.slice(used).forEach(q=>steps.push({t:"q",q,final:true}));TU={o,steps,i:0,ok:0,n:0};tutorShow()}
+function tutorStart(o){
+  const cards=tutorCards(o),pool=shuffle(poolFor({obj:o}));
+  const final=pool.splice(0,3),steps=[];
+  let quick=0;
+  cards.forEach((c,i)=>{
+    steps.push({t:"card",c});
+    if(i%3===2&&quick<2&&pool.length){
+      steps.push({t:"q",q:mk(pool.pop())});quick++;
+    }
+  });
+  final.forEach(q=>steps.push({t:"q",q:mk(q),final:true}));
+  TU={o,steps,i:0,ok:0,n:0};tutorShow();
+}
 function tutorShow(){const T=TU,s=T.steps[T.i];window.scrollTo(0,0);keyHandler=null;
   if(!s){const p=pct0(T.ok,T.n);S.tut[T.o]={p,t:Date.now()};award("scholar");addXp(15);markActive();save();app.innerHTML=`<div class="topline"><button class="back" onclick="studyObj('${T.o}')">← ${T.o}</button></div><div class="card" style="text-align:center"><div class="big">${T.ok}/${T.n}</div><p>Lesson ${T.o} complete${T.n?` · ${p}% on the checks`:""}. +15 XP</p><div class="row" style="justify-content:center"><button class="btn" onclick="startRound('obj','${T.o}')">Practice ${T.o}</button><button class="btn ghost" onclick="coachHome()">Coach</button></div></div>`;return}
   const head=`<div class="topline"><button class="back" onclick="studyObj('${T.o}')">← ${T.o}</button><span class="tag">🧑‍🏫 Tutor</span><span class="counter">Step ${T.i+1}/${T.steps.length}</span></div><div class="bar"><i style="width:${Math.round(T.i/T.steps.length*100)}%"></i></div>`;
@@ -153,10 +181,8 @@ const _markActivePlus=markActive;markActive=function(){const t=dayKey(),y=dayKey
   if(S.daily.last===y2&&S.freezes>0&&S.daily.streak>0){S.freezes--;S.daily.last=y;toast("🧊 A streak freeze saved your streak")}
   const had=S.daily.last===t;_markActivePlus();if(!had&&S.daily.streak>0&&S.daily.streak%7===0&&S.fzAt!==S.daily.streak&&S.freezes<2){S.freezes++;S.fzAt=S.daily.streak;toast("🧊 7-day streak: you earned a streak freeze")}};
 const _addXpPlus=addXp;addXp=function(n){const k=weekKey();if(S.week.k!==k)S.week={k,xp:0,hit:false};S.week.xp+=n;if(!S.week.hit&&S.week.xp>=S.wgoal){S.week.hit=true;award("weekly");setTimeout(()=>toast(`🏆 Weekly goal reached: ${S.wgoal} XP`),600)}_addXpPlus(n)};
-if(typeof labCheck==="function"){const _labCheckPlus=labCheck;labCheck=function(){const id=LB&&LB.L.id,had=!!(id&&S.labs[id]);_labCheckPlus();if(id&&!had&&S.labs[id])qev("lab",1)}}
 if(typeof caseFinish==="function"){const _caseFinishPlus=caseFinish;caseFinish=function(){_caseFinishPlus();qev("case",1)}}
 const _rateFCPlus=rateFC;rateFC=function(ok){qev("fc",1);_rateFCPlus(ok)};
-const _submitSimPlus=submitSim;submitSim=function(){_submitSimPlus();if(SM&&(S.simBest[SM.s.id]||0)>=80)qev("sim",1)};
 const _toggleStudiedPlus=toggleStudied;toggleStudied=function(o){const was=!!S.studied[o];_toggleStudiedPlus(o);if(!was&&S.studied[o])qev("study",1)};
 
 /* ---------------- themes and text size ---------------- */

@@ -1,6 +1,6 @@
 // Service worker: makes the whole site work offline after the first visit.
 // Bump VERSION whenever you change any file, so installed copies pick up the update.
-const VERSION = "exam-forge-v1.19.0";
+const VERSION = "exam-forge-v1.20.0";
 const PRECACHE = [
   "./",
   "./index.html",
@@ -30,7 +30,7 @@ self.addEventListener("install", e => {
 
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k.startsWith("exam-forge-") && k !== VERSION).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 

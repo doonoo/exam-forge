@@ -3,7 +3,7 @@
 // Validates the EXAM content, renders every screen and plays every mode. Exits non-zero on failure.
 const fs = require("fs"), path = require("path");
 const files = process.argv.slice(2);
-if (!files.length) files.push(...["network-plus-n10-009", "a-plus-core1-220-1201", "a-plus-core2-220-1202", "security-plus-sy0-801"].map(d => path.join(__dirname, "..", "exams", d, "index.html")).filter(fs.existsSync));
+if (!files.length) files.push(...["network-plus-n10-009", "a-plus-core1-220-1201", "a-plus-core2-220-1202", "security-plus-sy0-801"].map(d => path.join(__dirname, "..", "exams", d, "index.html")));
 
 function runPage(file) {
   const html = fs.readFileSync(file, "utf8");
@@ -121,7 +121,7 @@ function runPage(file) {
         for (const [dev, cmds] of q.L.solution) { if (q.st.devs.length > 1) mockClDev(dev); cmds.slice(0, Math.ceil(cmds.length / 2)).forEach(c => mockClRun(c)); } ok(qDone(q), "config lab PBQ answered after commands"); }
       else if (q.lab) { ok(app.innerHTML.includes("lbscreen"), "lab PBQ renders its console"); const sol = q.L.solution; if (q.L.term) { sol.slice(0, Math.ceil(sol.length / 2)).forEach(x => x === "@elevate" ? (q.st.admin || termElevate()) : termRun(x)); } else sol.slice(0, Math.ceil(sol.length / 2)).forEach(([id, v]) => labSet(id, v)); ok(qDone(q), "lab PBQ counts as answered after a change"); (q.L.panels || []).forEach((p, t) => { labTab(t); ok(app.innerHTML.includes(esc(p.name)), "lab PBQ tab " + p.name); }); }
       else if (q.pbq) q.data.rows.forEach((r, j) => pbqSet(j, j % 2 ? r.a : q.data.choices[0]));
-      else if (i % 9) { (Math.random() < .75 ? q.cs : q.opts.map((o, k) => k).filter(k => !q.cs.includes(k)).slice(0, q.cs.length)).forEach(j => answer(j)); } });
+      else if (i % 9) { (Math.random() < .75 ? q.cs : q.opts.map((o, k) => k).filter(k => !q.cs.includes(k)).slice(0, q.cs.length)).forEach(j => navPick(j)); } });
     navFlag(); navReview(); ok(app.innerHTML.length > 100, "mock review grid");
     navSubmitAsk(1); ok(document.getElementById("modal").innerHTML.includes("Submit"), "submit modal");
     endRound(); ok(R.graded, "mock graded"); ok(R.qs.filter(q => q.pbq).every(q => q.credit >= 0 && q.rowRes), "PBQs graded with partial credit");
@@ -308,7 +308,7 @@ function runPage(file) {
     const xp0 = S.xp; startRound("daily"); loop("daily", 12, .8); ok(S.dchal.last === dayKey() && S.dchal.streak >= 1 && S.xp >= xp0 + 50, "daily streak + bonus");
     customSetup(); ok(app.innerHTML.includes("Custom Game"), "custom setup"); cgPreset(1); ok(CG.n === 10 && CG.qt === 45, "custom preset");
     const d0 = Object.keys(EXAM.domains)[0]; CG = { doms: [d0], type: "written", n: 10, qt: 0, lim: 0, end: false }; startRound("custom", CG); ok(R.qs.every(q => String(domOf(q.obj)) === d0), "custom domain filter"); loop("custom", 12, .5);
-    CG = { doms: Object.keys(EXAM.domains), type: "written", n: 5, qt: 0, lim: 0, end: true }; startRound("custom", CG); ok(R.nav && R.deadline, "custom answers-at-end uses exam navigation"); endRound(); ok(/%/.test(app.innerHTML), "custom exam-style results");
+    CG = { doms: Object.keys(EXAM.domains), type: "written", n: 5, qt: 0, lim: 0, end: true }; startRound("custom", CG); ok(R.nav && R.deadline == null, "custom answers-at-end honors timers off"); endRound(); ok(/%/.test(app.innerHTML), "custom exam-style results");
     S.miss.forEach(m => m.due = 0); if (S.miss.length) { CG = { doms: Object.keys(EXAM.domains), type: "mistakes", n: 5, qt: 0, lim: 0, end: false }; startRound("custom", CG); ok(R.qs.length >= 1, "custom from mistakes"); loop("custom-miss", 6, 1); }
     CG = { doms: Object.keys(EXAM.domains), type: "mixed", n: 5, qt: 20, lim: 0, end: false }; startRound("custom", CG); ok(R.qlimit === 20 && app.innerHTML.includes("tbar"), "custom per-question timer"); loop("custom-timed", 6, .5);
     refHome(); const rl = refList(); ok(rl.length >= 4 && (EXAM.refs || []).length >= 4, "reference sheets (" + (EXAM.refs || []).length + " custom)"); rl.forEach(r => { refShow(r.id); ok(app.innerHTML.includes("lesson") && r.html.length > 100, "ref " + r.id + " renders"); });

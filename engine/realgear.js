@@ -38,13 +38,50 @@ CL_BF.forEach(L=>{const W=(EXAM.bfWhy||{})[L.id];if(W)L.faults.forEach((f,i)=>{i
   const p=clPrompt(),out=_x(raw);
   if(/^% Invalid input/.test(out))return rgInvalid(d,p,c);return out}}
 
-/* Break/Fix trace: every command the student typed, with the mode it was typed in (for "did you look before you touched?") */
-{const _y=clExec;clExec=function(raw){if(!CL||!CL.L||!CL.L.bf||CL._dx)return _y(raw);const mode=CL.mode,dev=CL.dev;CL._dx=1;let out;try{out=_y(raw)}finally{CL._dx=0}
-  (CL.trace=CL.trace||[]).push({c:String(raw||"").trim(),mode,dev,bad:/% (Invalid|Incomplete|Ambiguous|Unrecognized)/.test(out||"")});return out}}
+// Device objects contain running configuration. CLI mode/history live on CL.
+// Check actual changes once per command, including abbreviated and nested "do" forms.
+function runningConfig(device){
+  const {saved,...running}=device;
+  return JSON.stringify(running);
+}
+function cancelTicketPrompt(){
+  CL.pending=null;CL.rcOpts=null;CL.rcAns=null;
+  const e=document.getElementById("clhint");
+  if(e)e.innerHTML='<div class="fb no">Configuration changed. Verify the repair and save it again before closing.</div>';
+}
+{const execute=clExec;
+  clExec=function(raw){
+    const device=CL&&CL.devs[CL.dev];
+    if(!device||device.kind!=="ios"||CL._dx)return execute(raw);
+    const before=runningConfig(device),c=String(raw||"").trim();
+    CL._dx=true;
+    let out;
+    try{out=execute(raw)}finally{CL._dx=false}
+    const changed=before!==runningConfig(device);
+    if(changed){
+      device.saved=false;
+      if(CL.pending)cancelTicketPrompt();
+    }
+    if(CL.L&&CL.L.bf){
+      const diagnostic=/^(?:do\s+)?s(?:h(?:o(?:w)?)?)?\s/i.test(c)&&
+        !c.includes("?")&&!!out&&!/% (Invalid|Incomplete|Ambiguous|Unrecognized)/i.test(out);
+      (CL.trace=CL.trace||[]).push({c,changed,diagnostic});
+    }
+    return out;
+  };
+}
 function rgIsCmd(c,list){const t=c.replace(/^do\s+/i,"").toLowerCase().split(/\s+/);return list.some(p=>{const P=p.split(" ");return t.length>=P.length&&P.every((k,i)=>k.startsWith(t[i]))})}
-function rgLooked(){const f=CL.L.faults[CL.L._f||0],proofs=(f.proof||[]).concat(["show running-config"]),T=(CL.trace||[]).filter(x=>!x.bad);
-  const first=T.findIndex(x=>!/^(exec|priv)$/.test(x.mode)&&!/^(do\s|end$|exit$)/i.test(x.c)),pre=first<0?T:T.slice(0,first);
-  return {anyShow:pre.some(x=>/^(do\s+)?sh/i.test(x.c)),proofed:pre.some(x=>rgIsCmd(x.c,proofs)),proof:(f.proof||["show running-config"])[0]}}
+function rgLooked(){
+  const f=CL.L.faults[CL.L._f||0],proofs=(f.proof||[]).concat("show running-config");
+  let anyShow=false,proofed=false;
+  for(const step of CL.trace||[]){
+    if(step.changed)break;
+    if(!step.diagnostic)continue;
+    anyShow=true;
+    if(rgIsCmd(step.c,proofs))proofed=true;
+  }
+  return {anyShow,proofed,proof:proofs[0]};
+}
 /* Explain-it step (before the multiple-choice root cause): the learner types the cause in their own words.
    Scored separately from the clear: a keyword rubric (EXAM.bfWhy + "which show command proved it"),
    then the model answer and a self-check, because a keyword match can't read meaning. */
@@ -53,12 +90,14 @@ function whyProofRe(f){const cmds=(f.proof||[]).concat(["show running-config"]);
   return new RegExp(cmds.map(c=>{const T=c.toLowerCase().split(/\s+/).slice(1);return "\\bsh\\w*"+T.map((t,i)=>{const s="\\s+"+t.replace(/[^a-z0-9]/g,"").slice(0,2)+"[\\w-]*";return (i===T.length-1&&t==="brief"&&T.length>1)?"(?:"+s+")?":s}).join("")}).join("|")+"|running[- ]?config|\\bsh\\w* run")}
 function whyPoints(f){return (f.kw||[[f.cause,new RegExp(f.cause.toLowerCase().split(/\s+/).filter(w=>w.length>4).slice(0,2).join("|")||"$^")]]).concat([["How you proved it ("+(f.proof&&f.proof[0]||"show running-config")+")",whyProofRe(f)]])}
 function whyScore(text,f){const t=whyNorm(text),P=whyPoints(f);const res=P.map(([l,re])=>[l,!!t.trim()&&re.test(t)]);const hit=res.filter(x=>x[1]).length;return {res,hit,tot:P.length,pct:Math.round(100*hit/P.length)}}
-function whyShow(msg){const draft=CL.whyDraft||"";sfx("ok");
+function whyShow(msg){CL.pending="why";const draft=CL.whyDraft||"";sfx("ok");
   const e=document.getElementById("clhint");if(e)e.innerHTML=`<div class="fb"><b class="v">✔ It works. Before you close it: explain the root cause in your own words.</b><div>Picking from a list only proves you recognize the answer. Say what was broken, where, and which command showed you. This is scored on its own, separate from the clear.</div>
   <textarea id="clwhy" class="ans" rows="3" style="width:100%;margin-top:10px;font:inherit;resize:vertical" placeholder="e.g. The ... on ... was ..., and 'show ...' proved it" oninput="CL.whyDraft=this.value">${tEsc(draft)}</textarea>
   ${msg?`<div class="sub" style="color:var(--amber);font-size:13px">${msg}</div>`:""}
   <div class="row"><button class="btn" onclick="whySubmit()">📝 Submit explanation</button><button class="btn ghost" onclick="whySubmit(true)">Skip (scores 0)</button></div></div>`;return "why"}
-function whySubmit(skip){if(!CL||CL.done||CL.why||!CL.L||!CL.L.bf)return;const el=document.getElementById("clwhy"),text=skip?"":String(el&&el.value!=null&&el.value!==""?el.value:CL.whyDraft||"").trim();
+function whySubmit(skip){if(!CL||CL.done||CL.why||CL.pending!=="why")return;
+  if(!clChecks().every(row=>row[1]))return cancelTicketPrompt();
+  const el=document.getElementById("clwhy"),text=skip?"":String(el&&el.value!=null&&el.value!==""?el.value:CL.whyDraft||"").trim();
   if(!skip&&text.split(/\s+/).filter(Boolean).length<4)return whyShow("Write at least a short sentence (4+ words), or skip it.");
   const L=CL.L,f=L.faults[L._f||0],sc=whyScore(text,f);CL.why=Object.assign({text,skip:!!skip},sc);
   const W=S.bfWhy;W.n++;W.hit+=sc.hit;W.tot+=sc.tot;if(sc.hit===sc.tot){W.full++;if(W.full>=5)award("explainer")}W.last[L.id]={pct:sc.pct,t:Date.now()};save();
@@ -73,9 +112,12 @@ function bfWhyHtml(f){const w=CL.why;if(!w)return "";const proof=f.proof&&f.proo
   <div class="sub" style="font-size:12px">The keyword check can't read meaning, so compare your words with the model answer and be honest:</div>
   <div class="row" id="clwhyself"><button class="btn ghost" onclick="whySelf('y')">✅ Nailed it</button><button class="btn ghost" onclick="whySelf('p')">🟡 Partly</button><button class="btn ghost" onclick="whySelf('n')">❌ Missed it</button></div></div>`}
 /* Root cause step: the ticket's own faults are the distractors, plus one decoy */
-function rcShow(){const L=CL.L,f=L.faults[L._f||0];if(!CL.rcOpts){CL.rcOpts=shuffle(L.faults.map(x=>x.cause).concat(L.decoy?[L.decoy]:[]));CL.rcAns=CL.rcOpts.indexOf(f.cause)}sfx("ok");
+function rcShow(){CL.pending="rc";const L=CL.L,f=L.faults[L._f||0];if(!CL.rcOpts){CL.rcOpts=shuffle(L.faults.map(x=>x.cause).concat(L.decoy?[L.decoy]:[]));CL.rcAns=CL.rcOpts.indexOf(f.cause)}sfx("ok");
   const e=document.getElementById("clhint");if(e)e.innerHTML=`<div class="fb"><b class="v">${CL.why?"📝 Explanation saved. Last step: pick":"✔ Fixed. Before you close it: what was"} the root cause${CL.why?" from the list.":"?"}</b><div>A fix you can't explain is a guess. Pick what was actually broken.</div><div style="display:grid;gap:8px;margin-top:10px">${CL.rcOpts.map((o,i)=>`<button class="btn ghost" style="text-align:left" onclick="rcPick(${i})">${o}</button>`).join("")}</div></div>`;return "rc"}
-function rcPick(i){if(!CL||CL.done||CL.rc!=null||!CL.rcOpts)return;CL.rc=i===CL.rcAns;CL.rcPicked=CL.rcOpts[i];const e=document.getElementById("clhint");if(e)e.innerHTML="";CL.verifying=true;try{clFinish()}finally{CL.verifying=false}return CL.rc}
+function rcPick(i){if(!CL||CL.done||CL.rc!=null||CL.pending!=="rc"||!CL.rcOpts)return;
+  if(!clChecks().every(row=>row[1]))return cancelTicketPrompt();
+  CL.pending=null;
+  CL.rc=i===CL.rcAns;CL.rcPicked=CL.rcOpts[i];const e=document.getElementById("clhint");if(e)e.innerHTML="";CL.verifying=true;try{clFinish()}finally{CL.verifying=false}return CL.rc}
 
 /* ---------- IOS-style errors and context help (real-gear mode) ---------- */
 function rgPats(d){const mode=CL.mode;return clPats(d).filter(([md,pat])=>md.split("|").includes(mode)||/^show /.test(pat)||(md==="priv"&&mode!=="exec"&&/^(write|copy)/.test(pat)))}

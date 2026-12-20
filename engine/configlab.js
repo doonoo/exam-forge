@@ -282,7 +282,7 @@ function clCmd(c){const el=document.getElementById("clcmd");if(c==null){c=(el&&e
   clScroll();if(el&&el.focus)el.focus();if(!CL.done&&ch.every(x=>x[1]))clFinish();return out}
 function clHint(){const H=CL.L.hints;CL.hint=Math.min(H.length-1,CL.hint+1);const e=document.getElementById("clhint");if(e)e.innerHTML=`<div class="fb"><b class="v">Hint ${CL.hint+1}/${H.length}</b>${H.slice(0,CL.hint+1).map(h=>`<div>• ${h}</div>`).join("")}</div>`}
 function clSolution(){CL.sol=true;const e=document.getElementById("clhint");if(e)e.innerHTML=`<div class="fb"><b class="v">One working solution</b>${CL.L.solution.map(([dev,cmds])=>`<div class="sub" style="margin:6px 0 2px">On ${CL.devs[dev].name}:</div><pre class="mono" style="white-space:pre-wrap;margin:0">${cmds.map(tEsc).join("\n")}</pre>`).join("")}<p class="sub" style="font-size:12px">Type it yourself; reading isn't the same as doing. Other correct answers count too.</p></div>`}
-function clFinish(){CL.done=true;const L=CL.L,stars=CL.sol?1:CL.hint>=0?2:3,prev=S.clab[L.id],first=!prev;const xp=first?40:10;addXp(xp);record(L.obj,true);
+function clFinish(){CL.done=true;const L=CL.L,stars=CL.sol?1:CL.hint>=0?2:3,prev=S.clab[L.id],first=!prev;const xp=first?40:10;markActive();addXp(xp);record(L.obj,true);
   if(!prev||stars>prev.stars)S.clab[L.id]={stars,cmds:CL.cmds};qev("case");if(stars===3&&Object.values(S.clab).filter(x=>x.stars===3).length>=5)award("cfgpro");save();hud();if(stars===3){sfx("level");confetti(120)}else sfx("ok");
   const e=document.getElementById("cldone");if(e)e.innerHTML=`<div class="card" style="text-align:center;margin-top:14px"><p class="sub">Lab complete · ${L.title}</p><div class="big">${"★".repeat(stars)}${"☆".repeat(3-stars)}</div>
    <p>${stars===3?"Lab complete with no hints and no solution. Mix in practice questions on this objective to lock it in.":stars===2?"Done with a hint. Replay it without one for 3 stars.":"Done with the solution shown. Replay it from memory for 3 stars."}</p><p class="mono">+${xp} XP · ${CL.cmds} commands</p>
@@ -339,14 +339,14 @@ function mkClPbq(L){const devs=L.init();devs.forEach(d=>{if(d.ifs)for(const k in
   const st={L,devs,dev:0,mode:devs[0].kind==="ios"?(devs[0].startMode||"exec"):"top",ctx:null,log:{},hist:[],hi:0,cmds:0,hint:-1,sol:true,done:true};
   devs.forEach((d,i)=>{st.log[i]=[`${d.kind==="ios"?"Connected to "+d.name+" console.":d.kind==="wlc"?"Wireless controller "+d.name+".":d.kind==="cloud"?"Cloud network console.":"DNS server console."} Type ? for help.`]});
   return {pbq:true,lab:true,cl:true,mock:true,touched:false,key:"pbq_cl_"+L.id,s:{id:"cl_"+L.id,title:"Config Lab: "+L.title},L,st,data:{rows:L.tasks.map(t=>({l:t[0]}))},d:domOf(L.obj),obj:L.obj,ans:[],prompt:L.title}}
-function mockClRun(c){const q=R&&R.qs[R.i];if(!q||!q.cl)return "";const el=document.getElementById("mcmd");if(c==null){c=el&&el.value||"";if(el)el.value=""}if(!String(c).trim())return "";
+function mockClRun(c){if(roundClosed())return "";const q=R&&R.qs[R.i];if(!q||!q.cl)return "";const el=document.getElementById("mcmd");if(c==null){c=el&&el.value||"";if(el)el.value=""}if(!String(c).trim())return "";
   const keep=CL;CL=q.st;let out="";try{const p=clPrompt();out=clExec(c);q.st.cmds++;q.touched=true;q.st.hist.push(c);q.st.hi=q.st.hist.length;(q.st.log[q.st.dev]=q.st.log[q.st.dev]||[]).push(`<span class="pr">${tEsc(p)} ${tEsc(c)}</span>${out?"\n"+tEsc(out):""}`);
     const t=document.getElementById("mterm");if(t){t.innerHTML=q.st.log[q.st.dev].map(x=>`<div class="e">${x}</div>`).join("");if(t.scrollHeight!=null)t.scrollTop=t.scrollHeight}
     const pr=document.getElementById("mprompt");if(pr)pr.textContent=clPrompt()}finally{CL=keep}
   const ti=document.getElementById("topinfo");if(ti){ti.innerHTML=navTop();tickExam()}if(el&&el.focus)el.focus();return out}
 function mockClKey(e){const q=R&&R.qs[R.i];if(!q||!q.cl)return;if(e.key==="Enter"){mockClRun();return}const el=document.getElementById("mcmd"),s=q.st;
   if(e.key==="ArrowUp"&&s.hist.length){s.hi=Math.max(0,s.hi-1);el.value=s.hist[s.hi]||"";e.preventDefault&&e.preventDefault()}else if(e.key==="ArrowDown"&&s.hist.length){s.hi=Math.min(s.hist.length,s.hi+1);el.value=s.hist[s.hi]||""}}
-function mockClDev(i){const q=R&&R.qs[R.i];if(!q||!q.cl)return;const d=q.st.devs[i];q.st.dev=i;q.st.mode=d.kind==="ios"?(d.startMode||"exec"):"top";q.st.ctx=null;showNavQ()}
+function mockClDev(i){if(roundClosed())return;const q=R&&R.qs[R.i];if(!q||!q.cl)return;const d=q.st.devs[i];q.st.dev=i;q.st.mode=d.kind==="ios"?(d.startMode||"exec"):"top";q.st.ctx=null;showNavQ()}
 function mockClPrompt(q){const keep=CL;CL=q.st;try{return clPrompt()}finally{CL=keep}}
 {const _b=labPbqBody;labPbqBody=function(q){if(!q.cl)return _b(q);const s=q.st;
   return `<div class="prompt"><b>Configuration task.</b> ${q.L.brief}</div>

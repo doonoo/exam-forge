@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.20.0 (2026-12-19) — Reliable scores, saves and labs
+
+- **Protect progress.** New backup files identify the exam. Restore checks progress before replacing it, keeps one previous save for Undo, and warns when device storage fails. Existing prefixed codes still work. Older JSON files ask you to verify the exam.
+- **Score rounds consistently.** Mock rank and percentage count all assigned questions. Untouched labs earn zero. Review every miss with Show more. Timeouts finish once, and keyboard shortcuts stop when you enter review. Boss Battle now uses 24 of 30 for both the arena and the win.
+- **Verify repairs.** Break/Fix tickets require saving the repaired configuration. Help prompts no longer count as evidence. Entering a configuration mode without changing anything still lets you gather evidence. Tickets recheck the work before closing.
+- **Practice the selected material.** Drills and custom mistake sessions respect domain choices. Tools appear alongside ports. Tutor lessons reserve three distinct questions for the final check.
+- **Respect timers and attempts.** Custom Game honors an unlimited session and enforces overall deadlines. Subnet Sprint rejects late answers. Rechecking a sim no longer inflates readiness, and quests use the current attempt.
+- **Refresh the picker and offline storage.** Network+ displays current progress, A+ question counts match the banks, and updates only clear older Exam Forge caches.
+- **Keep Android downloads in sync.** The website now publishes the same verified APK as the matching GitHub release.
+- **Test the actual build.** Regenerate all four pages before testing and run deterministic regression checks in addition to the existing game tests.
+
 ## 1.19.0 (2026-12-17): explain the root cause in your own words
 
 Follow-up to Reddit feedback on the Break/Fix tickets: the look-before-you-touch check is a real improvement, but picking the cause from a list still only proves recognition, not explanation.

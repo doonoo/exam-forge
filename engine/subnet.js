@@ -60,7 +60,7 @@ function checkSubnet(){
   const q=sn.q;let ok=norm(raw)===q.ans;
   if(!ok&&/^\d+(\.\d+){3}$/.test(norm(raw))&&/^\d+(\.\d+){3}$/.test(q.ans)){ok=norm(raw).split(".").map(Number).join(".")===q.ans}
   sn.done=true;sn.n++;if(ok){qev("subnet");sn.ok++;sn.streak++;if(sn.streak>S.snBest)S.snBest=sn.streak;if(sn.streak>=10)award("sniper")}else sn.streak=0;
-  (record("1.7",ok),addXp(ok?15:0));sfx(ok?"ok":"bad",ok?Math.min(sn.streak-1,12):0);if(ok&&sn.streak>0&&sn.streak%10===0)confetti(90);
+  record("1.7",ok);markActive();addXp(ok?15:0);sfx(ok?"ok":"bad",ok?Math.min(sn.streak-1,12):0);if(ok&&sn.streak>0&&sn.streak%10===0)confetti(90);
   document.getElementById("snin").disabled=true;document.getElementById("snbtn").style.display="none";
   let ex="";
   if(q.c){
@@ -115,4 +115,3 @@ function genSubnetMC(){const a=randIp(),p=pick([22,23,24,25,26,27,28,29,30]),ipI
   else{const v={net:c.net,bc:c.bc,first:c.first,last:c.last}[t];C=i2ip(v);const alt=[c.net,c.bc,c.first,c.last,c.net+blk,c.net-blk,c.bc+1,c.first-1].map(x=>i2ip(x>>>0)).filter(x=>x!==C);W=[...new Set(alt)].slice(0,3)}
   W=[...new Set(W)].filter(x=>x!==C).slice(0,3);while(W.length<3)W.push(i2ip((ipI+W.length*7+3)>>>0));
   return mk({key:"sn"+t+a.join(".")+"/"+p,obj:"1.7",prompt:`What is the <b>${lab}</b> for <b>${a.join(".")}/${p}</b>?`,c:C,w:W,ex:explainBlock(ipI,p)+` Network ${i2ip(c.net)}, first host ${i2ip(c.first)}, last host ${i2ip(c.last)}, broadcast ${i2ip(c.bc)}.`,why:W.map(()=>"Work out the block size from the mask, find the block the address falls in, then count from its network address."),gen:true})}
-if(EXAM.subnet){const _gd=genDrill;genDrill=function(){return Math.random()<.3?genSubnetMC():_gd()}}

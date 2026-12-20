@@ -26,7 +26,7 @@ function labPanelHtml(c){const L=c.L;if(L.term)return termHtml(c);const p=L.pane
   return `<div class="lbtabs">${L.panels.map((x,i)=>`<button class="lbtab ${i===c.tab?"on":""}" onclick="labTab(${i})">${esc(x.name)}</button>`).join("")}</div>
   <div class="lbscreen"><div class="lbdev">${L.device}</div>${p.fields.map((f,k)=>labFieldHtml(f,c.st,k)).join("")}</div>`}
 function labCalc(){const c=LCTX;if(!c||c.L.term)return;const p=c.L.panels[c.tab];p.fields.forEach((f,k)=>{if(f.type!=="calc")return;const el=document.getElementById("lc_"+k);if(el){try{el.innerHTML=f.fn(c.st)}catch(e){}}})}
-function labSet(id,v,quiet){const c=LCTX;if(!c)return;c.st[id]=v;if(c.mock){c.touched=true;const t=document.getElementById("topinfo");if(t){t.innerHTML=navTop();tickExam()}}
+function labSet(id,v,quiet){const c=LCTX;if(!c||(c.mock&&roundClosed()))return;c.st[id]=v;if(c.mock){c.touched=true;const t=document.getElementById("topinfo");if(t){t.innerHTML=navTop();tickExam()}}
   if(quiet)return labCalc();labRender()}
 function labTab(i){if(!LCTX)return;LCTX.tab=i;labRender()}
 function labRender(){if(LCTX&&LCTX.mock)showNavQ();else labScreen()}
@@ -57,7 +57,9 @@ function labScreen(){const c=LB;if(!c)return labList();const L=c.L,res=c.checked
   keyHandler=null}
 function labCheck(){const c=LB;if(!c)return;c.checked=true;const L=c.L,res=labChecks(L,c.st),ok=res.filter(r=>r[1]).length;
   if(ok===res.length){const stars=c.used>=2?1:c.used?2:3,prev=S.labs[L.id];S.labs[L.id]={stars:Math.max(prev?prev.stars:0,stars),t:Date.now()};
-    if(!prev){addXp(30);record(L.obj,true)}if(Object.keys(S.labs).length>=5)award("tech");markActive();save();hud();
+    if(!prev){addXp(30);record(L.obj,true)}
+    if(!c.completed){c.completed=true;qev("lab",1)}
+    if(Object.keys(S.labs).length>=5)award("tech");markActive();save();hud();
     c.msg=`<div class="fb"><b class="v">✔ Lab complete ${labStars(stars)}</b>${prev?"":"+30 XP. "}${L.wrap||""}</div><div class="row"><button class="btn" onclick="labNext()">Next lab →</button><button class="btn ghost" onclick="labList()">All labs</button></div>`}
   else c.msg=`<div class="fb no"><b class="v">${ok}/${res.length} requirements met</b>Check the ✘ items above, then try again.</div>`;
   labScreen()}
@@ -80,7 +82,7 @@ const _gradeLab=grade;grade=function(q,picks){_gradeLab(q,picks);if(!q.ok&&R&&!R
   if(L&&a)a.innerHTML+=`<div class="labtip">🛠️ Hands-on practice for ${q.obj}: <a href="#" onclick="startLab('${L.id}');return false">${esc(L.title)}</a></div>`}};
 const _practiceSetupLab=practiceSetup;practiceSetup=function(){_practiceSetupLab();const ls=PF.obj?labsFor(PF.obj):PF.dom&&PF.dom!=="all"?labsForDom(PF.dom):LABS;
   if(ls.length)app.innerHTML+=`<h2>🛠️ Labs for this selection</h2><div class="row">${ls.map(L=>`<button class="btn ghost" onclick="startLab('${L.id}')">${L.icon||"🛠️"} ${esc(L.title)}${S.labs[L.id]?" "+labStars(S.labs[L.id].stars):""}</button>`).join("")}</div>`};
-const _endRoundLab=endRound;endRound=function(){_endRoundLab();if(!R)return;const objs=[...new Set(R.qs.filter(q=>(q.answered||R.nav)&&!q.ok&&!q.lab).map(q=>q.obj))];
+const _endRoundLab=finishRound;finishRound=function(){_endRoundLab();if(!R)return;const objs=[...new Set(R.qs.filter(q=>scoredItem(R,q)&&!q.ok&&!q.lab).map(q=>q.obj))];
   const ls=[...new Set(objs.flatMap(o=>labsFor(o)))].slice(0,4);
   if(ls.length)app.innerHTML+=`<h2>🛠️ Labs for what you missed</h2><div class="row">${ls.map(L=>`<button class="btn ghost" onclick="startLab('${L.id}')">${L.icon||"🛠️"} ${esc(L.title)}</button>`).join("")}</div>`};
 
@@ -90,10 +92,10 @@ function termHtml(c){const L=c.L,st=c.st;return `<div class="lbscreen"><div clas
   <div class="nlterm" id="tterm">${(st.log||[]).map(x=>`<div class="e">${x}</div>`).join("")||`<div class="e sub">Type a command and press Enter. Type ${L.term==="win"?"help, or a command followed by /?":"help or man &lt;command&gt;"} for help.</div>`}</div>
   <div class="nlin clin"><span class="mono" id="tprompt">${esc(termPrompt(st))}</span><input id="tcmd" class="ans" placeholder="type a command" autocomplete="off" autocapitalize="off" spellcheck="false" onkeydown="termKey(event)"></div></div>`}
 function termLog(st,line,out,prompt){if(/^(cls|clear)$/i.test(line.trim()))return;st.log=st.log||[];st.log.push(`<span class="pr">${esc(prompt)} ${esc(line)}</span>${out?"\n"+esc(out):""}`);if(st.log.length>80)st.log=st.log.slice(-80)}
-function termElevate(){const c=LCTX;if(!c)return;const st=c.st;st.admin=!st.admin;if(st.admin){st.cwd="C:\\Windows\\system32";st.log=[`<span class="sub">— Administrator: Command Prompt (elevated) —</span>`]}else{st.cwd=st.home||"C:\\Users\\"+String(st.user).split("\\").pop();st.log=[`<span class="sub">— Command Prompt (standard user) —</span>`]}
+function termElevate(){const c=LCTX;if(!c||(c.mock&&roundClosed()))return;const st=c.st;st.admin=!st.admin;if(st.admin){st.cwd="C:\\Windows\\system32";st.log=[`<span class="sub">— Administrator: Command Prompt (elevated) —</span>`]}else{st.cwd=st.home||"C:\\Users\\"+String(st.user).split("\\").pop();st.log=[`<span class="sub">— Command Prompt (standard user) —</span>`]}
   if(c.mock){c.touched=true}labRender();termFocus()}
 function termFocus(){const t=document.getElementById("tterm");if(t&&t.scrollHeight!=null)t.scrollTop=t.scrollHeight;const i=document.getElementById("tcmd");if(i&&i.focus)i.focus()}
-function termRun(line){const c=LCTX;if(!c||!c.L.term)return "";const el=document.getElementById("tcmd");if(line==null){line=el&&el.value||"";if(el)el.value=""}if(!String(line).trim())return "";
+function termRun(line){const c=LCTX;if(!c||!c.L.term||(c.mock&&roundClosed()))return "";const el=document.getElementById("tcmd");if(line==null){line=el&&el.value||"";if(el)el.value=""}if(!String(line).trim())return "";
   const st=c.st,prompt=termPrompt(st),out=termExec(st,line);termLog(st,line,out,prompt);st.hi=(st.hist||[]).length;
   if(c.mock){c.touched=true;const t=document.getElementById("tterm");if(t)t.innerHTML=st.log.map(x=>`<div class="e">${x}</div>`).join("");const pr=document.getElementById("tprompt");if(pr)pr.textContent=termPrompt(st);const ti=document.getElementById("topinfo");if(ti){ti.innerHTML=navTop();tickExam()}termFocus();return out}
   c.checked=true;if(labChecks(c.L,st).every(r=>r[1])&&!c.done){c.done=true;labCheck()}else labScreen();termFocus();return out}

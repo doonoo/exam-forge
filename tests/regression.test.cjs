@@ -1,0 +1,449 @@
+// Local, standalone regression checks for Exam Forge. No package install needed.
+// Run against a trusted checkout, after npm run build:exams.
+// Usage: node tests/regression.test.cjs [path-to-checkout]
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const root = path.resolve(process.argv[2] || path.join(__dirname, '..'));
+const read = f => fs.readFileSync(path.join(root, f), 'utf8');
+const scripts = f => [...read(f).matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const exams = ['network-plus-n10-009', 'a-plus-core1-220-1201', 'a-plus-core2-220-1202', 'security-plus-sy0-801'];
+function environment() {
+  const fields = {}, local = new Map(), ticks = new Map();
+  let nextId = 0, now = Date.UTC(2026, 11, 19, 18);
+  const element = () => ({
+    value:'', innerHTML:'', textContent:'', style:{}, dataset:{}, disabled:false, scrollHeight:0,
+    focus(){}, select(){}, setSelectionRange(){}, click(){}, remove(){},
+    classList:{add(){}, remove(){}, toggle(){}, contains(){return false;}}
+  });
+  const document = {
+    getElementById: id => fields[id] ||= element(), createElement: element,
+    documentElement: element(), body: {appendChild(){}, removeChild(){}},
+    addEventListener(){}, querySelector: () => null, querySelectorAll: () => []
+  };
+  class Clock extends Date {
+    constructor(...args){super(...(args.length ? args : [now]));}
+    static now(){return now;}
+  }
+  const ctx = vm.createContext({
+    document, console, navigator:{onLine:true}, Date: Clock, btoa, atob, Blob, URL: {createObjectURL(){},revokeObjectURL(){}},
+    localStorage:{getItem:k=>local.get(k) ?? null, setItem:(k,v)=>local.set(k,v), removeItem:k=>local.delete(k)},
+    addEventListener(){},scrollTo(){}, setTimeout(){return 1;},clearTimeout(){},
+    setInterval(fn){ticks.set(++nextId,fn);return nextId;}, clearInterval(id){ticks.delete(id);},
+    advance(ms){now+=ms;for (const fn of [...ticks.values()]) fn();}
+  });
+  ctx.window=ctx;
+  const run = src=>vm.runInContext(src,ctx,{timeout:5000});
+  run('let seed=20261219; Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)');
+  return {run,local,fields,ctx};
+}
+function game(i,initial) {
+  const g=environment();
+  if(initial)for(const [key,value] of initial)g.local.set(key,value);
+  g.run(scripts('exams/'+exams[i]+'/index.html'));
+  return g;
+}
+
+// Minimal UI surfaces for logic tests. The production scripts run in memory.
+// They use this synthetic save store, clock and seeded question generator.
+// No networking, browser, real user data, or writes to the checkout.
+const results=[];
+function check(id, description, probe){
+  try {
+    const [ok,detail] = probe();
+    results.push({id,description,status:ok?'PASS':'FAIL',detail});
+  } catch(err) {
+    results.push({id,description,status:'ERROR',detail:err.message});
+  }
+}
+function buildSave(i, xp) {
+  const g=game(i);
+  // Exercise the game's actual file download and collect the text in memory.
+  const saved=g.run(`(async () => {
+    record('1.1',true);addXp(${xp});saveScreen();
+    let file;
+    const old=URL.createObjectURL;
+    URL.createObjectURL=blob=>{file=blob;return 'blob:local'};
+    try { await downloadBackup();return await file.text(); }
+    finally {URL.createObjectURL=old}
+  })()`);
+  return saved;
+}
+async function main(){
+  const netFile=await buildSave(0,400);
+  function restore(i,text) {
+    const g=game(i);
+    g.ctx.inputText=text;
+    return g.run(`(()=>{
+      addXp(120);saveScreen();
+      document.getElementById('rcode').value=inputText;
+      let error='';
+      try{
+        restoreAsk();
+        if(document.getElementById('modal').innerHTML.includes('doRestore()'))doRestore();
+      } catch(e){error=String(e)}
+      const saved=JSON.parse(localStorage.getItem(EXAM.key));
+      return {xp:saved.xp,validList:Array.isArray(saved.miss),error};
+    })()`);
+  }
+  check('01a','A matching Network+ backup should restore',()=>{
+    const x=restore(0,netFile);
+    return [x.xp===400 && x.validList && !x.error,x];
+  });
+  check('01b','A Network+ JSON file must not replace A+ Core 1 progress',()=>{
+    const x=restore(1,netFile);
+    return [x.xp===120 && !x.error,x];
+  });
+  check('01c','Malformed progress must leave the previous save intact',()=>{
+    const x=restore(0,JSON.stringify({xp:5,miss:null}));
+    return [x.xp===120 && x.validList && !x.error,x];
+  });
+  check('01d','A storage write error must be visible to the learner',()=>{
+    const {run}=game(0);
+    const detail=run(`(()=>{
+      const initial=localStorage.getItem(KEY);
+      localStorage.setItem=()=>{throw new Error("Storage unavailable")};
+      document.getElementById('toast').innerHTML='';
+      addXp(15);
+      return {inMemory:S.xp,unchanged:initial===localStorage.getItem(KEY),notice:document.getElementById('toast').innerHTML,status:document.getElementById('sync').textContent};
+    })()`);
+    return [!detail.unchanged || !!(detail.notice||detail.status),detail];
+  });
+
+  check('01e','Restore, reload, and undo preserve the right save on all four exams',()=>{
+    const detail=exams.map((_,i)=>{
+      const g=game(i);
+      g.run(`addXp(120);saveScreen();
+        document.getElementById('rcode').value=JSON.stringify({...backupFile(),progress:{...S,xp:500}});
+        restoreAsk();doRestore()`);
+      const saved=game(i,g.local);
+      const after=saved.run('S.xp');
+      saved.run('saveScreen();restoreAsk(true);doRestore()');
+      return [after,game(i,saved.local).run('S.xp')];
+    });
+    return [detail.every(([after,undo])=>after===500 && undo===120),detail];
+  });
+  check('01f','A legacy file must be confirmed, and a failed write must preserve the old save',()=>{
+    const g=game(0);
+    const detail=g.run(`(()=>{
+      addXp(120);saveScreen();
+      document.getElementById('rcode').value=JSON.stringify({...S,xp:500});
+      restoreAsk();doRestore();
+      const before=S.xp;
+      document.getElementById('legacyConfirm').checked=true;
+      const put=localStorage.setItem;
+      localStorage.setItem=(k,v)=>{if(k===KEY)throw new Error('no space');put(k,v)};
+      doRestore();
+      const failed=S.xp,stored=JSON.parse(localStorage.getItem(KEY)).xp;
+      localStorage.setItem=put;
+      restoreAsk();document.getElementById('legacyConfirm').checked=true;doRestore();
+      return {before,failed,stored,confirmed:S.xp};
+    })()`);
+    return [detail.before===120 && detail.failed===120 && detail.stored===120 && detail.confirmed===500,detail];
+  });
+  check('01g','Reject malformed nested progress before a restore can be confirmed',()=>{
+    const detail=game(0).run(`(()=>{
+      const invalid=[{dom:{1:{c:20,a:2}}},{audio:null},{exams:[null]},{miss:[{}]},
+        {clab:{x:{stars:9}}},{cf:{sure:null}},{q:{list:[null]}},{xp:-4}];
+      return invalid.filter(part=>{
+        try{parseBackup(JSON.stringify({...S,...part}));return true}catch{return false}
+      });
+    })()`);
+    return [detail.length===0,detail];
+  });
+
+  check('02a','An expired mock must close the submit dialog and log one result',()=>{
+    const detail=game(0).run(`(()=>{
+      startRound('mock');
+      const q=R.qs.find(x=>!x.pbq&&!x.multi);
+      navGo(R.qs.indexOf(q));navPick(q.cs[0]);navReview();navSubmitAsk(R.qs.length-1);
+      advance(91*60000);
+      const xp=S.xp, count=S.exams.length;
+      const open=document.getElementById('modal').innerHTML.includes('endRound()');
+      if(open){closeModal();endRound()}
+      return {open,logs:[count,S.exams.length],xp:[xp,S.xp]};
+    })()`);
+    return [!detail.open && detail.logs.every(n=>n===1) && detail.xp[0]===detail.xp[1],detail];
+  });
+  check('02b','The review screen must not edit the hidden question on a number key',()=>{
+    const detail=game(0).run(`(()=>{
+      startRound('mock');
+      const q=R.qs.find(x=>!x.pbq&&!x.multi);
+      navGo(R.qs.indexOf(q));navPick(0);navReview();
+      if(keyHandler)keyHandler({key:'2',target:{tagName:'BODY'}});
+      return {before:1,after:q.sel[0]+1};
+    })()`);
+    return [detail.before===detail.after,detail];
+  });
+  check('03a','Rank and displayed mock percentage should use the same denominator',()=>{
+    const detail=game(0).run(`(()=>{
+      startRound('mock');
+      for(const [i,q] of R.qs.entries()){
+        if(!q.pbq)continue;
+        navGo(i);
+        if(q.cl)for(const [dev,cmds] of q.L.solution){
+          if(q.st.devs.length>1)mockClDev(dev);
+          cmds.forEach(c=>mockClRun(c));
+        }
+        else q.data.rows.forEach((r,j)=>pbqSet(j,r.a));
+      }
+      const attempted=R.qs.filter(qDone).length;
+      navReview();endRound();
+      return {attempted,pct:S.exams.at(-1).p,rank:GFX.lastRank};
+    })()`);
+    return [detail.attempted===3 && detail.pct===3 && (!detail.rank || detail.rank.pct===detail.pct),detail];
+  });
+  check('03b','Untouched lab questions must give no partial credit or XP',()=>{
+    const detail=exams.map((_,i)=>game(i).run(`(()=>{
+      startRound('mock');
+      const qs=[...LABS.map(mkLabPbq),...CL_LABS.map(mkClPbq)];
+      const credited=[];
+      for(const q of qs) {
+        R.qs=[q];R.i=0;R.xp=0;R.graded=false;
+        navGradeAll();
+        if(q.credit>0 || R.xp>0)credited.push([q.L.id,Math.round(100*q.credit),R.xp]);
+      }
+      return [EXAM.code,credited.length,qs.length,credited[0]||null];
+    })()`));
+    return [detail.every(x=>x[1]===0),detail];
+  });
+  check('03c','Review should give a way to see every missed item',()=>{
+    const detail=game(1).run(`(()=>{
+      startRound('mock');navReview();endRound();
+      const missed=R.qs.filter(q=>!q.ok).length;
+      moreMisses(80);moreMisses(120);
+      const rendered=(document.getElementById("missedList").innerHTML.match(/class="miss"/g)||[]).length;
+      return {missed,rendered};
+    })()`);
+    return [detail.rendered===detail.missed,detail];
+  });
+
+  check('04','Boss HP and the final pass decision should agree in each game',()=>{
+    const detail=exams.flatMap((_,i)=>[22,23,24,25].map(target=>game(i).run(`(()=>{
+      const targetScore=${target};
+      startRound('boss');
+      for(let j=0;j<30;j++){
+        const q=R.qs[R.i];
+        const picks=j<targetScore?q.cs:q.opts.map((_,k)=>k).filter(k=>!q.cs.includes(k)).slice(0,q.cs.length);
+        picks.forEach(answer);if(q.multi)submitMulti();nextQ();
+      }
+      if(R.score!==targetScore)throw Error('Unexpected score in fixture');
+      return {exam:EXAM.code,correct:R.score,defeated:GFX.boss.dead,pass:!!S.ach.boss};
+    })()`)));
+    return [detail.every(r=>r.defeated===r.pass && r.pass===(r.correct>=24)),detail];
+  });
+
+  check('05a','Saving before a repair must not certify that the repair was saved',()=>{
+    const detail=game(0).run(`(()=>{
+      const wins=[];
+      for(const L of CL_BF)for(let f=0;f<L.faults.length;f++){
+        L.force=f;clStart(L.id);
+        for(const [dev,cmds] of L.solution){
+          if(CL.devs.length>1)clSetDev(dev);
+          for(const cmd of cmds){
+            if(/^(write|copy)/i.test(cmd.trim()))continue;
+            clCmd(cmd);
+            if(cmd.trim()==='enable')clCmd('write memory');
+          }
+        }
+        if(clVerify()==='why'){whySubmit(true);rcPick(CL.rcAns)}
+        if(CL.done)wins.push(L.id+'-'+f);
+        delete L.force;
+      }
+      return {faults:CL_BF.reduce((n,l)=>n+l.faults.length,0),prematureClosures:wins.length};
+    })()`);
+    return [detail.faults===18 && !detail.prematureClosures,detail];
+  });
+  check('05b','A ticket must still pass every check when the root cause is chosen',()=>{
+    const detail=game(0).run(`(()=>{
+      const L=CL_LABS.find(l=>l.id==='bf_acct');L.force=0;clStart(L.id);
+      L.solution[0][1].forEach(c=>clCmd(c));clVerify();whySubmit(true);
+      ['conf t','int gi0/5','shutdown','end'].forEach(c=>clCmd(c));
+      const checks=clChecks().map(row=>row[1]);
+      const stillOpen=document.getElementById('clhint').innerHTML.includes('rcPick(');
+      if(stillOpen)rcPick(CL.rcAns);
+      return {checks,stillOpen,closed:CL.done,clean:!!S.clabReal[L.id]};
+    })()`);
+    return [detail.checks.every(Boolean) || (!detail.closed && !detail.clean),detail];
+  });
+  check('05c','Context help is not evidence. A diagnostic before a change is evidence',()=>{
+    const detail=game(0).run(`(()=>{
+      const L=CL_LABS.find(l=>l.id==='bf_acct');L.force=0;
+      clStart(L.id);clCmd('enable');
+      const reply=clCmd('show vlan brief ?'),help=rgLooked().proofed;
+      clStart(L.id);
+      ['enable','conf t','int gi0/5','do show vlan brief'].forEach(c=>clCmd(c));
+      return {reply,help,diagnostic:rgLooked().proofed};
+    })()`);
+    return [!detail.help && detail.diagnostic,detail];
+  });
+
+  check('05d','Every supplied repair with its final save should still close cleanly',()=>{
+    const detail=game(0).run(`(()=>{
+      const closed=[];
+      for(const L of CL_BF)for(let f=0;f<L.faults.length;f++){
+        L.force=f;clStart(L.id);
+        for(const [dev,cmds] of L.solution){
+          if(CL.devs.length>1)clSetDev(dev);
+          cmds.forEach(c=>clCmd(c));
+        }
+        if(clVerify()==='why'){
+          const fault=L.faults[f];
+          document.getElementById('clwhy').value=fault.t+'. '+fault.proof[0]+' shows this.';
+          whySubmit();rcPick(CL.rcAns);
+        }
+        if(CL.done && document.getElementById('cldone').innerHTML.includes('Real-gear clear'))closed.push(L.id+'-'+f);
+        delete L.force;
+      }
+      return {faults:CL_BF.reduce((n,l)=>n+l.faults.length,0),closed:closed.length};
+    })()`);
+    return [detail.closed===detail.faults && detail.faults>0,detail];
+  });
+
+  check('06a','Each selectable drill domain must constrain generated questions',()=>{
+    const detail=exams.map((_,i)=>game(i).run(`EXAM.drillDoms.map(d=>{
+      let outside=0;
+      for(let j=0;j<100;j++){const q=genQ({dom:String(d),type:'drills'});if(q.d!==d)outside++}
+      return [EXAM.code,d,outside];
+    })`)).flat();
+    return [detail.every(x=>!x[2]),detail];
+  });
+  check('06b','Drills should reach tools in games that have both tools and ports',()=>{
+    const detail=[0,3].map(i=>game(i).run(`(()=>{
+      let calls=0;const original=genTool;
+      genTool=function(){calls++;return original()};
+      for(let k=0;k<2000;k++)genDrill();
+      return [EXAM.code,EXAM.tools.length,calls];
+    })()`));
+    return [detail.every(x=>x[2]>0),detail];
+  });
+  check('06c','Custom mistakes must respect the selected domains',()=>{
+    const detail=game(0).run(`(()=>{
+      const items=[1,2].map(d=>WRITTEN.find(q=>domOf(q.obj)===d));
+      items.forEach(addMiss);
+      return customQs({type:'mistakes',doms:['1'],n:5}).map(q=>q.obj);
+    })()`);
+    return [detail.length===1 && detail[0].startsWith('1.'),detail];
+  });
+
+  check('06d','Written-only practice should stay in the selected domain',()=>{
+    const detail=exams.map((_,i)=>game(i).run(`(()=>{
+      let outside=0;
+      for(const dom of Object.keys(DOMS))for(let j=0;j<20;j++)if(String(genQ({dom,type:'written'}).d)!==dom)outside++;
+      return [EXAM.code,outside];
+    })()`));
+    return [detail.every(x=>!x[1]),detail];
+  });
+
+  check('07a','Custom Game with both timers off should never force a submission',()=>{
+    const detail=game(0).run(`(()=>{
+      startRound('custom',{doms:['1'],type:'written',n:5,qt:0,lim:0,end:true});
+      const seconds=R.deadline?(R.deadline-Date.now())/1000:null;
+      advance(451000);return {seconds,autoSubmitted:!!R.graded};
+    })()`);
+    return [!detail.autoSubmitted,detail];
+  });
+  check('07b','Custom Game in immediate feedback mode must expire on time',()=>{
+    const detail=game(0).run(`(()=>{
+      startRound('custom',{doms:['1'],type:'written',n:5,qt:0,lim:15,end:false});
+      const q=R.qs[0];advance(16*60000);
+      const stillOpen=app.innerHTML.includes('onclick="answer(');
+      if(stillOpen){q.cs.forEach(answer);if(q.multi)submitMulti()}
+      return {stillOpen,lateCredit:!!q.ok};
+    })()`);
+    return [!detail.stillOpen && !detail.lateCredit,detail];
+  });
+  check('07c','Subnet Sprint should reject a response after the deadline before the next tick',()=>{
+    const detail=game(0).run(`(()=>{
+      sprintStart();document.getElementById('spin').value=SP.q.ans;
+      SP.end=Date.now()-1;spCheck();sprintEnd();return {correct:SP.ok,best:S.spBest};
+    })()`);
+    return [!detail.correct && !detail.best,detail];
+  });
+
+  check('08a','Check answers twice on one sim should count one attempt',()=>{
+    const detail=game(0).run(`(()=>{
+      const s=EXAM.sims[0];startSim(s.id);
+      SM.data.rows.forEach((r,j)=>document.getElementById('p'+j).value=r.a);
+      submitSim();const first=S.obj[s.obj].a;
+      submitSim();return {first,second:S.obj[s.obj].a,readiness:readiness().pct};
+    })()`);
+    return [detail.first===detail.second,detail];
+  });
+  check('08b','A zero score today must not satisfy a sim quest through an older best',()=>{
+    const detail=game(0).run(`(()=>{
+      const s=EXAM.sims[0]; S.simBest[s.id]=100;
+      S.q={d:dayKey(),list:[{id:'sim',g:1,n:0,t:'Score 80%+ on a PBQ sim'}],claimed:false};
+      startSim(s.id);submitSim();return {credit:S.q.list[0].n,xp:S.xp};
+    })()`);
+    return [!detail.credit,detail];
+  });
+  check('08c','A replayed hands-on lab can fulfill a new daily completion quest',()=>{
+    const detail=game(1).run(`(()=>{
+      const l=LABS[0];S.labs[l.id]={stars:3,t:Date.now()-86400000};
+      S.q={d:dayKey(),list:[{id:'lab',g:1,n:0,t:'Finish a hands-on lab'}],claimed:false};
+      startLab(l.id);l.solution.forEach(([id,v])=>labSet(id,v,true));labCheck();
+      return {completed:S.labs[l.id].t===Date.now(),credit:S.q.list[0].n};
+    })()`);
+    return [detail.completed && !!detail.credit,detail];
+  });
+
+  check('08d','A fully answered 20-question Custom Game should satisfy its quest in delayed mode',()=>{
+    const detail=game(0).run(`(()=>{
+      S.q={d:dayKey(),list:[{id:'custom',g:20,n:0,t:'Answer 20 in a Custom Game'}],claimed:false};
+      startRound('custom',{doms:Object.keys(DOMS),type:'written',n:20,qt:0,lim:0,end:true});
+      R.qs.forEach((q,i)=>{navGo(i);q.cs.forEach(j=>navPick(j))});
+      const completed=R.qs.filter(qDone).length;navReview();endRound();
+      return {completed,credited:S.q.list[0].n};
+    })()`);
+    return [detail.completed===20 && detail.credited===20,detail];
+  });
+
+  check('09a','The picker should show saved Network+ progress',()=>{
+    const g=game(0);
+    g.run('record("1.1",true);addXp(400)');
+    g.run(read('exams.js'));g.run(scripts('index.html'));
+    const card=g.fields.exams.innerHTML.split('</a>').find(s=>s.includes('N10-009'));
+    const detail=g.run('[KEY,window.EXAMS.find(x=>x.code==="N10-009").saveKey]');
+    return [card.includes('400 XP'),detail];
+  });
+  check('09b','Each picker count should match its built question bank',()=>{
+    const detail=exams.map((_,i)=>{
+      const g=game(i);g.run(read('exams.js'));
+      return g.run(`[EXAM.code,Number(window.EXAMS.find(x=>x.code===EXAM.code).blurb.match(/(\\d+) original practice questions/)?.[1]),WRITTEN.length]`);
+    });
+    return [detail.every(x=>x[1]===x[2]),detail];
+  });
+  check('10','Each Tutor lesson should have the advertised three final questions',()=>{
+    const detail=exams.map((_,i)=>game(i).run(`(()=>{
+      const dist={};
+      for(const [o] of OBJS){
+        tutorStart(o);
+        const n=TU.steps.filter(s=>s.final).length;dist[n]=(dist[n]||0)+1;
+      }
+      return [EXAM.code,dist];
+    })()`));
+    return [detail.every(x=>Object.keys(x[1]).join()==='3'),detail];
+  });
+
+  // Trigger the actual activation listener in an isolated Cache Storage test double.
+  let pending;
+  const handlers={},deleted=[];
+  const sw=vm.createContext({
+    self:{addEventListener:(k,f)=>{handlers[k]=f},clients:{claim:async()=>{}}},
+    caches:{keys:async()=>['exam-forge-v0.1.0','other-study-game-v1','exam-forge-v'+JSON.parse(read('package.json')).version],delete:async k=>{deleted.push(k);return true}}
+  });
+  vm.runInContext(read('sw.js'),sw);
+  handlers.activate({waitUntil:p=>{pending=p}});
+  await pending;
+  check('11','A site update should preserve other applications’ offline caches',()=>[
+    deleted.length===1 && deleted[0]==='exam-forge-v0.1.0',{deleted}
+  ]);
+
+  for(const q of results)console.log(q.status.padEnd(5),q.id.padEnd(3),q.description,'\n         '+JSON.stringify(q.detail));
+  const fail=results.filter(x=>x.status==='FAIL').length,errors=results.filter(x=>x.status==='ERROR').length;
+  console.log(`\n${results.length} checks, ${results.length-fail-errors} passed, ${fail} failed, ${errors} harness errors`);
+  process.exitCode=errors?2:fail?1:0;
+}
+main().catch(e=>{console.error(e);process.exitCode=2});

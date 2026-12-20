@@ -125,7 +125,7 @@ function nlPick(j){const s=NL.s,f=NL.stage==="fault",ord=f?NL.fo:NL.xo,list=f?s.
 function nlNext(){const d=document.getElementById("nldiag");if(d)d.innerHTML=nlDiag()}
 function nlFinish(o){NL.done=true;const s=NL.s,eff=NL.probes<=6;const stars=(NL.faultOk?1:0)+(NL.fixOk?1:0)+(eff&&NL.faultOk?1:0);let xp=(NL.faultOk?20:0)+(NL.fixOk?20:0);
   if(eff&&NL.faultOk){xp+=10;addXp(10)}const prev=S.nlab[s.id];if(!prev||stars>prev.stars||(stars===prev.stars&&NL.probes<prev.probes))S.nlab[s.id]={stars,probes:NL.probes};
-  qev("case");if(stars===3)award("netlab");save();hud();if(stars===3){sfx("level");confetti(120)}
+  markActive();qev("case");if(stars===3)award("netlab");save();hud();if(stars===3){sfx("level");confetti(120)}
   const d=document.getElementById("nldiag");if(d)d.innerHTML=`<div class="fb"><b class="v">${NL.fixOk?"Correct!":"That's the fix."}</b>${o[2]}</div>
    <div class="card" style="text-align:center;margin-top:14px"><p class="sub">Ticket resolved · ${s.title}</p><div class="big">${"★".repeat(stars)}${"☆".repeat(3-stars)}</div>
    <p>${NL.faultOk?"✔":"✘"} Fault on the first try · ${NL.fixOk?"✔":"✘"} Fix on the first try · ${eff?"✔":"✘"} ${NL.probes} probes (6 or fewer for the efficiency star)</p><p class="mono">+${xp} XP</p>

@@ -72,6 +72,6 @@ sfx=function(k,lvl){if(!S.snd)return;try{if(!SFXC){const C=window.AudioContext||
    default:sfxTone(c,76,t,.08,{type:"sine",vol:.05})}}catch(e){}};
 try{document.addEventListener&&document.addEventListener("click",e=>{const b=e.target&&e.target.closest&&e.target.closest(".btn,.mode,.scen,.chipt,.back,.toggle,.daily");if(b&&!b.disabled)sfx("click")},true)}catch(e){}
 {const _aw=award;award=function(id){const had=S.ach[id];_aw(id);if(!had&&S.ach[id])sfx("achieve")}}
-{const _er=endRound;endRound=function(t){const r=R;_er(t);if(!r)return;if(r.lives!=null&&r.lives<=0)setTimeout(()=>sfx("gameover"),300);
+{const _er=finishRound;finishRound=function(t){const r=R;_er(t);if(!r)return;if(r.lives!=null&&r.lives<=0)setTimeout(()=>sfx("gameover"),300);
   else if(r.qs&&r.qs.length>=10&&r.qs.every(q=>q.ok||(q.pbq&&q.credit===1)))setTimeout(()=>sfx("perfect"),250)}}
 {const _g=grade;grade=function(q,picks){SFX_TO=!(picks&&picks.length);try{return _g(q,picks)}finally{SFX_TO=false}}}

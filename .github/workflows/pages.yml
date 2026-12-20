@@ -1,10 +1,13 @@
 # Publishes the website to the gh-pages branch (GitHub Pages) on every push to main.
-# Keeps the Android APK in downloads/ on that branch.
+# Publish only after the matching Android release is available.
 name: Publish site
 on:
   push:
     branches: [main]
   workflow_dispatch:
+concurrency:
+  group: publish-exam-forge
+  cancel-in-progress: true
 permissions:
   contents: write
 jobs:
@@ -20,9 +23,30 @@ jobs:
           sh scripts/build-www.sh
           touch www/.nojekyll
           cp README.md LICENSE LICENSE-CONTENT.md CONTRIBUTING.md www/
-          git fetch origin gh-pages --depth=1 || true
-          mkdir -p www/downloads
-          git show origin/gh-pages:downloads/exam-forge.apk > www/downloads/exam-forge.apk 2>/dev/null || rm -f www/downloads/exam-forge.apk
+      - name: Download and verify the matching release APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="v$(node -p "require('./package.json').version")"
+          name="exam-forge-$tag.apk"
+          # The release job runs alongside this workflow and may still be building.
+          for attempt in $(seq 1 100); do
+            if release=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" 2>/dev/null); then
+              digest=$(jq -r --arg name "$name" '.assets[] | select(.name == $name and .state == "uploaded") | .digest // empty' <<< "$release")
+              if [[ "$digest" == sha256:* ]]; then
+                gh release download "$tag" --pattern "$name" --dir "$RUNNER_TEMP" --clobber
+                echo "${digest#sha256:}  $RUNNER_TEMP/$name" | sha256sum --check
+                mkdir -p www/downloads
+                cp "$RUNNER_TEMP/$name" www/downloads/exam-forge.apk
+                git hash-object www/downloads/exam-forge.apk
+                exit 0
+              fi
+            fi
+            sleep 9
+          done
+          echo "::error::No verified APK available for $tag. Check the Release workflow."
+          exit 1
       - name: Push to gh-pages
         run: |
           cd www

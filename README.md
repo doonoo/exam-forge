@@ -48,14 +48,14 @@
 - **Study guide** for all 25 official objectives. Every bullet in the objectives is taught, with scenarios and common traps.
 - **548 original practice questions.** Each one has a detailed explanation, including why every wrong answer is wrong.
 - **Exam-style practice:** exhibits, "Choose two" questions, performance-based questions (PBQs), and a 90-question mock exam with flag-and-review. One of each mock's PBQs is a live Config Lab terminal, like the real exam's simulations.
-- **Hands-on labs:** 23 **Config Labs** where you type real commands on Cisco IOS-style switches and routers (VLANs, trunks, static routes, OSPF, LACP, NAT/PAT, STP root bridge, router-on-a-stick, FHRP, ACLs, port security, hardening, DHCP snooping, AAA, monitoring, IPv6), plus vendor-neutral wireless, cloud and DNS consoles. 6 **Break/Fix tickets** (a working network with one random fault: find it with show commands, fix only that, then name the root cause to close the ticket), an optional **real-gear mode** (no live checkmarks, IOS-style errors and `?` help, you submit when you think you're done), 15 Network Lab troubleshooting tickets with a clickable topology and a simulated terminal, a typed-answer subnetting trainer and a VLSM subnet planner.
+- **Hands-on labs:** 23 **Config Labs** where you type real commands on Cisco IOS-style switches and routers (VLANs, trunks, static routes, OSPF, LACP, NAT/PAT, STP root bridge, router-on-a-stick, FHRP, ACLs, port security, hardening, DHCP snooping, AAA, monitoring, IPv6), plus vendor-neutral wireless, cloud and DNS consoles. 6 **Break/Fix tickets** (a working network with one random fault: find it with show commands, fix only that, then name the root cause to close the ticket), an optional **real-gear mode** (no live checkmarks, IOS-style errors and `?` help, you submit when you think you're done), 15 Network Lab troubleshooting tickets with a clickable topology and a simulated terminal, a typed-answer subnetting trainer, a VLSM subnet planner and a 90-second Subnet Sprint.
 - **21 troubleshooting cases** that follow the CompTIA methodology step by step, showing command output after each right call, and 15 PBQ sims including firewall rule order and "allowed or denied?" puzzles that are generated fresh every time.
 - Network+ runs on the same engine as the other exams (since 1.13.0), so it has the same look and every shared feature below.
 
 ### Shared by every game
 
 - **Learn:** Coach for your weakest objectives, a step-by-step Tutor for every objective, cheat sheets, an Objectives Map, and confidence tags (Sure/Unsure/Guessing) with calibration.
-- **Play:** Custom Game, Daily Challenge, Rapid Fire (Classic, Blitz, Survival, Sprint, with Fever), Boss Battles with an HP bar, daily quests and chests, streak freezes and a weekly XP goal.
+- **Play:** Custom Game, Daily Challenge, Rapid Fire (Classic, Blitz, Survival, Sprint, with Fever), Boss Battles with an HP bar (24/30 to win), daily quests and chests, streak freezes and a weekly XP goal.
 - **Track:** pass estimate, score and readiness charts, objective heatmap and exam-day countdown.
 - **Feel:** 8 themes, text size, 16 offline music tracks (lo-fi, chiptune, synthwave, ambient, dubstep, techno, drum & bass, trance, piano, rock, punk, blues, boom bap, trap, G-funk and a boss theme) with a player (favorites, playlist, genre shuffles, Auto: Mix, previous/next), sound effects that climb with your combo, and full arcade effects (hit pops, combo callouts, Boss Battle arena, rank stamps).
 
@@ -101,7 +101,7 @@
 
 After the first visit, the website also works offline.
 
-**Your progress** is saved on your device only. Nothing is sent anywhere. To move to another device, or to keep a backup, use **Save & Backup** inside the game.
+**Your progress** is saved on your device only. Nothing is sent anywhere. To move to another device, or to keep a backup, use **Save & Backup** inside the game. Each file is tied to one exam. For older files without an exam identifier, check the filename before confirming. **Undo last restore** brings back the previous local save.
 
 ## Content rules
 
@@ -115,7 +115,7 @@ The source code is on the [`main` branch](https://github.com/doonoo/exam-forge/t
 
 ```bash
 npm install         # only needed for the Android app (Capacitor)
-npm test            # plays every mode headlessly and validates all content
+npm test            # rebuilds the pages, plays every mode and runs regression checks
 npm run build:exams # rebuilds exam pages made with the shared engine (content/ + engine/)
 npm start           # serves the site at http://localhost:3000
 npm run android:apk # builds the Android APK (needs the Android SDK + Java 21)
@@ -136,9 +136,10 @@ tests/                  Headless tests
 docs/DEV_GUIDE.md       How the game is built and how to add content
 ```
 
-**Publishing:**
-- **Website.** Every push to `main` runs the tests and publishes the site to `gh-pages`, using `.github/workflows/pages.yml`.
-- **Android releases.** Raise `version` in `package.json` (and add a `## x.y.z` section to CHANGELOG.md), put the new signed APK on gh-pages, then push to `main`. The Release workflow publishes a GitHub Release `vx.y.z` with the APK and that version's CHANGELOG notes. Pushing a `v1.2.3` tag or running the workflow by hand also works. It builds and signs the APK itself if the signing secrets are set, and otherwise attaches the signed APK already on the website. **Actions → Build Android APK** makes a quick test build.
+**Publishing**
+
+- **Website.** Every push to `main` runs the tests and builds the site. The Pages workflow waits for the matching release, checks the APK against its SHA-256 digest, and publishes both together to `gh-pages`.
+- **Android releases.** Raise the version in `package.json` and `package-lock.json`, update Android and the service worker as described below, and add a `## x.y.z` section to CHANGELOG.md. Push to `main`. With signing secrets configured, the Release workflow builds and signs the APK. It checks the signature, version and bundled game files before publishing `vx.y.z` with the changelog notes. Without signing secrets, supply a matching signed build on `gh-pages` first. **Actions → Build Android APK** still makes a test build.
 - **Updates.** Bump `VERSION` in `sw.js` so installed copies refresh. For the app, also raise `versionCode` and `versionName` in `android/app/build.gradle`.
 
 For more detail, see [docs/DEV_GUIDE.md](https://github.com/doonoo/exam-forge/blob/main/docs/DEV_GUIDE.md) and [CONTRIBUTING.md](https://github.com/doonoo/exam-forge/blob/main/CONTRIBUTING.md).

@@ -43,7 +43,9 @@ jobs:
       - name: Build and sign the APK (signing secrets present)
         if: steps.v.outputs.go == 'yes' && env.EF_KEYSTORE_BASE64 != ''
         run: |
-          npm ci && npm test && npm run android:sync
+          npm ci
+          npm test
+          npm run android:sync
           echo "$EF_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
           export EF_KEYSTORE="$RUNNER_TEMP/release.jks"
           (cd android && ./gradlew assembleRelease --no-daemon)
@@ -53,6 +55,22 @@ jobs:
         run: |
           git fetch --depth=1 origin gh-pages
           git show origin/gh-pages:downloads/exam-forge.apk > exam-forge.apk
+      - name: Verify APK signature, version and game files
+        if: steps.v.outputs.go == 'yes'
+        run: |
+          set -euo pipefail
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs exam-forge.apk
+          info=$("$tools/aapt" dump badging exam-forge.apk | sed -n '1p')
+          echo "$info"
+          code=$(awk '$1=="versionCode" {print $2; exit}' android/app/build.gradle)
+          [[ "$info" == *"name='io.github.doonoo.examforge'"* ]]
+          [[ "$info" == *"versionName='${TAG#v}'"* && "$info" == *"versionCode='$code'"* ]]
+          for file in index.html exams.js sw.js exams/*/index.html; do
+            unzip -p exam-forge.apk "assets/public/$file" | cmp - "$file"
+          done
+          sha256sum exam-forge.apk
+          git hash-object exam-forge.apk
       - name: Write release notes
         if: steps.v.outputs.go == 'yes'
         run: |

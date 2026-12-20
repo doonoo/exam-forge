@@ -40,7 +40,6 @@ function genSubHard(){
     c:lab(p),w:[lab(p+1),lab(p-1),lab(p+2)],
     ex:`Required hosts: <b>${total}</b>. Usable hosts = 2<sup>host bits</sup> − 2. A /${p+1} gives ${hh(p+1)}, which is too few. A /${p} gives ${hh(p)}, which fits, so <b>/${p}</b> is the smallest subnet that works. A /${p-1} (${hh(p-1)}) also fits but wastes addresses, and the question asks for the SMALLEST.`,
     why:[`A /${p+1} only gives ${hh(p+1)} usable hosts, fewer than the ${total} required.`,`A /${p-1} gives ${hh(p-1)} usable hosts. It works, but it's twice the size of /${p}, so it isn't the smallest.`,`A /${p+2} only gives ${hh(p+2)} usable hosts, far fewer than ${total}.`],gen:true,hard:true})}
-{const _gd=genDrill;genDrill=function(){const r=Math.random();if(EXAM.osi&&r<.12)return genOsi();if(EXAM.ipclass&&EXAM.subnet&&r<.2)return genIpClass();return _gd()}}
 if(EXAM.subnet){const _es=examSet;examSet=function(n){const qs=_es(n);const k=Math.max(1,Math.round(n*.03));let done=0;
   for(let i=0;i<qs.length&&done<k;i++){const q=qs[i];if(!q.pbq&&String(q.d)==="1"&&q.obj!=="1.7"&&Math.random()<.5){qs[i]=genSubHard();done++}}return qs}}
 
@@ -83,7 +82,7 @@ function achCheck(){if(ACHX_BUSY)return;ACHX_BUSY=true;try{const ans=Object.valu
   if(S.dchal&&S.dchal.streak>=7)award("streak7");if(S.dchal&&S.dchal.streak>=30)award("streak30");if(ans>=1000)award("centurion");
   if(Object.keys(S.unl||{}).filter(k=>S.unl[k]).length>=4)award("collector");if(level().l>=5)award("lv5");
   const cs=EXAM.cases||[];if(cs.length){if(cs.some(c=>S.cases[c.id]&&S.cases[c.id].stars===3))award("perfectcase");if(cs.every(c=>S.cases[c.id]))award("closer")}}catch(e){}ACHX_BUSY=false}
-{const _sv=save;save=function(){_sv.apply(this,arguments);achCheck()}}
-{const _er=endRound;endRound=function(t){const r=R;const exType=PF&&PF.type==="exam";_er(t);if(!r)return;
+{const _sv=save;save=function(){const ok=_sv.apply(this,arguments);achCheck();return ok}}
+{const _er=finishRound;finishRound=function(t){const r=R;const exType=PF&&PF.type==="exam";_er(t);if(!r)return;
   if(r.kind==="quick"&&exType&&r.qs.length===10&&r.qs.every(q=>q.ok))award("hardcore");
   if(r.kind==="blitz"&&r.score>=15)award("lightning");if(r.kind==="sprint"&&r.score>=22)award("pitcrew");if(r.rapid&&r.best>=20)award("unstoppable")}}

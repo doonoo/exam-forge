@@ -499,7 +499,7 @@ input[type=range]{accent-color:var(--accent);flex:1}
     <button class="sync snd skip" onclick="muNext()" title="Next track" aria-label="Next track">⏭</button><button id="sndbtn" class="sync snd" onclick="fxPanel()" title="Sound &amp; effects"><span class="eq"><i></i><i></i><i></i><i></i></span>🎵</button>
   </header>
   <main id="app"></main>
-  <div class="foot">Unofficial study game for the CompTIA A+ Core 2 (220-1202) exam. All questions are original. Not affiliated with or endorsed by CompTIA. CompTIA and A+ are trademarks of CompTIA, Inc. · <a href="../../index.html">All exams</a> · Free &amp; open source · v1.19.0</div>
+  <div class="foot">Unofficial study game for the CompTIA A+ Core 2 (220-1202) exam. All questions are original. Not affiliated with or endorsed by CompTIA. CompTIA and A+ are trademarks of CompTIA, Inc. · <a href="../../index.html">All exams</a> · Free &amp; open source · v1.20.0</div>
 </div>
 <div id="modal"></div>
 <div id="toast"></div>
@@ -3307,7 +3307,12 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;"
 const strip=s=>String(s).replace(/<[^>]+>/g,"");
 const DAY=864e5;function dayKey(t){const d=new Date(t||Date.now());return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 let keyHandler=null;document.addEventListener("keydown",e=>{if(keyHandler)keyHandler(e)});
-let timerId=null;function stopTimer(){if(timerId){clearInterval(timerId);timerId=null}}
+let timerId=null,roundTimerId=null;
+function stopQuestionTimer(){if(timerId!=null){clearInterval(timerId);timerId=null}}
+function stopTimer(){
+  stopQuestionTimer();
+  if(roundTimerId!=null){clearInterval(roundTimerId);roundTimerId=null}
+}
 function closeModal(){const m=document.getElementById("modal");if(m)m.innerHTML=""}
 function toast(h){const t=document.getElementById("toast");if(!t)return;t.innerHTML=h;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2600)}
 const DOMS=EXAM.domains,OBJS=EXAM.objs,OBJ_T=Object.fromEntries(OBJS);
@@ -3316,8 +3321,9 @@ const domOf=o=>+String(o).split(".")[0];
 /* ---------- state ---------- */
 const KEY=EXAM.key;
 function fresh(){return {v:1,xp:0,dom:{},obj:{},miss:[],ach:{},fc:{},studied:{},simBest:{},labs:{},cases:{},exams:[],daily:{last:"",streak:0,best:0},snd:true,theme:"dark",t:0}}
-let S=fresh();try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(fresh(),JSON.parse(raw))}catch(e){}
-function save(){S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+// Load after feature modules have extended fresh() with all defaults.
+let S=fresh();
+function save(){return persistProgress()}
 function record(o,ok){const d=domOf(o);for(const [m,k] of [[S.dom,d],[S.obj,o]]){m[k]=m[k]||{c:0,a:0};m[k].a++;if(ok)m[k].c++}}
 function markActive(){const t=dayKey(),y=dayKey(Date.now()-DAY);if(S.daily.last===t)return;S.daily.streak=S.daily.last===y?S.daily.streak+1:1;S.daily.best=Math.max(S.daily.best,S.daily.streak);S.daily.last=t;if(S.daily.streak>=7)award("week")}
 const RANKS=EXAM.ranks||["Rookie","Apprentice","Technician","Specialist","Pro","Expert","Master","Legend"];
@@ -3339,26 +3345,61 @@ function mk(base){const cs=[].concat(base.c),all=shuffle(cs.concat(base.w));cons
 function genPort(){const p=pick(EXAM.ports);const rev=Math.random()<.5;const others=sample(EXAM.ports.filter(x=>x!==p&&x[2]!==p[2]&&x[0]!==p[0]),3);
   return rev?mk({key:"pp"+p[0],obj:EXAM.portObj,prompt:`A technician needs to allow <b>${p[2]}</b> through a firewall. Which port does it use by default?`,c:p[0]+(p[1]?" ("+p[1]+")":""),w:others.map(o=>o[0]+(o[1]?" ("+o[1]+")":"")),ex:`${p[2]} uses ${p[0]} ${p[1]}. ${p[3]}`,why:others.map(o=>`${o[0]} is ${o[2]}.`),gen:true})
    :mk({key:"pn"+p[0],obj:EXAM.portObj,prompt:`A packet capture shows traffic to port <b>${p[0]}</b>${p[1]?" ("+p[1]+")":""}. Which protocol is this most likely?`,c:p[2],w:others.map(o=>o[2]),ex:`Port ${p[0]} is ${p[2]}. ${p[3]}`,why:others.map(o=>`${o[2]} uses port ${o[0]}.`),gen:true})}
-function genAcr(){const a=pick(EXAM.acr);const others=sample(EXAM.acr.filter(x=>x!==a),3);
+function genAcr(pool=EXAM.acr){const a=pick(pool);const others=sample(EXAM.acr.filter(x=>x!==a),3);
   return mk({key:"ac"+a[0],obj:a[2]||EXAM.portObj,prompt:`On the exam, what does the acronym <b>${esc(a[0])}</b> stand for?`,c:a[1],w:others.map(o=>o[1]),ex:`${a[0]} = ${a[1]}.${a[3]?" "+a[3]:""}`,why:others.map(o=>`That's ${o[0]}.`),gen:true})}
 function poolFor(f){return WRITTEN.filter(q=>(!f.dom||f.dom==="all"||domOf(q.obj)==f.dom)&&(!f.obj||q.obj===f.obj)&&(f.type!=="exam"||q.exhibit||Array.isArray(q.c)))}
-function genTool(){const T=EXAM.tools,t=pick(T);const rev=Math.random()<.5;const others=sample(T.filter(x=>x!==t&&x[1]!==t[1]&&x[0]!==t[0]),3);
+function genTool(pool=EXAM.tools){const T=EXAM.tools,t=pick(pool);const rev=Math.random()<.5;const others=sample(T.filter(x=>x!==t&&x[1]!==t[1]&&x[0]!==t[0]),3);
   return rev?mk({key:"tl"+t[0],obj:t[2],prompt:`A technician needs to <b>${t[1]}</b>. Which tool or command should be used?`,c:t[0],w:others.map(o=>o[0]),ex:`${t[0]}: ${t[1]}. ${t[3]||""}`,why:others.map(o=>`${o[0]} is used to ${o[1]}.`),gen:true})
    :mk({key:"tn"+t[0],obj:t[2],prompt:`What is <b>${esc(t[0])}</b> used for?`,c:t[1][0].toUpperCase()+t[1].slice(1),w:others.map(o=>o[1][0].toUpperCase()+o[1].slice(1)),ex:`${t[0]}: ${t[1]}. ${t[3]||""}`,why:others.map(o=>`That's ${o[0]}.`),gen:true})}
-function genDrill(){const r=Math.random(),P=(EXAM.ports||[]).length,T=(EXAM.tools||[]).length;if(P&&(r<.6||!EXAM.acr.length))return genPort();if(T&&(r<.6||!EXAM.acr.length))return genTool();return genAcr()}
-function genQ(f){f=f||{};const pool=poolFor(f);const drillOk=!f.obj&&(!f.dom||f.dom==="all"||EXAM.drillDoms.includes(+f.dom));if(f.type==="drills"&&drillOk)return genDrill();
-  const drills=f.drills!==false&&drillOk&&(!f.type||f.type==="mixed");
-  if(drills&&Math.random()<(f.drillShare||.12))return genDrill();return mk(pick(pool.length?pool:WRITTEN))}
+// Select the subject before drawing an item. Distractors can still use the full bank.
+function drillFamilies(domains){
+  const allowed=o=>!domains||domains.includes(String(domOf(o)));
+  const choices=[];
+  const acr=EXAM.acr.filter(a=>allowed(a[2]||EXAM.portObj));
+  const tools=(EXAM.tools||[]).filter(t=>allowed(t[2]));
+  if(acr.length)choices.push(()=>genAcr(acr));
+  if(tools.length)choices.push(()=>genTool(tools));
+  if(EXAM.ports?.length&&allowed(EXAM.portObj))choices.push(()=>genPort());
+  if(EXAM.osi&&allowed("1.1"))choices.push(genOsi);
+  if(EXAM.subnet&&allowed("1.7")){
+    choices.push(genSubnetMC);
+    if(EXAM.ipclass)choices.push(genIpClass);
+  }
+  return choices;
+}
+function genDrill(domains){
+  const draw=pick(drillFamilies(domains));
+  return draw?draw():null;
+}
+function genQ(f={}){
+  const domains=f.dom&&f.dom!=="all"?[String(f.dom)]:null;
+  const drillOk=!f.obj&&(!domains||EXAM.drillDoms.includes(+f.dom));
+  if(f.type==="drills")return drillOk?genDrill(domains):null;
+  const pool=poolFor(f);
+  if(f.drills!==false&&drillOk&&(!f.type||f.type==="mixed")&&Math.random()<(f.drillShare??.12)){
+    const q=genDrill(domains);if(q)return q;
+  }
+  return pool.length?mk(pick(pool)):null;
+}
 function examSet(n){/* domain-weighted, no repeats */const out=[],used=new Set();const ds=Object.keys(DOMS);const counts={};let tot=0;
   ds.forEach(d=>{counts[d]=Math.round(n*DOMS[d][1]/100);tot+=counts[d]});counts[ds[ds.length-1]]+=n-tot;
   ds.forEach(d=>{const pool=shuffle(WRITTEN.filter(q=>domOf(q.obj)==d));for(let i=0;i<counts[d];i++){const b=pool.find(q=>!used.has(q.key));if(b){used.add(b.key);out.push(mk(b))}else out.push(genDrill())}});return shuffle(out)}
 
 /* ---------- round engine ---------- */
 let R=null;
-function launch(o,qs){stopTimer();R=Object.assign({qs,i:0,score:0,xp:0,streak:0,best:0,t0:Date.now()},o);showQ()}
+function launch(o,qs){
+  stopTimer();
+  const round=R=Object.assign({qs,i:0,score:0,xp:0,streak:0,best:0,t0:Date.now()},o);
+  showQ();
+  if(round.deadline&&!round.finished)roundTimerId=setInterval(()=>{if(R===round)tickExam()},500);
+}
 function startRound(kind,arg){
-  if(kind==="practice")return launch({kind,name:"Practice",endless:true,f:arg||PF},[genQ(arg||PF)]);
-  if(kind==="quick")return launch({kind,name:"Quick 10"},Array.from({length:10},()=>genQ(PF)));
+  if(kind==="practice"||kind==="quick"){
+    const f=arg||PF,first=genQ(f);
+    if(!first){practiceSetup();return toast("No questions match. Try another domain or type.")}
+    if(kind==="practice")return launch({kind,name:"Practice",endless:true,f},[first]);
+    return launch({kind,name:"Quick 10"},[first,...Array.from({length:9},()=>genQ(f))]);
+  }
   if(kind==="obj")return launch({kind,name:"Objective "+arg,obj:arg},shuffle(poolFor({obj:arg})).slice(0,10).map(mk));
   if(kind==="boss")return launch({kind,name:"Boss Battle",pass:true},examSet(30));
   if(kind==="rapid")return launch({kind,name:"Rapid Fire",rapid:true,limit:25,points:0},Array.from({length:20},()=>genQ({drillShare:.35})));
@@ -3366,7 +3407,7 @@ function startRound(kind,arg){
   if(kind==="mock"){const qs=examSet(EXAM.questions-3);const pb=sample(EXAM.sims,3).map(mkPbq);if(typeof mkLabPbq==="function"&&(EXAM.labs||[]).length){const i=ri(pb.length),same=EXAM.labs.filter(L=>domOf(L.obj)===pb[i].d);pb[i]=mkLabPbq(pick(same.length?same:EXAM.labs))}return launch({kind,name:"Mock Exam",nav:true,deadline:Date.now()+EXAM.minutes*6e4},pb.concat(qs))}}
 function showQ(){window.scrollTo(0,0);const q=R.qs[R.i];if(R.nav)return showNavQ();const n=R.endless?"∞":R.qs.length;
   app.innerHTML=`<div class="topline"><button class="back" onclick="quitRound()">← Quit</button><span class="tag">${esc(R.name)}</span><span class="tag">Obj ${q.obj}</span>
-   <span class="counter">Q ${R.i+1}/${n} · ${R.rapid?R.points+" pts":R.score+" correct"}${R.streak>=3&&typeof GFX==="undefined"?" · 🔥"+R.streak:""}</span></div>
+   ${R.deadline?'<span id="clock"></span>':""}<span class="counter">Q ${R.i+1}/${n} · ${R.rapid?R.points+" pts":R.score+" correct"}${R.streak>=3&&typeof GFX==="undefined"?" · 🔥"+R.streak:""}</span></div>
    ${R.rapid?`<div class="timer"><i id="tbar"></i></div>`:""}
    <div class="prompt">${q.prompt}${q.multi?` <span class="choose">(Choose ${q.cs.length===2?"two":q.cs.length}.)</span>`:""}</div>
    ${q.exhibit?`<div class="log exhibit"><div class="xh">EXHIBIT</div>${q.exhibit}</div>`:""}
@@ -3374,77 +3415,148 @@ function showQ(){window.scrollTo(0,0);const q=R.qs[R.i];if(R.nav)return showNavQ
    ${q.multi?`<div class="row"><button class="btn" id="msub" onclick="submitMulti()" disabled>Submit</button><span class="sub" id="mcount">0/${q.cs.length} selected</span></div>`:""}
    <div id="after"></div>`;
   keyHandler=e=>{const k=+e.key;if(!q.answered&&k>=1&&k<=q.opts.length)answer(k-1);else if(q.answered&&e.key==="Enter")nextQ()};
-  if(R.rapid){const lim=R.limit*1000*(q.multi||q.exhibit?1.6:1),st=Date.now();q.t0=st;stopTimer();timerId=setInterval(()=>{const left=lim-(Date.now()-st);const b=document.getElementById("tbar");if(b)b.style.width=Math.max(0,left/lim*100)+"%";if(left<=0){stopTimer();if(!q.answered)grade(q,[])}},100)}}
-function answer(i){const q=R.qs[R.i];if(q.answered)return;if(q.multi){const j=q.sel.indexOf(i);if(j>=0)q.sel.splice(j,1);else if(q.sel.length<q.cs.length)q.sel.push(i);
+  if(R.rapid)startQuestionTimer(q,R.limit*1000*(q.multi||q.exhibit?1.6:1));
+  if(R.deadline)tickExam();
+}
+function startQuestionTimer(q,ms){
+  stopQuestionTimer();
+  q.t0=Date.now();q.until=q.t0+ms;
+  timerId=setInterval(()=>{
+    if(roundClosed()||R.qs[R.i]!==q||q.answered)return;
+    const left=q.until-Date.now(),bar=document.getElementById("tbar");
+    if(bar)bar.style.width=Math.max(0,left/ms*100)+"%";
+    if(left<=0)grade(q,[]);
+  },100);
+}
+function canAnswer(){
+  if(roundClosed()||R.nav)return false;
+  const q=R.qs[R.i];
+  if(q.answered)return false;
+  if(q.until&&Date.now()>=q.until){grade(q,[]);return false}
+  return true;
+}
+function answer(i){if(!canAnswer())return;const q=R.qs[R.i];if(q.multi){const j=q.sel.indexOf(i);if(j>=0)q.sel.splice(j,1);else if(q.sel.length<q.cs.length)q.sel.push(i);
     const b=document.getElementById("o"+i);if(b&&b.classList)b.classList.toggle("sel",q.sel.includes(i));const s=document.getElementById("msub");if(s)s.disabled=q.sel.length!==q.cs.length;const c=document.getElementById("mcount");if(c)c.textContent=`${q.sel.length}/${q.cs.length} selected`;return}
   grade(q,[i])}
-function submitMulti(){const q=R.qs[R.i];if(q.sel.length===q.cs.length)grade(q,q.sel.slice())}
+function submitMulti(){if(!canAnswer())return;const q=R.qs[R.i];if(q.sel.length===q.cs.length)grade(q,q.sel.slice())}
 function whyHtml(q){const wr=q.opts.map((o,i)=>[o,i]).filter(([o,i])=>!q.cs.includes(i));const pk=q.pick||q.sel||[];
   return wr.length&&q.why?`<div class="why"><b>Why the other answers are wrong</b>${wr.map(([o,i])=>{const k=q.w.indexOf(o),mine=pk.includes(i);return `<div class="wy${mine?" mine":""}"><span class="x">✘</span> ${mine?`<span class="yp">Your pick:</span> `:""}<b>${o}</b><br><span class="sub">${q.why[k]||""}</span></div>`}).join("")}</div>`:""}
-function grade(q,picks){stopTimer();q.answered=true;q.pick=picks.slice().sort((a,b)=>a-b);q.ok=q.pick.join()===q.cs.join();record(q.obj,q.ok);markActive();
+function grade(q,picks){stopQuestionTimer();q.answered=true;q.pick=picks.slice().sort((a,b)=>a-b);q.ok=q.pick.join()===q.cs.join();record(q.obj,q.ok);markActive();
   if(q.ok){R.score++;R.streak++;R.best=Math.max(R.best,R.streak);const x=R.rapid?0:q.gen?5:10;R.xp+=x;if(R.rapid){const left=Math.max(0,R.limit*1000-(Date.now()-q.t0));R.points+=Math.round(100+left/100)*Math.min(4,1+Math.floor(R.streak/3))}
     if(missHit(q.key)==="grad")award("review");sfx("ok");award("first");if(R.streak>=10)award("ten")}else{R.streak=0;addMiss(q);sfx("bad")}
   q.opts.forEach((_,i)=>{const b=document.getElementById("o"+i);if(!b)return;b.disabled=true;if(b.classList){if(q.cs.includes(i))b.classList.add("ok");else if(q.pick.includes(i))b.classList.add("bad");else b.classList.add("dim")}});
   const s=document.getElementById("msub");if(s)s.style.display="none";const a=document.getElementById("after");
   if(a)a.innerHTML=`<div class="fb ${q.ok?"":"no"}"><b class="v">${q.ok?"✔ Correct":q.pick.length?"✘ Not quite":"⏱ Time's up"}</b>${q.ex}</div>${whyHtml(q)}
    <div class="row"><button class="btn" onclick="nextQ()">${R.endless||R.i<R.qs.length-1?"Next →":"See results"}</button>${R.endless?`<button class="btn ghost" onclick="endRound()">End session</button>`:""}</div>`;save()}
-function nextQ(){if(R.endless){R.qs.push(genQ(R.f));R.i++;return showQ()}if(R.i<R.qs.length-1){R.i++;showQ()}else endRound()}
+function nextQ(){if(roundClosed())return;if(R.endless){R.qs.push(genQ(R.f));R.i++;return showQ()}if(R.i<R.qs.length-1){R.i++;showQ()}else endRound()}
 function quitRound(){stopTimer();R=null;home()}
-function endRound(){stopTimer();if(R.nav)navGradeAll();const qs=R.qs.filter(q=>q.answered);const n=R.nav?R.qs.length:qs.length;
-  const pts=(R.nav?R.qs:qs).reduce((t,q)=>t+(q.pbq?(q.credit||0):q.ok?1:0),0),pct=n?Math.round(pts/n*100):0;
-  let head="",extra="";
-  if(R.kind==="mock"||R.kind==="boss"){const sc=scaled(pct),pass=sc>=EXAM.pass;S.exams.push({k:R.kind,p:pct,t:Date.now()});S.exams=S.exams.slice(-60);if(pass)award(R.kind==="mock"?"mock":"boss");
-    head=`<div class="big">${pct}%</div><p><b>Estimated scaled score: ${sc}</b> / 900 · pass line ${EXAM.pass} · ${pass?"✅ PASS":"❌ Not yet"}</p><p class="sub" style="font-size:12px">A rough linear estimate (100 + 8 × percent). CompTIA's real scoring isn't published.</p>`}
+// Guard every result, reward, audio and achievement hook at the single entry point.
+function endRound(){
+  if(!R||R.finished)return;
+  R.finished=true;
+  stopTimer();keyHandler=null;closeModal();
+  if(R.nav)navGradeAll();
+  finishRound();
+}
+function scoredItem(r,q){return r.nav||r.timedOut||q.answered}
+function roundScore(r){
+  const qs=r.qs.filter(q=>scoredItem(r,q));
+  const pts=qs.reduce((t,q)=>t+(q.pbq?(q.credit||0):q.ok?1:0),0);
+  return {n:qs.length,pts,pct:qs.length?Math.round(100*pts/qs.length):0};
+}
+const bossTarget=n=>Math.ceil(n*.8);
+function finishRound(){
+  const {n,pct}=roundScore(R);
+  let head="";
+  if(R.kind==="mock"||R.kind==="boss"){
+    const boss=R.kind==="boss",sc=scaled(pct);
+    const pass=boss?R.score>=bossTarget(n):sc>=EXAM.pass;
+    S.exams.push({k:R.kind,p:pct,t:Date.now()});S.exams=S.exams.slice(-60);
+    if(pass)award(R.kind);
+    head=`<div class="big">${pct}%</div>`+(boss
+      ?`<p><b>${pass?"Boss defeated!":"Keep practicing"}</b> · ${R.score}/${n} correct · ${bossTarget(n)} needed to win</p>`
+      :`<p><b>Estimated scaled score: ${sc}</b> / 900 · pass line ${EXAM.pass} · ${pass?"✅ PASS":"❌ Not yet"}</p><p class="sub" style="font-size:12px">A rough linear estimate (100 + 8 × percent). CompTIA's real scoring isn't published.</p>`);
+  }
   else if(R.rapid)head=`<div class="big">${R.points.toLocaleString()} pts</div><p>${R.score}/${n} correct · best streak ${R.best}</p>`;
   else head=`<div class="big">${R.score}/${n}</div><p>${pct}% correct${R.best>=3?" · best streak "+R.best:""}</p>`;
   if(!R.nav&&n>=10&&R.score===n)award("perfect");addXp(R.xp+(R.rapid?Math.round(R.points/200):0));
-  const dt=Object.keys(DOMS).map(d=>{const dq=R.qs.filter(q=>q.d==d&&(q.answered||R.nav));if(!dq.length)return "";const c=dq.reduce((t,q)=>t+(q.pbq?(q.credit||0):q.ok?1:0),0);return `<tr><td>${d}.0 ${DOMS[d][0]}</td><td class="mono">${Math.round(c*10)/10}/${dq.length}</td><td class="mono">${Math.round(c/dq.length*100)}%</td></tr>`}).join("");
-  const missed=R.qs.filter(q=>(q.answered||R.nav)&&!q.ok);
-  const ml=missed.slice(0,40).map(q=>q.pbq?`<div class="miss"><div class="q"><span class="tag">Obj ${q.obj}</span><span class="tag hardtag">PBQ</span> ${esc(q.s.title)}: ${Math.round((q.credit||0)*100)}% credit</div><table class="cheat">${(q.rowRes||[]).map(r=>`<tr><td>${r.l}</td><td style="color:${r.good?"var(--green)":"var(--red)"}">${r.good?"✔":"✘"} ${esc(r.mine)}</td><td>${r.good?"":"✔ "+esc(r.ans)}</td></tr>`).join("")}</table>${q.lab?labSolHtml(q.L):""}<div class="row"><button class="btn ghost" onclick="${q.lab?`startLab('${q.L.id}')`:`startSim('${q.s.id}')`}">${q.lab?"Practice this lab →":"Practice this sim →"}</button></div></div>`
-    :`<div class="miss"><div class="q"><span class="tag">Obj ${q.obj}</span>${q.prompt}</div>${q.exhibit?`<div class="log exhibit" style="margin:6px 0">${q.exhibit}</div>`:""}<div class="a">✔ ${[].concat(q.c).join(" + ")}</div>${q.pick&&q.pick.length?`<div class="sub">You chose: ${q.pick.map(i=>q.opts[i]).join(" + ")}</div>`:`<div class="sub">${R.nav?"Not answered":"Time ran out"}</div>`}<div class="sub" style="margin-top:4px">${q.ex}</div></div>`).join("");
+  const dt=Object.keys(DOMS).map(d=>{const dq=R.qs.filter(q=>q.d==d&&scoredItem(R,q));if(!dq.length)return "";const c=dq.reduce((t,q)=>t+(q.pbq?(q.credit||0):q.ok?1:0),0);return `<tr><td>${d}.0 ${DOMS[d][0]}</td><td class="mono">${Math.round(c*10)/10}/${dq.length}</td><td class="mono">${Math.round(c/dq.length*100)}%</td></tr>`}).join("");
+  const missed=R.qs.filter(q=>scoredItem(R,q)&&!q.ok);
+  const ml=missed.length?missedHtml(missed,40):"";
   const again=R.kind==="obj"?`startRound('obj','${R.obj}')`:`startRound('${R.kind}')`;
   app.innerHTML=`<div class="topline"><button class="back" onclick="home()">← Home</button><span class="tag">${esc(R.name)} · results</span></div>
+   ${R.timedOut?'<p class="sub">⏱ Time is up. Your round was submitted automatically.</p>':""}
    <div class="card" style="text-align:center">${head}<p class="mono">+${R.xp+(R.rapid?Math.round(R.points/200):0)} XP</p>
    <div class="row" style="justify-content:center"><button class="btn" onclick="${again}">Play again</button>${S.miss.length?`<button class="btn ghost" onclick="startRound('review')">Review mistakes (${missDueN()} due)</button>`:""}<button class="btn ghost" onclick="home()">Home</button></div></div>
    ${dt?`<h2>By domain</h2><div class="card"><table class="cheat">${dt}</table></div>`:""}
-   ${ml?`<h2>Review what you missed</h2>${ml}`:""}`;keyHandler=null;save()}
+   ${ml?`<h2>Review what you missed (${missed.length})</h2><div id="missedList">${ml}</div>`:""}`;keyHandler=null;save()}
+function moreMisses(limit){
+  if(!R||!R.finished)return;
+  const missed=R.qs.filter(q=>scoredItem(R,q)&&!q.ok);
+  document.getElementById("missedList").innerHTML=missedHtml(missed,limit);
+}
+function missedHtml(missed,limit){
+  const html=missed.slice(0,limit).map(q=>q.pbq?`<div class="miss"><div class="q"><span class="tag">Obj ${q.obj}</span><span class="tag hardtag">PBQ</span> ${esc(q.s.title)}: ${Math.round((q.credit||0)*100)}% credit</div><table class="cheat">${(q.rowRes||[]).map(r=>`<tr><td>${r.l}</td><td style="color:${r.good?"var(--green)":"var(--red)"}">${r.good?"✔":"✘"} ${esc(r.mine)}</td><td>${r.good?"":"✔ "+esc(r.ans)}</td></tr>`).join("")}</table>${q.lab?labSolHtml(q.L):""}<div class="row"><button class="btn ghost" onclick="${q.lab?`startLab('${q.L.id}')`:`startSim('${q.s.id}')`}">${q.lab?"Practice this lab →":"Practice this sim →"}</button></div></div>`
+    :`<div class="miss"><div class="q"><span class="tag">Obj ${q.obj}</span>${q.prompt}</div>${q.exhibit?`<div class="log exhibit" style="margin:6px 0">${q.exhibit}</div>`:""}<div class="a">✔ ${[].concat(q.c).join(" + ")}</div>${q.pick&&q.pick.length?`<div class="sub">You chose: ${q.pick.map(i=>q.opts[i]).join(" + ")}</div>`:`<div class="sub">${R.nav?"Not answered":"Time ran out"}</div>`}<div class="sub" style="margin-top:4px">${q.ex}</div></div>`).join("");
+  return html+(missed.length>limit?`<button class="btn ghost" onclick="moreMisses(${limit+40})">Show more (${missed.length-limit} left)</button>`:"");
+}
 const scaled=p=>Math.max(100,Math.min(900,Math.round((100+8*p)/10)*10));
 
 /* ---------- mock exam: navigation, flags, PBQs ---------- */
 function mkPbq(s){const data=simBuild(s);return {pbq:true,key:"pbq_"+s.id,s,data,d:domOf(s.obj),obj:s.obj,ans:[],prompt:s.title}}
 function qDone(q){return q.pbq?q.data.rows.every((r,i)=>q.ans[i]):q.sel.length===q.cs.length}
 function navTop(){const a=R.qs.filter(qDone).length,f=R.qs.filter(q=>q.flag).length;return `<span id="clock"></span> · Q ${R.i+1}/${R.qs.length} · ${a} answered${f?" · 🚩 "+f:""}`}
-function tickExam(){const c=document.getElementById("clock");const left=R.deadline-Date.now();if(c)c.textContent=left>0?`${Math.floor(left/6e4)}:${String(Math.floor(left%6e4/1000)).padStart(2,"0")} left`:"time's up";if(left<=0&&!R.graded){stopTimer();endRound();const a=document.querySelector&&document.querySelector(".big");if(app.innerHTML.indexOf("time's up")<0)app.innerHTML=`<p class="sub">⏱ time's up: your exam was submitted automatically.</p>`+app.innerHTML}}
-function showNavQ(){window.scrollTo(0,0);const q=R.qs[R.i],n=R.qs.length;
+function roundClosed(){
+  if(!R||R.finished)return true;
+  if(R.deadline==null||Date.now()<R.deadline)return false;
+  R.timedOut=true;
+  endRound();
+  return true;
+}
+function tickExam(){
+  if(roundClosed())return;
+  const c=document.getElementById("clock");
+  if(!c)return;
+  if(R.deadline==null){c.textContent="Untimed";return}
+  const seconds=Math.max(0,Math.ceil((R.deadline-Date.now())/1000));
+  c.textContent=`${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,"0")} left`;
+}
+function showNavQ(){if(roundClosed())return;window.scrollTo(0,0);const q=R.qs[R.i],n=R.qs.length;
   const body=q.lab?labPbqBody(q):q.pbq?`<div class="prompt">${q.data.inst}</div><div class="simtab">${q.data.rows.map((r,i)=>`<div class="simrow"><div class="sl">${r.l}</div><div class="sc"><select id="pq${i}" onchange="pbqSet(${i},this.value)"><option value="">Choose…</option>${q.data.choices.map(c=>`<option ${q.ans[i]===c?"selected":""}>${esc(c)}</option>`).join("")}</select></div></div>`).join("")}</div><p class="sub" style="font-size:12px">Performance-based question: partial credit for each correct row. You can change it until you submit.</p>`
    :`<div class="prompt">${q.prompt}${q.multi?` <span class="choose">(Choose ${q.cs.length===2?"two":q.cs.length}.)</span>`:""}</div>${q.exhibit?`<div class="log exhibit"><div class="xh">EXHIBIT</div>${q.exhibit}</div>`:""}<div class="opts">${q.opts.map((o,i)=>`<button class="opt ${q.sel.includes(i)?"sel":""}" id="o${i}" onclick="navPick(${i})"><span class="k">${i+1}</span><span>${o}</span></button>`).join("")}</div>`;
-  app.innerHTML=`<div class="topline"><button class="back" onclick="quitRound()">← Quit</button><span class="tag">MOCK EXAM</span>${q.pbq?`<span class="tag hardtag">PBQ · ${esc(q.s.title)}</span>`:""}<span class="counter" id="topinfo">${navTop()}</span></div>
+  app.innerHTML=`<div class="topline"><button class="back" onclick="quitRound()">← Quit</button><span class="tag">${esc(R.name.toUpperCase())}</span>${q.pbq?`<span class="tag hardtag">PBQ · ${esc(q.s.title)}</span>`:""}<span class="counter" id="topinfo">${navTop()}</span></div>
    <div class="timer"><i style="width:${(R.i+1)/n*100}%;background:var(--red)"></i></div>${body}
    <div class="row navbar"><button class="btn ghost" onclick="navGo(${R.i-1})" ${R.i?"":"disabled"}>← Previous</button><button class="btn ghost ${q.flag?"flagon":""}" onclick="navFlag()">${q.flag?"🚩 Flagged":"🏳️ Flag for review"}</button>
    ${R.i<n-1?`<button class="btn" onclick="navGo(${R.i+1})">Next →</button>`:""}<button class="btn ${R.i<n-1?"ghost":""}" onclick="navReview()" style="margin-left:auto">Review &amp; submit</button></div>
    <details class="navgrid-wrap"><summary>Question navigator</summary>${navGrid()}</details>`;
-  tickExam();if(!timerId)timerId=setInterval(tickExam,1000);
+  tickExam();if(R.finished)return;
   keyHandler=e=>{if(e.target&&/INPUT|SELECT/.test(e.target.tagName||""))return;const k=+e.key;if(!q.pbq&&k>=1&&k<=q.opts.length)navPick(k-1);else if(e.key==="ArrowRight"&&R.i<n-1)navGo(R.i+1);else if(e.key==="ArrowLeft"&&R.i)navGo(R.i-1)}}
 function navGrid(){return `<div class="navgrid">${R.qs.map((q,i)=>`<button class="ng ${qDone(q)?"done":""} ${q.flag?"fl":""} ${i===R.i?"cur":""}" onclick="navGo(${i})">${i+1}${q.flag?"🚩":""}</button>`).join("")}</div>`}
-function navPick(i){const q=R.qs[R.i];if(q.pbq)return;if(q.multi){const j=q.sel.indexOf(i);if(j>=0)q.sel.splice(j,1);else{if(q.sel.length>=q.cs.length)q.sel.shift();q.sel.push(i)}}else q.sel=[i];
+function navPick(i){if(roundClosed())return;const q=R.qs[R.i];if(q.pbq)return;if(q.multi){const j=q.sel.indexOf(i);if(j>=0)q.sel.splice(j,1);else{if(q.sel.length>=q.cs.length)q.sel.shift();q.sel.push(i)}}else q.sel=[i];
   q.opts.forEach((_,k)=>{const b=document.getElementById("o"+k);if(b&&b.classList)b.classList.toggle("sel",q.sel.includes(k))});const t=document.getElementById("topinfo");if(t){t.innerHTML=navTop();tickExam()}}
-function pbqSet(i,v){const q=R.qs[R.i];if(!q||!q.pbq)return;q.ans[i]=v;const t=document.getElementById("topinfo");if(t){t.innerHTML=navTop();tickExam()}}
-function navFlag(){const q=R.qs[R.i];q.flag=!q.flag;showNavQ()}
-function navGo(i){if(i<0||i>=R.qs.length)return;R.i=i;showNavQ()}
-function navReview(){window.scrollTo(0,0);const un=R.qs.map((q,i)=>i).filter(i=>!qDone(R.qs[i])),fl=R.qs.map((q,i)=>i).filter(i=>R.qs[i].flag);
+function pbqSet(i,v){if(roundClosed())return;const q=R.qs[R.i];if(!q||!q.pbq)return;q.ans[i]=v;const t=document.getElementById("topinfo");if(t){t.innerHTML=navTop();tickExam()}}
+function navFlag(){if(roundClosed())return;const q=R.qs[R.i];q.flag=!q.flag;showNavQ()}
+function navGo(i){if(roundClosed())return;if(i<0||i>=R.qs.length)return;R.i=i;showNavQ()}
+function navReview(){if(roundClosed())return;keyHandler=null;window.scrollTo(0,0);const un=R.qs.map((q,i)=>i).filter(i=>!qDone(R.qs[i])),fl=R.qs.map((q,i)=>i).filter(i=>R.qs[i].flag);
   const jump=a=>a.length?a.map(i=>`<button class="ng" onclick="navGo(${i})">${i+1}</button>`).join(""):`<span class="sub">None</span>`;
-  app.innerHTML=`<div class="topline"><button class="back" onclick="navGo(${R.i})">← Back to question ${R.i+1}</button><span class="tag">MOCK EXAM · REVIEW</span><span class="counter"><span id="clock"></span></span></div>
+  app.innerHTML=`<div class="topline"><button class="back" onclick="navGo(${R.i})">← Back to question ${R.i+1}</button><span class="tag">${esc(R.name.toUpperCase())} · REVIEW</span><span class="counter"><span id="clock"></span></span></div>
    <h1>Review your answers</h1><div class="card"><p><b>${R.qs.length-un.length}</b> of ${R.qs.length} answered · <b>${un.length}</b> unanswered · <b>${fl.length}</b> flagged</p>
    <h3>Unanswered</h3><div class="navgrid">${jump(un)}</div><h3>Flagged</h3><div class="navgrid">${jump(fl)}</div>
    <div class="row"><button class="btn" onclick="navSubmitAsk(${un.length})">Submit exam</button></div><p class="sub" style="font-size:12px">There's no penalty for guessing, so never leave a question blank.</p></div>`;tickExam()}
-function navSubmitAsk(un){document.getElementById("modal").innerHTML=`<div class="modal"><div class="card"><h3 style="margin-top:0">Submit the exam?</h3><p class="sub">${un?`<b>${un}</b> unanswered question${un>1?"s":""} will be scored as wrong. `:""}You can't change answers after submitting.</p><div class="row"><button class="btn" onclick="closeModal();endRound()">Submit</button><button class="btn ghost" onclick="closeModal()">Keep reviewing</button></div></div></div>`}
-function navGradeAll(){if(R.graded)return;R.graded=true;R.qs.forEach(q=>{if(q.lab){labPbqGrade(q);return}if(q.pbq){let ok=0;q.rowRes=q.data.rows.map((r,i)=>{const g=q.ans[i]===r.a;if(g)ok++;record(q.obj,g);return {l:r.l,good:g,mine:q.ans[i]||"—",ans:r.a}});q.credit=ok/q.data.rows.length;q.ok=q.credit===1;q.answered=true;R.xp+=ok*4;return}
+function navSubmitAsk(un){if(roundClosed())return;keyHandler=null;document.getElementById("modal").innerHTML=`<div class="modal"><div class="card"><h3 style="margin-top:0">Submit the ${R.kind==="mock"?"exam":"game"}?</h3><p class="sub">${un?`<b>${un}</b> unanswered question${un>1?"s":""} will be scored as wrong. `:""}You can't change answers after submitting.</p><div class="row"><button class="btn" onclick="closeModal();endRound()">Submit</button><button class="btn ghost" onclick="closeModal()">Keep reviewing</button></div></div></div>`}
+function navGradeAll(){if(R.graded)return;R.graded=true;R.qs.forEach(q=>{if(q.lab){
+    if(!q.touched){
+      q.credit=0;q.ok=false;q.answered=false;
+      q.rowRes=q.data.rows.map(r=>({l:r.l,good:false,mine:"Not attempted",ans:"See solution"}));
+    }else labPbqGrade(q);
+    return;
+  }if(q.pbq){let ok=0;q.rowRes=q.data.rows.map((r,i)=>{const g=q.ans[i]===r.a;if(g)ok++;record(q.obj,g);return {l:r.l,good:g,mine:q.ans[i]||"—",ans:r.a}});q.credit=ok/q.data.rows.length;q.ok=q.credit===1;q.answered=true;R.xp+=ok*4;return}
   if(!qDone(q))return;q.answered=true;q.pick=q.sel.slice().sort((a,b)=>a-b);q.ok=q.pick.join()===q.cs.join();record(q.obj,q.ok);if(q.ok){R.score++;R.xp+=12;if(missHit(q.key)==="grad")award("review")}else addMiss(q)});markActive()}
 
 /* ---------- review mistakes: spaced repetition (due → 1 day → 3 days → graduate) ---------- */
 const GAP=[1,3],GRAD=3;
 const isDue=(m,n)=>!(m.due>(n||Date.now()));function missDueN(){return S.miss.filter(m=>isDue(m)).length}
-function missPick(n){const now=Date.now();return shuffle(S.miss.filter(m=>isDue(m,now))).concat(S.miss.filter(m=>!isDue(m,now)).sort((a,b)=>a.due-b.due)).slice(0,n)}
+function missPick(n,pile=S.miss){const now=Date.now();return shuffle(pile.filter(m=>isDue(m,now))).concat(pile.filter(m=>!isDue(m,now)).sort((a,b)=>a.due-b.due)).slice(0,n)}
 function addMiss(q){if(q.pbq||q.gen)return;const e=S.miss.find(m=>m.key===q.key);if(e){e.box=0;e.due=0;return}S.miss.push({key:q.key,box:0,due:0});if(S.miss.length>80)S.miss.shift()}
 function missHit(k){const m=S.miss.find(x=>x.key===k);if(!m||!isDue(m))return false;m.box++;if(m.box>=GRAD){S.miss=S.miss.filter(x=>x!==m);return "grad"}m.due=Date.now()+GAP[m.box-1]*DAY;return "step"}
 function fromMiss(m){const b=WRITTEN.find(q=>q.key===m.key);return b?mk(b):genDrill()}
@@ -3457,7 +3569,7 @@ function practiceSetup(){stopTimer();keyHandler=null;window.scrollTo(0,0);if(!PF
   const T=[["mixed","Mixed (everything)"],["written","Written questions"],["exam","Exam-style only (exhibits & Choose two)"]].concat(drillOk?[["drills","Drills: ports, acronyms, tools"]]:[]);if(PF.type==="drills"&&!drillOk)PF.type="mixed";
   app.innerHTML=`<div class="topline"><button class="back" onclick="home()">← Home</button></div><h1>🎯 Practice Questions</h1><p class="sub">No timer, no score pressure, no end. Questions keep coming with full explanations until you press <b>End session</b>. You get a summary when you stop.</p>
    <div class="card"><h3 style="margin-top:0">Domain</h3>${pfChips([["all","All domains"]].concat(Object.entries(DOMS).map(([d,v])=>[d,d+".0 "+v[0]])),v=>PF.dom==v&&!PF.obj,v=>`PF.dom='${v}';PF.obj=''`)}
-   <h3>Or one objective</h3><select id="objsel" class="pfsel" onchange="PF.obj=this.value;practiceSetup()"><option value="">Any objective</option>${OBJS.map(([o,t])=>`<option value="${o}" ${PF.obj===o?"selected":""}>${o} ${esc(t.slice(0,70))}</option>`).join("")}</select>
+   <h3>Or one objective</h3><select id="objsel" class="pfsel" onchange="PF.obj=this.value;if(PF.obj)PF.dom='all';practiceSetup()"><option value="">Any objective</option>${OBJS.map(([o,t])=>`<option value="${o}" ${PF.obj===o?"selected":""}>${o} ${esc(t.slice(0,70))}</option>`).join("")}</select>
    <h3>Question type</h3>${pfChips(T,v=>PF.type===v,v=>`PF.type='${v}'`)}
    <p class="sub" style="font-size:13px;margin:10px 0 0">${PF.type==="drills"?"Quick-recall drills generated from the exam's lists.":n+" question"+(n===1?"":"s")+" in this selection."+(PF.type==="mixed"&&drillOk?" Mixed also slips in a few drills.":"")}</p>
    <div class="row"><button class="btn" onclick="${n||PF.type==="drills"?"startRound('practice',Object.assign({},PF))":"toast('No questions match. Try another domain or type.')"}">▶ Endless practice</button><button class="btn ghost" onclick="${n||PF.type==="drills"?"startRound('quick')":"toast('No questions match. Try another domain or type.')"}">Quick 10 questions</button></div>
@@ -3472,9 +3584,16 @@ function startSim(id){stopTimer();const s=EXAM.sims.find(x=>x.id===id);SM={s,dat
   app.innerHTML=`<div class="topline"><button class="back" onclick="simList()">← Sim Lab</button><span class="tag">Obj ${s.obj}</span></div><h1>${esc(s.title)}</h1><div class="prompt" style="font-size:18px">${SM.data.inst}</div>
    <div class="simtab">${SM.data.rows.map((r,i)=>`<div class="simrow"><div class="sl">${r.l}</div><div class="sc"><select id="p${i}"><option value="">Choose…</option>${SM.data.choices.map(c=>`<option>${esc(c)}</option>`).join("")}</select></div></div>`).join("")}</div>
    <div class="row"><button class="btn" onclick="submitSim()">Check answers</button></div><div id="simafter"></div>`;keyHandler=null}
-function submitSim(){const d=SM.data;let ok=0;const res=d.rows.map((r,i)=>{const el=document.getElementById("p"+i);const v=el?el.value:"";const g=v===r.a;if(g)ok++;record(SM.s.obj,g);return {r,v,g}});
-  const pct=Math.round(ok/d.rows.length*100);S.simBest[SM.s.id]=Math.max(S.simBest[SM.s.id]||0,pct);if(pct===100)award("sim");if(!SM.done){addXp(ok*5);SM.done=true}markActive();save();
-  const a=document.getElementById("simafter");if(a)a.innerHTML=`<div class="card" style="margin-top:14px"><div class="big">${pct}%</div><table class="cheat">${res.map(x=>`<tr><td>${x.r.l}</td><td style="color:${x.g?"var(--green)":"var(--red)"}">${x.g?"✔":"✘"} ${esc(x.v||"—")}</td><td>${x.g?"":"✔ "+esc(x.r.a)}</td></tr>`).join("")}</table>${SM.s.note?`<div class="lesson" style="margin-top:10px">${SM.s.note}</div>`:""}
+function submitSim(){const d=SM.data;let ok=0;const res=d.rows.map((r,i)=>{const el=document.getElementById("p"+i);const v=el?el.value:"";const g=v===r.a;if(g)ok++;if(!SM.done)record(SM.s.obj,g);return {r,v,g}});
+  const pct=Math.round(ok/d.rows.length*100),recheck=SM.done;
+  if(!recheck){
+    SM.done=true;
+    S.simBest[SM.s.id]=Math.max(S.simBest[SM.s.id]||0,pct);
+    if(pct===100)award("sim");
+    if(pct>=80)qev("sim",1);
+    markActive();addXp(ok*5);save();
+  }
+  const a=document.getElementById("simafter");if(a)a.innerHTML=`<div class="card" style="margin-top:14px"><div class="big">${pct}%</div>${recheck?'<p class="sub">Practice recheck. Start a new set for another scored attempt.</p>':""}<table class="cheat">${res.map(x=>`<tr><td>${x.r.l}</td><td style="color:${x.g?"var(--green)":"var(--red)"}">${x.g?"✔":"✘"} ${esc(x.v||"—")}</td><td>${x.g?"":"✔ "+esc(x.r.a)}</td></tr>`).join("")}</table>${SM.s.note?`<div class="lesson" style="margin-top:10px">${SM.s.note}</div>`:""}
    <div class="row"><button class="btn" onclick="startSim('${SM.s.id}')">New set</button><button class="btn ghost" onclick="simList()">All sims</button></div></div>`}
 
 /* ---------- flashcards (Leitner boxes) ---------- */
@@ -3531,15 +3650,14 @@ function nextStep(){if(missDueN()>=5)return {l:"Review Mistakes",w:`${missDueN()
   if(un&&Object.keys(S.studied).length<OBJS.length/2)return {l:"Study "+un[0],w:un[1],a:`studyObj('${un[0]}')`};const w=weakest();return {l:"Drill "+w,w:"Your weakest objective: "+OBJ_T[w],a:`startRound('obj','${w}')`}}
 
 /* ---------- save & backup ---------- */
-function backupCode(){return EXAM.codePrefix+":"+btoa(unescape(encodeURIComponent(JSON.stringify(S))))}
-function parseBackup(t){t=String(t||"").trim();const m=t.match(new RegExp("^"+EXAM.codePrefix+":(.+)$"));let o;if(m)o=JSON.parse(decodeURIComponent(escape(atob(m[1]))));else o=JSON.parse(t);if(!o||typeof o.xp!=="number")throw new Error("not a valid backup");return o}
 function saveScreen(){stopTimer();keyHandler=null;window.scrollTo(0,0);app.innerHTML=`<div class="topline"><button class="back" onclick="home()">← Home</button></div><h1>💾 Save &amp; Backup</h1>
-  <div class="card"><p>Progress is saved in this browser on this device (nothing is sent anywhere). Clearing browser data erases it, so keep a backup.</p>
+  <div class="card"><p>${esc(EXAM.code)} progress stays on this device. Keep a backup before clearing browser data.</p>
+  <p id="storageStatus" role="status" class="sub">${esc(saveWarning)}</p>
   <div class="row"><button class="btn" onclick="downloadBackup()">⬇ Download backup file</button><button class="btn ghost" onclick="copyCode()">Copy backup code</button></div><p id="bkmsg" class="sub"></p>
   <h3>Restore</h3><textarea id="rcode" class="ans" style="width:100%;min-height:80px" placeholder="Paste a backup code or the contents of a backup file"></textarea>
-  <div class="row"><button class="btn ghost" onclick="restoreAsk()">Restore</button></div>
+  <div class="row"><button class="btn ghost" onclick="restoreAsk()">Restore</button>${hasPreviousSave()?'<button class="btn ghost" onclick="restoreAsk(true)">Undo last restore</button>':""}</div>
   <h3>Display &amp; sound</h3><div class="row"><button class="toggle ${S.snd?"on":""}" onclick="S.snd=!S.snd;save();saveScreen()">🔊 Sound effects ${S.snd?"on":"off"}</button><button class="toggle" onclick="S.theme=S.theme==='light'?'dark':'light';save();hud();saveScreen()">${S.theme==="light"?"🌙 Dark theme":"☀️ Light theme"}</button></div></div>`}
-async function downloadBackup(){const msg=document.getElementById("bkmsg");const name=`${EXAM.id}-backup-${dayKey()}.json`,data=JSON.stringify(S,null,1);
+async function downloadBackup(){const msg=document.getElementById("bkmsg");const name=`${EXAM.id}-backup-${dayKey()}.json`,data=JSON.stringify(backupFile(),null,1);
   try{const dl=window.claude&&window.claude.use?await window.claude.use("downloads").catch(()=>null):null;if(dl){await dl.save({filename:name,data});if(msg)msg.textContent="✔ Backup file saved.";return}
     const CP=window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()&&window.Capacitor.Plugins;
     if(CP&&CP.Filesystem){const w=await CP.Filesystem.writeFile({path:name,data,directory:"DOCUMENTS",encoding:"utf8",recursive:true}).catch(()=>CP.Filesystem.writeFile({path:name,data,directory:"CACHE",encoding:"utf8"}));if(msg)msg.textContent="✔ Backup saved as "+name;if(CP.Share&&w&&w.uri)CP.Share.share({title:"Exam Forge backup",files:[w.uri]}).catch(()=>{});return}
@@ -3547,11 +3665,7 @@ async function downloadBackup(){const msg=document.getElementById("bkmsg");const
   catch(e){if(msg)msg.textContent="Couldn't save a file here. Use 'Copy backup code' instead."}}
 function copyCode(){const c=backupCode(),msg=document.getElementById("bkmsg");const done=()=>{if(msg)msg.textContent="✔ Backup code copied. Paste it somewhere safe."};
   try{navigator.clipboard.writeText(c).then(done,()=>fallbackCopy(c,done))}catch(e){fallbackCopy(c,done)}}
-function fallbackCopy(c,done){const t=document.getElementById("rcode");if(t){t.value=c;if(t.select)t.select();try{document.execCommand("copy")}catch(e){}}done()}
-function restoreAsk(){const t=document.getElementById("rcode");let o;try{o=parseBackup(t&&t.value)}catch(e){const m=document.getElementById("bkmsg");if(m)m.textContent="✘ That isn't a valid backup.";return}
-  document.getElementById("modal").innerHTML=`<div class="modal"><div class="card"><h3 style="margin-top:0">Replace your progress?</h3><p class="sub">This backup has ${o.xp.toLocaleString()} XP. Your current progress on this device will be replaced.</p><div class="row"><button class="btn" onclick="doRestore()">Restore</button><button class="btn ghost" onclick="closeModal()">Cancel</button></div></div></div>`;R={_restore:o}}
-function doRestore(){S=Object.assign(fresh(),R._restore);R=null;save();closeModal();hud();home();toast("✔ Progress restored")}
-
+function fallbackCopy(c,done){const t=document.getElementById("rcode");if(t){t.value=c;if(t.select)t.select();try{if(document.execCommand("copy"))return done()}catch{}}restoreMessage("Select and copy the backup code in the text box.")}
 /* ---------- home ---------- */
 function home(){stopTimer();keyHandler=null;R=null;window.scrollTo(0,0);const r=readiness(),nx=nextStep(),st=S.daily.last===dayKey()||S.daily.last===dayKey(Date.now()-DAY)?S.daily.streak:0;
   app.innerHTML=`<h1>${EXAM.title} <span class="tag">${EXAM.code}</span></h1><p class="sub">${EXAM.tagline}</p>
@@ -3859,7 +3973,7 @@ function labPanelHtml(c){const L=c.L;if(L.term)return termHtml(c);const p=L.pane
   return `<div class="lbtabs">${L.panels.map((x,i)=>`<button class="lbtab ${i===c.tab?"on":""}" onclick="labTab(${i})">${esc(x.name)}</button>`).join("")}</div>
   <div class="lbscreen"><div class="lbdev">${L.device}</div>${p.fields.map((f,k)=>labFieldHtml(f,c.st,k)).join("")}</div>`}
 function labCalc(){const c=LCTX;if(!c||c.L.term)return;const p=c.L.panels[c.tab];p.fields.forEach((f,k)=>{if(f.type!=="calc")return;const el=document.getElementById("lc_"+k);if(el){try{el.innerHTML=f.fn(c.st)}catch(e){}}})}
-function labSet(id,v,quiet){const c=LCTX;if(!c)return;c.st[id]=v;if(c.mock){c.touched=true;const t=document.getElementById("topinfo");if(t){t.innerHTML=navTop();tickExam()}}
+function labSet(id,v,quiet){const c=LCTX;if(!c||(c.mock&&roundClosed()))return;c.st[id]=v;if(c.mock){c.touched=true;const t=document.getElementById("topinfo");if(t){t.innerHTML=navTop();tickExam()}}
   if(quiet)return labCalc();labRender()}
 function labTab(i){if(!LCTX)return;LCTX.tab=i;labRender()}
 function labRender(){if(LCTX&&LCTX.mock)showNavQ();else labScreen()}
@@ -3890,7 +4004,9 @@ function labScreen(){const c=LB;if(!c)return labList();const L=c.L,res=c.checked
   keyHandler=null}
 function labCheck(){const c=LB;if(!c)return;c.checked=true;const L=c.L,res=labChecks(L,c.st),ok=res.filter(r=>r[1]).length;
   if(ok===res.length){const stars=c.used>=2?1:c.used?2:3,prev=S.labs[L.id];S.labs[L.id]={stars:Math.max(prev?prev.stars:0,stars),t:Date.now()};
-    if(!prev){addXp(30);record(L.obj,true)}if(Object.keys(S.labs).length>=5)award("tech");markActive();save();hud();
+    if(!prev){addXp(30);record(L.obj,true)}
+    if(!c.completed){c.completed=true;qev("lab",1)}
+    if(Object.keys(S.labs).length>=5)award("tech");markActive();save();hud();
     c.msg=`<div class="fb"><b class="v">✔ Lab complete ${labStars(stars)}</b>${prev?"":"+30 XP. "}${L.wrap||""}</div><div class="row"><button class="btn" onclick="labNext()">Next lab →</button><button class="btn ghost" onclick="labList()">All labs</button></div>`}
   else c.msg=`<div class="fb no"><b class="v">${ok}/${res.length} requirements met</b>Check the ✘ items above, then try again.</div>`;
   labScreen()}
@@ -3913,7 +4029,7 @@ const _gradeLab=grade;grade=function(q,picks){_gradeLab(q,picks);if(!q.ok&&R&&!R
   if(L&&a)a.innerHTML+=`<div class="labtip">🛠️ Hands-on practice for ${q.obj}: <a href="#" onclick="startLab('${L.id}');return false">${esc(L.title)}</a></div>`}};
 const _practiceSetupLab=practiceSetup;practiceSetup=function(){_practiceSetupLab();const ls=PF.obj?labsFor(PF.obj):PF.dom&&PF.dom!=="all"?labsForDom(PF.dom):LABS;
   if(ls.length)app.innerHTML+=`<h2>🛠️ Labs for this selection</h2><div class="row">${ls.map(L=>`<button class="btn ghost" onclick="startLab('${L.id}')">${L.icon||"🛠️"} ${esc(L.title)}${S.labs[L.id]?" "+labStars(S.labs[L.id].stars):""}</button>`).join("")}</div>`};
-const _endRoundLab=endRound;endRound=function(){_endRoundLab();if(!R)return;const objs=[...new Set(R.qs.filter(q=>(q.answered||R.nav)&&!q.ok&&!q.lab).map(q=>q.obj))];
+const _endRoundLab=finishRound;finishRound=function(){_endRoundLab();if(!R)return;const objs=[...new Set(R.qs.filter(q=>scoredItem(R,q)&&!q.ok&&!q.lab).map(q=>q.obj))];
   const ls=[...new Set(objs.flatMap(o=>labsFor(o)))].slice(0,4);
   if(ls.length)app.innerHTML+=`<h2>🛠️ Labs for what you missed</h2><div class="row">${ls.map(L=>`<button class="btn ghost" onclick="startLab('${L.id}')">${L.icon||"🛠️"} ${esc(L.title)}</button>`).join("")}</div>`};
 
@@ -3923,10 +4039,10 @@ function termHtml(c){const L=c.L,st=c.st;return `<div class="lbscreen"><div clas
   <div class="nlterm" id="tterm">${(st.log||[]).map(x=>`<div class="e">${x}</div>`).join("")||`<div class="e sub">Type a command and press Enter. Type ${L.term==="win"?"help, or a command followed by /?":"help or man &lt;command&gt;"} for help.</div>`}</div>
   <div class="nlin clin"><span class="mono" id="tprompt">${esc(termPrompt(st))}</span><input id="tcmd" class="ans" placeholder="type a command" autocomplete="off" autocapitalize="off" spellcheck="false" onkeydown="termKey(event)"></div></div>`}
 function termLog(st,line,out,prompt){if(/^(cls|clear)$/i.test(line.trim()))return;st.log=st.log||[];st.log.push(`<span class="pr">${esc(prompt)} ${esc(line)}</span>${out?"\n"+esc(out):""}`);if(st.log.length>80)st.log=st.log.slice(-80)}
-function termElevate(){const c=LCTX;if(!c)return;const st=c.st;st.admin=!st.admin;if(st.admin){st.cwd="C:\\Windows\\system32";st.log=[`<span class="sub">— Administrator: Command Prompt (elevated) —</span>`]}else{st.cwd=st.home||"C:\\Users\\"+String(st.user).split("\\").pop();st.log=[`<span class="sub">— Command Prompt (standard user) —</span>`]}
+function termElevate(){const c=LCTX;if(!c||(c.mock&&roundClosed()))return;const st=c.st;st.admin=!st.admin;if(st.admin){st.cwd="C:\\Windows\\system32";st.log=[`<span class="sub">— Administrator: Command Prompt (elevated) —</span>`]}else{st.cwd=st.home||"C:\\Users\\"+String(st.user).split("\\").pop();st.log=[`<span class="sub">— Command Prompt (standard user) —</span>`]}
   if(c.mock){c.touched=true}labRender();termFocus()}
 function termFocus(){const t=document.getElementById("tterm");if(t&&t.scrollHeight!=null)t.scrollTop=t.scrollHeight;const i=document.getElementById("tcmd");if(i&&i.focus)i.focus()}
-function termRun(line){const c=LCTX;if(!c||!c.L.term)return "";const el=document.getElementById("tcmd");if(line==null){line=el&&el.value||"";if(el)el.value=""}if(!String(line).trim())return "";
+function termRun(line){const c=LCTX;if(!c||!c.L.term||(c.mock&&roundClosed()))return "";const el=document.getElementById("tcmd");if(line==null){line=el&&el.value||"";if(el)el.value=""}if(!String(line).trim())return "";
   const st=c.st,prompt=termPrompt(st),out=termExec(st,line);termLog(st,line,out,prompt);st.hi=(st.hist||[]).length;
   if(c.mock){c.touched=true;const t=document.getElementById("tterm");if(t)t.innerHTML=st.log.map(x=>`<div class="e">${x}</div>`).join("");const pr=document.getElementById("tprompt");if(pr)pr.textContent=termPrompt(st);const ti=document.getElementById("topinfo");if(ti){ti.innerHTML=navTop();tickExam()}termFocus();return out}
   c.checked=true;if(labChecks(c.L,st).every(r=>r[1])&&!c.done){c.done=true;labCheck()}else labScreen();termFocus();return out}
@@ -4227,7 +4343,7 @@ function clCmd(c){const el=document.getElementById("clcmd");if(c==null){c=(el&&e
   clScroll();if(el&&el.focus)el.focus();if(!CL.done&&ch.every(x=>x[1]))clFinish();return out}
 function clHint(){const H=CL.L.hints;CL.hint=Math.min(H.length-1,CL.hint+1);const e=document.getElementById("clhint");if(e)e.innerHTML=`<div class="fb"><b class="v">Hint ${CL.hint+1}/${H.length}</b>${H.slice(0,CL.hint+1).map(h=>`<div>• ${h}</div>`).join("")}</div>`}
 function clSolution(){CL.sol=true;const e=document.getElementById("clhint");if(e)e.innerHTML=`<div class="fb"><b class="v">One working solution</b>${CL.L.solution.map(([dev,cmds])=>`<div class="sub" style="margin:6px 0 2px">On ${CL.devs[dev].name}:</div><pre class="mono" style="white-space:pre-wrap;margin:0">${cmds.map(tEsc).join("\n")}</pre>`).join("")}<p class="sub" style="font-size:12px">Type it yourself; reading isn't the same as doing. Other correct answers count too.</p></div>`}
-function clFinish(){CL.done=true;const L=CL.L,stars=CL.sol?1:CL.hint>=0?2:3,prev=S.clab[L.id],first=!prev;const xp=first?40:10;addXp(xp);record(L.obj,true);
+function clFinish(){CL.done=true;const L=CL.L,stars=CL.sol?1:CL.hint>=0?2:3,prev=S.clab[L.id],first=!prev;const xp=first?40:10;markActive();addXp(xp);record(L.obj,true);
   if(!prev||stars>prev.stars)S.clab[L.id]={stars,cmds:CL.cmds};qev("case");if(stars===3&&Object.values(S.clab).filter(x=>x.stars===3).length>=5)award("cfgpro");save();hud();if(stars===3){sfx("level");confetti(120)}else sfx("ok");
   const e=document.getElementById("cldone");if(e)e.innerHTML=`<div class="card" style="text-align:center;margin-top:14px"><p class="sub">Lab complete · ${L.title}</p><div class="big">${"★".repeat(stars)}${"☆".repeat(3-stars)}</div>
    <p>${stars===3?"Lab complete with no hints and no solution. Mix in practice questions on this objective to lock it in.":stars===2?"Done with a hint. Replay it without one for 3 stars.":"Done with the solution shown. Replay it from memory for 3 stars."}</p><p class="mono">+${xp} XP · ${CL.cmds} commands</p>
@@ -4284,14 +4400,14 @@ function mkClPbq(L){const devs=L.init();devs.forEach(d=>{if(d.ifs)for(const k in
   const st={L,devs,dev:0,mode:devs[0].kind==="ios"?(devs[0].startMode||"exec"):"top",ctx:null,log:{},hist:[],hi:0,cmds:0,hint:-1,sol:true,done:true};
   devs.forEach((d,i)=>{st.log[i]=[`${d.kind==="ios"?"Connected to "+d.name+" console.":d.kind==="wlc"?"Wireless controller "+d.name+".":d.kind==="cloud"?"Cloud network console.":"DNS server console."} Type ? for help.`]});
   return {pbq:true,lab:true,cl:true,mock:true,touched:false,key:"pbq_cl_"+L.id,s:{id:"cl_"+L.id,title:"Config Lab: "+L.title},L,st,data:{rows:L.tasks.map(t=>({l:t[0]}))},d:domOf(L.obj),obj:L.obj,ans:[],prompt:L.title}}
-function mockClRun(c){const q=R&&R.qs[R.i];if(!q||!q.cl)return "";const el=document.getElementById("mcmd");if(c==null){c=el&&el.value||"";if(el)el.value=""}if(!String(c).trim())return "";
+function mockClRun(c){if(roundClosed())return "";const q=R&&R.qs[R.i];if(!q||!q.cl)return "";const el=document.getElementById("mcmd");if(c==null){c=el&&el.value||"";if(el)el.value=""}if(!String(c).trim())return "";
   const keep=CL;CL=q.st;let out="";try{const p=clPrompt();out=clExec(c);q.st.cmds++;q.touched=true;q.st.hist.push(c);q.st.hi=q.st.hist.length;(q.st.log[q.st.dev]=q.st.log[q.st.dev]||[]).push(`<span class="pr">${tEsc(p)} ${tEsc(c)}</span>${out?"\n"+tEsc(out):""}`);
     const t=document.getElementById("mterm");if(t){t.innerHTML=q.st.log[q.st.dev].map(x=>`<div class="e">${x}</div>`).join("");if(t.scrollHeight!=null)t.scrollTop=t.scrollHeight}
     const pr=document.getElementById("mprompt");if(pr)pr.textContent=clPrompt()}finally{CL=keep}
   const ti=document.getElementById("topinfo");if(ti){ti.innerHTML=navTop();tickExam()}if(el&&el.focus)el.focus();return out}
 function mockClKey(e){const q=R&&R.qs[R.i];if(!q||!q.cl)return;if(e.key==="Enter"){mockClRun();return}const el=document.getElementById("mcmd"),s=q.st;
   if(e.key==="ArrowUp"&&s.hist.length){s.hi=Math.max(0,s.hi-1);el.value=s.hist[s.hi]||"";e.preventDefault&&e.preventDefault()}else if(e.key==="ArrowDown"&&s.hist.length){s.hi=Math.min(s.hist.length,s.hi+1);el.value=s.hist[s.hi]||""}}
-function mockClDev(i){const q=R&&R.qs[R.i];if(!q||!q.cl)return;const d=q.st.devs[i];q.st.dev=i;q.st.mode=d.kind==="ios"?(d.startMode||"exec"):"top";q.st.ctx=null;showNavQ()}
+function mockClDev(i){if(roundClosed())return;const q=R&&R.qs[R.i];if(!q||!q.cl)return;const d=q.st.devs[i];q.st.dev=i;q.st.mode=d.kind==="ios"?(d.startMode||"exec"):"top";q.st.ctx=null;showNavQ()}
 function mockClPrompt(q){const keep=CL;CL=q.st;try{return clPrompt()}finally{CL=keep}}
 {const _b=labPbqBody;labPbqBody=function(q){if(!q.cl)return _b(q);const s=q.st;
   return `<div class="prompt"><b>Configuration task.</b> ${q.L.brief}</div>
@@ -4348,13 +4464,50 @@ CL_BF.forEach(L=>{const W=(EXAM.bfWhy||{})[L.id];if(W)L.faults.forEach((f,i)=>{i
   const p=clPrompt(),out=_x(raw);
   if(/^% Invalid input/.test(out))return rgInvalid(d,p,c);return out}}
 
-/* Break/Fix trace: every command the student typed, with the mode it was typed in (for "did you look before you touched?") */
-{const _y=clExec;clExec=function(raw){if(!CL||!CL.L||!CL.L.bf||CL._dx)return _y(raw);const mode=CL.mode,dev=CL.dev;CL._dx=1;let out;try{out=_y(raw)}finally{CL._dx=0}
-  (CL.trace=CL.trace||[]).push({c:String(raw||"").trim(),mode,dev,bad:/% (Invalid|Incomplete|Ambiguous|Unrecognized)/.test(out||"")});return out}}
+// Device objects contain running configuration. CLI mode/history live on CL.
+// Check actual changes once per command, including abbreviated and nested "do" forms.
+function runningConfig(device){
+  const {saved,...running}=device;
+  return JSON.stringify(running);
+}
+function cancelTicketPrompt(){
+  CL.pending=null;CL.rcOpts=null;CL.rcAns=null;
+  const e=document.getElementById("clhint");
+  if(e)e.innerHTML='<div class="fb no">Configuration changed. Verify the repair and save it again before closing.</div>';
+}
+{const execute=clExec;
+  clExec=function(raw){
+    const device=CL&&CL.devs[CL.dev];
+    if(!device||device.kind!=="ios"||CL._dx)return execute(raw);
+    const before=runningConfig(device),c=String(raw||"").trim();
+    CL._dx=true;
+    let out;
+    try{out=execute(raw)}finally{CL._dx=false}
+    const changed=before!==runningConfig(device);
+    if(changed){
+      device.saved=false;
+      if(CL.pending)cancelTicketPrompt();
+    }
+    if(CL.L&&CL.L.bf){
+      const diagnostic=/^(?:do\s+)?s(?:h(?:o(?:w)?)?)?\s/i.test(c)&&
+        !c.includes("?")&&!!out&&!/% (Invalid|Incomplete|Ambiguous|Unrecognized)/i.test(out);
+      (CL.trace=CL.trace||[]).push({c,changed,diagnostic});
+    }
+    return out;
+  };
+}
 function rgIsCmd(c,list){const t=c.replace(/^do\s+/i,"").toLowerCase().split(/\s+/);return list.some(p=>{const P=p.split(" ");return t.length>=P.length&&P.every((k,i)=>k.startsWith(t[i]))})}
-function rgLooked(){const f=CL.L.faults[CL.L._f||0],proofs=(f.proof||[]).concat(["show running-config"]),T=(CL.trace||[]).filter(x=>!x.bad);
-  const first=T.findIndex(x=>!/^(exec|priv)$/.test(x.mode)&&!/^(do\s|end$|exit$)/i.test(x.c)),pre=first<0?T:T.slice(0,first);
-  return {anyShow:pre.some(x=>/^(do\s+)?sh/i.test(x.c)),proofed:pre.some(x=>rgIsCmd(x.c,proofs)),proof:(f.proof||["show running-config"])[0]}}
+function rgLooked(){
+  const f=CL.L.faults[CL.L._f||0],proofs=(f.proof||[]).concat("show running-config");
+  let anyShow=false,proofed=false;
+  for(const step of CL.trace||[]){
+    if(step.changed)break;
+    if(!step.diagnostic)continue;
+    anyShow=true;
+    if(rgIsCmd(step.c,proofs))proofed=true;
+  }
+  return {anyShow,proofed,proof:proofs[0]};
+}
 /* Explain-it step (before the multiple-choice root cause): the learner types the cause in their own words.
    Scored separately from the clear: a keyword rubric (EXAM.bfWhy + "which show command proved it"),
    then the model answer and a self-check, because a keyword match can't read meaning. */
@@ -4363,12 +4516,14 @@ function whyProofRe(f){const cmds=(f.proof||[]).concat(["show running-config"]);
   return new RegExp(cmds.map(c=>{const T=c.toLowerCase().split(/\s+/).slice(1);return "\\bsh\\w*"+T.map((t,i)=>{const s="\\s+"+t.replace(/[^a-z0-9]/g,"").slice(0,2)+"[\\w-]*";return (i===T.length-1&&t==="brief"&&T.length>1)?"(?:"+s+")?":s}).join("")}).join("|")+"|running[- ]?config|\\bsh\\w* run")}
 function whyPoints(f){return (f.kw||[[f.cause,new RegExp(f.cause.toLowerCase().split(/\s+/).filter(w=>w.length>4).slice(0,2).join("|")||"$^")]]).concat([["How you proved it ("+(f.proof&&f.proof[0]||"show running-config")+")",whyProofRe(f)]])}
 function whyScore(text,f){const t=whyNorm(text),P=whyPoints(f);const res=P.map(([l,re])=>[l,!!t.trim()&&re.test(t)]);const hit=res.filter(x=>x[1]).length;return {res,hit,tot:P.length,pct:Math.round(100*hit/P.length)}}
-function whyShow(msg){const draft=CL.whyDraft||"";sfx("ok");
+function whyShow(msg){CL.pending="why";const draft=CL.whyDraft||"";sfx("ok");
   const e=document.getElementById("clhint");if(e)e.innerHTML=`<div class="fb"><b class="v">✔ It works. Before you close it: explain the root cause in your own words.</b><div>Picking from a list only proves you recognize the answer. Say what was broken, where, and which command showed you. This is scored on its own, separate from the clear.</div>
   <textarea id="clwhy" class="ans" rows="3" style="width:100%;margin-top:10px;font:inherit;resize:vertical" placeholder="e.g. The ... on ... was ..., and 'show ...' proved it" oninput="CL.whyDraft=this.value">${tEsc(draft)}</textarea>
   ${msg?`<div class="sub" style="color:var(--amber);font-size:13px">${msg}</div>`:""}
   <div class="row"><button class="btn" onclick="whySubmit()">📝 Submit explanation</button><button class="btn ghost" onclick="whySubmit(true)">Skip (scores 0)</button></div></div>`;return "why"}
-function whySubmit(skip){if(!CL||CL.done||CL.why||!CL.L||!CL.L.bf)return;const el=document.getElementById("clwhy"),text=skip?"":String(el&&el.value!=null&&el.value!==""?el.value:CL.whyDraft||"").trim();
+function whySubmit(skip){if(!CL||CL.done||CL.why||CL.pending!=="why")return;
+  if(!clChecks().every(row=>row[1]))return cancelTicketPrompt();
+  const el=document.getElementById("clwhy"),text=skip?"":String(el&&el.value!=null&&el.value!==""?el.value:CL.whyDraft||"").trim();
   if(!skip&&text.split(/\s+/).filter(Boolean).length<4)return whyShow("Write at least a short sentence (4+ words), or skip it.");
   const L=CL.L,f=L.faults[L._f||0],sc=whyScore(text,f);CL.why=Object.assign({text,skip:!!skip},sc);
   const W=S.bfWhy;W.n++;W.hit+=sc.hit;W.tot+=sc.tot;if(sc.hit===sc.tot){W.full++;if(W.full>=5)award("explainer")}W.last[L.id]={pct:sc.pct,t:Date.now()};save();
@@ -4383,9 +4538,12 @@ function bfWhyHtml(f){const w=CL.why;if(!w)return "";const proof=f.proof&&f.proo
   <div class="sub" style="font-size:12px">The keyword check can't read meaning, so compare your words with the model answer and be honest:</div>
   <div class="row" id="clwhyself"><button class="btn ghost" onclick="whySelf('y')">✅ Nailed it</button><button class="btn ghost" onclick="whySelf('p')">🟡 Partly</button><button class="btn ghost" onclick="whySelf('n')">❌ Missed it</button></div></div>`}
 /* Root cause step: the ticket's own faults are the distractors, plus one decoy */
-function rcShow(){const L=CL.L,f=L.faults[L._f||0];if(!CL.rcOpts){CL.rcOpts=shuffle(L.faults.map(x=>x.cause).concat(L.decoy?[L.decoy]:[]));CL.rcAns=CL.rcOpts.indexOf(f.cause)}sfx("ok");
+function rcShow(){CL.pending="rc";const L=CL.L,f=L.faults[L._f||0];if(!CL.rcOpts){CL.rcOpts=shuffle(L.faults.map(x=>x.cause).concat(L.decoy?[L.decoy]:[]));CL.rcAns=CL.rcOpts.indexOf(f.cause)}sfx("ok");
   const e=document.getElementById("clhint");if(e)e.innerHTML=`<div class="fb"><b class="v">${CL.why?"📝 Explanation saved. Last step: pick":"✔ Fixed. Before you close it: what was"} the root cause${CL.why?" from the list.":"?"}</b><div>A fix you can't explain is a guess. Pick what was actually broken.</div><div style="display:grid;gap:8px;margin-top:10px">${CL.rcOpts.map((o,i)=>`<button class="btn ghost" style="text-align:left" onclick="rcPick(${i})">${o}</button>`).join("")}</div></div>`;return "rc"}
-function rcPick(i){if(!CL||CL.done||CL.rc!=null||!CL.rcOpts)return;CL.rc=i===CL.rcAns;CL.rcPicked=CL.rcOpts[i];const e=document.getElementById("clhint");if(e)e.innerHTML="";CL.verifying=true;try{clFinish()}finally{CL.verifying=false}return CL.rc}
+function rcPick(i){if(!CL||CL.done||CL.rc!=null||CL.pending!=="rc"||!CL.rcOpts)return;
+  if(!clChecks().every(row=>row[1]))return cancelTicketPrompt();
+  CL.pending=null;
+  CL.rc=i===CL.rcAns;CL.rcPicked=CL.rcOpts[i];const e=document.getElementById("clhint");if(e)e.innerHTML="";CL.verifying=true;try{clFinish()}finally{CL.verifying=false}return CL.rc}
 
 /* ---------- IOS-style errors and context help (real-gear mode) ---------- */
 function rgPats(d){const mode=CL.mode;return clPats(d).filter(([md,pat])=>md.split("|").includes(mode)||/^show /.test(pat)||(md==="priv"&&mode!=="exec"&&/^(write|copy)/.test(pat)))}
@@ -4576,7 +4734,7 @@ function nlPick(j){const s=NL.s,f=NL.stage==="fault",ord=f?NL.fo:NL.xo,list=f?s.
 function nlNext(){const d=document.getElementById("nldiag");if(d)d.innerHTML=nlDiag()}
 function nlFinish(o){NL.done=true;const s=NL.s,eff=NL.probes<=6;const stars=(NL.faultOk?1:0)+(NL.fixOk?1:0)+(eff&&NL.faultOk?1:0);let xp=(NL.faultOk?20:0)+(NL.fixOk?20:0);
   if(eff&&NL.faultOk){xp+=10;addXp(10)}const prev=S.nlab[s.id];if(!prev||stars>prev.stars||(stars===prev.stars&&NL.probes<prev.probes))S.nlab[s.id]={stars,probes:NL.probes};
-  qev("case");if(stars===3)award("netlab");save();hud();if(stars===3){sfx("level");confetti(120)}
+  markActive();qev("case");if(stars===3)award("netlab");save();hud();if(stars===3){sfx("level");confetti(120)}
   const d=document.getElementById("nldiag");if(d)d.innerHTML=`<div class="fb"><b class="v">${NL.fixOk?"Correct!":"That's the fix."}</b>${o[2]}</div>
    <div class="card" style="text-align:center;margin-top:14px"><p class="sub">Ticket resolved · ${s.title}</p><div class="big">${"★".repeat(stars)}${"☆".repeat(3-stars)}</div>
    <p>${NL.faultOk?"✔":"✘"} Fault on the first try · ${NL.fixOk?"✔":"✘"} Fix on the first try · ${eff?"✔":"✘"} ${NL.probes} probes (6 or fewer for the efficiency star)</p><p class="mono">+${xp} XP</p>
@@ -4650,7 +4808,7 @@ function checkSubnet(){
   const q=sn.q;let ok=norm(raw)===q.ans;
   if(!ok&&/^\d+(\.\d+){3}$/.test(norm(raw))&&/^\d+(\.\d+){3}$/.test(q.ans)){ok=norm(raw).split(".").map(Number).join(".")===q.ans}
   sn.done=true;sn.n++;if(ok){qev("subnet");sn.ok++;sn.streak++;if(sn.streak>S.snBest)S.snBest=sn.streak;if(sn.streak>=10)award("sniper")}else sn.streak=0;
-  (record("1.7",ok),addXp(ok?15:0));sfx(ok?"ok":"bad",ok?Math.min(sn.streak-1,12):0);if(ok&&sn.streak>0&&sn.streak%10===0)confetti(90);
+  record("1.7",ok);markActive();addXp(ok?15:0);sfx(ok?"ok":"bad",ok?Math.min(sn.streak-1,12):0);if(ok&&sn.streak>0&&sn.streak%10===0)confetti(90);
   document.getElementById("snin").disabled=true;document.getElementById("snbtn").style.display="none";
   let ex="";
   if(q.c){
@@ -4705,7 +4863,6 @@ function genSubnetMC(){const a=randIp(),p=pick([22,23,24,25,26,27,28,29,30]),ipI
   else{const v={net:c.net,bc:c.bc,first:c.first,last:c.last}[t];C=i2ip(v);const alt=[c.net,c.bc,c.first,c.last,c.net+blk,c.net-blk,c.bc+1,c.first-1].map(x=>i2ip(x>>>0)).filter(x=>x!==C);W=[...new Set(alt)].slice(0,3)}
   W=[...new Set(W)].filter(x=>x!==C).slice(0,3);while(W.length<3)W.push(i2ip((ipI+W.length*7+3)>>>0));
   return mk({key:"sn"+t+a.join(".")+"/"+p,obj:"1.7",prompt:`What is the <b>${lab}</b> for <b>${a.join(".")}/${p}</b>?`,c:C,w:W,ex:explainBlock(ipI,p)+` Network ${i2ip(c.net)}, first host ${i2ip(c.first)}, last host ${i2ip(c.last)}, broadcast ${i2ip(c.bc)}.`,why:W.map(()=>"Work out the block size from the mask, find the block the address falls in, then count from its network address."),gen:true})}
-if(EXAM.subnet){const _gd=genDrill;genDrill=function(){return Math.random()<.3?genSubnetMC():_gd()}}
 
 /* =====================================================================
    SUBNET SPRINT — a timed 90-second drill of subnetting and VLSM questions
@@ -4719,7 +4876,7 @@ const spPick=a=>a[Math.floor(Math.random()*a.length)];
 const spEsc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* engine (website/app) and Claude edition differ in a few helper names */
 const SPX=(typeof addXp==="function")
-  ?{back:"labList()",score:ok=>{record("1.7",ok);if(ok)addXp(5)},good:()=>sfx("ok"),bad:()=>sfx("bad"),done:()=>{save();hud()}}
+  ?{back:"labList()",score:ok=>{markActive();record("1.7",ok);if(ok)addXp(5);else save()},good:()=>sfx("ok"),bad:()=>sfx("bad"),done:()=>{save();hud()}}
   :{back:"labsHub()",score:ok=>record(1,ok,ok?5:0,"1.7"),good:()=>sfx("correct"),bad:()=>sfx("wrong"),done:()=>{save();hud()}};
 if(S.spBest==null)S.spBest=0;
 function spBlockLine(p){const idx=Math.ceil(p/8)-1,mo=(maskOf(p)>>>(24-8*idx))&255,names=["1st","2nd","3rd","4th"];
@@ -4766,19 +4923,19 @@ function sprintIntro(){stopTimer();spStop();keyHandler=null;window.scrollTo(0,0)
 function sprintStart(){stopTimer();spStop();SP={end:Date.now()+SP_SECS*1000,n:0,ok:0,combo:0,maxCombo:0,miss:[],over:false};spNext();
   spId=setInterval(()=>{const bar=document.getElementById("sptbar");if(!bar||!SP){spStop();return}const left=SP.end-Date.now();
     bar.style.width=Math.max(0,left/(SP_SECS*1000)*100)+"%";const tl=document.getElementById("sptleft");if(tl)tl.textContent=Math.max(0,Math.ceil(left/1000))+"s";if(left<=0)sprintEnd()},100)}
-function spNext(){if(!SP||SP.over)return;SP.q=spGen(SP.ok>=5?1:0);SP.wait=false;const left=Math.max(0,SP.end-Date.now());
+function spNext(){if(!SP||SP.over)return;if(Date.now()>=SP.end)return sprintEnd();SP.q=spGen(SP.ok>=5?1:0);SP.wait=false;const left=Math.max(0,SP.end-Date.now());
   app.innerHTML=`<div class="topline"><button class="back" onclick="spStop();sprintIntro()">✕ Quit</button><span class="tag">${SP.q.cat}</span><span class="counter">Score ${SP.ok} · Combo ${SP.combo}</span></div>
   <div class="timer"><i id="sptbar" style="width:${left/(SP_SECS*1000)*100}%"></i></div><div class="tleft" id="sptleft">${Math.ceil(left/1000)}s</div>
   <div class="card"><div class="prompt" style="margin-bottom:6px">${SP.q.prompt}</div>
-  <div class="row"><input class="ans" id="spin" placeholder="${SP.q.ph}" autocomplete="off" spellcheck="false" inputmode="decimal">
+  <div class="row"><input class="ans" id="spin" placeholder="${SP.q.ph}" autocomplete="off" spellcheck="false" inputmode="${SP.q.t==="vcarve"?"text":"decimal"}">
   <button class="btn" id="spbtn" onclick="spCheck()">Enter</button><button class="btn ghost" id="spskip" onclick="spCheck(true)">Skip</button></div><div id="spafter"></div></div>`;
   const inp=document.getElementById("spin");if(inp)inp.focus();
   keyHandler=e=>{if(e.key==="Enter"){if(SP&&SP.wait)spNext();else spCheck()}}}
 function spSame(raw,ans){const r=norm(raw),a=ans.replace(/^\//,"");if(r===a)return true;
   const ipn=s=>s.split(".").map(Number).join(".");
-  if(a.includes("/")){const [x,y]=r.split("/"),[ax,ay]=a.split("/");return !!y&&/^\d+(\.\d+){3}$/.test(x)&&ipn(x)===ax&&+y===+ay}
+  if(a.includes("/")){const [x,y,extra]=r.split("/"),[ax,ay]=a.split("/");return extra===undefined&&!!y&&/^\d+$/.test(y)&&/^\d+(\.\d+){3}$/.test(x)&&ipn(x)===ax&&+y===+ay}
   return /^\d+(\.\d+){3}$/.test(r)&&ipn(r)===a}
-function spCheck(skip){if(!SP||SP.wait||SP.over)return;const inp=document.getElementById("spin"),raw=inp?inp.value:"";if(!skip&&!raw.trim())return;
+function spCheck(skip){if(!SP||SP.wait||SP.over)return;if(Date.now()>=SP.end)return sprintEnd();const inp=document.getElementById("spin"),raw=inp?inp.value:"";if(!skip&&!raw.trim())return;
   const q=SP.q,ok=!skip&&spSame(raw,q.ans);SP.n++;SPX.score(ok);
   if(ok){SP.ok++;SP.combo++;SP.maxCombo=Math.max(SP.maxCombo,SP.combo);SPX.good();if(SP.combo%10===0&&typeof confetti==="function")confetti(60);spNext();return}
   SP.combo=0;SP.wait=true;SPX.bad();SP.miss.push({q,raw:skip?"(skipped)":raw});
@@ -4855,10 +5012,13 @@ const tagRound=()=>R&&!R.nav&&!R.rapid&&S.conf!==false;
 function setConf(k){const q=R&&R.qs[R.i];if(!q||q.answered)return;q.conf=k;["sure","unsure","guess"].forEach(x=>{const b=document.getElementById("cf_"+x);if(b&&b.classList)b.classList.toggle("on",x===k)})}
 const _showQPlus=showQ;showQ=function(){
   if(R&&R.lives!=null)R.name="Survival "+"❤️".repeat(Math.max(0,R.lives));
-  if(R&&R.deadline&&!R.nav&&Date.now()>R.deadline){return endRound()}
-  _showQPlus();if(!R||R.nav)return;const q=R.qs[R.i];
+  if(roundClosed())return;
+  _showQPlus();if(!R||R.nav||R.finished)return;const q=R.qs[R.i];
   if(tagRound()){q.conf=q.conf||"sure";app.innerHTML=app.innerHTML.replace('<div id="after"></div>',`<div class="row conf" id="confrow"><span class="sub" style="font-size:13px">How sure are you?</span>${[["sure","😎 Sure","S"],["unsure","🤔 Unsure","U"],["guess","🎲 Guessing","G"]].map(([k,l,h])=>`<button class="chip ${q.conf===k?"on":""}" id="cf_${k}" onclick="setConf('${k}')" title="Key ${h}">${l}</button>`).join("")}</div><div id="after"></div>`)}
-  if(R.qlimit&&!R.rapid){const lim=R.qlimit*1000,st=Date.now();app.innerHTML=app.innerHTML.replace('<div class="prompt">',`<div class="timer"><i id="tbar"></i></div><div class="prompt">`);stopTimer();timerId=setInterval(()=>{const left=lim-(Date.now()-st);const b=document.getElementById("tbar");if(b)b.style.width=Math.max(0,left/lim*100)+"%";if(left<=0){stopTimer();if(!q.answered)grade(q,[])}},100)}
+  if(R.qlimit&&!R.rapid){
+    app.innerHTML=app.innerHTML.replace('<div class="prompt">',`<div class="timer"><i id="tbar"></i></div><div class="prompt">`);
+    startQuestionTimer(q,R.qlimit*1000);
+  }
   const kh=keyHandler;keyHandler=e=>{if(!q.answered&&tagRound()&&/^[sug]$/i.test(e.key)){setConf({s:"sure",u:"unsure",g:"guess"}[e.key.toLowerCase()]);return}if(kh)kh(e)}};
 const _gradePlus=grade;grade=function(q,picks){const before=R?R.points||0:0,conf=tagRound()?(q.conf||"sure"):null;_gradePlus(q,picks);if(!R)return;
   if(conf){const c=S.cf[conf];c.n++;if(q.ok)c.ok++;const tagged=S.cf.sure.n+S.cf.unsure.n+S.cf.guess.n;if(tagged>=50)award("calib");
@@ -4873,9 +5033,21 @@ const _readinessPlus=readiness;readiness=function(){const r=_readinessPlus();if(
 function dailyQs(){const rnd=seeded(EXAM.id+dayKey());return sShuffle(WRITTEN,rnd).slice(0,10).map(mk)}
 function coachWeak(n){return OBJS.map(([o,t])=>{const x=S.obj[o]||{c:0,a:0};return {o,t,s:(x.c+1)/(x.a+2),a:x.a,p:x.a?x.c/x.a:null}}).sort((a,b)=>a.s-b.s||a.a-b.a).slice(0,n||3)}
 let CG={doms:Object.keys(DOMS),type:"mixed",n:20,qt:0,lim:0,end:false};
-function customQs(c){const doms=c.doms.map(String);let pool;if(c.type==="mistakes")return missPick(c.n).map(fromMiss);
-  const W=shuffle(WRITTEN.filter(q=>doms.includes(String(domOf(q.obj)))));const out=[];
-  for(let i=0;i<c.n;i++){if(c.type==="written"||(c.type==="mixed"&&Math.random()<.75)){if(W.length)out.push(mk(W.pop()));continue}let d=null;for(let k=0;k<20&&!d;k++){const g=genDrill();if(doms.includes(String(domOf(g.obj))))d=g}if(d)out.push(d);else if(W.length)out.push(mk(W.pop()))}return out}
+function customQs(c){
+  const doms=c.doms.map(String);
+  const pool=WRITTEN.filter(q=>doms.includes(String(domOf(q.obj))));
+  if(c.type==="mistakes"){
+    const keys=new Set(pool.map(q=>q.key));
+    return missPick(c.n,S.miss.filter(m=>keys.has(m.key))).map(fromMiss);
+  }
+  const written=shuffle(pool),out=[];
+  const draws=c.type==="mixed"?drillFamilies(doms):[];
+  while(out.length<c.n&&(written.length||draws.length)){
+    if(draws.length&&(!written.length||Math.random()<.25))out.push(pick(draws)());
+    else out.push(mk(written.pop()));
+  }
+  return out;
+}
 const _startRoundPlus=startRound;startRound=function(kind,arg){
   if(kind==="daily")return launch({kind,name:"Daily Challenge"},dailyQs());
   if(kind==="coach"){const w=coachWeak(3);let qs=[];w.forEach(x=>qs=qs.concat(shuffle(poolFor({obj:x.o})).slice(0,4).map(mk)));while(qs.length<12){const g=genQ({});qs.push(g)}return launch({kind,name:"Coach"},shuffle(qs).slice(0,12))}
@@ -4883,15 +5055,17 @@ const _startRoundPlus=startRound;startRound=function(kind,arg){
   if(kind==="survival")return launch({kind,name:"Survival",rapid:true,limit:20,points:0,lives:3,endless:true,f:{drillShare:.35}},[genQ({drillShare:.35})]);
   if(kind==="sprint")return launch({kind,name:"Sprint",rapid:true,limit:10,points:0},Array.from({length:25},()=>genDrill()));
   if(kind==="custom"){const c=arg||CG,qs=customQs(c);if(!qs.length){toast("No questions match those settings.");return customSetup()}const o={kind,name:"Custom Game",custom:Object.assign({},c)};
-    if(c.end){o.nav=true;o.deadline=Date.now()+(c.lim?c.lim*6e4:qs.length*90e3)}else{if(c.qt)o.qlimit=c.qt;if(c.lim)o.deadline=Date.now()+c.lim*6e4}return launch(o,qs)}
+    if(c.end)o.nav=true;
+    else if(c.qt)o.qlimit=c.qt;
+    if(c.lim)o.deadline=Date.now()+c.lim*6e4;
+    return launch(o,qs)}
   return _startRoundPlus(kind,arg)};
-const _endRoundPlus=endRound;endRound=function(){const r=R;if(!r)return;const answered=r.qs.filter(q=>q.answered).length;const firstDaily=r.kind==="daily"&&S.dchal.last!==dayKey();
-  if(r.kind==="custom"&&r.nav&&!r.graded){/* mock-style grading without logging as an exam */}
-  _endRoundPlus();if(!R)return;const qs=r.qs.filter(q=>q.answered||r.nav),ok=qs.reduce((t,q)=>t+(q.pbq?(q.credit||0):q.ok?1:0),0),p=pct0(ok,qs.length);
+const _endRoundPlus=finishRound;finishRound=function(){const r=R;if(!r)return;const answered=r.qs.filter(q=>r.nav?qDone(q):q.answered).length;const firstDaily=r.kind==="daily"&&S.dchal.last!==dayKey();
+  _endRoundPlus();if(!R)return;
   if(r.kind==="daily"&&firstDaily){const y=dayKey(Date.now()-DAY);S.dchal.streak=S.dchal.last===y?S.dchal.streak+1:1;S.dchal.best=Math.max(S.dchal.best,S.dchal.streak);S.dchal.last=dayKey();addXp(50);qev("daily",1);if(S.dchal.streak>=3)award("daily3");
     app.innerHTML=app.innerHTML.replace('<p class="mono">',`<p>📅 Daily streak: <b>${S.dchal.streak}</b> day${S.dchal.streak===1?"":"s"} · +50 bonus XP</p><p class="mono">`)}
   if(r.kind==="coach"){S.coachN++;award("coached");qev("coach",1)}
-  if(r.kind==="boss"&&p>=80)qev("boss80",1);if(r.rapid)qev("rapid",r.points,true);if(r.kind==="survival"&&answered>=25)award("survivor");if(r.kind==="custom")qev("custom",answered,true);
+  if(r.kind==="boss"&&r.score>=bossTarget(r.qs.length))qev("boss80",1);if(r.rapid)qev("rapid",r.points,true);if(r.kind==="survival"&&answered>=25)award("survivor");if(r.kind==="custom")qev("custom",answered,true);
   if(r.kind==="custom"&&r.custom){CG=Object.assign({},r.custom);app.innerHTML=app.innerHTML.replace(`startRound('custom')`,`startRound('custom',CG)`)}
   const rp=readiness().pct;if(rp!=null)S.rh[dayKey()]=rp;save()};
 
@@ -4910,7 +5084,7 @@ function customSetup(){stopTimer();keyHandler=null;window.scrollTo(0,0);const se
   <div class="card lbscreen" style="border-radius:10px">
    <div class="lbf"><span class="lbl">Question source</span>${sel("type",[["mixed","Mixed (written + drills)"],["written","Written questions only"],["mistakes","My mistakes pile only"]],CG.type)}</div>
    <div class="lbf"><span class="lbl">Number of questions</span>${sel("n",[5,10,20,30,60,90].map(x=>[x,x]),CG.n)}</div>
-   <div class="lbf"><span class="lbl">Timer per question</span>${sel("qt",[[0,"Off"],[20,"20 seconds"],[45,"45 seconds"],[90,"90 seconds"]],CG.qt)}</div>
+   <div class="lbf"><span class="lbl">Timer per question</span>${CG.end?"Off during review mode":sel("qt",[[0,"Off"],[20,"20 seconds"],[45,"45 seconds"],[90,"90 seconds"]],CG.qt)}</div>
    <div class="lbf"><span class="lbl">Overall time limit</span>${sel("lim",[[0,"Off"],[15,"15 minutes"],[30,"30 minutes"],[60,"60 minutes"],[90,"90 minutes"]],CG.lim)}</div>
    <div class="lbf"><span class="lbl">Show answers</span>${sel("end",[["0","After each question"],["1","At the end, like the real exam"]],CG.end?"1":"0")}</div></div>
   <div class="row"><button class="btn" onclick="startRound('custom',CG)">▶ Start</button></div>`}
@@ -4962,8 +5136,19 @@ function objMap(){stopTimer();keyHandler=null;window.scrollTo(0,0);const cnt=o=>
 /* ---------------- step-by-step Tutor (offline) ---------------- */
 let TU=null;
 function tutorCards(o){const L=EXAM.lessons[o]||{},c=[];if(L.sum)c.push({h:"The big idea",b:`<p>${L.sum}</p>`});(L.k||[]).forEach((k,i)=>{if(i%2===0)c.push({h:"Key point",b:`<ul><li>${k}</li>${L.k[i+1]?`<li>${L.k[i+1]}</li>`:""}</ul>`})});(L.s||[]).forEach(s=>c.push({h:s[0],b:s[1]}));(L.sc||[]).forEach(s=>c.push({h:"Scenario",b:`<p><b>${s[0]}</b></p><details><summary>Show answer</summary><p>${s[1]}</p></details>`}));if((L.tr||[]).length)c.push({h:"Common traps",b:`<ul>${L.tr.map(t=>`<li>${t}</li>`).join("")}</ul>`});return c}
-function tutorStart(o){const cards=tutorCards(o),qs=shuffle(poolFor({obj:o})).slice(0,3).map(mk);const steps=[];cards.forEach((c,i)=>{steps.push({t:"card",c});if(i%3===2&&qs.length>steps.filter(s=>s.t==="q").length+1)steps.push({t:"q",q:qs[steps.filter(s=>s.t==="q").length]})});
-  const used=steps.filter(s=>s.t==="q").length;qs.slice(used).forEach(q=>steps.push({t:"q",q,final:true}));TU={o,steps,i:0,ok:0,n:0};tutorShow()}
+function tutorStart(o){
+  const cards=tutorCards(o),pool=shuffle(poolFor({obj:o}));
+  const final=pool.splice(0,3),steps=[];
+  let quick=0;
+  cards.forEach((c,i)=>{
+    steps.push({t:"card",c});
+    if(i%3===2&&quick<2&&pool.length){
+      steps.push({t:"q",q:mk(pool.pop())});quick++;
+    }
+  });
+  final.forEach(q=>steps.push({t:"q",q:mk(q),final:true}));
+  TU={o,steps,i:0,ok:0,n:0};tutorShow();
+}
 function tutorShow(){const T=TU,s=T.steps[T.i];window.scrollTo(0,0);keyHandler=null;
   if(!s){const p=pct0(T.ok,T.n);S.tut[T.o]={p,t:Date.now()};award("scholar");addXp(15);markActive();save();app.innerHTML=`<div class="topline"><button class="back" onclick="studyObj('${T.o}')">← ${T.o}</button></div><div class="card" style="text-align:center"><div class="big">${T.ok}/${T.n}</div><p>Lesson ${T.o} complete${T.n?` · ${p}% on the checks`:""}. +15 XP</p><div class="row" style="justify-content:center"><button class="btn" onclick="startRound('obj','${T.o}')">Practice ${T.o}</button><button class="btn ghost" onclick="coachHome()">Coach</button></div></div>`;return}
   const head=`<div class="topline"><button class="back" onclick="studyObj('${T.o}')">← ${T.o}</button><span class="tag">🧑‍🏫 Tutor</span><span class="counter">Step ${T.i+1}/${T.steps.length}</span></div><div class="bar"><i style="width:${Math.round(T.i/T.steps.length*100)}%"></i></div>`;
@@ -4986,10 +5171,8 @@ const _markActivePlus=markActive;markActive=function(){const t=dayKey(),y=dayKey
   if(S.daily.last===y2&&S.freezes>0&&S.daily.streak>0){S.freezes--;S.daily.last=y;toast("🧊 A streak freeze saved your streak")}
   const had=S.daily.last===t;_markActivePlus();if(!had&&S.daily.streak>0&&S.daily.streak%7===0&&S.fzAt!==S.daily.streak&&S.freezes<2){S.freezes++;S.fzAt=S.daily.streak;toast("🧊 7-day streak: you earned a streak freeze")}};
 const _addXpPlus=addXp;addXp=function(n){const k=weekKey();if(S.week.k!==k)S.week={k,xp:0,hit:false};S.week.xp+=n;if(!S.week.hit&&S.week.xp>=S.wgoal){S.week.hit=true;award("weekly");setTimeout(()=>toast(`🏆 Weekly goal reached: ${S.wgoal} XP`),600)}_addXpPlus(n)};
-if(typeof labCheck==="function"){const _labCheckPlus=labCheck;labCheck=function(){const id=LB&&LB.L.id,had=!!(id&&S.labs[id]);_labCheckPlus();if(id&&!had&&S.labs[id])qev("lab",1)}}
 if(typeof caseFinish==="function"){const _caseFinishPlus=caseFinish;caseFinish=function(){_caseFinishPlus();qev("case",1)}}
 const _rateFCPlus=rateFC;rateFC=function(ok){qev("fc",1);_rateFCPlus(ok)};
-const _submitSimPlus=submitSim;submitSim=function(){_submitSimPlus();if(SM&&(S.simBest[SM.s.id]||0)>=80)qev("sim",1)};
 const _toggleStudiedPlus=toggleStudied;toggleStudied=function(o){const was=!!S.studied[o];_toggleStudiedPlus(o);if(!was&&S.studied[o])qev("study",1)};
 
 /* ---------------- themes and text size ---------------- */
@@ -5095,7 +5278,7 @@ function fxConfetti(){if(!S.audio.arcade||RM)return;const l=fxLayer();if(!l||!do
 function fxBanner(txt,cls){if(!S.audio.arcade)return;const l=fxLayer();if(!l||!document.createElement)return;const d=document.createElement("div");d.className="fxban "+(cls||"");d.textContent=txt;l.appendChild(d);setTimeout(()=>{if(d.remove)d.remove()},1300)}
 /* round hooks: music scene only; the arcade layer (pops, combos, boss arena, rank stamps) lives in engine/gamefx.js */
 const _launchFx=launch;launch=function(o,qs){_launchFx(o,qs);if(!R)return;muScene(R.kind==="boss"?"boss":R.rapid?"rapid":"round")};
-const _endRoundFx=endRound;endRound=function(){const r=R;_endRoundFx();if(!r||!R)return;muScene("home")};
+const _endRoundFx=finishRound;finishRound=function(){const r=R;_endRoundFx();if(!r||!R)return;muScene("home")};
 const _homeFx=home;home=function(){_homeFx();muScene("home");app.innerHTML=app.innerHTML.replace('<button class="btn ghost" onclick="themeScreen()">🎨 Themes</button>','<button class="btn ghost" onclick="themeScreen()">🎨 Themes</button><button class="btn ghost" onclick="fxPanel()">🎵 Music &amp; FX</button>')};
 const _studyObjFx=studyObj;studyObj=function(o){_studyObjFx(o);muScene("study")};
 
@@ -5329,7 +5512,7 @@ sfx=function(k,lvl){if(!S.snd)return;try{if(!SFXC){const C=window.AudioContext||
    default:sfxTone(c,76,t,.08,{type:"sine",vol:.05})}}catch(e){}};
 try{document.addEventListener&&document.addEventListener("click",e=>{const b=e.target&&e.target.closest&&e.target.closest(".btn,.mode,.scen,.chipt,.back,.toggle,.daily");if(b&&!b.disabled)sfx("click")},true)}catch(e){}
 {const _aw=award;award=function(id){const had=S.ach[id];_aw(id);if(!had&&S.ach[id])sfx("achieve")}}
-{const _er=endRound;endRound=function(t){const r=R;_er(t);if(!r)return;if(r.lives!=null&&r.lives<=0)setTimeout(()=>sfx("gameover"),300);
+{const _er=finishRound;finishRound=function(t){const r=R;_er(t);if(!r)return;if(r.lives!=null&&r.lives<=0)setTimeout(()=>sfx("gameover"),300);
   else if(r.qs&&r.qs.length>=10&&r.qs.every(q=>q.ok||(q.pbq&&q.credit===1)))setTimeout(()=>sfx("perfect"),250)}}
 {const _g=grade;grade=function(q,picks){SFX_TO=!(picks&&picks.length);try{return _g(q,picks)}finally{SFX_TO=false}}}
 
@@ -5370,7 +5553,7 @@ function gfxHit(id,ok,o){o=o||{};if(!gfxOn()){if(ok)GFX.streak++;else GFX.streak
 function gfxBadge(){const b=document.getElementById("gstreak");if(!b)return;const s=GFX.streak;b.innerHTML=s>=2?`🔥 ${s}`:"";b.style.display=s>=2?"":"none";
   if(b.classList){b.classList.toggle("hot",s>=5);b.classList.remove("bump");void b.offsetWidth;if(s>=2)b.classList.add("bump")}}
 /* Boss Battle: defeat the boss by reaching the 80% pass mark (its HP = 80% of the questions); your HP = misses you can afford */
-function gfxBossInit(){const n=R.qs.length,need=Math.ceil(n*.8),b=pick(BOSSES);GFX.boss={r:R,ico:b[0],name:b[1],max:need,hp:need,pmax:n-need+1,php:n-need+1,dead:false,down:false}}
+function gfxBossInit(){const n=R.qs.length,need=bossTarget(n),b=pick(BOSSES);GFX.boss={r:R,ico:b[0],name:b[1],max:need,hp:need,pmax:n-need+1,php:n-need+1,dead:false,down:false}}
 function gfxArena(){const B=GFX.boss;return `<div class="arena" id="arena"><div class="bsprite${B.dead?" dead":""}" id="bspr">${B.ico}</div><div class="bars">
   <div class="bname"><span>${B.name}</span><span id="bhpt">${B.dead?"DEFEATED":`HP ${Math.round(B.hp/B.max*100)}%`}</span></div><div class="hpb"><i id="bhp" style="width:${B.hp/B.max*100}%"></i></div>
   <div class="bname me"><span>YOU</span><span id="phpt">${B.down?"DOWN · keep practicing":`HP ${B.php}/${B.pmax}`}</span></div><div class="hpb me"><i id="php" style="width:${B.php/B.pmax*100}%"></i></div></div></div>`}
@@ -5383,7 +5566,7 @@ function gfxBossHit(ok,crit){const B=GFX.boss;if(!B||B.r!==R)return;const [x,y]=
   else{if(!B.dead)gfxCls("bspr","atk",450);B.php=Math.max(0,B.php-1);if(!B.php&&!B.down&&!B.dead){B.down=true;setTimeout(()=>gfxEl("call lost",`<small>YOU'RE DOWN · 80% IS OUT OF REACH</small>☠️ FIGHT ON FOR XP`,null,null,1700),300)}}
   gfxBossBars()}
 /* results: stars, letter rank stamp, score count-up */
-function gfxRank(r){const qs=r.qs.filter(q=>q.answered);if(!qs.length)return null;const pts=qs.reduce((t,q)=>t+(q.pbq?(q.credit||0):q.ok?1:0),0),pct=Math.round(pts/qs.length*100);
+function gfxRank(r){const {n,pct}=roundScore(r);if(!n)return null;
   return {pct,rk:pct>=95?"S":pct>=85?"A":pct>=75?"B":pct>=60?"C":"D",st:pct>=90?3:pct>=75?2:pct>=60?1:0}}
 function gfxResults(r){const k=gfxRank(r);GFX.lastRank=k;if(!k||!gfxOn())return;GFX.log.push("rank"+k.rk);
   const c=app.querySelector&&app.querySelector(".card");if(!c||!c.insertAdjacentHTML)return;
@@ -5425,13 +5608,13 @@ const GTAUNTS=["Is that all you've got?","Wrong again, rookie!","You'll never pa
   return h.replace(/<\/div><\/div>$/,`<div class="btaunt" id="btaunt" style="${B.taunt&&!B.dead?"":"display:none"}">💬 ${B.taunt||""}</div></div></div>`)}}
 
 /* ---------- engine wrappers ---------- */
-{const _s=showQ;showQ=function(){_s();if(!R)return;const q=R.qs[R.i];if(q&&!q.t0)q.t0=Date.now();if(!R.nav)gfxRoundUi()}}
+{const _s=showQ;showQ=function(){_s();if(!R||R.finished)return;const q=R.qs[R.i];if(q&&!q.t0)q.t0=Date.now();if(!R.nav)gfxRoundUi()}}
 {const _g=grade;grade=function(q,picks){const was=q.answered,xp0=S.xp;_g(q,picks);if(was||!R||R.noFb||R.nav)return;
   const lim=R.qlimit||R.limit||0,el=q.t0?(Date.now()-q.t0)/1000:99,fast=lim?el<lim/2:el<7,ok=q.ok,crit=ok&&!!(q.exhibit||q.multi)&&fast,p=(picks||[])[0];
   gfxHit("o"+(ok||p==null||p<0?q.cs[0]:p),ok,{fast,el,crit,xp:Math.max(0,S.xp-xp0),timeout:!picks||!picks.length});
   if(R.kind==="boss")gfxBossHit(ok,crit);
   if(!ok&&R.lives!=null){const [x,y]=gfxAt("topinfo");gfxEl("pop miss","💔",x,y+12,1000)}}}
-{const _e=endRound;endRound=function(t){const r=R;_e(t);if(r&&r===R&&r.kind!=="practice")gfxResults(r)}}
+{const _e=finishRound;finishRound=function(t){const r=R;_e(t);if(r&&r===R&&r.kind!=="practice")gfxResults(r)}}
 if(typeof casePick==="function"){const _c=casePick;casePick=function(k){const st=CS&&!CS.done?CS.c.steps[CS.i]:null,first=CS&&!CS.stepMiss,b=document.getElementById("co"+k);_c(k);
   if(!st||!st.o[k])return;const ok=!!st.o[k][1];gfxHit("co"+k,ok,{fast:ok&&first,xp:0})}}
 {const _x=addXp;addXp=function(n){const b=level().l;_x(n);const a=level().l;if(a>b&&(!R||!R.noFb||!R.qs.some(q=>!q.answered)))gfxLevelUp(a)}}
@@ -5484,7 +5667,6 @@ function genSubHard(){
     c:lab(p),w:[lab(p+1),lab(p-1),lab(p+2)],
     ex:`Required hosts: <b>${total}</b>. Usable hosts = 2<sup>host bits</sup> − 2. A /${p+1} gives ${hh(p+1)}, which is too few. A /${p} gives ${hh(p)}, which fits, so <b>/${p}</b> is the smallest subnet that works. A /${p-1} (${hh(p-1)}) also fits but wastes addresses, and the question asks for the SMALLEST.`,
     why:[`A /${p+1} only gives ${hh(p+1)} usable hosts, fewer than the ${total} required.`,`A /${p-1} gives ${hh(p-1)} usable hosts. It works, but it's twice the size of /${p}, so it isn't the smallest.`,`A /${p+2} only gives ${hh(p+2)} usable hosts, far fewer than ${total}.`],gen:true,hard:true})}
-{const _gd=genDrill;genDrill=function(){const r=Math.random();if(EXAM.osi&&r<.12)return genOsi();if(EXAM.ipclass&&EXAM.subnet&&r<.2)return genIpClass();return _gd()}}
 if(EXAM.subnet){const _es=examSet;examSet=function(n){const qs=_es(n);const k=Math.max(1,Math.round(n*.03));let done=0;
   for(let i=0;i<qs.length&&done<k;i++){const q=qs[i];if(!q.pbq&&String(q.d)==="1"&&q.obj!=="1.7"&&Math.random()<.5){qs[i]=genSubHard();done++}}return qs}}
 
@@ -5527,8 +5709,8 @@ function achCheck(){if(ACHX_BUSY)return;ACHX_BUSY=true;try{const ans=Object.valu
   if(S.dchal&&S.dchal.streak>=7)award("streak7");if(S.dchal&&S.dchal.streak>=30)award("streak30");if(ans>=1000)award("centurion");
   if(Object.keys(S.unl||{}).filter(k=>S.unl[k]).length>=4)award("collector");if(level().l>=5)award("lv5");
   const cs=EXAM.cases||[];if(cs.length){if(cs.some(c=>S.cases[c.id]&&S.cases[c.id].stars===3))award("perfectcase");if(cs.every(c=>S.cases[c.id]))award("closer")}}catch(e){}ACHX_BUSY=false}
-{const _sv=save;save=function(){_sv.apply(this,arguments);achCheck()}}
-{const _er=endRound;endRound=function(t){const r=R;const exType=PF&&PF.type==="exam";_er(t);if(!r)return;
+{const _sv=save;save=function(){const ok=_sv.apply(this,arguments);achCheck();return ok}}
+{const _er=finishRound;finishRound=function(t){const r=R;const exType=PF&&PF.type==="exam";_er(t);if(!r)return;
   if(r.kind==="quick"&&exType&&r.qs.length===10&&r.qs.every(q=>q.ok))award("hardcore");
   if(r.kind==="blitz"&&r.score>=15)award("lightning");if(r.kind==="sprint"&&r.score>=22)award("pitcrew");if(r.rapid&&r.best>=20)award("unstoppable")}}
 
@@ -5592,7 +5774,7 @@ home=function(){stopTimer();keyHandler=null;R=null;window.scrollTo(0,0);muScene(
    <button class="mode m6" onclick="startRound('review')" ${mc?"":"disabled"}><span class="ic">🩹 REVIEW</span><h3>Review Mistakes</h3><p>${mc?`<span class="mono">${missDueN()} due now · ${mc} in the pile</span> `:"Nothing here yet. "}Missed questions come back after 1 day, then 3 days.</p></button></div>
   <h2>⏱️ Test yourself <span class="tag">timed</span></h2><div class="modes">
    <button class="mode mR" onclick="rapidHub()"><span class="ic">⚡ RAPID FIRE</span><h3>Rapid Fire</h3><p>Classic, Blitz, Survival (3 lives) and a Sprint warm-up. Ten in a row starts Fever for double points.</p></button>
-   <button class="mode m5" onclick="startRound('boss')"><span class="ic">👹 BOSS</span><h3>Boss Battle (30 Q)</h3><p>30 exam-weighted questions with the answer after each one. Hit the pass line to win.${bb!=null?`<br><span class="mono">Best: ${bb}%</span>`:""}</p></button>
+   <button class="mode m5" onclick="startRound('boss')"><span class="ic">👹 BOSS</span><h3>Boss Battle (30 Q)</h3><p>30 exam-weighted questions with the answer after each one. Get 24 of 30 right to win.${bb!=null?`<br><span class="mono">Best: ${bb}%</span>`:""}</p></button>
    <button class="mode m8" onclick="startRound('mock')"><span class="ic">📝 MOCK</span><h3>Full Mock Exam (${EXAM.questions} Q)</h3><p>${EXAM.questions} questions in ${EXAM.minutes} minutes, opening with PBQs, flag and review, answers only at the end, estimated 100–900 score.${mb!=null?`<br><span class="mono">Best: ${mb}%</span>`:""}</p></button>
    <button class="mode mC" onclick="customSetup()"><span class="ic">⚙️ CUSTOM</span><h3>Custom Game</h3><p>Build any round you want: domains, source, length, timers and when answers are shown.</p></button></div>
   <p class="sub" style="font-size:13px">Not sure where to start? <b>Study</b> an objective, <b>Practice</b> it, then take the <b>Boss Battle</b>. When you score 80%+ there, try the <b>Mock Exam</b>.</p>
@@ -5604,6 +5786,156 @@ home=function(){stopTimer();keyHandler=null;R=null;window.scrollTo(0,0);muScene(
   <div class="achs">${ACH.map(a=>`<div class="ach ${S.ach[a[0]]?"got":""}"><b>${S.ach[a[0]]?"★":"☆"} ${esc(a[1])}</b>${esc(a[2])}</div>`).join("")}</div>`};
 /* top bar: music state on the 🎵 button */
 const _muNowUi=muNow;muNow=function(){_muNowUi();const b=document.getElementById("sndbtn");if(b&&b.classList)b.classList.toggle("playing",!!MU.tr)};
+
+/* Load after all features have installed their progress defaults. The in-browser
+   save and old prefixed codes stay compatible. Downloaded files carry an exam ID. */
+const PREVIOUS_SAVE=KEY+":before-restore";
+let saveWarning="",unreadableSave=false,pendingRestore=null;
+function storageNotice(message){
+  const changed=saveWarning!==message;
+  saveWarning=message;
+  const badge=document.getElementById("sync"),label=document.getElementById("storageStatus");
+  if(badge){
+    badge.textContent=message?"⚠ Unsaved":"💾 Device";
+    badge.title=message||"Saved on this device only";
+  }
+  if(label)label.textContent=message;
+  if(changed&&message)toast(esc(message));
+}
+function persistProgress(){
+  if(unreadableSave)return false;
+  try{
+    S.t=Date.now();
+    localStorage.setItem(KEY,JSON.stringify(S));
+    if(saveWarning)storageNotice("");
+    return true;
+  }catch{
+    storageNotice("Progress is only in memory. Download a backup before leaving.");
+    return false;
+  }
+}
+function checkedProgress(data){
+  const object=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
+  const count=x=>Number.isSafeInteger(x)&&x>=0;
+  const percent=x=>count(x)&&x<=100;
+  const text=x=>typeof x==="string";
+  function requireValid(ok){if(!ok)throw new Error("Incomplete or invalid progress data.")}
+  // Merge defaults into older saves. Check nested settings before the UI reads them.
+  function merge(defaults,value){
+    if(Array.isArray(defaults)){requireValid(Array.isArray(value));return value}
+    if(!object(defaults)){
+      requireValid(typeof defaults===typeof value);
+      if(typeof value==="number")requireValid(Number.isFinite(value)&&value>=0);
+      return value;
+    }
+    requireValid(object(value));
+    const result={...defaults};
+    for(const [k,v] of Object.entries(value)){
+      requireValid(!["__proto__","constructor","prototype"].includes(k));
+      result[k]=Object.hasOwn(defaults,k)?merge(defaults[k],v):v;
+    }
+    return result;
+  }
+  requireValid(object(data)&&data.v===1&&count(data.xp)&&object(data.daily)&&
+    object(data.dom)&&object(data.obj)&&Array.isArray(data.miss)&&Array.isArray(data.exams));
+  const state=merge(fresh(),data);
+  const values=(group,valid)=>requireValid(Object.values(group).every(valid));
+  for(const group of [state.dom,state.obj])values(group,v=>object(v)&&count(v.a)&&count(v.c)&&v.c<=v.a);
+  for(const group of [state.labs,state.cases,state.clab,state.nlab])values(group,v=>object(v)&&count(v.stars)&&v.stars<=3);
+  for(const group of [state.daily,state.dchal])requireValid(count(group.streak)&&count(group.best));
+  for(const group of [state.simBest,state.rh])values(group,percent);
+  for(const group of [state.ach,state.studied,state.clabReal])values(group,count);
+  values(state.fc,v=>object(v)&&count(v.b)&&v.b<=4&&count(v.due));
+  values(state.tut,v=>object(v)&&percent(v.p)&&count(v.t));
+  values(state.bfWhy.last,v=>object(v)&&percent(v.pct)&&count(v.t));
+  values(state.cf,v=>object(v)&&count(v.n)&&count(v.ok)&&v.ok<=v.n);
+  values(state.exams,v=>object(v)&&["mock","boss"].includes(v.k)&&percent(v.p)&&count(v.t));
+  values(state.miss,v=>object(v)&&text(v.key)&&count(v.box)&&v.box<GRAD&&count(v.due));
+  values(state.q.list,v=>object(v)&&text(v.id)&&text(v.t)&&count(v.n)&&count(v.g)&&v.g>0);
+  requireValid(count(state.freezes)&&state.freezes<=2&&state.wgoal>0&&state.ui.fs>0&&state.ui.fs<=3);
+  for(const k of ["fcCount","chests","spBest"])if(k in state)requireValid(count(state[k]));
+  return state;
+}
+function backupFile(){return {format:"exam-forge",version:1,examId:EXAM.id,progress:S}}
+function backupCode(){return EXAM.codePrefix+":"+btoa(unescape(encodeURIComponent(JSON.stringify(S))))}
+function readBackup(input){
+  const raw=String(input||"").trim();
+  const code=raw.match(/^([A-Za-z0-9_-]+):(.+)$/);
+  if(code&&code[1]!==EXAM.codePrefix)throw new Error("This code belongs to a different exam.");
+  const data=JSON.parse(code?decodeURIComponent(escape(atob(code[2]))):raw);
+  const wrapped=data&&typeof data==="object"&&("format" in data||"examId" in data||"progress" in data);
+  if(wrapped){
+    if(data.format!=="exam-forge"||data.version!==1)throw new Error("Unsupported backup format or version.");
+    if(data.examId!==EXAM.id)throw new Error("This file belongs to a different exam.");
+  }
+  return {state:checkedProgress(wrapped?data.progress:data),legacy:!wrapped&&!code};
+}
+function parseBackup(input){return readBackup(input).state}
+function hasPreviousSave(){try{return !!localStorage.getItem(PREVIOUS_SAVE)}catch{return false}}
+function restoreMessage(message){
+  const label=document.getElementById("bkmsg");
+  if(label)label.textContent=message;
+}
+function restoreAsk(undo=false){
+  pendingRestore=null;
+  try{
+    pendingRestore=undo?{state:checkedProgress(JSON.parse(localStorage.getItem(PREVIOUS_SAVE))),legacy:false}:
+      readBackup(document.getElementById("rcode").value);
+  }catch(error){
+    restoreMessage(error instanceof SyntaxError?"That is not a valid backup.":error.message);
+    return;
+  }
+  const {state,legacy}=pendingRestore;
+  const exam=esc(EXAM.title+" ("+EXAM.code+")");
+  const warning=legacy?
+    '<p>This older file has no exam identifier. Check the original filename before continuing.</p>'+
+    '<label><input id="legacyConfirm" type="checkbox"> I verified this backup is for '+exam+'.</label>':
+    '<p class="sub">Source: '+(undo?"previous local save for ":"backup for ")+exam+'</p>';
+  document.getElementById("modal").innerHTML='<div class="modal"><div class="card">'+
+    '<h3>Replace progress for '+exam+'?</h3>'+warning+
+    '<p>Current progress is '+S.xp.toLocaleString()+' XP. Restoring will replace it with '+state.xp.toLocaleString()+
+    ' XP. One previous save will be kept on this device.</p>'+
+    '<div class="row"><button class="btn" onclick="doRestore()">Restore</button>'+
+    '<button class="btn ghost" onclick="pendingRestore=null;closeModal()">Cancel</button></div></div></div>';
+}
+function doRestore(){
+  if(!pendingRestore)return;
+  if(pendingRestore.legacy&&!document.getElementById("legacyConfirm")?.checked){
+    toast("Verify the exam before restoring this older file.");return;
+  }
+  const next=pendingRestore.state;
+  let previous,wrote=false;
+  try{
+    previous=unreadableSave?localStorage.getItem(KEY):JSON.stringify(S);
+    const serialized=JSON.stringify(next);
+    localStorage.setItem(PREVIOUS_SAVE,previous);
+    if(localStorage.getItem(PREVIOUS_SAVE)!==previous)throw new Error("Snapshot failed");
+    localStorage.setItem(KEY,serialized);
+    wrote=true;
+    if(localStorage.getItem(KEY)!==serialized)throw new Error("Write verification failed");
+  }catch{
+    if(wrote)try{localStorage.setItem(KEY,previous)}catch{}
+    pendingRestore=null;closeModal();
+    restoreMessage("Restore failed. Your current session is unchanged. Check available storage and download a backup.");
+    return;
+  }
+  S=next;R=null;unreadableSave=false;pendingRestore=null;
+  closeModal();storageNotice("");hud();home();
+  if(!saveWarning)toast("✔ Progress restored");
+}
+function loadProgress(){
+  let raw;
+  try{
+    raw=localStorage.getItem(KEY);
+    if(raw)S=checkedProgress(JSON.parse(raw));
+  }catch{
+    unreadableSave=!!raw;
+    storageNotice(unreadableSave?"Could not read the old save. Automatic saving is paused to preserve it. Restore a valid backup.":
+      "Device storage unavailable. Download a backup before leaving.");
+  }
+}
+loadProgress();
+try{fxApplyBg()}catch{}
 
 /* ================= BOOT ================= */
 if("serviceWorker"in navigator&&/^https?:$/.test(location.protocol)&&!window.Capacitor)navigator.serviceWorker.register("../../sw.js").catch(()=>{});

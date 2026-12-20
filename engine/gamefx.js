@@ -35,7 +35,7 @@ function gfxHit(id,ok,o){o=o||{};if(!gfxOn()){if(ok)GFX.streak++;else GFX.streak
 function gfxBadge(){const b=document.getElementById("gstreak");if(!b)return;const s=GFX.streak;b.innerHTML=s>=2?`🔥 ${s}`:"";b.style.display=s>=2?"":"none";
   if(b.classList){b.classList.toggle("hot",s>=5);b.classList.remove("bump");void b.offsetWidth;if(s>=2)b.classList.add("bump")}}
 /* Boss Battle: defeat the boss by reaching the 80% pass mark (its HP = 80% of the questions); your HP = misses you can afford */
-function gfxBossInit(){const n=R.qs.length,need=Math.ceil(n*.8),b=pick(BOSSES);GFX.boss={r:R,ico:b[0],name:b[1],max:need,hp:need,pmax:n-need+1,php:n-need+1,dead:false,down:false}}
+function gfxBossInit(){const n=R.qs.length,need=bossTarget(n),b=pick(BOSSES);GFX.boss={r:R,ico:b[0],name:b[1],max:need,hp:need,pmax:n-need+1,php:n-need+1,dead:false,down:false}}
 function gfxArena(){const B=GFX.boss;return `<div class="arena" id="arena"><div class="bsprite${B.dead?" dead":""}" id="bspr">${B.ico}</div><div class="bars">
   <div class="bname"><span>${B.name}</span><span id="bhpt">${B.dead?"DEFEATED":`HP ${Math.round(B.hp/B.max*100)}%`}</span></div><div class="hpb"><i id="bhp" style="width:${B.hp/B.max*100}%"></i></div>
   <div class="bname me"><span>YOU</span><span id="phpt">${B.down?"DOWN · keep practicing":`HP ${B.php}/${B.pmax}`}</span></div><div class="hpb me"><i id="php" style="width:${B.php/B.pmax*100}%"></i></div></div></div>`}
@@ -48,7 +48,7 @@ function gfxBossHit(ok,crit){const B=GFX.boss;if(!B||B.r!==R)return;const [x,y]=
   else{if(!B.dead)gfxCls("bspr","atk",450);B.php=Math.max(0,B.php-1);if(!B.php&&!B.down&&!B.dead){B.down=true;setTimeout(()=>gfxEl("call lost",`<small>YOU'RE DOWN · 80% IS OUT OF REACH</small>☠️ FIGHT ON FOR XP`,null,null,1700),300)}}
   gfxBossBars()}
 /* results: stars, letter rank stamp, score count-up */
-function gfxRank(r){const qs=r.qs.filter(q=>q.answered);if(!qs.length)return null;const pts=qs.reduce((t,q)=>t+(q.pbq?(q.credit||0):q.ok?1:0),0),pct=Math.round(pts/qs.length*100);
+function gfxRank(r){const {n,pct}=roundScore(r);if(!n)return null;
   return {pct,rk:pct>=95?"S":pct>=85?"A":pct>=75?"B":pct>=60?"C":"D",st:pct>=90?3:pct>=75?2:pct>=60?1:0}}
 function gfxResults(r){const k=gfxRank(r);GFX.lastRank=k;if(!k||!gfxOn())return;GFX.log.push("rank"+k.rk);
   const c=app.querySelector&&app.querySelector(".card");if(!c||!c.insertAdjacentHTML)return;
@@ -90,13 +90,13 @@ const GTAUNTS=["Is that all you've got?","Wrong again, rookie!","You'll never pa
   return h.replace(/<\/div><\/div>$/,`<div class="btaunt" id="btaunt" style="${B.taunt&&!B.dead?"":"display:none"}">💬 ${B.taunt||""}</div></div></div>`)}}
 
 /* ---------- engine wrappers ---------- */
-{const _s=showQ;showQ=function(){_s();if(!R)return;const q=R.qs[R.i];if(q&&!q.t0)q.t0=Date.now();if(!R.nav)gfxRoundUi()}}
+{const _s=showQ;showQ=function(){_s();if(!R||R.finished)return;const q=R.qs[R.i];if(q&&!q.t0)q.t0=Date.now();if(!R.nav)gfxRoundUi()}}
 {const _g=grade;grade=function(q,picks){const was=q.answered,xp0=S.xp;_g(q,picks);if(was||!R||R.noFb||R.nav)return;
   const lim=R.qlimit||R.limit||0,el=q.t0?(Date.now()-q.t0)/1000:99,fast=lim?el<lim/2:el<7,ok=q.ok,crit=ok&&!!(q.exhibit||q.multi)&&fast,p=(picks||[])[0];
   gfxHit("o"+(ok||p==null||p<0?q.cs[0]:p),ok,{fast,el,crit,xp:Math.max(0,S.xp-xp0),timeout:!picks||!picks.length});
   if(R.kind==="boss")gfxBossHit(ok,crit);
   if(!ok&&R.lives!=null){const [x,y]=gfxAt("topinfo");gfxEl("pop miss","💔",x,y+12,1000)}}}
-{const _e=endRound;endRound=function(t){const r=R;_e(t);if(r&&r===R&&r.kind!=="practice")gfxResults(r)}}
+{const _e=finishRound;finishRound=function(t){const r=R;_e(t);if(r&&r===R&&r.kind!=="practice")gfxResults(r)}}
 if(typeof casePick==="function"){const _c=casePick;casePick=function(k){const st=CS&&!CS.done?CS.c.steps[CS.i]:null,first=CS&&!CS.stepMiss,b=document.getElementById("co"+k);_c(k);
   if(!st||!st.o[k])return;const ok=!!st.o[k][1];gfxHit("co"+k,ok,{fast:ok&&first,xp:0})}}
 {const _x=addXp;addXp=function(n){const b=level().l;_x(n);const a=level().l;if(a>b&&(!R||!R.noFb||!R.qs.some(q=>!q.answered)))gfxLevelUp(a)}}
