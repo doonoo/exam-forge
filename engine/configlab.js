@@ -80,7 +80,7 @@ const CL_IOS=[
  ["if","switchport mode access",(d,a)=>clEachIf(d,i=>{if(d.router)return "% Routed port: use 'switchport' only on switch ports";i.mode="access"})],
  ["if","switchport mode trunk",(d,a)=>clEachIf(d,i=>{if(d.router)return "% Routed port";i.mode="trunk"})],
  ["if","switchport access vlan N",(d,a,neg)=>clEachIf(d,i=>{const v=neg?1:+a[0];if(!d.vlans[v]){d.vlans[v]="VLAN"+String(v).padStart(4,"0");CL.note="% Access VLAN does not exist. Creating vlan "+v}i.vlan=v})],
- ["if","switchport trunk allowed vlan add W",(d,a)=>clEachIf(d,i=>{const l=clVlist(a[0]);if(!l)return "% Bad VLAN list";const cur=i.allowed==="all"?[]:i.allowed;i.allowed=[...new Set(cur.concat(l))].sort((x,y)=>x-y)})],
+ ["if","switchport trunk allowed vlan add W",(d,a)=>clEachIf(d,i=>{const l=clVlist(a[0]);if(!l)return "% Bad VLAN list";if(i.allowed==="all")return;i.allowed=[...new Set(i.allowed.concat(l))].sort((x,y)=>x-y)})],
  ["if","switchport trunk allowed vlan remove W",(d,a)=>clEachIf(d,i=>{const l=clVlist(a[0]);if(!l)return "% Bad VLAN list";const cur=i.allowed==="all"?clVlist("1-4094"):i.allowed;i.allowed=cur.filter(v=>!l.includes(v))})],
  ["if","switchport trunk allowed vlan all",(d)=>clEachIf(d,i=>{i.allowed="all"})],
  ["if","switchport trunk allowed vlan W",(d,a,neg)=>clEachIf(d,i=>{if(neg){i.allowed="all";return}const l=clVlist(a[0]);if(!l)return "% Bad VLAN list";i.allowed=l})],
@@ -318,7 +318,7 @@ CL_IOS.push(
    if(!n||!acl||!out||out.nat!=="outside"||!ins||!out.ip)return "(no translations: check the NAT rule, the ACL and ip nat inside/outside on both interfaces)";
    const hosts=["192.168.10.21","192.168.10.35","192.168.10.48"].filter(h=>clAclEval(acl,{src:h,dst:"8.8.8.8",proto:"ip",port:null})==="permit");if(!hosts.length)return "(no translations: the ACL doesn't permit the LAN)";
    const use=n.overload?hosts:hosts.slice(0,1);return "Pro Inside global          Inside local          Outside global\n"+use.map((h,k)=>`tcp ${(out.ip+":"+(1024+k*7)).padEnd(22)}${(h+":"+(51200+k*311)).padEnd(22)}142.250.72.14:443`).join("\n")+(n.overload?"":"\n% Other inside hosts are waiting: no overload configured.")}],
- ["priv","show spanning-tree vlan N",(d,a)=>{const v=+a[0];const D=CL.devs;const r=clStpRoot(D,v);const me=clStp(d,v)+v;return `VLAN${String(v).padStart(4,"0")}\n  Root ID    Priority    ${r.p}\n             Address     ${r.mac}\n${r.name===d.name?"             This bridge is the root\n":"             (root is "+r.name+")\n"}  Bridge ID  Priority    ${me}  (priority ${clStp(d,v)} sys-id-ext ${v})\n             Address     ${d.mac}`}],
+ ["priv","show spanning-tree vlan N",(d,a)=>{const v=+a[0];const D=CL.devs;const me=clStp(d,v)+v,mac=d.mac||"001a.2b3c.4d00",r=clStpRoot(D,v)||{p:me,mac,name:d.name};return `VLAN${String(v).padStart(4,"0")}\n  Root ID    Priority    ${r.p}\n             Address     ${r.mac}\n${r.name===d.name?"             This bridge is the root\n":"             (root is "+r.name+")\n"}  Bridge ID  Priority    ${me}  (priority ${clStp(d,v)} sys-id-ext ${v})\n             Address     ${mac}`}],
  ["priv","show standby brief",d=>{const L=["Interface   Grp  Pri P State    Active          Standby         Virtual IP"];const D=CL.devs;
    for(const [n,i] of Object.entries(d.ifs))for(const [g,h] of Object.entries(i.hsrp||{})){const peers=D.flatMap(x=>Object.values(x.ifs).filter(j=>j.hsrp&&j.hsrp[g]&&j.hsrp[g].vip===h.vip).map(j=>({x,j,pri:j.hsrp[g].pri,ip:j.ip})));
      peers.sort((p,q)=>q.pri-p.pri||clIp(q.ip)-clIp(p.ip));const act=peers[0],sb=peers[1];const st=act&&act.j===i?"Active":"Standby";

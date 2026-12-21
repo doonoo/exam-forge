@@ -80,7 +80,7 @@ ACH.push(["hardcore","Exam Brain","Score 10/10 on a Quick 10 of exam-style quest
 let ACHX_BUSY=false;
 function achCheck(){if(ACHX_BUSY)return;ACHX_BUSY=true;try{const ans=Object.values(S.obj||{}).reduce((t,o)=>t+(o.a||0),0);
   if(S.dchal&&S.dchal.streak>=7)award("streak7");if(S.dchal&&S.dchal.streak>=30)award("streak30");if(ans>=1000)award("centurion");
-  if(Object.keys(S.unl||{}).filter(k=>S.unl[k]).length>=4)award("collector");if(level().l>=5)award("lv5");
+  if(typeof THEMES!=="undefined"&&typeof themeOk==="function"&&THEMES.filter(themeOk).length>=4)award("collector");if(typeof labsCleared==="function"&&labsCleared()>=5)award("tech");if(level().l>=5)award("lv5");
   const cs=EXAM.cases||[];if(cs.length){if(cs.some(c=>S.cases[c.id]&&S.cases[c.id].stars===3))award("perfectcase");if(cs.every(c=>S.cases[c.id]))award("closer")}}catch(e){}ACHX_BUSY=false}
 {const _sv=save;save=function(){const ok=_sv.apply(this,arguments);achCheck();return ok}}
 {const _er=finishRound;finishRound=function(t){const r=R;const exType=PF&&PF.type==="exam";_er(t);if(!r)return;

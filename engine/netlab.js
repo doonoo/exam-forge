@@ -16,7 +16,7 @@ function nlHome(){stopTimer();keyHandler=null;window.scrollTo(0,0);
   <p class="sub">Real troubleshooting: read the ticket, click devices to inspect them, type commands on the user's PC, then diagnose the fault and pick the fix. Fewer probes = more stars.</p>
   <div class="slist" style="margin-top:16px">${NL_SCEN.map((s,i)=>{const b=S.nlab[s.id];return `<button class="scen" onclick="nlStart(${i})"><div><div class="t">${s.title} <span class="tag">Obj ${s.obj}</span></div><div class="d">${s.tag}</div></div>
    <span class="badge ${b?"done":""}">${b?"★".repeat(b.stars)+"☆".repeat(3-b.stars):"new"}</span></button>`}).join("")}</div>`}
-function nlStart(i){const s=NL_SCEN[i];NL={i,s,st:nlState(s),probes:0,log:[`Microsoft Windows [Version 10.0.22631]\nType <b>help</b> for the commands you can use. Click a device in the diagram to inspect it.`],stage:"fault",ft:0,xt:0,fo:shuffle(s.fault.map((o,k)=>k)),xo:shuffle(s.fix.map((o,k)=>k)),done:false,hist:[],hi:0};nlShow()}
+function nlStart(i){const s=NL_SCEN[i];NL={i,s,st:nlState(s),probes:0,log:[`Microsoft Windows [Version 10.0.22631]\nType <b>help</b> for the commands you can use. Click a device in the diagram to inspect it.`],stage:"fault",awaitNext:false,ft:0,xt:0,fo:shuffle(s.fault.map((o,k)=>k)),xo:shuffle(s.fix.map((o,k)=>k)),done:false,hist:[],hi:0};nlShow()}
 function nlTopo(){const n=(id,x,y,ic,l,ip)=>`<g class="nln" onclick="nlDev('${id}')" tabindex="0"><rect x="${x-52}" y="${y-30}" width="104" height="60" rx="10"/><text x="${x}" y="${y-6}" class="nic">${ic}</text><text x="${x}" y="${y+11}" class="nll">${l}</text><text x="${x}" y="${y+24}" class="nlip">${ip}</text></g>`;
   return `<svg viewBox="0 0 680 220" class="nltopo" role="img" aria-label="Network diagram">
    <line x1="80" y1="60" x2="250" y2="60"/><line x1="250" y1="60" x2="430" y2="60"/><line x1="430" y1="60" x2="600" y2="60"/><line x1="250" y1="60" x2="250" y2="165"/>
@@ -115,14 +115,14 @@ function nlDevOut(id){const st=NL.st;
   return ""}
 function nlDiag(){if(NL.done)return "";const s=NL.s,f=NL.stage==="fault";const ord=f?NL.fo:NL.xo,list=f?s.fault:s.fix;
   return `<h2>${f?"🧠 What's the fault?":"🔧 What's the BEST fix?"}</h2><div class="opts">${ord.map((k,j)=>`<button class="opt" id="nl${j}" onclick="nlPick(${j})"><span class="k">${j+1}</span><span>${list[k][0]}</span></button>`).join("")}</div><div id="nlfb"></div>`}
-function nlPick(j){const s=NL.s,f=NL.stage==="fault",ord=f?NL.fo:NL.xo,list=f?s.fault:s.fix,o=list[ord[j]];const b=document.getElementById("nl"+j);if(!o||(b&&b.disabled))return;if(b)b.disabled=true;
+function nlPick(j){if(!NL||NL.done||NL.awaitNext)return;const s=NL.s,f=NL.stage==="fault",ord=f?NL.fo:NL.xo,list=f?s.fault:s.fix,o=list[ord[j]];const b=document.getElementById("nl"+j);if(!o||(b&&b.disabled))return;if(b)b.disabled=true;
   if(f)NL.ft++;else NL.xt++;const first=(f?NL.ft:NL.xt)===1;const fb=document.getElementById("nlfb");
   if(!o[1]){if(b&&b.classList)b.classList.add("bad");sfx("bad");if(first)record(s.obj,false);if(fb)fb.innerHTML=`<div class="fb no"><b class="v">Not quite.</b>${o[2]} Keep investigating, then try again.</div>`;
     if(typeof gfxHit==="function")gfxHit("nl"+j,false,{});return}
   if(b&&b.classList)b.classList.add("ok");sfx("ok");if(first)(record(s.obj,true),addXp(20));if(typeof gfxHit==="function")gfxHit("nl"+j,true,{xp:first?20:0});
-  if(f){NL.stage="fix";NL.faultOk=first;if(fb)fb.innerHTML=`<div class="fb"><b class="v">${first?"Correct! +20 XP":"That's it."}</b>${o[2]}</div><div class="row"><button class="btn" onclick="nlNext()">Pick the fix →</button></div>`;return}
+  if(f){NL.stage="fix";NL.awaitNext=true;NL.faultOk=first;ord.forEach((_,idx)=>{const btn=document.getElementById("nl"+idx);if(btn)btn.disabled=true});if(fb)fb.innerHTML=`<div class="fb"><b class="v">${first?"Correct! +20 XP":"That's it."}</b>${o[2]}</div><div class="row"><button class="btn" onclick="nlNext()">Pick the fix →</button></div>`;return}
   NL.fixOk=first;nlFinish(o)}
-function nlNext(){const d=document.getElementById("nldiag");if(d)d.innerHTML=nlDiag()}
+function nlNext(){if(!NL||NL.done)return;NL.awaitNext=false;const d=document.getElementById("nldiag");if(d)d.innerHTML=nlDiag()}
 function nlFinish(o){NL.done=true;const s=NL.s,eff=NL.probes<=6;const stars=(NL.faultOk?1:0)+(NL.fixOk?1:0)+(eff&&NL.faultOk?1:0);let xp=(NL.faultOk?20:0)+(NL.fixOk?20:0);
   if(eff&&NL.faultOk){xp+=10;addXp(10)}const prev=S.nlab[s.id];if(!prev||stars>prev.stars||(stars===prev.stars&&NL.probes<prev.probes))S.nlab[s.id]={stars,probes:NL.probes};
   markActive();qev("case");if(stars===3)award("netlab");save();hud();if(stars===3){sfx("level");confetti(120)}

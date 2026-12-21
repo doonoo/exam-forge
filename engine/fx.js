@@ -44,7 +44,7 @@ function muStop(){if(MU.timer){clearInterval(MU.timer);MU.timer=null}MU.tr=null;
 function muScene(sc){if(MU.scene===sc)return;MU.scene=sc;if(S.audio.on&&S.audio.mode==="auto"){const T=muChoose();if(!MU.tr||T.mood!==MU.tr.mood||sc==="boss"||MU.tr.id==="boss"||MU.tr.id==="epic")muPlay(T,true)}}
 function muNow(){const el=document.getElementById("munow");if(el)el.textContent=MU.tr?"♪ "+MU.tr.n:"Music off"}
 function muToggle(){S.audio.on=!S.audio.on;save();if(S.audio.on)muPlay(muChoose(),true);else muStop();fxPanel()}
-function muNext(){if(!S.audio.on){S.audio.on=true;save()}muPlay(muChoose(),true);fxPanel()}
+function muNext(){if(!S.audio.on){S.audio.on=true;save()}if(S.audio.mode==="track"&&TRACKS.length){const i=TRACKS.findIndex(t=>t.id===S.audio.track);S.audio.track=TRACKS[(i+1)%TRACKS.length].id;save()}muPlay(muChoose(),true);const m=document.getElementById("modal");if(m&&m.innerHTML&&m.innerHTML.includes("munow"))fxPanel()}
 function muSet(k,v){S.audio[k]=v;if(k==="vol"&&MU.master)MU.master.gain.value=v*.5;if(k==="track"){S.audio.mode="track"}save();if((k==="mode"||k==="track")&&S.audio.on)muPlay(muChoose(),true);if(k!=="vol")fxPanel()}
 function fxPanel(){const a=S.audio,m=document.getElementById("modal");if(!m)return;const tg=(k,l)=>`<div class="lbf"><span class="lbl">${l}</span><button class="chip ${a[k]?"on":""}" onclick="S.audio.${k}=!S.audio.${k};save();fxApplyBg();fxPanel()">${a[k]?"On":"Off"}</button></div>`;
   m.innerHTML=`<div class="modal" onclick="if(event.target===this)closeModal()"><div class="card lbscreen" style="max-width:420px;width:100%"><h2 style="margin-top:0">🎵 Music &amp; effects</h2>

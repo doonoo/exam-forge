@@ -12,6 +12,7 @@ const spEsc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt
 const SPX=(typeof addXp==="function")
   ?{back:"labList()",score:ok=>{markActive();record("1.7",ok);if(ok)addXp(5);else save()},good:()=>sfx("ok"),bad:()=>sfx("bad"),done:()=>{save();hud()}}
   :{back:"labsHub()",score:ok=>record(1,ok,ok?5:0,"1.7"),good:()=>sfx("correct"),bad:()=>sfx("wrong"),done:()=>{save();hud()}};
+if(typeof fresh==="function"){const _fSp=fresh;fresh=function(){return Object.assign(_fSp(),{spBest:0})}}
 if(S.spBest==null)S.spBest=0;
 function spBlockLine(p){const idx=Math.ceil(p/8)-1,mo=(maskOf(p)>>>(24-8*idx))&255,names=["1st","2nd","3rd","4th"];
   return `/${p} puts the interesting octet in the ${names[idx]} (mask value ${mo}), so the block size is 256 − ${mo} = <b>${256-mo}</b>.`}
@@ -46,6 +47,7 @@ function spGen(lvl){
 }
 let SP=null,spId=null;
 function spStop(){if(spId){clearInterval(spId);spId=null}}
+if(typeof stopTimer==="function"){const _stSp=stopTimer;stopTimer=function(){spStop();_stSp()}}
 function sprintIntro(){stopTimer();spStop();keyHandler=null;window.scrollTo(0,0);
   app.innerHTML=`<div class="topline"><button class="back" onclick="${SPX.back}">← Labs</button><span class="tag">Obj 1.7 · Subnetting &amp; VLSM</span><span class="counter">Best ${S.spBest||0}</span></div>
   <h1>⏱️ Subnet Sprint</h1>
@@ -80,7 +82,7 @@ function spCheck(skip){if(!SP||SP.wait||SP.over)return;if(Date.now()>=SP.end)ret
 function sprintEnd(){if(!SP||SP.over)return;spStop();SP.over=true;keyHandler=null;window.scrollTo(0,0);
   const best=SP.ok>(S.spBest||0);if(best)S.spBest=SP.ok;SPX.done();if(best&&SP.ok>0&&typeof confetti==="function")confetti(120);
   const acc=SP.n?Math.round(SP.ok/SP.n*100):0;
-  app.innerHTML=`<div class="topline"><button class="back" onclick="${SPX.back}">← Labs</button><span class="tag">Subnet Sprint</span><span class="counter">Best ${S.spBest}</span></div>
+  app.innerHTML=`<div class="topline"><button class="back" onclick="${SPX.back}">← Labs</button><span class="tag">Subnet Sprint</span><span class="counter">Best ${S.spBest||0}</span></div>
   <h1>⏱️ Time!</h1>
   <div class="card"><p style="margin:0;font-size:18px"><b>${SP.ok}</b> correct in ${SP_SECS}s${best?" · <b>new best!</b>":""}</p>
   <p class="sub" style="margin:6px 0 0">${SP.n} answered · ${acc}% accuracy · longest combo ${SP.maxCombo}</p></div>

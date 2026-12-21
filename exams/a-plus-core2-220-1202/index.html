@@ -3705,7 +3705,7 @@ function startRound(kind,arg){
   if(kind==="obj")return launch({kind,name:"Objective "+arg,obj:arg},shuffle(poolFor({obj:arg})).slice(0,10).map(mk));
   if(kind==="boss")return launch({kind,name:"Boss Battle",pass:true},examSet(30));
   if(kind==="rapid")return launch({kind,name:"Rapid Fire",rapid:true,limit:25,points:0},Array.from({length:20},()=>genQ({drillShare:.35})));
-  if(kind==="review"){const d=missPick(10);if(!d.length)return home();return launch({kind,name:"Review Mistakes"},d.map(fromMiss))}
+  if(kind==="review"){const d=missPick(10);if(!d.length){toast("No mistakes in your pile yet.");return home()}return launch({kind,name:"Review Mistakes"},d.map(fromMiss))}
   if(kind==="mock"){const qs=examSet(EXAM.questions-3);const pb=sample(EXAM.sims,3).map(mkPbq);if(typeof mkLabPbq==="function"&&(EXAM.labs||[]).length){const i=ri(pb.length),same=EXAM.labs.filter(L=>domOf(L.obj)===pb[i].d);pb[i]=mkLabPbq(pick(same.length?same:EXAM.labs))}return launch({kind,name:"Mock Exam",nav:true,deadline:Date.now()+EXAM.minutes*6e4},pb.concat(qs))}}
 function showQ(){window.scrollTo(0,0);const q=R.qs[R.i];if(R.nav)return showNavQ();const n=R.endless?"∞":R.qs.length;
   app.innerHTML=`<div class="topline"><button class="back" onclick="quitRound()">← Quit</button><span class="tag">${esc(R.name)}</span><span class="tag">Obj ${q.obj}</span>
@@ -3852,7 +3852,7 @@ function navGradeAll(){if(R.graded)return;R.graded=true;R.qs.forEach(q=>{if(q.la
       q.rowRes=q.data.rows.map(r=>({l:r.l,good:false,mine:"Not attempted",ans:"See solution"}));
     }else labPbqGrade(q);
     return;
-  }if(q.pbq){let ok=0;q.rowRes=q.data.rows.map((r,i)=>{const g=q.ans[i]===r.a;if(g)ok++;record(q.obj,g);return {l:r.l,good:g,mine:q.ans[i]||"—",ans:r.a}});q.credit=ok/q.data.rows.length;q.ok=q.credit===1;q.answered=true;R.xp+=ok*4;return}
+  }if(q.pbq){const any=q.ans.some(Boolean);let ok=0;q.rowRes=q.data.rows.map((r,i)=>{const g=q.ans[i]===r.a;if(g)ok++;if(any)record(q.obj,g);return {l:r.l,good:g,mine:q.ans[i]||"—",ans:r.a}});q.credit=ok/q.data.rows.length;q.ok=q.credit===1;q.answered=any;R.xp+=ok*4;return}
   if(!qDone(q))return;q.answered=true;q.pick=q.sel.slice().sort((a,b)=>a-b);q.ok=q.pick.join()===q.cs.join();record(q.obj,q.ok);if(q.ok){R.score++;R.xp+=12;if(missHit(q.key)==="grad")award("review")}else addMiss(q)});markActive()}
 
 /* ---------- review mistakes: spaced repetition (due → 1 day → 3 days → graduate) ---------- */
@@ -4005,7 +4005,7 @@ function termExec(st,line){line=String(line||"").trim();if(!line)return "";st.hi
 /* ---------------- Windows ---------------- */
 const WIN_USAGE={netsh:"netsh interface ip show config | netsh interface ip set address \"Ethernet\" static IP MASK GATEWAY | netsh interface ip set address \"Ethernet\" dhcp | netsh interface ip set dns \"Ethernet\" static IP | netsh wlan show interfaces | netsh wlan show networks | netsh wlan connect name=SSID   (set commands need an elevated prompt)",del:"del <file or folder\\*.*>",wmic:"wmic diskdrive get model,status",ipconfig:"IPCONFIG [/all | /release | /renew | /flushdns | /displaydns]",ping:"ping <host or IP>",nslookup:"nslookup <name> [server]",tracert:"tracert <host>",pathping:"pathping <host>",netstat:"netstat [-a] [-n] [-o]   (-ano is common)",net:"NET USE [drive: \\\\server\\share [/persistent:yes]] | NET USE drive: /delete | NET USER [name [/active:yes|no]]",gpupdate:"gpupdate [/force]",gpresult:"gpresult /r",sfc:"sfc /scannow   (needs an elevated prompt)",chkdsk:"chkdsk [drive:] [/f] [/r]",dir:"dir [path]",cd:"cd [path | .. | \\]",md:"md <path>",mkdir:"mkdir <path>",rmdir:"rmdir [/s] [/q] <path>",rd:"rd [/s] [/q] <path>",robocopy:"robocopy <source> <destination> [/E] [/MIR]",diskpart:"diskpart   (needs an elevated prompt; then: list disk, select disk N, clean, create partition primary, format fs=ntfs|fat32|exfat quick, assign letter=X, exit)",hostname:"hostname",whoami:"whoami [/groups]",winver:"winver",tasklist:"tasklist [/fi \"PID eq N\"]",taskkill:"taskkill /PID <n> /F",help:"help",cls:"cls",dism:"DISM /Online /Cleanup-Image /RestoreHealth"};
 function wNorm(p,st){p=String(p||"").replace(/\//g,"\\");if(/^[a-z]:$/i.test(p))p+="\\";if(!/^[a-z]:\\/i.test(p)&&!p.startsWith("\\\\")){if(p.startsWith("\\"))p=st.cwd.slice(0,2)+p;else p=(st.cwd.endsWith("\\")?st.cwd:st.cwd+"\\")+p}
-  const parts=[];for(const x of p.split("\\")){if(x===""||x===".")continue;if(x==="..")parts.pop();else parts.push(x)}const unc=p.startsWith("\\\\");return unc?"\\\\"+parts.join("\\"):(parts.length===1?parts[0]+"\\":parts.join("\\"))}
+  const unc=p.startsWith("\\\\"),parts=[];for(const x of p.split("\\")){if(x===""||x===".")continue;if(x===".."){if(parts.length>(unc?2:1))parts.pop()}else parts.push(x)}return unc?"\\\\"+parts.join("\\"):(parts.length===1?parts[0]+"\\":parts.join("\\"))}
 const wKey=p=>p.toLowerCase();
 function wIsDir(st,p){return (st.dirs||[]).some(d=>wKey(d)===wKey(p))}
 function wChildren(st,p){const k=wKey(p).replace(/\\$/,"")+"\\";const dirs=(st.dirs||[]).filter(d=>wKey(d).startsWith(k)&&!wKey(d).slice(k.length).includes("\\")&&wKey(d)!==wKey(p));
@@ -4059,7 +4059,7 @@ function winExec(st,line){
     if(p.system&&!st.admin)return `ERROR: The process with PID ${pid} could not be terminated.\nReason: Access is denied.`;st.procs=st.procs.filter(x=>x!==p);st.conns=(st.conns||[]).filter(c=>String(c.pid)!==pid);(F.killed=F.killed||[]).push(p.name.toLowerCase());return `SUCCESS: The process with PID ${pid} has been terminated.`}
   case "net":{const sub=low[0];
     if(sub==="use"){if(!args[1])return "New connections will be remembered.\n\nStatus       Local     Remote\n-------------------------------------------\n"+Object.entries(st.drives||{}).map(([d,p])=>`OK           ${d.padEnd(9)} ${p}`).join("\n")+"\nThe command completed successfully.";
-      const d=args[1].toUpperCase();if(low[2]==="/delete"){if(!st.drives[d])return "The network connection could not be found.";delete st.drives[d];return `${d} was deleted successfully.`}
+      const d=args[1].toUpperCase();if(low[2]==="/delete"){if(!st.drives||!st.drives[d])return "The network connection could not be found.";delete st.drives[d];return `${d} was deleted successfully.`}
       const path=args[2]||"";const m=path.match(/^\\\\([^\\]+)\\(.+)$/);if(!m)return "The syntax of this command is:\n"+WIN_USAGE.net;const r=wResolve(st,m[1]);
       if(r.fail||!wReach(st,r.ip))return "System error 53 has occurred.\n\nThe network path was not found.";
       const share=Object.keys(E.shares||{}).find(s=>s.toLowerCase()===("\\\\"+m[1].split(".")[0]+"\\"+m[2]).toLowerCase());if(!share)return "System error 67 has occurred.\n\nThe network name cannot be found.";
@@ -4098,9 +4098,10 @@ function winExec(st,line){
     F.robocopy={src:wKey(src),dst:wKey(dst),sub,mir:low.includes("/mir"),n};return `-------------------------------------------------------------------------------\n   ROBOCOPY     ::     Robust File Copy for Windows\n-------------------------------------------------------------------------------\n  Source : ${src}\\\n    Dest : ${dst}\\\n\n               Total    Copied   Skipped  Mismatch    FAILED    Extras\n    Files :      ${String(n).padEnd(9)}${String(n).padEnd(9)}       0         0         0         0\n    Bytes :   ${b}`}
   case "diskpart":{const e=needAdmin();if(e)return e;st.dp={sel:null};F.diskpart=true;return "Microsoft DiskPart version 10.0.26100.1\n\nOn computer: "+st.host}
   case "netsh":return netshExec(st,args,low);
-  case "del":case "erase":{const pa=args.filter(x=>!x.startsWith("/"));if(!pa[0])return "The syntax of the command is incorrect.";let p=pa.join(" ").replace(/\//g,"\\");const m=p.match(/^(.*)\\([^\\]*[*?][^\\]*)$/);const dir=m?wNorm(m[1],st):null,pat=m?m[2]:null;
-    const targets=m?Object.keys(st.files).filter(f=>{const d=f.slice(0,f.lastIndexOf("\\"));const name=f.slice(f.lastIndexOf("\\")+1);return wKey(d)===wKey(dir)&&new RegExp("^"+pat.replace(/\./g,"\\.").replace(/\*/g,".*").replace(/\?/g,".")+"$","i").test(name)}):Object.keys(st.files).filter(f=>wKey(f)===wKey(wNorm(p,st)));
-    if(!targets.length)return "Could Not Find "+(m?dir+"\\"+pat:wNorm(p,st));const lockedBy=Object.values(st.services||{}).find(s=>s.running&&s.locks&&targets.some(t=>wKey(t).startsWith(wKey(s.locks))));
+  case "del":case "erase":{const pa=args.filter(x=>!x.startsWith("/"));if(!pa[0])return "The syntax of the command is incorrect.";let p=pa.join(" ").replace(/\//g,"\\");const m=p.match(/^(.*)\\([^\\]*[*?][^\\]*)$/);const bare=!m&&/[*?]/.test(p)&&!p.includes("\\");const dir=m?wNorm(m[1],st):bare?st.cwd:null,pat=m?m[2]:bare?p:null;
+    const re=pat?new RegExp("^"+pat.replace(/[.+^${}()|[\]\\]/g,"\\$&").replace(/\*/g,".*").replace(/\?/g,".")+"$","i"):null;
+    const targets=re?Object.keys(st.files||{}).filter(f=>{const d=f.slice(0,f.lastIndexOf("\\"));const name=f.slice(f.lastIndexOf("\\")+1);return wKey(d)===wKey(dir)&&re.test(name)}):Object.keys(st.files||{}).filter(f=>wKey(f)===wKey(wNorm(p,st)));
+    if(!targets.length)return "Could Not Find "+(re?(dir.endsWith("\\")?dir:dir+"\\")+pat:wNorm(p,st));const lockedBy=Object.values(st.services||{}).find(s=>s.running&&s.locks&&targets.some(t=>wKey(t).startsWith(wKey(s.locks))));
     if(lockedBy)return targets.map(t=>t+"\nThe process cannot access the file because it is being used by another process.").join("\n");if(targets.some(t=>/^c:\\windows/i.test(t))&&!st.admin)return "Access is denied.";
     targets.forEach(t=>delete st.files[t]);(F.deleted=F.deleted||[]).push(...targets.map(wKey));return ""}
   case "wmic":{if(!/diskdrive/.test(low.join(" ")))return "Node - "+st.host+"\nERROR: Description = Invalid query (only 'wmic diskdrive get model,status' is supported in this lab)";F.smart=true;return "Model                              Status\n"+(st.physDisks||[]).map(d=>`${d.model.padEnd(34)} ${d.status}`).join("\n")}
@@ -4127,7 +4128,7 @@ const lF=(st,p)=>st.files[p];
 function lKids(st,p){const k=p==="/"?"/":p+"/";return Object.keys(st.files).filter(f=>f!==p&&f.startsWith(k)&&!f.slice(k.length).includes("/"))}
 function lCan(st,p,bit,root){if(root)return true;const f=lF(st,p);if(!f)return false;const m=String(f.mode).padStart(3,"0").split("").map(Number);const who=f.owner===st.user?0:(st.groups||[]).includes(f.group)?1:2;return (m[who]&bit)===bit}
 function lModeStr(f){return (f.t==="d"?"d":"-")+String(f.mode).padStart(3,"0").split("").map(Number).map(n=>(n&4?"r":"-")+(n&2?"w":"-")+(n&1?"x":"-")).join("")}
-function lSize(st,p){const f=lF(st,p);if(!f)return 0;if(f.t!=="d")return f.size||0;return Object.keys(st.files).filter(x=>x.startsWith(p+"/")&&st.files[x].t!=="d").reduce((t,x)=>t+(st.files[x].size||0),0)}
+function lSize(st,p){const f=lF(st,p);if(!f)return 0;if(f.t!=="d")return f.size||0;const pre=p==="/"?"/":p+"/";return Object.keys(st.files).filter(x=>x!==p&&x.startsWith(pre)&&st.files[x].t!=="d").reduce((t,x)=>t+(st.files[x].size||0),0)}
 const hum=b=>b>=1e9?(b/1e9).toFixed(1)+"G":b>=1e6?Math.round(b/1e6)+"M":b>=1e3?Math.round(b/1e3)+"K":b+"";
 function lResolve(st,name){const hosts=((lF(st,"/etc/hosts")||{}).content||"").split("\n");for(const l of hosts){const p=l.trim().split(/\s+/);if(p.length>1&&p.slice(1).includes(name))return p[0]}if(ip4n(name))return name;return (st.env.names||{})[name]||null}
 function linExec(st,line){const F=st.flags;
@@ -4145,14 +4146,14 @@ function linExec(st,line){const F=st.flags;
   case "cd":{const p=lPath(st,pa[0]||"~");const f=lF(st,p);if(!f||f.t!=="d")return `bash: cd: ${pa[0]}: No such file or directory`;st.cwd=p;return ""}
   case "ls":{const p=lPath(st,pa[0]);const f=lF(st,p);if(!f)return `ls: cannot access '${pa[0]}': No such file or directory`;const list=f.t==="d"?lKids(st,p):[p];if(/l/.test(flags)){F.lsl=(F.lsl||[]).concat(list);return list.map(x=>{const g=st.files[x];return `${lModeStr(g)} 1 ${g.owner} ${g.group} ${String(g.t==="d"?4096:g.size||0).padStart(10)} Dec  3 09:14 ${x.split("/").pop()}`}).join("\n")}return list.map(x=>x.split("/").pop()).join("  ")}
   case "cat":{if(!pa[0])return "";const p=lPath(st,pa[0]),f=lF(st,p);if(!f)return `cat: ${pa[0]}: No such file or directory`;if(f.t==="d")return `cat: ${pa[0]}: Is a directory`;if(!lCan(st,p,4,root))return denied(pa[0]);(F.cat=F.cat||[]).push(p);return f.content||""}
-  case "grep":{const ci=/i/.test(flags),pat=pa[0],p=lPath(st,pa[1]),f=lF(st,p);if(!pat||!f)return `grep: ${pa[1]||""}: No such file or directory`;if(!lCan(st,p,4,root))return `grep: ${pa[1]}: Permission denied`;(F.grep=F.grep||[]).push(pat.toLowerCase());return (f.content||"").split("\n").filter(l=>ci?l.toLowerCase().includes(pat.toLowerCase()):l.includes(pat)).join("\n")}
-  case "find":{const p=lPath(st,pa[0]||".");const ni=args.indexOf("-name"),pat=ni>=0?args[ni+1]:"*";const re=new RegExp("^"+pat.replace(/[.+^${}()|[\]\\]/g,"\\$&").replace(/\*/g,".*").replace(/\?/g,".")+"$");return Object.keys(st.files).filter(x=>(x===p||x.startsWith(p+"/"))&&re.test(x.split("/").pop())).join("\n")}
+  case "grep":{if(pa.length<2)return "Usage: grep [-i|-v|-c] PATTERN FILE";const ci=/i/.test(flags),inv=/v/.test(flags),cnt=/c/.test(flags),pat=pa[0],p=lPath(st,pa[1]),f=lF(st,p);if(!f)return `grep: ${pa[1]}: No such file or directory`;if(f.t==="d")return `grep: ${pa[1]}: Is a directory`;if(!lCan(st,p,4,root))return `grep: ${pa[1]}: Permission denied`;(F.grep=F.grep||[]).push(pat.toLowerCase());const r=(f.content||"").split("\n").filter(l=>(ci?l.toLowerCase().includes(pat.toLowerCase()):l.includes(pat))!==inv);return cnt?String(r.length):r.join("\n")}
+  case "find":{const p=lPath(st,args[0]&&!args[0].startsWith("-")?args[0]:"."),pre=p==="/"?"/":p+"/";const ni=args.indexOf("-name"),pat=ni>=0&&args[ni+1]!=null?args[ni+1]:"*";const re=new RegExp("^"+pat.replace(/[.+^${}()|[\]\\]/g,"\\$&").replace(/\*/g,".*").replace(/\?/g,".")+"$");return Object.keys(st.files).filter(x=>(x===p||x.startsWith(pre))&&re.test(x.split("/").pop())).join("\n")}
   case "mkdir":{if(!pa[0])return "mkdir: missing operand";const p=lPath(st,pa[0]),par=p.split("/").slice(0,-1).join("/")||"/";if(lF(st,p))return `mkdir: cannot create directory '${pa[0]}': File exists`;if(!lCan(st,par,2,root))return `mkdir: cannot create directory '${pa[0]}': Permission denied`;st.files[p]={t:"d",owner:root?"root":st.user,group:root?"root":st.user,mode:"755"};return ""}
   case "rm":{if(!pa.length)return "rm: missing operand";const out=[];for(const x of pa){const p=lPath(st,x),f=lF(st,p);if(!f){out.push(`rm: cannot remove '${x}': No such file or directory`);continue}if(f.t==="d"&&!/r/.test(flags)){out.push(`rm: cannot remove '${x}': Is a directory`);continue}const par=p.split("/").slice(0,-1).join("/")||"/";if(!lCan(st,par,2,root)){out.push(`rm: cannot remove '${x}': Permission denied`);continue}Object.keys(st.files).forEach(k=>{if(k===p||k.startsWith(p+"/"))delete st.files[k]});(F.rm=F.rm||[]).push(p)}return out.join("\n")}
   case "cp":case "mv":{if(pa.length<2)return `${cmd}: missing file operand`;const s=lPath(st,pa[0]),d=lPath(st,pa[1]),f=lF(st,s);if(!f)return `${cmd}: cannot stat '${pa[0]}': No such file or directory`;const dd=lF(st,d)&&lF(st,d).t==="d"?d+"/"+s.split("/").pop():d;const par=dd.split("/").slice(0,-1).join("/")||"/";if(!lCan(st,par,2,root))return `${cmd}: cannot create regular file '${pa[1]}': Permission denied`;st.files[dd]=Object.assign({},f,cmd==="cp"?{owner:root?"root":st.user}:{});if(cmd==="mv")delete st.files[s];return ""}
-  case "chmod":{const mode=pa[0],p=lPath(st,pa[1]),f=lF(st,p);if(!f)return `chmod: cannot access '${pa[1]}': No such file or directory`;if(!root&&f.owner!==st.user)return `chmod: changing permissions of '${pa[1]}': Operation not permitted`;
+  case "chmod":{if(pa.length<2)return "chmod: missing operand";const mode=pa[0],p=lPath(st,pa[1]),f=lF(st,p);if(!f)return `chmod: cannot access '${pa[1]}': No such file or directory`;if(!root&&f.owner!==st.user)return `chmod: changing permissions of '${pa[1]}': Operation not permitted`;
     if(/^[0-7]{3}$/.test(mode))f.mode=mode;else{const m=mode.match(/^([ugoa]*)([+-])([rwx]+)$/);if(!m)return `chmod: invalid mode: '${mode}'`;const who=m[1]===""||m[1]==="a"?[0,1,2]:m[1].split("").map(c=>({u:0,g:1,o:2})[c]);const bits=m[3].split("").reduce((t,c)=>t+({r:4,w:2,x:1})[c],0);const arr=String(f.mode).padStart(3,"0").split("").map(Number);who.forEach(i=>arr[i]=m[2]==="+"?arr[i]|bits:arr[i]&~bits);f.mode=arr.join("")}(F.chmod=F.chmod||[]).push(p);return ""}
-  case "chown":{const [u,g]=(pa[0]||"").split(":"),p=lPath(st,pa[1]),f=lF(st,p);if(!f)return `chown: cannot access '${pa[1]}': No such file or directory`;if(!root)return `chown: changing ownership of '${pa[1]}': Operation not permitted`;if(u&&!(st.users||[]).includes(u))return `chown: invalid user: '${pa[0]}'`;if(g&&!(st.allGroups||[]).includes(g))return `chown: invalid group: '${pa[0]}'`;if(u)f.owner=u;if(g)f.group=g;(F.chown=F.chown||[]).push(p);return ""}
+  case "chown":{if(pa.length<2)return "chown: missing operand";const [u,g]=(pa[0]||"").split(":"),p=lPath(st,pa[1]),f=lF(st,p);if(!f)return `chown: cannot access '${pa[1]}': No such file or directory`;if(!root)return `chown: changing ownership of '${pa[1]}': Operation not permitted`;if(u&&!(st.users||[]).includes(u))return `chown: invalid user: '${pa[0]}'`;if(g&&!(st.allGroups||[]).includes(g))return `chown: invalid group: '${pa[0]}'`;if(u)f.owner=u;if(g)f.group=g;(F.chown=F.chown||[]).push(p);return ""}
   case "df":{F.df=true;return "Filesystem      Size  Used Avail Use% Mounted on\n"+Object.entries(st.mounts||{}).map(([mp,m])=>{const used=m.base+lSize(st,mp==="/"?"/x-none":mp);const pct=Math.round(used/m.size*100);return `${m.dev.padEnd(15)} ${hum(m.size).padStart(5)} ${hum(used).padStart(5)} ${hum(m.size-used).padStart(5)} ${String(pct).padStart(3)}% ${mp}`}).join("\n")}
   case "du":{let targets=pa.length?pa:["."];const out=[];for(const t of targets){if(t.endsWith("/*")){const p=lPath(st,t.slice(0,-2));lKids(st,p).forEach(k=>out.push(`${hum(lSize(st,k)).padEnd(7)} ${k}`))}else{const p=lPath(st,t);if(!lF(st,p))out.push(`du: cannot access '${t}': No such file or directory`);else out.push(`${hum(lSize(st,p)).padEnd(7)} ${p}`)}}(F.du=F.du||[]).push(targets.join(" "));return out.join("\n")}
   case "ps":case "top":{F.ps=true;return (cmd==="top"?"top - 09:14:02 up 3 days, load average: 0.42, 0.37, 0.30\n":"")+"USER       PID %CPU %MEM COMMAND\n"+(st.procs||[]).map(p=>`${p.user.padEnd(10)} ${String(p.pid).padStart(4)} ${String(p.cpu||0.3).padStart(4)} ${String(p.mem||0.8).padStart(4)} ${p.name}`).join("\n")}
@@ -4443,7 +4444,7 @@ const CL_IOS=[
  ["if","switchport mode access",(d,a)=>clEachIf(d,i=>{if(d.router)return "% Routed port: use 'switchport' only on switch ports";i.mode="access"})],
  ["if","switchport mode trunk",(d,a)=>clEachIf(d,i=>{if(d.router)return "% Routed port";i.mode="trunk"})],
  ["if","switchport access vlan N",(d,a,neg)=>clEachIf(d,i=>{const v=neg?1:+a[0];if(!d.vlans[v]){d.vlans[v]="VLAN"+String(v).padStart(4,"0");CL.note="% Access VLAN does not exist. Creating vlan "+v}i.vlan=v})],
- ["if","switchport trunk allowed vlan add W",(d,a)=>clEachIf(d,i=>{const l=clVlist(a[0]);if(!l)return "% Bad VLAN list";const cur=i.allowed==="all"?[]:i.allowed;i.allowed=[...new Set(cur.concat(l))].sort((x,y)=>x-y)})],
+ ["if","switchport trunk allowed vlan add W",(d,a)=>clEachIf(d,i=>{const l=clVlist(a[0]);if(!l)return "% Bad VLAN list";if(i.allowed==="all")return;i.allowed=[...new Set(i.allowed.concat(l))].sort((x,y)=>x-y)})],
  ["if","switchport trunk allowed vlan remove W",(d,a)=>clEachIf(d,i=>{const l=clVlist(a[0]);if(!l)return "% Bad VLAN list";const cur=i.allowed==="all"?clVlist("1-4094"):i.allowed;i.allowed=cur.filter(v=>!l.includes(v))})],
  ["if","switchport trunk allowed vlan all",(d)=>clEachIf(d,i=>{i.allowed="all"})],
  ["if","switchport trunk allowed vlan W",(d,a,neg)=>clEachIf(d,i=>{if(neg){i.allowed="all";return}const l=clVlist(a[0]);if(!l)return "% Bad VLAN list";i.allowed=l})],
@@ -4681,7 +4682,7 @@ CL_IOS.push(
    if(!n||!acl||!out||out.nat!=="outside"||!ins||!out.ip)return "(no translations: check the NAT rule, the ACL and ip nat inside/outside on both interfaces)";
    const hosts=["192.168.10.21","192.168.10.35","192.168.10.48"].filter(h=>clAclEval(acl,{src:h,dst:"8.8.8.8",proto:"ip",port:null})==="permit");if(!hosts.length)return "(no translations: the ACL doesn't permit the LAN)";
    const use=n.overload?hosts:hosts.slice(0,1);return "Pro Inside global          Inside local          Outside global\n"+use.map((h,k)=>`tcp ${(out.ip+":"+(1024+k*7)).padEnd(22)}${(h+":"+(51200+k*311)).padEnd(22)}142.250.72.14:443`).join("\n")+(n.overload?"":"\n% Other inside hosts are waiting: no overload configured.")}],
- ["priv","show spanning-tree vlan N",(d,a)=>{const v=+a[0];const D=CL.devs;const r=clStpRoot(D,v);const me=clStp(d,v)+v;return `VLAN${String(v).padStart(4,"0")}\n  Root ID    Priority    ${r.p}\n             Address     ${r.mac}\n${r.name===d.name?"             This bridge is the root\n":"             (root is "+r.name+")\n"}  Bridge ID  Priority    ${me}  (priority ${clStp(d,v)} sys-id-ext ${v})\n             Address     ${d.mac}`}],
+ ["priv","show spanning-tree vlan N",(d,a)=>{const v=+a[0];const D=CL.devs;const me=clStp(d,v)+v,mac=d.mac||"001a.2b3c.4d00",r=clStpRoot(D,v)||{p:me,mac,name:d.name};return `VLAN${String(v).padStart(4,"0")}\n  Root ID    Priority    ${r.p}\n             Address     ${r.mac}\n${r.name===d.name?"             This bridge is the root\n":"             (root is "+r.name+")\n"}  Bridge ID  Priority    ${me}  (priority ${clStp(d,v)} sys-id-ext ${v})\n             Address     ${mac}`}],
  ["priv","show standby brief",d=>{const L=["Interface   Grp  Pri P State    Active          Standby         Virtual IP"];const D=CL.devs;
    for(const [n,i] of Object.entries(d.ifs))for(const [g,h] of Object.entries(i.hsrp||{})){const peers=D.flatMap(x=>Object.values(x.ifs).filter(j=>j.hsrp&&j.hsrp[g]&&j.hsrp[g].vip===h.vip).map(j=>({x,j,pri:j.hsrp[g].pri,ip:j.ip})));
      peers.sort((p,q)=>q.pri-p.pri||clIp(q.ip)-clIp(p.ip));const act=peers[0],sb=peers[1];const st=act&&act.j===i?"Active":"Standby";
@@ -4927,7 +4928,7 @@ function nlHome(){stopTimer();keyHandler=null;window.scrollTo(0,0);
   <p class="sub">Real troubleshooting: read the ticket, click devices to inspect them, type commands on the user's PC, then diagnose the fault and pick the fix. Fewer probes = more stars.</p>
   <div class="slist" style="margin-top:16px">${NL_SCEN.map((s,i)=>{const b=S.nlab[s.id];return `<button class="scen" onclick="nlStart(${i})"><div><div class="t">${s.title} <span class="tag">Obj ${s.obj}</span></div><div class="d">${s.tag}</div></div>
    <span class="badge ${b?"done":""}">${b?"★".repeat(b.stars)+"☆".repeat(3-b.stars):"new"}</span></button>`}).join("")}</div>`}
-function nlStart(i){const s=NL_SCEN[i];NL={i,s,st:nlState(s),probes:0,log:[`Microsoft Windows [Version 10.0.22631]\nType <b>help</b> for the commands you can use. Click a device in the diagram to inspect it.`],stage:"fault",ft:0,xt:0,fo:shuffle(s.fault.map((o,k)=>k)),xo:shuffle(s.fix.map((o,k)=>k)),done:false,hist:[],hi:0};nlShow()}
+function nlStart(i){const s=NL_SCEN[i];NL={i,s,st:nlState(s),probes:0,log:[`Microsoft Windows [Version 10.0.22631]\nType <b>help</b> for the commands you can use. Click a device in the diagram to inspect it.`],stage:"fault",awaitNext:false,ft:0,xt:0,fo:shuffle(s.fault.map((o,k)=>k)),xo:shuffle(s.fix.map((o,k)=>k)),done:false,hist:[],hi:0};nlShow()}
 function nlTopo(){const n=(id,x,y,ic,l,ip)=>`<g class="nln" onclick="nlDev('${id}')" tabindex="0"><rect x="${x-52}" y="${y-30}" width="104" height="60" rx="10"/><text x="${x}" y="${y-6}" class="nic">${ic}</text><text x="${x}" y="${y+11}" class="nll">${l}</text><text x="${x}" y="${y+24}" class="nlip">${ip}</text></g>`;
   return `<svg viewBox="0 0 680 220" class="nltopo" role="img" aria-label="Network diagram">
    <line x1="80" y1="60" x2="250" y2="60"/><line x1="250" y1="60" x2="430" y2="60"/><line x1="430" y1="60" x2="600" y2="60"/><line x1="250" y1="60" x2="250" y2="165"/>
@@ -5026,14 +5027,14 @@ function nlDevOut(id){const st=NL.st;
   return ""}
 function nlDiag(){if(NL.done)return "";const s=NL.s,f=NL.stage==="fault";const ord=f?NL.fo:NL.xo,list=f?s.fault:s.fix;
   return `<h2>${f?"🧠 What's the fault?":"🔧 What's the BEST fix?"}</h2><div class="opts">${ord.map((k,j)=>`<button class="opt" id="nl${j}" onclick="nlPick(${j})"><span class="k">${j+1}</span><span>${list[k][0]}</span></button>`).join("")}</div><div id="nlfb"></div>`}
-function nlPick(j){const s=NL.s,f=NL.stage==="fault",ord=f?NL.fo:NL.xo,list=f?s.fault:s.fix,o=list[ord[j]];const b=document.getElementById("nl"+j);if(!o||(b&&b.disabled))return;if(b)b.disabled=true;
+function nlPick(j){if(!NL||NL.done||NL.awaitNext)return;const s=NL.s,f=NL.stage==="fault",ord=f?NL.fo:NL.xo,list=f?s.fault:s.fix,o=list[ord[j]];const b=document.getElementById("nl"+j);if(!o||(b&&b.disabled))return;if(b)b.disabled=true;
   if(f)NL.ft++;else NL.xt++;const first=(f?NL.ft:NL.xt)===1;const fb=document.getElementById("nlfb");
   if(!o[1]){if(b&&b.classList)b.classList.add("bad");sfx("bad");if(first)record(s.obj,false);if(fb)fb.innerHTML=`<div class="fb no"><b class="v">Not quite.</b>${o[2]} Keep investigating, then try again.</div>`;
     if(typeof gfxHit==="function")gfxHit("nl"+j,false,{});return}
   if(b&&b.classList)b.classList.add("ok");sfx("ok");if(first)(record(s.obj,true),addXp(20));if(typeof gfxHit==="function")gfxHit("nl"+j,true,{xp:first?20:0});
-  if(f){NL.stage="fix";NL.faultOk=first;if(fb)fb.innerHTML=`<div class="fb"><b class="v">${first?"Correct! +20 XP":"That's it."}</b>${o[2]}</div><div class="row"><button class="btn" onclick="nlNext()">Pick the fix →</button></div>`;return}
+  if(f){NL.stage="fix";NL.awaitNext=true;NL.faultOk=first;ord.forEach((_,idx)=>{const btn=document.getElementById("nl"+idx);if(btn)btn.disabled=true});if(fb)fb.innerHTML=`<div class="fb"><b class="v">${first?"Correct! +20 XP":"That's it."}</b>${o[2]}</div><div class="row"><button class="btn" onclick="nlNext()">Pick the fix →</button></div>`;return}
   NL.fixOk=first;nlFinish(o)}
-function nlNext(){const d=document.getElementById("nldiag");if(d)d.innerHTML=nlDiag()}
+function nlNext(){if(!NL||NL.done)return;NL.awaitNext=false;const d=document.getElementById("nldiag");if(d)d.innerHTML=nlDiag()}
 function nlFinish(o){NL.done=true;const s=NL.s,eff=NL.probes<=6;const stars=(NL.faultOk?1:0)+(NL.fixOk?1:0)+(eff&&NL.faultOk?1:0);let xp=(NL.faultOk?20:0)+(NL.fixOk?20:0);
   if(eff&&NL.faultOk){xp+=10;addXp(10)}const prev=S.nlab[s.id];if(!prev||stars>prev.stars||(stars===prev.stars&&NL.probes<prev.probes))S.nlab[s.id]={stars,probes:NL.probes};
   markActive();qev("case");if(stars===3)award("netlab");save();hud();if(stars===3){sfx("level");confetti(120)}
@@ -5180,6 +5181,7 @@ const spEsc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt
 const SPX=(typeof addXp==="function")
   ?{back:"labList()",score:ok=>{markActive();record("1.7",ok);if(ok)addXp(5);else save()},good:()=>sfx("ok"),bad:()=>sfx("bad"),done:()=>{save();hud()}}
   :{back:"labsHub()",score:ok=>record(1,ok,ok?5:0,"1.7"),good:()=>sfx("correct"),bad:()=>sfx("wrong"),done:()=>{save();hud()}};
+if(typeof fresh==="function"){const _fSp=fresh;fresh=function(){return Object.assign(_fSp(),{spBest:0})}}
 if(S.spBest==null)S.spBest=0;
 function spBlockLine(p){const idx=Math.ceil(p/8)-1,mo=(maskOf(p)>>>(24-8*idx))&255,names=["1st","2nd","3rd","4th"];
   return `/${p} puts the interesting octet in the ${names[idx]} (mask value ${mo}), so the block size is 256 − ${mo} = <b>${256-mo}</b>.`}
@@ -5214,6 +5216,7 @@ function spGen(lvl){
 }
 let SP=null,spId=null;
 function spStop(){if(spId){clearInterval(spId);spId=null}}
+if(typeof stopTimer==="function"){const _stSp=stopTimer;stopTimer=function(){spStop();_stSp()}}
 function sprintIntro(){stopTimer();spStop();keyHandler=null;window.scrollTo(0,0);
   app.innerHTML=`<div class="topline"><button class="back" onclick="${SPX.back}">← Labs</button><span class="tag">Obj 1.7 · Subnetting &amp; VLSM</span><span class="counter">Best ${S.spBest||0}</span></div>
   <h1>⏱️ Subnet Sprint</h1>
@@ -5248,7 +5251,7 @@ function spCheck(skip){if(!SP||SP.wait||SP.over)return;if(Date.now()>=SP.end)ret
 function sprintEnd(){if(!SP||SP.over)return;spStop();SP.over=true;keyHandler=null;window.scrollTo(0,0);
   const best=SP.ok>(S.spBest||0);if(best)S.spBest=SP.ok;SPX.done();if(best&&SP.ok>0&&typeof confetti==="function")confetti(120);
   const acc=SP.n?Math.round(SP.ok/SP.n*100):0;
-  app.innerHTML=`<div class="topline"><button class="back" onclick="${SPX.back}">← Labs</button><span class="tag">Subnet Sprint</span><span class="counter">Best ${S.spBest}</span></div>
+  app.innerHTML=`<div class="topline"><button class="back" onclick="${SPX.back}">← Labs</button><span class="tag">Subnet Sprint</span><span class="counter">Best ${S.spBest||0}</span></div>
   <h1>⏱️ Time!</h1>
   <div class="card"><p style="margin:0;font-size:18px"><b>${SP.ok}</b> correct in ${SP_SECS}s${best?" · <b>new best!</b>":""}</p>
   <p class="sub" style="margin:6px 0 0">${SP.n} answered · ${acc}% accuracy · longest combo ${SP.maxCombo}</p></div>
@@ -5482,8 +5485,8 @@ function tutorShow(){const T=TU,s=T.steps[T.i];window.scrollTo(0,0);keyHandler=n
   const head=`<div class="topline"><button class="back" onclick="studyObj('${T.o}')">← ${T.o}</button><span class="tag">🧑‍🏫 Tutor</span><span class="counter">Step ${T.i+1}/${T.steps.length}</span></div><div class="bar"><i style="width:${Math.round(T.i/T.steps.length*100)}%"></i></div>`;
   if(s.t==="card"){app.innerHTML=`${head}<h1>${esc(s.c.h)}</h1><div class="card lesson">${s.c.b}</div><div class="row"><button class="btn" onclick="TU.i++;tutorShow()">Got it →</button></div>`;return}
   const q=s.q;app.innerHTML=`${head}<h1>${s.final?"Final check":"Quick check"}</h1><div class="prompt">${q.prompt}${q.multi?` <span class="choose">(Choose ${q.cs.length===2?"two":q.cs.length}.)</span>`:""}</div>${q.exhibit?`<div class="log exhibit"><div class="xh">EXHIBIT</div>${q.exhibit}</div>`:""}<div class="opts">${q.opts.map((o,i)=>`<button class="opt" id="o${i}" onclick="tutorPick(${i})"><span class="k">${i+1}</span><span>${o}</span></button>`).join("")}</div><div id="after"></div>`}
-function tutorPick(i){const q=TU.steps[TU.i].q;if(q.answered)return;if(q.multi){if(!q.sel.includes(i))q.sel.push(i);const b=document.getElementById("o"+i);if(b&&b.classList)b.classList.add("sel");if(q.sel.length<q.cs.length)return}else q.sel=[i];
-  q.answered=true;q.ok=q.sel.slice().sort().join()===q.cs.join();TU.n++;if(q.ok)TU.ok++;else addMiss(q);record(q.obj,q.ok);
+function tutorPick(i){const q=TU.steps[TU.i].q;if(q.answered)return;if(q.multi){const b=document.getElementById("o"+i),j=q.sel.indexOf(i);if(j>=0){q.sel.splice(j,1);if(b&&b.classList)b.classList.remove("sel");return}q.sel.push(i);if(b&&b.classList)b.classList.add("sel");if(q.sel.length<q.cs.length)return}else q.sel=[i];
+  q.answered=true;q.ok=q.sel.slice().sort((a,b)=>a-b).join()===q.cs.join();TU.n++;if(q.ok)TU.ok++;else addMiss(q);record(q.obj,q.ok);
   q.opts.forEach((_,k)=>{const b=document.getElementById("o"+k);if(b&&b.classList){b.disabled=true;b.classList.add(q.cs.includes(k)?"ok":q.sel.includes(k)?"bad":"dim")}});
   const a=document.getElementById("after");if(a)a.innerHTML=`<div class="fb ${q.ok?"":"no"}"><b class="v">${q.ok?"✔ Correct":"✘ Not quite"}</b>${q.ex}</div>${whyHtml(q)}<div class="row"><button class="btn" onclick="TU.i++;tutorShow()">Continue →</button></div>`;save()}
 const _studyObjTutor=studyObj;studyObj=function(o){_studyObjTutor(o);app.innerHTML=app.innerHTML.replace(/(<h1[^>]*>[\s\S]*?<\/h1>)/,`$1<div class="row"><button class="btn" onclick="tutorStart('${o}')">🧑‍🏫 Learn it step by step${S.tut[o]?" ✔":""}</button></div>`)};
@@ -5497,7 +5500,7 @@ function openChest(){const Q=questsToday();if(Q.claimed||!Q.list.every(q=>q.n>=q
   addXp(xp);document.getElementById("modal").innerHTML=`<div class="modal"><div class="card" style="text-align:center"><div class="big">🎁</div><p><b>+${xp} XP</b></p>${extra}<button class="btn" onclick="closeModal();home()">Nice!</button></div></div>`;save()}
 const _markActivePlus=markActive;markActive=function(){const t=dayKey(),y=dayKey(Date.now()-DAY),y2=dayKey(Date.now()-2*DAY);
   if(S.daily.last===y2&&S.freezes>0&&S.daily.streak>0){S.freezes--;S.daily.last=y;toast("🧊 A streak freeze saved your streak")}
-  const had=S.daily.last===t;_markActivePlus();if(!had&&S.daily.streak>0&&S.daily.streak%7===0&&S.fzAt!==S.daily.streak&&S.freezes<2){S.freezes++;S.fzAt=S.daily.streak;toast("🧊 7-day streak: you earned a streak freeze")}};
+  const had=S.daily.last===t;_markActivePlus();if(S.daily.streak<S.fzAt)S.fzAt=0;if(!had&&S.daily.streak>0&&S.daily.streak%7===0&&S.fzAt!==S.daily.streak&&S.freezes<2){S.freezes++;S.fzAt=S.daily.streak;toast("🧊 7-day streak: you earned a streak freeze")}};
 const _addXpPlus=addXp;addXp=function(n){const k=weekKey();if(S.week.k!==k)S.week={k,xp:0,hit:false};S.week.xp+=n;if(!S.week.hit&&S.week.xp>=S.wgoal){S.week.hit=true;award("weekly");setTimeout(()=>toast(`🏆 Weekly goal reached: ${S.wgoal} XP`),600)}_addXpPlus(n)};
 if(typeof caseFinish==="function"){const _caseFinishPlus=caseFinish;caseFinish=function(){_caseFinishPlus();qev("case",1)}}
 const _rateFCPlus=rateFC;rateFC=function(ok){qev("fc",1);_rateFCPlus(ok)};
@@ -5513,7 +5516,8 @@ const THEMES=[
  {id:"terminal",n:"Green Screen",labsN:5,v:{bg:"#030803",panel:"#081208",panel2:"#0c1a0c",line:"#1a3a1a",text:"#c8f7c8",muted:"#6fae6f",accent:"#39ff14",accent2:"#9dff7a"}},
  {id:"royal",n:"Royal",chest:1,v:{bg:"#100b1d",panel:"#191230",panel2:"#22193f",line:"#34285c",text:"#eee8fb",muted:"#a499c4",accent:"#c084fc",accent2:"#fbbf24"}},
  {id:"neon",n:"Neon Arcade",chest:1,v:{bg:"#07040f",panel:"#110a1f",panel2:"#180f2c",line:"#2c1d4f",text:"#f2ecff",muted:"#9d8fc7",accent:"#ff3ea5",accent2:"#22d3ee"}}];
-function themeOk(t){if(t.chest)return !!S.unl[t.id];if(t.lvl)return level().l>=t.lvl;if(t.streak)return S.daily.best>=t.streak;if(t.labsN)return Object.keys(S.labs).length>=t.labsN;return true}
+function labsCleared(){return Object.keys(S.labs||{}).length+Object.keys(S.clab||{}).length+Object.keys(S.nlab||{}).length}
+function themeOk(t){if(t.chest)return !!S.unl[t.id];if(t.lvl)return level().l>=t.lvl;if(t.streak)return S.daily.best>=t.streak;if(t.labsN)return labsCleared()>=t.labsN;return true}
 function themeNeed(t){return t.chest?"Find it in a quest chest":t.lvl?`Reach level ${t.lvl}`:t.streak?`Reach a ${t.streak}-day streak`:t.labsN?`Finish ${t.labsN} labs`:""}
 const VARS=["bg","panel","panel2","line","text","muted","accent","accent2"];
 function applyTheme(){const de=document.documentElement;if(!de)return;const t=THEMES.find(x=>x.id===S.theme)||THEMES[0];if(de.classList)de.classList.toggle("light",t.id==="light");if(de.style&&de.style.setProperty)VARS.forEach(k=>{if(t.v&&t.v[k])de.style.setProperty("--"+k,t.v[k]);else if(de.style.removeProperty)de.style.removeProperty("--"+k)});
@@ -5582,7 +5586,7 @@ function muStop(){if(MU.timer){clearInterval(MU.timer);MU.timer=null}MU.tr=null;
 function muScene(sc){if(MU.scene===sc)return;MU.scene=sc;if(S.audio.on&&S.audio.mode==="auto"){const T=muChoose();if(!MU.tr||T.mood!==MU.tr.mood||sc==="boss"||MU.tr.id==="boss"||MU.tr.id==="epic")muPlay(T,true)}}
 function muNow(){const el=document.getElementById("munow");if(el)el.textContent=MU.tr?"♪ "+MU.tr.n:"Music off"}
 function muToggle(){S.audio.on=!S.audio.on;save();if(S.audio.on)muPlay(muChoose(),true);else muStop();fxPanel()}
-function muNext(){if(!S.audio.on){S.audio.on=true;save()}muPlay(muChoose(),true);fxPanel()}
+function muNext(){if(!S.audio.on){S.audio.on=true;save()}if(S.audio.mode==="track"&&TRACKS.length){const i=TRACKS.findIndex(t=>t.id===S.audio.track);S.audio.track=TRACKS[(i+1)%TRACKS.length].id;save()}muPlay(muChoose(),true);const m=document.getElementById("modal");if(m&&m.innerHTML&&m.innerHTML.includes("munow"))fxPanel()}
 function muSet(k,v){S.audio[k]=v;if(k==="vol"&&MU.master)MU.master.gain.value=v*.5;if(k==="track"){S.audio.mode="track"}save();if((k==="mode"||k==="track")&&S.audio.on)muPlay(muChoose(),true);if(k!=="vol")fxPanel()}
 function fxPanel(){const a=S.audio,m=document.getElementById("modal");if(!m)return;const tg=(k,l)=>`<div class="lbf"><span class="lbl">${l}</span><button class="chip ${a[k]?"on":""}" onclick="S.audio.${k}=!S.audio.${k};save();fxApplyBg();fxPanel()">${a[k]?"On":"Off"}</button></div>`;
   m.innerHTML=`<div class="modal" onclick="if(event.target===this)closeModal()"><div class="card lbscreen" style="max-width:420px;width:100%"><h2 style="margin-top:0">🎵 Music &amp; effects</h2>
@@ -6035,7 +6039,7 @@ ACH.push(["hardcore","Exam Brain","Score 10/10 on a Quick 10 of exam-style quest
 let ACHX_BUSY=false;
 function achCheck(){if(ACHX_BUSY)return;ACHX_BUSY=true;try{const ans=Object.values(S.obj||{}).reduce((t,o)=>t+(o.a||0),0);
   if(S.dchal&&S.dchal.streak>=7)award("streak7");if(S.dchal&&S.dchal.streak>=30)award("streak30");if(ans>=1000)award("centurion");
-  if(Object.keys(S.unl||{}).filter(k=>S.unl[k]).length>=4)award("collector");if(level().l>=5)award("lv5");
+  if(typeof THEMES!=="undefined"&&typeof themeOk==="function"&&THEMES.filter(themeOk).length>=4)award("collector");if(typeof labsCleared==="function"&&labsCleared()>=5)award("tech");if(level().l>=5)award("lv5");
   const cs=EXAM.cases||[];if(cs.length){if(cs.some(c=>S.cases[c.id]&&S.cases[c.id].stars===3))award("perfectcase");if(cs.every(c=>S.cases[c.id]))award("closer")}}catch(e){}ACHX_BUSY=false}
 {const _sv=save;save=function(){const ok=_sv.apply(this,arguments);achCheck();return ok}}
 {const _er=finishRound;finishRound=function(t){const r=R;const exType=PF&&PF.type==="exam";_er(t);if(!r)return;
@@ -6054,7 +6058,7 @@ const _qevUi=qev;qev=function(ev,n,isMax){const Q=questsToday(),before=Q.list.fi
 const QGO={ans:["Practice","practiceSetup()"],ok:["Practice","practiceSetup()"],streak:["Practice","practiceSetup()"],review:["Review Mistakes","startRound('review')"],
   boss80:["Boss Battle","startRound('boss')"],rapid:["Rapid Fire","rapidHub()"],daily:["Daily Challenge","startRound('daily')"],lab:["Hands-On Labs","labList()"],case:["Troubleshooting case","caseList()"],
   fc:["Flashcards","fcHome()"],sim:["Sim Lab","simList()"],study:["Study Guide","studyHome()"],coach:["Coach","coachHome()"],custom:["Custom Game","customSetup()"]};
-const _nextStepUi=nextStep;nextStep=function(){const Q=questsToday(),open=Q.list.find(q=>q.n<q.g&&QGO[q.id]);if(open){const g=QGO[open.id];return {l:g[0],w:"Quest: "+open.t,a:g[1]}}
+const _nextStepUi=nextStep;nextStep=function(){const Q=questsToday(),open=Q.list.find(q=>q.n<q.g&&QGO[q.id]&&(q.id!=="review"||S.miss.length));if(open){const g=QGO[open.id];return {l:g[0],w:"Quest: "+open.t,a:g[1]}}
   if(S.dchal.last!==dayKey())return {l:"Daily Challenge",w:"Keep your streak alive",a:"startRound('daily')"};return _nextStepUi()};
 function streakNow(){return S.daily.last===dayKey()||S.daily.last===dayKey(Date.now()-DAY)?S.daily.streak:0}
 function fcDueAll(){const now=Date.now();return Object.values(decks()).reduce((t,d)=>t+d.cards.filter(c=>!S.fc[c.k]||S.fc[c.k].due<=now).length,0)}
@@ -6077,7 +6081,7 @@ function tutorHome(){stopTimer();keyHandler=null;window.scrollTo(0,0);const m=OB
   ${Object.entries(DOMS).map(([d,v])=>`<h2>${d}.0 ${esc(v[0])}</h2><div class="modes">${OBJS.filter(([o])=>String(domOf(o))===d).map(([o,t])=>`<button class="mode ${S.tut[o]?"m6":"mT"}" onclick="tutorStart('${o}')"><span class="ic">${S.tut[o]?"✔ "+S.tut[o].p+"%":"🧑‍🏫 "+o}</span><h3>${o}</h3><p>${esc(t)}</p></button>`).join("")}</div>`).join("")}`}
 function confirmReset(){document.getElementById("modal").innerHTML=`<div class="modal"><div class="card"><h3 style="margin-top:0">Reset all progress?</h3>
   <p class="sub">This clears your XP, stats, mistakes pile, achievements, labs and cases for this exam on this device. Download a backup first if you might want it back.</p>
-  <div class="row"><button class="btn" style="background:var(--red);color:#2a0606" onclick="S=fresh();save();closeModal();hud();home()">Yes, reset</button><button class="btn ghost" onclick="closeModal()">Cancel</button></div></div></div>`}
+  <div class="row"><button class="btn" style="background:var(--red);color:#2a0606" onclick="resetProgress()">Yes, reset</button><button class="btn ghost" onclick="closeModal()">Cancel</button></div></div></div>`}
 home=function(){stopTimer();keyHandler=null;R=null;window.scrollTo(0,0);muScene("home");
   const mc=S.miss.length,got=ACH.filter(a=>S.ach[a[0]]).length,labs=EXAM.labs||[],cases=EXAM.cases||[],dd=S.dchal.last===dayKey(),r=readiness(),bestOf=k=>{const v=S.exams.filter(e=>e.k===k).map(e=>e.p);return v.length?Math.max(...v):null};
   const doms=Object.entries(DOMS).map(([k,v])=>{const s=S.dom[k]||{c:0,a:0},p=s.a?Math.round(s.c/s.a*100):0;return `<div class="dom"><div>${k}.0 ${esc(v[0])} <span class="tag">${v[1]}% of exam</span></div><div class="meta">${s.a?p+"% · "+s.c+"/"+s.a:"—"}</div><div class="bar"><i style="width:${p}%"></i></div></div>`}).join("");
@@ -6262,6 +6266,7 @@ function loadProgress(){
       "Device storage unavailable. Download a backup before leaving.");
   }
 }
+function resetProgress(){unreadableSave=false;pendingRestore=null;S=fresh();R=null;save();closeModal();hud();home()}
 loadProgress();
 try{fxApplyBg()}catch{}
 

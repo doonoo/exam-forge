@@ -10,7 +10,7 @@ const _qevUi=qev;qev=function(ev,n,isMax){const Q=questsToday(),before=Q.list.fi
 const QGO={ans:["Practice","practiceSetup()"],ok:["Practice","practiceSetup()"],streak:["Practice","practiceSetup()"],review:["Review Mistakes","startRound('review')"],
   boss80:["Boss Battle","startRound('boss')"],rapid:["Rapid Fire","rapidHub()"],daily:["Daily Challenge","startRound('daily')"],lab:["Hands-On Labs","labList()"],case:["Troubleshooting case","caseList()"],
   fc:["Flashcards","fcHome()"],sim:["Sim Lab","simList()"],study:["Study Guide","studyHome()"],coach:["Coach","coachHome()"],custom:["Custom Game","customSetup()"]};
-const _nextStepUi=nextStep;nextStep=function(){const Q=questsToday(),open=Q.list.find(q=>q.n<q.g&&QGO[q.id]);if(open){const g=QGO[open.id];return {l:g[0],w:"Quest: "+open.t,a:g[1]}}
+const _nextStepUi=nextStep;nextStep=function(){const Q=questsToday(),open=Q.list.find(q=>q.n<q.g&&QGO[q.id]&&(q.id!=="review"||S.miss.length));if(open){const g=QGO[open.id];return {l:g[0],w:"Quest: "+open.t,a:g[1]}}
   if(S.dchal.last!==dayKey())return {l:"Daily Challenge",w:"Keep your streak alive",a:"startRound('daily')"};return _nextStepUi()};
 function streakNow(){return S.daily.last===dayKey()||S.daily.last===dayKey(Date.now()-DAY)?S.daily.streak:0}
 function fcDueAll(){const now=Date.now();return Object.values(decks()).reduce((t,d)=>t+d.cards.filter(c=>!S.fc[c.k]||S.fc[c.k].due<=now).length,0)}
@@ -33,7 +33,7 @@ function tutorHome(){stopTimer();keyHandler=null;window.scrollTo(0,0);const m=OB
   ${Object.entries(DOMS).map(([d,v])=>`<h2>${d}.0 ${esc(v[0])}</h2><div class="modes">${OBJS.filter(([o])=>String(domOf(o))===d).map(([o,t])=>`<button class="mode ${S.tut[o]?"m6":"mT"}" onclick="tutorStart('${o}')"><span class="ic">${S.tut[o]?"✔ "+S.tut[o].p+"%":"🧑‍🏫 "+o}</span><h3>${o}</h3><p>${esc(t)}</p></button>`).join("")}</div>`).join("")}`}
 function confirmReset(){document.getElementById("modal").innerHTML=`<div class="modal"><div class="card"><h3 style="margin-top:0">Reset all progress?</h3>
   <p class="sub">This clears your XP, stats, mistakes pile, achievements, labs and cases for this exam on this device. Download a backup first if you might want it back.</p>
-  <div class="row"><button class="btn" style="background:var(--red);color:#2a0606" onclick="S=fresh();save();closeModal();hud();home()">Yes, reset</button><button class="btn ghost" onclick="closeModal()">Cancel</button></div></div></div>`}
+  <div class="row"><button class="btn" style="background:var(--red);color:#2a0606" onclick="resetProgress()">Yes, reset</button><button class="btn ghost" onclick="closeModal()">Cancel</button></div></div></div>`}
 home=function(){stopTimer();keyHandler=null;R=null;window.scrollTo(0,0);muScene("home");
   const mc=S.miss.length,got=ACH.filter(a=>S.ach[a[0]]).length,labs=EXAM.labs||[],cases=EXAM.cases||[],dd=S.dchal.last===dayKey(),r=readiness(),bestOf=k=>{const v=S.exams.filter(e=>e.k===k).map(e=>e.p);return v.length?Math.max(...v):null};
   const doms=Object.entries(DOMS).map(([k,v])=>{const s=S.dom[k]||{c:0,a:0},p=s.a?Math.round(s.c/s.a*100):0;return `<div class="dom"><div>${k}.0 ${esc(v[0])} <span class="tag">${v[1]}% of exam</span></div><div class="meta">${s.a?p+"% · "+s.c+"/"+s.a:"—"}</div><div class="bar"><i style="width:${p}%"></i></div></div>`}).join("");

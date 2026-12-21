@@ -507,6 +507,127 @@ async function main(){
     return [detail.every(([,label,count])=>label===count),detail];
   });
 
+  check('13a','Collector unlocks at 4 themes and Network+ unlocks Green Screen and Bench Pro via labs',()=>{
+    const detail=game(0).run(`(()=>{
+      S.xp=10000;S.daily.best=7;
+      for(let i=0;i<5;i++)S.clab['c'+i]={stars:3,cmds:5};
+      save();
+      const unlocked=THEMES.filter(themeOk).length;
+      return {unlocked,green:themeOk(THEMES.find(t=>t.id==='terminal')),collector:!!S.ach.collector,tech:!!S.ach.tech};
+    })()`);
+    return [detail.unlocked>=4 && detail.green && detail.collector && detail.tech,detail];
+  });
+  check('13b','Network Lab ignores extra fault clicks before nlNext()',()=>{
+    const detail=game(0).run(`(()=>{
+      nlStart(0);
+      const right=NL.fo.findIndex(k=>NL.s.fault[k][1]);
+      const other=NL.fo.findIndex(k=>!NL.s.fault[k][1]);
+      nlPick(right);
+      nlPick(other);
+      const stayed=!NL.done && NL.awaitNext && NL.xt===0;
+      nlNext();
+      return {stayed,awaitAfter:NL.awaitNext,stage:NL.stage};
+    })()`);
+    return [detail.stayed && !detail.awaitAfter && detail.stage==='fix',detail];
+  });
+  check('13c','Config Lab preserves allowed vlan all on add and handles spanning-tree without MAC',()=>{
+    const detail=game(0).run(`(()=>{
+      clStart('vlan20');
+      ['en','conf t','int gi0/24','switchport mode trunk','switchport trunk allowed vlan add 30'].forEach(c=>clCmd(c));
+      const allowed=CL.devs[0].ifs['Gi0/24'].allowed;
+      clCmd('end');
+      const stp=clCmd('show spanning-tree vlan 10');
+      return {allowed,stpOk:stp.includes('Root ID')&&!stp.includes('undefined')};
+    })()`);
+    return [detail.allowed==='all' && detail.stpOk,detail];
+  });
+  check('13d','Windows and Linux terminal edge cases work safely',()=>{
+    const detail=game(2).run(`(()=>{
+      const wt={shell:'win',cwd:'C:\\\\',user:'PC\\\\tech',host:'PC1',admin:true,dirs:['C:\\\\','C:\\\\tmp'],files:{'C:\\\\tmp\\\\a.spl':10,'C:\\\\tmp\\\\b.txt':5},net:{ip:'10.0.0.2',mask:'255.255.255.0',gw:'10.0.0.1',dns:['10.0.0.1']},env:{linkUp:true,up:[],names:{},publicNames:{}}};
+      termExec(wt,'cd ..');
+      const stayRoot=wt.cwd==='C:\\\\';
+      const delNoDrives=termExec(wt,'net use Z: /delete');
+      termExec(wt,'cd tmp');
+      termExec(wt,'del *.*');
+      const emptied=Object.keys(wt.files).length===0;
+      const lt={shell:'linux',cwd:'/home/tech',user:'tech',host:'host',groups:[],sudoer:true,net:{ip:'10.0.0.2',dns:[]},env:{names:{},up:[]},files:{'/':{t:'d',owner:'root',group:'root',mode:'755'},'/home':{t:'d',owner:'root',group:'root',mode:'755'},'/home/tech':{t:'d',owner:'tech',group:'tech',mode:'755'},'/var':{t:'d',owner:'root',group:'root',mode:'755'},'/var/a.log':{t:'f',owner:'tech',group:'tech',mode:'644',size:2048,content:'err one\\nok two\\nerr three'}}};
+      const found=termExec(lt,'find / -name a.log');
+      const duRoot=termExec(lt,'du -sh /');
+      const gc=termExec(lt,'grep -c err /var/a.log');
+      const gv=termExec(lt,'grep -v err /var/a.log');
+      const gm=termExec(lt,'grep onlyone');
+      const gd=termExec(lt,'grep err /var');
+      const cm=termExec(lt,'chmod 755');
+      const co=termExec(lt,'chown root');
+      return {stayRoot,delNoDrives:delNoDrives.includes('could not be found'),emptied,found:found==='/var/a.log',duRoot:duRoot.startsWith('2K'),gc:gc==='2',gv:gv==='ok two',gm:gm.startsWith('Usage:'),gd:gd.includes('Is a directory'),cm:cm.includes('missing operand'),co:co.includes('missing operand')};
+    })()`);
+    return [Object.values(detail).every(Boolean),detail];
+  });
+  check('13e','Tutor multi-select deselects cleanly and streak freeze milestone resets after break',()=>{
+    const detail=game(0).run(`(()=>{
+      const q=WRITTEN.find(x=>Array.isArray(x.c)&&x.c.length===2);
+      TU={o:q.obj,steps:[{t:'q',q:mk(q)}],i:0,ok:0,n:0};
+      const wrong=TU.steps[0].q.opts.findIndex((_,i)=>!TU.steps[0].q.cs.includes(i));
+      const [c0,c1]=TU.steps[0].q.cs;
+      tutorPick(wrong);tutorPick(wrong);
+      const deselected=TU.steps[0].q.sel.length===0 && !TU.steps[0].q.answered;
+      tutorPick(c1);tutorPick(c0);
+      const gradedOk=TU.steps[0].q.answered && TU.steps[0].q.ok;
+      S.daily={last:dayKey(Date.now()-3*DAY),streak:7,best:7};S.freezes=0;S.fzAt=7;
+      markActive();
+      const resetFz=S.daily.streak===1 && S.fzAt===0;
+      S.daily={last:dayKey(Date.now()-DAY),streak:6,best:7};
+      markActive();
+      return {deselected,gradedOk,resetFz,earnedAgain:S.freezes===1&&S.fzAt===7};
+    })()`);
+    return [Object.values(detail).every(Boolean),detail];
+  });
+  check('13f','resetProgress() recovers an unreadable save and nextStep() skips empty review quest',()=>{
+    const detail=game(0,[['netplus-n10-009-v2','{bad json']]).run(`(()=>{
+      const blocked=save()===false;
+      resetProgress();
+      const recovered=save()===true && JSON.parse(localStorage.getItem(KEY)).xp===0;
+      S.miss=[];
+      S.q={d:dayKey(),list:[{id:'review',g:5,n:0,t:'Clear 5 questions from Review'}],claimed:false};
+      const nx=nextStep();
+      return {blocked,recovered,skippedReview:nx.a!=="startRound('review')"};
+    })()`);
+    return [detail.blocked && detail.recovered && detail.skippedReview,detail];
+  });
+  check('13g','Subnet Sprint keeps spBest default across fresh() and stopTimer() stops its interval',()=>{
+    const detail=game(0).run(`(()=>{
+      S=fresh();
+      const hasDefault=S.spBest===0;
+      sprintStart();
+      const running=spId!=null;
+      stopTimer();
+      const stopped=spId===null;
+      sprintStart();sprintEnd();
+      return {hasDefault,running,stopped,noUndefined:!app.innerHTML.includes('Best undefined')};
+    })()`);
+    return [Object.values(detail).every(Boolean),detail];
+  });
+  check('13h','muNext() advances track mode without popping open the music modal',()=>{
+    const detail=game(0).run(`(()=>{
+      document.getElementById('modal').innerHTML='';
+      S.audio.on=false;S.audio.mode='track';S.audio.track=TRACKS[0].id;
+      const keep=muPlay;muPlay=()=>{};
+      try{muNext()}finally{muPlay=keep}
+      return {track:S.audio.track,expected:TRACKS[1].id,modalClosed:document.getElementById('modal').innerHTML===''};
+    })()`);
+    return [detail.track===detail.expected && detail.modalClosed,detail];
+  });
+  check('13i','Untouched Sim PBQ in a mock exam records no phantom misses in S.obj or S.dom',()=>{
+    const detail=game(0).run(`(()=>{
+      startRound('mock');
+      const sim=R.qs.find(q=>q.pbq&&!q.lab);
+      R.qs=[sim];R.i=0;R.graded=false;
+      navGradeAll();
+      return {credit:sim.credit,answered:sim.answered,obj:S.obj[sim.obj]||null,dom:S.dom[domOf(sim.obj)]||null};
+    })()`);
+    return [detail.credit===0 && !detail.answered && !detail.obj && !detail.dom,detail];
+  });
+
   for(const q of results)console.log(q.status.padEnd(5),q.id.padEnd(3),q.description,'\n         '+JSON.stringify(q.detail));
   const fail=results.filter(x=>x.status==='FAIL').length,errors=results.filter(x=>x.status==='ERROR').length;
   console.log(`\n${results.length} checks, ${results.length-fail-errors} passed, ${fail} failed, ${errors} harness errors`);
