@@ -499,7 +499,7 @@ input[type=range]{accent-color:var(--accent);flex:1}
     <button class="sync snd skip" onclick="muNext()" title="Next track" aria-label="Next track">⏭</button><button id="sndbtn" class="sync snd" onclick="fxPanel()" title="Sound &amp; effects"><span class="eq"><i></i><i></i><i></i><i></i></span>🎵</button>
   </header>
   <main id="app"></main>
-  <div class="foot">Unofficial study game for the CompTIA A+ Core 2 (220-1202) exam. All questions are original. Not affiliated with or endorsed by CompTIA. CompTIA and A+ are trademarks of CompTIA, Inc. · <a href="../../index.html">All exams</a> · Free &amp; open source · v1.21.1</div>
+  <div class="foot">Unofficial study game for the CompTIA A+ Core 2 (220-1202) exam. All questions are original. Not affiliated with or endorsed by CompTIA. CompTIA and A+ are trademarks of CompTIA, Inc. · <a href="../../index.html">All exams</a> · Free &amp; open source · v1.22.0</div>
 </div>
 <div id="modal"></div>
 <div id="toast"></div>
@@ -3591,6 +3591,987 @@ EXAM.qs.push([
     "A repeated model answer does not meet the human review requirement."
   ]
 ]);
+
+/* ----- Bank expansion D1 (44 original questions: 4 each for 1.1-1.11). ----- */
+EXAM.qs.push(
+// ===== 1.1 OS types and filesystems (4) =====
+["1.1","A small video studio shares 18 GB raw footage clips on a portable SSD between Windows workstations and macOS editing bays without installing third-party drivers. Which file system meets both requirements natively?",null,
+"exFAT",["FAT32 for universal USB flash compatibility","NTFS for native read-write support everywhere","APFS for native Windows and macOS access"],
+"exFAT was designed for removable storage that moves between operating systems and removes FAT32's 4 GB individual file size limit, so an 18 GB clip saves cleanly and both Windows and macOS read and write it natively with no add-ons. FAT32 works everywhere but rejects any single file above 4 GB. NTFS is read-only on macOS by default unless extra drivers are installed, and Windows cannot read or write APFS natively. Exam tip: flash drives or portable SSDs with files over 4 GB shared between Windows and Mac always point to exFAT.",
+["FAT32 stops at 4 GB per file, so an 18 GB raw video clip cannot be copied to the drive.","macOS mounts NTFS read-only out of the box and requires third-party software to write files.","Windows has no built-in support for reading or writing Apple's APFS file system natively."]],
+
+["1.1","A systems administrator builds a Windows file server using Storage Spaces to host archival engineering drawings that require built-in data corruption detection and automatic repair across resilient pools. Which file system is built specifically for that workload?",null,
+"ReFS with integrity checks and auto-healing",["FAT32 designed for legacy removable flash storage","ext4 designed for standard Linux storage pools","exFAT designed for external solid-state drives"],
+"ReFS (Resilient File System) is Microsoft's integrity-focused file system designed for very large volumes, virtualization, and Storage Spaces. Using checksums and integrity streams, it detects silent data corruption and repairs damaged blocks automatically when paired with resilient mirrors or parity. FAT32 is a legacy removable-media format lacking permissions and integrity checks. ext4 is a Linux file system that Windows cannot natively mount. exFAT is built for cross-platform flash drives and lacks enterprise resiliency features. Exam tip: checksums, Storage Spaces, and auto-repair on Windows servers signal ReFS.",
+["FAT32 is an old format with a 4 GB file limit and no checksums, permissions, or repair tools.","ext4 belongs to Linux environments and lacks native Windows Storage Spaces integration.","exFAT serves portable drives across OSes and does not provide integrity streams or self-healing."]],
+
+["1.1","A school district is comparing lightweight cloud-first laptops and Linux desktops for a computer lab. Which TWO statements accurately compare Chrome OS and Linux client systems?",null,
+["Chrome OS focuses on web apps with managed cloud profiles","Linux distributions vary in desktop environments and package managers"],
+["Chrome OS requires native Win32 installers for every classroom tool","Linux workstations cannot read or mount XFS or ext4 partitions","Chrome OS allows direct end-of-life bypasses for legacy Android 5 apps"],
+"Chrome OS centers on the Chrome browser, web applications, and centrally managed Google profiles, delivering fast boot times and automatic background updates ideal for shared lab laptops. Linux is a family of distributions—such as Ubuntu, Fedora, and Debian—that differ in desktop environments (GNOME, KDE) and package managers (apt, dnf). Chrome OS does not natively run Win32 installers, Linux natively mounts ext4 and XFS, and Chrome OS does not override end-of-life limits on outdated Android versions. Exam tip: compare OS ecosystems by app model, update lifecycle, and hardware management.",
+["Chrome OS runs web, Linux-container, and select Android apps rather than native Win32 installers.","Linux natively supports both ext4 and XFS; XFS is the default file system on RHEL and Fedora.","Chrome OS still enforces platform security and vendor update limits instead of bypassing EOL rules."]],
+
+["1.1","A help desk reviews the lifecycle inventory in the exhibit. Which system presents the HIGHEST immediate compliance and security risk due to OS update limitations?",
+`Asset Inventory — Field Devices
+ID      Platform      Version            Last Feature Patch   Vendor Support
+FLD-04  iPadOS        17.6               Current              Active (Q4)
+FLD-09  Android       14 (OEM skin)      60 days ago          Active (2 yr left)
+FLD-12  Windows 10    22H2 (Pro)         Oct 2025             Ended (no ESU)
+FLD-15  Ubuntu Linux  24.04 LTS          14 days ago          Active (until 2029)`,
+"FLD-12 because it reached end-of-life without ESU",["FLD-04 because tablet platforms skip security patches","FLD-09 because vendor updates trail by 60 days","FLD-15 because LTS branches stop patching annually"],
+"FLD-12 runs Windows 10 22H2 after mainstream vendor support ended and without Extended Security Updates (ESU), meaning newly discovered vulnerabilities will no longer receive security patches. Running an end-of-life OS on a corporate network creates immediate compliance violations and increases exposure to malware and privilege escalation. By contrast, FLD-04, FLD-09, and FLD-15 remain within active vendor support windows and continue receiving patches. Exam tip: whenever an inventory chart shows an OS past vendor support with no ESU, prioritize upgrading or isolating it first.",
+["iPadOS 17.6 is still listed as actively supported and receives regular Apple security updates.","A 60-day lag inside an active support window is minor compared to an unsupported EOL OS.","Ubuntu LTS releases receive five years of standard security updates, not annual cutoffs."]],
+
+// ===== 1.2 OS installs and upgrades (4) =====
+["1.2","A technician prepares a deployment plan for 60 identical laptops with empty 4 TB NVMe drives in UEFI mode. Which combination of partition style and deployment method installs the standardized corporate build fastest with minimal manual effort?",null,
+["GPT partition style with image deployment over PXE","Zero-touch network provisioning from the MDM server"],
+["MBR partition style to support 4 TB single volumes","In-place upgrade preserving no existing operating system","External optical DVD installation on every laptop sequentially"],
+"Modern 4 TB drives in UEFI systems require GPT (GUID Partition Table), because MBR cannot address partitions past 2 TB and is tied to legacy BIOS boot. For 60 identical machines, network image deployment (PXE) or zero-touch provisioning automates OS setup, drivers, and baseline apps without walking laptop to laptop. An in-place upgrade requires an existing OS, and installing from optical discs across 60 laptops wastes hours and fails to deliver zero-touch efficiency. Exam tip: disks above 2 TB or UEFI systems always pair with GPT, never MBR.",
+["MBR tops out at 2 TB and four primary partitions, so half of a 4 TB drive would be unusable.","An in-place upgrade needs a prior OS already installed; these laptops have blank NVMe drives.","Sequentially booting 60 laptops from physical optical discs is slow and requires manual handling."]],
+
+["1.2","A technician inspects the disk setup in the exhibit before upgrading a workstation from Windows 10 to Windows 11. What prevents the upgrade from succeeding directly in UEFI mode?",
+`C:\\> diskpart
+DISKPART> list disk
+
+  Disk ###  Status         Size     Free     Dyn  Gpt
+  --------  -------------  -------  -------  ---  ---
+  Disk 0    Online          931 GB  1024 KB
+  Disk 1    Online         1863 GB      0 B        *
+
+Windows 10 OS is installed on Disk 0.`,
+"Disk 0 uses MBR and needs conversion to GPT",["Disk 1 lacks sufficient free unallocated space","Disk 0 exceeds the maximum UEFI capacity limit","Disk 1 is configured as a dynamic spanned disk"],
+"Notice the asterisk under the Gpt column: Disk 1 has an asterisk, so it is GPT, while Disk 0 (holding Windows 10) has no asterisk, meaning it uses MBR. Windows 11 requires UEFI boot with Secure Boot, which depends on a GPT boot disk. Converting Disk 0 from MBR to GPT (for example with mbr2gpt after backing up data) clears the partition-style blocker without wiping the OS. Disk 1's free space is irrelevant to the boot disk, and 931 GB is well within UEFI limits. Exam tip: in list disk output, an empty Gpt column means MBR.",
+["Disk 1 is a secondary data disk; the Windows upgrade checks the OS disk (Disk 0), not Disk 1.","UEFI and GPT easily support drives far beyond 2 TB, so 931 GB is nowhere near any limit.","The Dyn column is blank for both disks, confirming they are basic disks rather than dynamic."]],
+
+["1.2","During a clean Windows installation on a new workstation, the installer lists zero drives even though the NVMe SSD is detected in UEFI firmware. Which step resolves this issue so setup can continue?",null,
+"Load the third-party storage controller driver",["Convert the installation flash drive to FAT16","Enable a multiboot menu inside System Configuration","Boot into the vendor recovery partition first"],
+"When UEFI firmware sees an NVMe or RAID controller drive that the Windows installer cannot display, Windows PE lacks the required mass-storage driver (such as Intel VMD or a RAID controller driver). Loading the vendor's third-party driver from the USB drive via 'Load driver' makes the storage device appear immediately. FAT16 cannot hold modern Windows install files, System Configuration is unavailable before an OS exists, and a blank SSD has no recovery partition yet. Exam tip: missing drives in Windows Setup almost always mean a third-party storage driver is needed.",
+["FAT16 cannot accommodate multi-gigabyte install images and does not add missing storage drivers.","System Configuration (msconfig) runs inside an existing OS, not inside the preinstall wizard.","A brand-new workstation SSD does not contain an operating system recovery partition yet."]],
+
+["1.2","A technician plans an OS repair and feature update for an accounting desktop whose apps suddenly fail to launch after a partial upgrade. Before initiating a repair install or recovery refresh, which TWO preparatory actions should the technician perform first?",null,
+["Back up all user files and verify application licenses","Check hardware and driver compatibility with the target build"],
+["Erase the recovery partition to maximize free space","Format the boot volume to clear old system drivers","Disable UEFI firmware before checking the drive health"],
+"Before any repair install, refresh, or feature update, best practice is to protect user data with a verified backup (plus record licenses/keys) and validate hardware and driver compatibility against the target OS build so the upgrade does not stall or break specialized accounting peripherals. Deleting the recovery partition eliminates a fallback option, formatting destroys data instead of preserving it during a repair, and disabling UEFI breaks Windows 11 boot requirements. Exam tip: backup first, compatibility check second, then execute the install or repair.",
+["Removing the recovery partition takes away an essential built-in rollback and repair option.","Formatting wipes the entire system and user data, turning a repair into a destructive clean install.","Disabling UEFI prevents Secure Boot and GPT-based Windows installations from booting properly."]],
+
+// ===== 1.3 Windows editions (4) =====
+["1.3","An architect's CAD workstation has a dual-socket motherboard, 256 GB of ECC RAM, and high-speed ReFS volumes. Which Windows 11 edition natively supports that hardware profile?",null,
+"Windows 11 Pro for Workstations",["Windows 11 Home workstation upgrade","Windows 11 Pro standard retail build","Windows 11 N Home European edition"],
+"Windows 11 Pro for Workstations is built for high-end workstations, supporting server-grade hardware including multiple physical CPUs (up to 4), up to 6 TB of RAM, persistent memory, SMB Direct, and ReFS volume creation. Standard Windows 11 Home supports only 1 CPU and up to 128 GB of RAM, and Pro supports up to 2 CPUs and 2 TB of RAM without native SMB Direct or ReFS creation features. The N editions simply omit bundled media apps and do not add workstation capabilities. Exam tip: dual-socket CPUs, ECC/persistent memory, or ReFS = Pro for Workstations.",
+["Windows 11 Home caps memory at 128 GB and does not support dual-socket CPUs or ReFS creation.","Standard Pro lacks SMB Direct, ReFS creation, and 4-socket support aimed at heavy CAD nodes.","The N edition removes default media features and keeps Home's lower CPU and RAM limits."]],
+
+["1.3","A European branch office purchases Windows 11 Pro N licenses to satisfy regional regulatory requirements. After imaging the laptops, employees report that a web training portal fails to play embedded audio and video clips. What explains the behavior?",null,
+"N editions ship without bundled media apps and codecs",["N editions restrict network speeds on Ethernet ports","N editions disable Hyper-V and virtualization tools","N editions prevent joining corporate domains entirely"],
+"Microsoft's 'N' editions (for Europe) and 'KN' editions (for South Korea) exclude Windows Media Player and related media technologies and codecs by default to comply with regional competition rulings. Installing the optional Media Feature Pack restores playback for apps and websites that rely on those codecs. N editions keep full Pro networking, domain join, BitLocker, and virtualization capabilities. Exam tip: if a Windows feature question mentions missing media codecs or playback in Europe, look for the N edition.",
+["Ethernet speeds and NIC features are identical between standard Pro and Pro N editions.","Hyper-V and virtualization support remain fully available in Windows 11 Pro N.","Pro N supports Active Directory domain join just like standard Windows 11 Pro."]],
+
+["1.3","A small business wants to upgrade 12 Windows 10 laptops using the matrix in the exhibit. Which statement BEST describes the upgrade path for PC-09?",
+`Workstation Compatibility Audit
+Host    Current OS        RAM     Firmware      TPM      Disk
+PC-04   Win 10 Home 22H2  16 GB   UEFI (SB On)  TPM 2.0  GPT
+PC-09   Win 10 Pro 22H2   16 GB   Legacy BIOS   None     MBR
+PC-12   Win 10 Ent 22H2   32 GB   UEFI (SB On)  TPM 2.0  GPT`,
+"Firmware and TPM block the upgrade",["Converting Ent to Pro is required before installing","RAM must be doubled to meet the minimum requirement","A domain join must be removed prior to checking TPM"],
+"PC-09 runs Legacy BIOS, has no TPM, and uses an MBR disk. Officially, Windows 11 requires UEFI with Secure Boot, TPM 2.0, and a GPT boot partition, so PC-09 cannot run a supported in-place upgrade as configured. If the motherboard supports UEFI and TPM 2.0, the technician can back up data, convert MBR to GPT, switch to UEFI/Secure Boot, and enable TPM; otherwise the hardware requires replacement. 16 GB RAM is well above the 4 GB minimum. Exam tip: check TPM 2.0, UEFI/Secure Boot, and GPT together for Windows 11 eligibility.",
+["PC-09 already runs Pro, not Enterprise, and Enterprise supports upgrading directly to Enterprise.","16 GB of RAM is four times Windows 11's 4 GB minimum requirement, so memory is not blocking.","Domain membership does not hide or interfere with TPM detection during an upgrade check."]],
+
+["1.3","A clinic manager replaces several consumer laptops running Windows 11 Home so staff can centrally manage policies and host incoming remote support sessions. Which TWO features gained by moving to Windows 11 Pro directly fulfill those needs?",null,
+["Local Group Policy Editor (gpedit.msc) and domain join","Ability to host incoming Remote Desktop (RDP) sessions"],
+["Support for Wi-Fi 6E wireless adapters and Bluetooth","Built-in Windows Defender real-time malware scanning","Native exFAT formatting for portable USB flash drives"],
+"Moving from Windows 11 Home to Pro unlocks corporate management tools including Active Directory domain join, Local Group Policy Editor (gpedit.msc), BitLocker full management, Hyper-V, and the ability to act as a Remote Desktop (RDP) host (TCP 3389). Home can launch outgoing RDP connections as a client, not host them. Wi-Fi 6E, Bluetooth, Microsoft Defender Antivirus, and exFAT support are already included in Home as well as Pro. Exam tip: gpedit.msc, domain join, BitLocker, Hyper-V, and hosting RDP always signal Pro or higher.",
+["Home already supports modern Wi-Fi 6E and Bluetooth adapters with proper manufacturer drivers.","Microsoft Defender real-time protection is included natively in Windows 11 Home at no cost.","Windows 11 Home already formats and mounts exFAT removable drives natively without upgrading."]],
+
+// ===== 1.4 Windows tools (4) =====
+["1.4","A workstation feels sluggish every morning when employees open spreadsheets. The technician wants to log CPU, disk queue length, and memory counters continuously for three days to build a performance baseline. Which tool should the technician open?",null,
+"Performance Monitor (perfmon.msc)",["Performance Troubleshooter (msdt.exe)","Optimize Drives (dfrgui.exe)","System Information (msinfo32.exe)"],
+"Performance Monitor (perfmon.msc) collects historical metrics using Data Collector Sets and counter logs over hours or days, allowing technicians to establish baselines and compare abnormal spikes later. The Performance Troubleshooter only applies quick automated checks instead of multi-day counter logging, Optimize Drives defragments HDDs or trims SSDs, and System Information provides a static hardware/software snapshot rather than time-series logs. Exam tip: long-term baselines and logged counters mean perfmon.msc; live real-time process spikes mean Task Manager or Resource Monitor.",
+["The Performance Troubleshooter runs brief automated checks instead of recording multi-day counter baselines.","Optimize Drives runs TRIM or defragmentation jobs and cannot track CPU or RAM baselines.","System Information displays a static inventory snapshot rather than multi-day logged counters."]],
+
+["1.4","An IT intern wants to view which startup apps consume the most launch impact on a Windows 11 laptop, inspect active GPU temperature, and check which services are currently running. Where are all three located inside one utility?",null,
+"Task Manager (Startup, Performance, Services)",["msconfig Startup and Services tabs only","Local Users and Groups (Users, Groups)","Certificate Manager (Personal, Trusted Root)"],
+"Task Manager consolidates real-time monitoring and basic management into tabs: Processes, Performance (including CPU, memory, disk, network, and GPU temperature/utilization), App history, Startup apps (showing launch impact), Users, Details, and Services. Microsoft moved startup app controls out of msconfig into Task Manager, and msconfig never shows live GPU temperatures. Local Users and Groups manages local accounts, and Certificate Manager handles user/computer certificates. Exam tip: memorize every Task Manager tab and know startup launch impact lives there.",
+["msconfig no longer manages startup apps in Windows 11 and never displays live GPU temperatures.","Local Users and Groups handles accounts and groups, not startup impact or live hardware charts.","Certificate Manager inspects digital certificates and keys rather than running apps or services."]],
+
+["1.4","A technician opens Resource Monitor on a desktop that stalls when saving large documents and reviews the exhibit. Which finding best explains the stall?",
+`Resource Monitor — Disk Activity
+Image            PID    Read (B/s)   Write (B/s)   Total (B/s)   Response (ms)
+backupagent.exe  4812   48,210,000   12,900,000    61,110,000    218
+winword.exe      3104       42,000       18,500        60,500     94
+System           4         120,000       95,000       215,000     72`,
+"backupagent.exe is saturating disk I/O",["winword.exe has leaked all available system memory","System PID 4 is missing a critical signing certificate","The CPU clock speed dropped due to low battery"],
+"Resource Monitor shows backupagent.exe generating over 61 MB/s of combined disk reads and writes with a 218 ms response time—driving up disk latency for every other app, including winword.exe (94 ms response). Rescheduling the backup outside work hours or throttling its I/O clears the stall. The exhibit displays Disk Activity only, so it gives no evidence of memory leaks, certificate issues, or battery throttling. Exam tip: when reading resmon.exe disk tables, watch both Total (B/s) and Response Time (ms).",
+["The exhibit lists Disk Activity bytes per second, not RAM consumption or memory allocation.","No certificate error appears here; System PID 4 shows modest, normal background disk activity.","Battery state and CPU frequency are not displayed in the Resource Monitor Disk Activity pane."]],
+
+["1.4","A technician suspects an outdated graphics driver and wants to schedule a weekly maintenance script on a Windows Pro workstation. Which TWO built-in MMC snap-ins open those respective tools directly from the Run dialog?",null,
+["devmgmt.msc for inspecting or rolling back hardware drivers","taskschd.msc for running automated scripts on a schedule"],
+["certmgr.msc for viewing installed root trust certificates","lusrmgr.msc for editing local security group membership","msconfig.exe for changing the active Safe Boot mode"],
+"Device Manager (devmgmt.msc) lets technicians inspect, update, disable, or roll back hardware drivers, while Task Scheduler (taskschd.msc) triggers programs or scripts by time, startup, logon, or Event Viewer events. certmgr.msc handles certificates, lusrmgr.msc manages local users and groups, and msconfig.exe is a standalone executable (not an MMC snap-in) used for boot options and diagnostic startup. Exam tip: memorize every .msc shortcut so you can jump straight to the right tool on exam day.",
+["certmgr.msc manages user digital certificates, not hardware drivers or scheduled scripts.","lusrmgr.msc manages local accounts and groups, not driver versions or automated task triggers.","msconfig.exe is a boot-configuration utility, not an MMC snap-in for drivers or scheduling."]],
+
+// ===== 1.5 Windows CLI (4) =====
+["1.5","A technician needs to mirror an entire 400 GB department folder tree to a new file server, keep NTFS permissions, retry failed locks automatically, and write a detailed transfer log. Which Windows command-line tool fits best?",null,
+"robocopy with mirroring and logging switches",["format with the quick filesystem flag","rmdir with the recursive tree switch","hostname with the verbose display flag"],
+"robocopy (Robust File Copy) replaces basic copy and xcopy utilities for large Windows migrations. It supports full directory mirroring (/MIR), preserving NTFS security permissions (/COPYALL or /SEC), automatic retries after transient lock failures (/R and /W), resumable transfers across drops, and structured log output (/LOG:). By contrast, format erases a partition, rmdir deletes folders and contents, and hostname merely prints the local computer's name. Exam tip: large mirrors, retries, NTFS permissions, or logging on Windows CLI always point to robocopy.",
+["format prepares a disk partition by creating a file system and cannot transfer folder trees.","rmdir removes folders and their contents rather than copying or logging migrations.","hostname only outputs the local machine's network name and cannot copy any data."]],
+
+["1.5","A help desk tech checks the command output in the exhibit after a user reports an updated firewall policy is not blocking an app yet. What does the output indicate should be checked?",
+`C:\\> gpresult /r
+
+USER SETTINGS
+--------------
+    Applied Group Policy Objects
+    -----------------------------
+        Default Domain Policy
+        Printer Mapping GPO
+
+    The following GPOs were not applied because they were filtered out
+    ------------------------------------------------------------------
+        AppBlock-Firewall-GPO
+            Filtering:  Denied (Security)`,
+"Security filtering excluded the user",["The computer has no working TCP/IP default gateway","The local hosts file is redirecting domain lookups","The winver build does not support any Group Policy"],
+"gpresult /r shows Applied GPOs and Filtered-Out GPOs. Here, AppBlock-Firewall-GPO was skipped with 'Denied (Security)', meaning security filtering excluded the user or computer account—either the account is missing from the targeted security group or Apply Group Policy permission is denied. Network gateways, hosts entries, and Windows versions do not produce a 'Denied (Security)' GPO filter entry. Exam tip: read the filtered-out section of gpresult /r carefully before running gpupdate /force.",
+["The PC already received two GPOs from Active Directory, proving basic network connectivity.","A broken hosts file would block contacting a DC entirely, not selectively filter a single GPO.","Receiving other GPOs proves the OS edition supports Group Policy processing properly."]],
+
+["1.5","After a laptop experiences packet loss to a cloud portal, a technician wants a single command that both lists every router hop along the path AND measures packet-loss percentages at each hop over several minutes. Which command should the technician run?",null,
+"pathping to the portal address",["tracert to the portal address","nslookup for the portal name","winver for the Windows build"],
+"pathping combines tracert and ping: it maps the route to the destination and then sends sustained ICMP echo requests to every intermediate hop to calculate latency and packet-loss percentages per router. tracert shows hop order and one-shot round-trip times without prolonged loss percentages. nslookup queries DNS records, and winver displays the OS version and build. Exam tip: hop list only = tracert; hop list plus per-hop packet loss statistics = pathping.",
+["tracert lists routers and single-pass timings, not sustained packet-loss percentages per hop.","nslookup checks DNS record resolution rather than measuring router hops or packet loss.","winver only displays the Windows edition, version, and build number in a dialog box."]],
+
+["1.5","A technician wants to verify their exact active group memberships and confirm a user's login status from an elevated prompt before modifying a disabled account. Which TWO commands accomplish those tasks?",null,
+["whoami /groups to display current security memberships","net user <username> to inspect account status and expiration"],
+["md C:\\Temp\\Audit to create a new empty folder","ipconfig /all to check the DHCP lease timer","chkdsk C: /f to scan the volume for bad clusters"],
+"whoami /groups outputs the signed-in user's security identifier and every group membership used for access tokens. net user <username> reports local account properties such as whether it is active, last logon, password expiration, and group membership (and can toggle /active:no or /active:yes). md creates directories, ipconfig /all views IP settings, and chkdsk checks file systems for errors. Exam tip: pair account-status checks with net user and token/group checks with whoami.",
+["md (mkdir) creates a directory on disk and reports nothing about user accounts or groups.","ipconfig /all shows network adapter configuration and DHCP details, not user memberships.","chkdsk repairs file system metadata and bad sectors rather than checking login accounts."]],
+
+// ===== 1.6 Windows settings (4) =====
+["1.6","A field laptop user wants to close the lid during short commutes and resume open spreadsheets rapidly while preserving work if the battery completely drains. Which Windows power option satisfies that requirement?",null,
+"Hibernate (saves RAM to disk)",["Sleep keeps RAM powered in a low-energy state only","USB selective suspend cuts power to idle peripherals","Fast Startup clears open user sessions upon shutdown"],
+"Hibernate saves the entire contents of RAM to hiberfil.sys on disk and powers the machine down completely, so zero battery is drawn and open work survives even a total battery depletion. Sleep keeps RAM powered and still drains battery slowly until power dies (losing unsaved work unless hybrid sleep saves a copy). USB selective suspend only powers down idle USB devices, and Fast Startup applies only after closing user sessions during a shutdown. Exam tip: power off + restore open session = Hibernate; quick resume + RAM powered = Sleep.",
+["Sleep relies on continuous trickle power to RAM; if the battery dies fully, unsaved work is lost.","USB selective suspend manages idle external USB ports and does not save open system memory.","Fast Startup saves kernel state during shutdown, but it closes all active user applications."]],
+
+["1.6","Employees keep accidentally renaming important folders in File Explorer because extensions are hidden and double-clicking feels inconsistent. Where should the technician adjust visibility of file name extensions and hidden items globally?",null,
+"File Explorer Options (View tab)",["Windows Explorer Preview pane toggle","Mail applet under Outlook profile menu","Indexing Options under Search settings"],
+"File Explorer Options (Folder Options) controls how files and folders appear, including 'Hide extensions for known file types', 'Show hidden files, folders, and drives', and single- vs double-click opening under the General and View tabs. Showing extensions also helps users spot disguised executables like invoice.pdf.exe. Indexing Options governs search speed, Mail handles email profiles, and Sound configures audio hardware. Exam tip: hidden files and visible file extensions are always configured in File Explorer Options.",
+["The Preview pane shows document thumbnails instead of toggling hidden items or file extensions.","The Mail Control Panel applet manages email accounts and data files rather than folder views.","Indexing Options controls which folders Windows Search indexes, not how extensions are shown."]],
+
+["1.6","A workstation user needs high-contrast visuals, screen magnification, and sticky keys because of limited hand mobility. Which Windows settings category houses all three capabilities?",null,
+"Accessibility (Ease of Access)",["Personalization and Lock screen","Programs and Features applet","Administrative Tools console"],
+"Accessibility (formerly called Ease of Access in Windows 10) provides assistive tools including Magnifier, Narrator, Color Filters, High Contrast themes, Captions, and Sticky Keys/Filter Keys for users with visual, hearing, or motor impairments. Personalization changes wallpapers and colors cosmetically, Programs and Features uninstalls desktop software, and Administrative Tools launches MMC consoles for IT admins. Exam tip: whenever a question involves vision, hearing, or keyboard mobility accommodations, choose Accessibility / Ease of Access.",
+["Personalization handles cosmetic themes, backgrounds, and taskbars rather than assistive input.","Programs and Features adds, repairs, or removes installed software and Windows features.","Administrative Tools groups system management consoles such as Services and Event Viewer."]],
+
+["1.6","A laptop connected to a docking station repeatedly loses its wireless barcode scanner after two minutes of inactivity, and a browser app displays untrusted site warnings from outdated proxy settings. Which TWO Windows settings areas should the technician check?",null,
+["Power Options (USB selective suspend setting)","Internet Options (Connections/LAN and security zones)"],
+["Time & Language (Regional format and keyboard list)","Windows Update (Delivery Optimization cache limits)","Privacy (Background camera and microphone toggles)"],
+"When USB peripherals drop off after idling, disabling USB selective suspend inside Power Options > Advanced power settings prevents Windows from cutting power to idle USB hubs. Legacy browsers and Windows apps that inherit WinINET proxy or security-zone settings pull from Internet Options (Connections > LAN settings and Security/Advanced tabs). Regional language, Delivery Optimization, and camera privacy do not cause idle USB drops or LAN proxy blocks. Exam tip: pair USB idle disconnects with Power Options and system proxy/zone settings with Internet Options.",
+["Time & Language controls clocks, time zones, and keyboard layouts rather than USB power or proxy.","Delivery Optimization manages peer-to-peer update sharing, not proxy zones or idle USB power.","Privacy toggles control app access to hardware like cameras rather than USB suspend or proxies."]],
+
+// ===== 1.7 Windows networking (4) =====
+["1.7","A traveling salesperson connects to hotel Wi-Fi and wants Windows Defender Firewall to block incoming file-sharing and discovery requests while still permitting outbound web browsing. Which network profile should be selected?",null,
+"Public network profile",["Private network profile","Domain network profile","Metered Ethernet profile"],
+"The Public network profile is designed for untrusted networks such as cafes, airports, and hotels. It hides the PC from network discovery and applies stricter inbound firewall rules blocking file and printer sharing. Private is meant for trusted home or small-office LANs, and Domain activates automatically when authenticated to Active Directory. Metered controls background data usage rather than inbound firewall exposure. Exam tip: untrusted Wi-Fi = Public profile; trusted LAN = Private; AD-authenticated = Domain.",
+["The Private profile assumes a trusted LAN and enables network discovery and sharing rules.","The Domain profile applies automatically only when the device authenticates to Active Directory.","A metered setting limits background downloads and updates, not inbound network discovery."]],
+
+["1.7","A user at home connects via cellular hotspot with a strict 5 GB monthly cap, yet Windows keeps consuming data with automatic feature downloads. Which configuration reduces background OS and cloud-sync usage without disconnecting the internet?",null,
+"Set the wireless connection as a metered connection",["Disable Windows Defender Firewall on the adapter","Switch the IPv4 address from dynamic to static","Change the DNS suffix inside Network and Sharing"],
+"Marking a Wi-Fi or Ethernet connection as 'Metered' tells Windows Update, OneDrive, and Microsoft Store apps to pause non-essential background downloads and sync activity to conserve data limits. Disabling the firewall exposes the laptop without curbing updates, static IPv4 addressing does not restrict bandwidth usage, and changing a DNS suffix affects name lookups rather than download quotas. Exam tip: cellular hotspots and strict monthly bandwidth caps map directly to metered connections.",
+["Turning off the firewall creates severe security risk and does not throttle automatic updates.","Static IP addressing changes how an IP is assigned and has no effect on update downloads.","A DNS suffix controls short-name resolution rather than curbing cloud sync or OS downloads."]],
+
+["1.7","A finance clerk cannot map the shared folder shown in the exhibit from a Windows 11 desktop, even though ping to 10.20.4.12 succeeds. Which syntax correctly maps drive Z: persistently?",
+`Share details from server admin:
+  Server Name : FIN-SRV02
+  IP Address  : 10.20.4.12
+  Share Name  : Q4_Budgets
+  Requirement : Reconnect automatically at every sign-in`,
+"net use Z: \\\\FIN-SRV02\\Q4_Budgets /persistent:yes",["net use Z: //FIN-SRV02/Q4_Budgets /permanent:on","mapdrive Z: \\\\10.20.4.12\\C$\\Q4_Budgets /auto","net use \\\\FIN-SRV02:Q4_Budgets Z: /reconnect"],
+"Windows UNC paths require two leading backslashes before the server hostname and a single backslash before the share name (`\\\\FIN-SRV02\\Q4_Budgets`). The built-in net use command assigns drive letter Z: to that share and includes `/persistent:yes` so Windows automatically reconnects the mapped drive every time the user signs back in. Forward slashes, fabricated commands like `mapdrive`, invalid flags like `/permanent:on`, or colon-separated paths fail syntax checks. Exam tip: remember UNC format (`\\\\server\\share`) and `/persistent:yes`.",
+["Forward slashes and /permanent:on are invalid syntax for the Windows net use utility.","mapdrive is not a built-in Windows command, and C$ is a hidden administrative share.","The drive letter comes before the UNC path, and shares use backslashes rather than colons."]],
+
+["1.7","A branch office workstation sits behind a corporate web proxy, cannot reach external HTTPS sites, and uses a static IPv4 configuration. After reviewing the exhibit, which mismatch is MOST likely breaking outbound browsing?",
+`Workstation IP / Proxy Summary
+  IPv4 Address    : 192.168.14.88
+  Subnet Mask     : 255.255.255.0
+  Default Gateway : 192.168.14.1
+  DNS Server      : 192.168.14.10
+  Proxy Setting   : 192.168.14.200:8080  (Actual proxy: 192.168.14.250:8080)`,
+"The proxy IP address is wrong",["The default gateway falls outside the /24 subnet","The DNS server must be changed to a public IP first","The subnet mask prevents communicating with local hosts"],
+"Comparing the workstation's configured proxy setting (192.168.14.200:8080) against the actual corporate proxy server (192.168.14.250:8080) reveals a wrong host IP address, causing every proxied HTTP and HTTPS browser request to time out or fail immediately. Meanwhile, the subnet mask (255.255.255.0), default gateway (192.168.14.1), and internal DNS server (192.168.14.10) all belong properly inside 192.168.14.0/24. Exam tip: when a PC has valid IP, mask, gateway, and DNS yet cannot browse, check the proxy address and port.",
+["192.168.14.1 is directly inside the 192.168.14.0/24 subnet shared with 192.168.14.88.","Internal DNS is normal in corporate LANs and should not be bypassed to fix a bad proxy IP.","A 255.255.255.0 mask allows full local communication across 192.168.14.1 through .254."]],
+
+// ===== 1.8 macOS features and tools (4) =====
+["1.8","A designer on a Mac downloads a utility packaged as a .dmg file and finishes installing it. What is the standard way to install and later cleanly remove typical .dmg-distributed applications on macOS?",null,
+"Drag to /Applications; move to Trash to remove",["Run setup.exe; remove inside Programs and Features","Move application bundle inside /System/Library","Mount via Keychain; delete using Spotlight search"],
+"Most macOS apps shipped inside a .dmg (disk image) bundle are self-contained .app packages: mounting the .dmg lets the user drag the .app into `/Applications`, and uninstalling simply involves ejecting the installer image and moving the .app from `/Applications` to the Trash (or using an included uninstaller for .pkg installers). setup.exe and Programs and Features belong to Windows; `/System` holds protected OS files; Keychain stores passwords and certificates; Spotlight searches items. Exam tip: .dmg = mount & drag to /Applications; .pkg = wizard installer.",
+["setup.exe and Programs and Features are Microsoft Windows mechanisms not present on macOS.","Deleting /System/Library would corrupt macOS core files rather than removing a user app.","Keychain manages credentials and Spotlight handles indexing/search, not app installation."]],
+
+["1.8","A macOS user wants to work smoothly across multiple open apps by organizing windows into separate desktop spaces and viewing every open window at once with a single gesture. Which feature provides that overview?",null,
+"Mission Control",["FileVault window and space encryption","Time Machine overview and backups","Disk Utility partition and space manager"],
+"Mission Control gives macOS users a quick bird's-eye overview of every open window, full-screen application, and virtual Desktop (Space), letting them add extra desktops and drag windows smoothly across workspaces with a trackpad gesture or hotkey. FileVault encrypts the startup disk, Time Machine automates hourly, daily, and weekly backups to external or network drives, and Disk Utility handles formatting, partitioning, and First Aid repairs. Exam tip: multiple desktops and window overview on macOS always mean Mission Control.",
+["FileVault encrypts stored data on the startup volume and does not manage desktop windows.","Time Machine handles automated versioned backups rather than window layout or Spaces.","Disk Utility checks, formats, and repairs storage drives instead of organizing workspaces."]],
+
+["1.8","A technician checks a Mac user's terminal output in the exhibit while troubleshooting a corporate macOS security rollout. Based on the output, what must be enabled to protect data if the laptop is stolen?",
+`$ fdesetup status
+FileVault is Off.
+$ sw_vers
+ProductName:    macOS
+ProductVersion: 15.1`,
+"Enable FileVault and escrow its key",["Disable System Settings updates to preserve version 15.1","Delete ~/Library to clear stored Wi-Fi certificates","Enable Force Quit on all background Finder processes"],
+"`fdesetup status` reports `FileVault is Off`, meaning the Mac's startup disk is unencrypted. Turning on FileVault applies full-disk encryption, and escrowing or securely storing the recovery key (for example in MDM) ensures IT can unlock the drive if the user forgets their password. Disabling updates skips Rapid Security Responses (RSR), deleting `~/Library` breaks user preferences and app data, and Force Quit only closes frozen apps. Exam tip: macOS full-disk encryption = FileVault; Windows equivalent = BitLocker.",
+["Turning off OS updates prevents critical security patches and Rapid Security Responses.","Deleting the user's ~/Library folder wipes application preferences and breaks profile settings.","Force Quit terminates unresponsive applications and provides zero protection against theft."]],
+
+["1.8","A MacBook user needs to copy a phone number on an iPhone and immediately paste it onto the MacBook, while also securely storing website passwords across both devices. Which TWO macOS/Apple features handle those tasks?",null,
+["Continuity (Universal Clipboard) across signed-in devices","Keychain (iCloud Keychain) for passwords and certificates"],
+["Terminal for raw shell-based volume formatting","Applications directory for shared network mounts","First Aid inside Disk Utility for repairing APFS snapshots"],
+"Continuity encompasses Apple ecosystem features such as Universal Clipboard, AirDrop, AirPlay, and Handoff, letting nearby Macs, iPhones, and iPads signed into the same Apple ID share copy-paste content and live tasks seamlessly. Keychain Access securely stores passwords, secure notes, Wi-Fi keys, and digital certificates, and iCloud Keychain syncs them encrypted across trusted devices. Terminal opens a shell, `/Applications` holds app bundles, and First Aid repairs storage errors. Exam tip: cross-device clipboard = Continuity; synced passwords = Keychain.",
+["Terminal runs command-line utilities rather than syncing clipboards or storing credentials.","/Applications holds installed software bundles instead of syncing passwords or clipboards.","Disk Utility's First Aid repairs file system errors and does not manage Apple ID sync features."]],
+
+// ===== 1.9 Linux features and tools (4) =====
+["1.9","A Linux desktop cannot resolve internal server names even though pinging 10.40.1.5 directly succeeds. Which file should the technician inspect to verify which DNS name servers are configured?",null,
+"/etc/resolv.conf",["/etc/passwd for local account DNS shells","/etc/shadow for hashed password expiration","/etc/fstab for persistent boot drive mounts"],
+"`/etc/resolv.conf` lists the DNS nameserver IP addresses (and search domains) that the Linux resolver queries when translating hostnames to IP addresses. `/etc/passwd` lists local user account details (UID, home directory, shell), `/etc/shadow` stores salted password hashes and aging policy, and `/etc/fstab` defines static file system mounts applied at boot. Exam tip: memorize the core five `/etc` files: `passwd` (accounts), `shadow` (hashes), `hosts` (static names), `resolv.conf` (DNS servers), and `fstab` (auto-mounts).",
+["/etc/passwd lists user accounts, UIDs, and shells rather than DNS nameserver addresses.","/etc/shadow holds restricted password hashes and does not configure name resolution.","/etc/fstab specifies partitions and mount points loaded during boot, not DNS settings."]],
+
+["1.9","An Ubuntu administrator wants to install a PDF viewer update using the native package manager and also check free disk space on every mounted file system in human-readable gigabytes. Which pair of commands performs both tasks?",null,
+"apt with df -h",["dnf update/install with du -sh","fsck with ls -la /root","ps aux with chmod 644 /dev"],
+"Debian and Ubuntu use `apt` to refresh package lists and install/upgrade software (whereas Fedora/RHEL use `dnf`). `df -h` (disk free, human-readable) reports total, used, and available space on every mounted file system. `du` totals sizes inside specific directories rather than whole mounted volumes, `fsck` checks unmounted file systems, `ps` lists processes, and `chmod` changes permissions. Exam tip: Debian/Ubuntu = `apt`; RHEL/Fedora = `dnf`; free space per mount = `df -h`; directory total = `du -sh`.",
+["dnf is used by Fedora/RHEL rather than Ubuntu, and du measures folders rather than mounts.","fsck repairs unmounted file systems, and ls lists directory contents instead of free space.","ps reports running processes, and chmod edits permission bits rather than updating packages."]],
+
+["1.9","A Linux workstation stops saving log files with a 'No space left on device' error. Based on the exhibit, which command locates the largest subdirectory inside `/var` so the technician can clear old logs safely?",
+`$ df -h
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme0n1p2   80G   79G     0 100% /
+tmpfs           7.8G  2.1M  7.8G   1% /dev/shm
+/dev/nvme0n1p1  512M   48M  464M  10% /boot/efi`,
+"sudo du -sh /var/* | sort -h",["sudo mount -a /dev/nvme0n1p2","sudo nano /etc/hosts","dig +short localhost"],
+"With `/` at 100% (`Avail 0`), the root file system is completely full. Running `du -sh /var/* | sort -h` summarizes the size of each subdirectory under `/var` in human-readable order so the technician quickly spots runaway logs or caches to truncate safely. `mount -a` only mounts entries from `/etc/fstab`, editing `/etc/hosts` changes static name mappings, and `dig` performs DNS lookups. Exam tip: combine `df -h` to find the full mount, then `du -sh` to find what filled it.",
+["mount -a attempts to mount configured fstab entries and will not identify oversized directories.","/etc/hosts holds static IP-to-name mappings and does not measure or reclaim disk space.","dig queries DNS servers for records and provides no information about local disk usage."]],
+
+["1.9","A junior admin runs `ls -l` on a Linux system and sees `/etc/fstab` configured in the exhibit. Which statement accurately describes what systemd will attempt during boot?",
+`$ cat /etc/fstab
+UUID=a1b2-c3d4   /        ext4   defaults   0 1
+UUID=e5f6-7890   /data    xfs    defaults   0 2`,
+"Mounts /data (XFS) automatically",["It erases the /data volume before loading the kernel","It prevents root from reading files on the / mount","It installs an updated bootloader inside /data daily"],
+"`/etc/fstab` stores persistent static mount definitions read automatically by `systemd` during Linux system startup. In the exhibit, the second line tells the OS to mount the XFS partition identified by `UUID=e5f6-7890` onto the `/data` directory using standard defaults and schedules a secondary boot-time file system check order (`2` after the root partition's `1`). It never erases volumes, blocks root access, or updates bootloaders. Exam tip: `/etc/fstab` mounts persist across reboots; manual `mount` calls do not.",
+["fstab mounts existing file systems and never formats or erases partitions during boot.","The defaults option allows normal root and user access according to file permissions.","Bootloader updates are handled by package tools and firmware, never automatically by fstab."]],
+
+// ===== 1.10 Application installation requirements (4) =====
+["1.10","A technician reviews the software spec sheet in the exhibit alongside a department laptop's hardware before rolling out a CAD viewer. Which gap prevents installation or proper operation?",
+`App Requirement: 3D Studio Viewer (64-bit)
+  OS        : Windows 11 Pro 64-bit
+  CPU / RAM : 4-core x64, 16 GB RAM minimum
+  GPU       : Dedicated GPU, 4 GB VRAM minimum
+  Storage   : 20 GB free SSD space
+
+Target Laptop:
+  OS        : Windows 11 Pro 64-bit
+  CPU / RAM : 8-core x64, 32 GB RAM
+  GPU       : Integrated graphics (shared memory)
+  Storage   : 185 GB free NVMe SSD`,
+"It lacks a dedicated GPU with 4 GB VRAM",["It runs a 64-bit OS instead of a 32-bit OS","It needs less RAM than 32 GB to launch","It has insufficient free NVMe storage space"],
+"The laptop exceeds the CPU, RAM (32 GB vs 16 GB), OS, and storage (185 GB vs 20 GB) requirements, but fails the graphics specification: the CAD viewer requires a dedicated GPU with at least 4 GB of dedicated VRAM, while the laptop only has integrated graphics sharing system RAM. Running 3D software on integrated graphics may refuse to install, crash, or render unacceptably slowly. Exam tip: check every spec line individually—especially dedicated vs integrated GPU and VRAM.",
+["The app explicitly requires a 64-bit operating system, which matches Windows 11 Pro 64-bit.","32 GB of RAM exceeds the 16 GB minimum; extra memory never blocks application installation.","185 GB free NVMe storage easily exceeds the 20 GB free SSD space requirement."]],
+
+["1.10","A warehouse clerk tries installing a legacy 32-bit barcode utility on a brand-new ARM-based tablet, while a finance analyst needs a heavy 64-bit database client installed from an internal ISO image. Which installation detail is accurate?",null,
+"64-bit OS runs most 32-bit apps",["32-bit operating systems can execute native 64-bit apps","ISO image files always require physical DVD burning","Hardware security tokens eliminate all RAM minimums"],
+"Windows 64-bit (x64) includes the WoW64 subsystem so legacy 32-bit x86 applications run seamlessly in `Program Files (x86)`, whereas a 32-bit OS can never run 64-bit executables. ISO images mount natively in Windows 10/11 and macOS without burning optical discs, and hardware security tokens (such as smart cards or USB keys) handle authentication/licensing rather than replacing memory minimums. Exam tip: 32-bit apps run on 64-bit OSes; 64-bit apps never run on 32-bit OSes.",
+["A 32-bit OS lacks the architecture and address space needed to execute 64-bit binaries.","Windows and macOS mount ISO files directly as virtual drives with no optical disc needed.","Hardware tokens verify identity or licenses and do not reduce an application's RAM requirement."]],
+
+["1.10","An IT team plans to deploy a high-bandwidth video-encoding application onto 25 desktops during lunch. Which TWO operational or business impacts should be evaluated before pushing the installer?",null,
+["Network saturation during large package distribution","Temporary loss of user productivity if reboots occur"],
+["Whether the desktop mouse pad matches the monitor size","Whether employees prefer rounded window border colors","Replacing every wall outlet with a dedicated fiber line"],
+"Deploying large application installers simultaneously across dozens of workstations can saturate shared LAN or WAN links (network impact), degrade voice or cloud business traffic, and trigger unexpected reboots, missing dependencies, or seat-licensing errors that halt employee workflows (operational and business impact). Staggering packages, using maintenance windows, and checking bandwidth throttling minimize disruption. Mouse pads, window border styles, and wall power outlets are completely irrelevant. Exam tip: weigh device, network, operational, and business impacts before any rollout.",
+["Mouse pad dimensions have zero technical, network, or operational effect on software rollouts.","Window border colors are cosmetic user preferences, not business deployment risks.","Wall power outlets deliver electricity rather than data and do not connect to fiber lines."]],
+
+["1.10","A hospital needs a clinical imaging client installed on 15 locked-down exam-room PCs that require a physical USB dongle to unlock licensing. Which installation source and requirement combination BEST fits?",null,
+"Network share/image with verified token",["Unverified web download lacking license keys","Expired optical disc skipping OS version checks","Personal hotspot installer with zero AV scanning"],
+"Using verified internal installation media (such as a staged network share package, enterprise image, or vendor-signed ISO) ensures file integrity and repeatable configuration across all 15 locked-down exam-room PCs. Tracking and provisioning the mandatory USB hardware licensing token ensures the imaging client actually activates once setup finishes. Unverified web downloads introduce malware risks, expired optical discs break OS compatibility, and skipping antivirus checks violates healthcare baselines. Exam tip: verify trusted media AND specialized hardware licensing tokens before rollout.",
+["Downloading from unverified sources introduces malware risk and skips mandatory license checks.","Using outdated optical media that ignores OS compatibility causes failed installs or crashes.","Installing from an unapproved hotspot while skipping antivirus violates security baselines."]],
+
+// ===== 1.11 Cloud-based productivity tools (4) =====
+["1.11","A remote marketing team collaborates simultaneously on quarterly slide decks, spreadsheets, and word documents stored in the cloud, yet two laptops offline on a flight cannot edit key files. Which sync setting fixes this for future travel?",null,
+"Always keep on this device",["Disable offline disk caching on all folders","Switch user accounts to read-only guest mode","Delete identity tokens before boarding flights"],
+"Cloud storage clients (such as OneDrive, Google Drive, or Dropbox) default to files-on-demand to save SSD space, leaving placeholders that fail to open without internet. Toggling 'Always keep on this device' (or enabling offline availability) downloads full local copies beforehand so edits work offline and sync automatically once reconnected. Read-only guest blocks editing, disabling caching prevents offline work, and removing identity tokens signs users out. Exam tip: offline travel editing = pin files locally / Always keep on this device.",
+["Read-only guest accounts prevent editing documents whether the laptop is online or offline.","Disabling local caching keeps files strictly in the cloud, worsening offline failures.","Deleting identity tokens removes authentication credentials and blocks access to synced files."]],
+
+["1.11","A company adopts a cloud productivity suite and links its on-premises Active Directory so employees log into email, instant messaging, and video conferencing with one corporate password. Which capability does this describe?",null,
+"Identity synchronization",["Local PST archiving with manual standalone keys","Peer-to-peer workgroup sharing with static DHCP leases","Offline optical media licensing without cloud accounts"],
+"Identity synchronization (for example, linking on-premises Active Directory to Microsoft Entra ID or Google Workspace Directory) mirrors user accounts, security groups, and SSO credentials into the cloud suite automatically. Administrators can assign role-based licenses per user so email, instant messaging, spreadsheets, word processing, and video tools stay provisioned together—and can be revoked simultaneously at offboarding. Local PST files, peer-to-peer workgroups, and optical keys do not unify identities. Exam tip: AD plus single cloud sign-in equals identity synchronization.",
+["PST archiving saves local Outlook mail snapshots and does not unify identities across tools.","Workgroups keep isolated accounts on every PC and lack centralized cloud synchronization.","Offline optical keys license standalone desktop installs with zero directory integration."]],
+
+["1.11","A help desk checks a user's cloud sync status in the exhibit after she reports her laptop shows 0 MB free despite removing old photos. What should the technician recommend?",
+`Cloud Sync Client — Folder Settings
+Folder Name         Local Size    Cloud Size    Mode
+Q3_Video_Raw        142 GB        142 GB        Always keep on device
+Design_Templates    4.2 GB        4.2 GB        Always keep on device
+HR_Policies         0.8 GB        0.8 GB        Online-only
+Available local SSD space: 0.2 GB`,
+"Switch Q3_Video_Raw to Online-only to free space",["Delete Q3_Video_Raw permanently from the cloud recycle bin","Turn off identity synchronization for HR_Policies","Upgrade the office switch from 1 Gbps to 10 Gbps"],
+"The cloud sync client shows `Q3_Video_Raw` pinned locally (`Always keep on device`), consuming 142 GB of the laptop's SSD and leaving just 0.2 GB free. Changing its mode to `Online-only` (files-on-demand) removes the local copy while keeping the full 142 GB safely stored in the cloud, immediately freeing space. Permanently deleting it from the cloud risks data loss for the whole team, and changing switch speeds or identity sync will not reclaim SSD capacity. Exam tip: use Online-only mode to reclaim laptop disk space without deleting shared cloud files.",
+["Permanent deletion destroys the team's master footage instead of simply freeing local space.","Disabling identity sync breaks access control and does not remove locally pinned video files.","Network switch bandwidth improves transfer speeds but cannot free local SSD storage space."]],
+
+["1.11","An office manager hires ten temporary contractors for a three-month project and wants them using cloud email, spreadsheets, and video calls without paying for permanent annual seats. Which TWO cloud-suite tasks should the admin review?",null,
+["Assign short-term subscription licenses matching needed apps","Configure conditional sharing permissions on cloud folders"],
+["Purchase perpetual on-premises DVD suites for every desk","Disable multifactor authentication for temporary contractors","Grant anonymous public edit links across every finance folder"],
+"Cloud productivity suites rely on flexible subscription licensing (monthly or role-based tiers) so companies can add seats for temporary workers and reclaim them at offboarding, paired with scoped sharing permissions (expiration dates, view/edit roles) to keep sensitive corporate folders protected. Perpetual DVDs waste budget and lack cloud collaboration, disabling MFA raises account-takeover risk, and public edit links expose confidential files. Exam tip: match cloud license tiers to duration and lock down external/contractor sharing.",
+["Perpetual desktop DVDs carry higher upfront cost and lack cloud email, chat, and easy seat reclaim.","Disabling MFA lowers security on temporary accounts that still reach sensitive corporate data.","Anonymous public edit links expose internal finance records to unauthorized internet users."]]
+);
+
+/* ----- Bank expansion D2 (44 original questions: 4 each for 2.1-2.11). ----- */
+EXAM.qs.push(
+// ===== 2.1 Security measures (4) =====
+["2.1","A data center wants to stop unauthorized individuals from slipping through the lobby door directly behind an employee who swiped a badge, while also deterring vehicle strikes at the loading dock. Which physical controls BEST address both threats?",null,
+["Access control vestibule (mantrap) at the lobby entrance","Concrete bollards positioned along the loading dock perimeter"],
+["Bright floodlighting mounted above the cafeteria courtyard","Motion-activated sound alarms inside locked server cabinets","Metal detector wand carried by the daytime parking attendant"],
+"An access control vestibule (mantrap) forces one person to authenticate and clear an outer door before the inner door unlocks, directly preventing tailgating/piggybacking. Concrete bollards physically absorb vehicle impacts to stop cars or trucks from ramming entrances or loading docks. Exterior lighting helps deterrence and visibility, cabinet alarms detect tampering after someone is already inside, and handheld magnetometers screen for contraband metal rather than preventing tailgating or vehicle crashes. Exam tip: tailgating = access control vestibule; vehicle ramming = bollards.",
+["Outdoor courtyard lighting aids visibility and deterrence but does not stop tailgating or vehicles.","Cabinet alarms trigger only after an intruder has already entered the building and reached racks.","A magnetometer wand screens for hidden metal objects and cannot physically halt vehicles or entry."]],
+
+["2.1","A security team updates its cloud HR app so users authenticate once at a central identity provider using XML-based assertions, and database admins request temporary elevated rights that expire after two hours. Which TWO concepts are deployed?",null,
+["SAML-based single sign-on (SSO) with centralized identity","Just-in-time (JIT) privileged access management (PAM)"],
+["Discretionary local shares with shared static passwords","Physical smart card readers without directory authentication","Data loss prevention blocking outbound encrypted emails"],
+"SAML (Security Assertion Markup Language) is an XML standard enabling web-based single sign-on between an identity provider (IdP) and service providers. Just-in-time (JIT) access inside a Privileged Access Management (PAM) platform grants elevated admin rights only for a short task window and revokes them automatically, reducing standing privilege risk. Shared static passwords, standalone badge readers, and DLP policies do not deliver XML SSO or time-bound privilege elevation. Exam tip: XML web SSO = SAML; temporary expiring admin rights = JIT / PAM.",
+["Shared static passwords break accountability and oppose both SSO and privileged access controls.","Smart cards prove identity at a reader but do not provide XML web assertions or expiring admin roles.","DLP prevents sensitive data exfiltration rather than handling web federation or privilege elevation."]],
+
+["2.1","A financial firm enforces continuous identity verification on every API and file request, assumes internal LAN traffic is untrusted, and verifies user role, device posture, and MFA before granting minimal resource access. Which security model is described?",null,
+"Zero Trust combined with least privilege",["Perimeter-only trust using static VPN subnets","Anonymous guest access via open ACL lists","Legacy workgroup authentication without auditing"],
+"Zero Trust eliminates implicit trust based on physical or network location ('never trust, always verify'), checking identity, MFA, device health, and context for every request regardless of whether a user sits in the office or remotely. Pairing it with least privilege ensures each user and service receives only the minimum permissions needed for its job. Perimeter-only models trust everything inside the firewall, open ACLs expose resources, and workgroups lack centralized auditing. Exam tip: verify every request + assume breach = Zero Trust.",
+["Perimeter-only trust implicitly trusts internal hosts once they pass the gateway or VPN.","Open guest ACLs widen exposure instead of verifying identity and limiting access to the minimum.","Legacy workgroups manage isolated local accounts without continuous posture verification."]],
+
+["2.1","A security analyst audits the lobby entry log in the exhibit alongside badge records after a missing laptop incident. Which hardware control would MOST reliably prevent a stolen employee badge from opening the server room door?",
+`Server Room Entry Log — Friday Night
+Time     Badge ID   Name          Door Action
+21:08    B-4410     M. Alvarez    Granted (PIN: none)
+21:11    B-4410     M. Alvarez    Granted (no exit recorded)
+Note: M. Alvarez reported badge B-4410 stolen at 20:15.`,
+"Require biometric verification alongside the smart card",["Add extra perimeter chain-link fencing near parking","Install a dimmer motion light in the back stairwell","Replace the printed photo sticker on employee badges"],
+"Because the server room relied on a single factor (possession of badge B-4410) with no PIN or biometric check, the thief entered immediately using the stolen card. Adding a biometric factor (fingerprint, iris, or palm scan) alongside the smart card enforces multifactor authentication (something you have + something you are), stopping a stolen badge alone from unlocking the door—alongside promptly revoking lost badges in IAM. Outdoor fencing, stairwell lights, and photo stickers do not stop automated badge readers. Exam tip: pair smart cards/fobs with PIN or biometrics for strong door MFA.",
+["Parking-lot fencing protects exterior boundaries, not an electronic server room badge reader.","Stairwell motion lights improve visibility but do not verify the identity of a badge holder.","Altering the printed photo cannot stop an electronic RFID reader from accepting a stolen badge."]],
+
+// ===== 2.2 Windows OS security (4) =====
+["2.2","A technician configures a shared folder on a Windows file server. The exhibit shows both the Share permissions and the NTFS permissions for user `rpatel` (member of `Support`). What is `rpatel`'s effective permission when connecting over the network?",
+`Folder: D:\\Shares\\Manuals
+  Share Permissions:
+    Support   .......... Allow: Read
+  NTFS Permissions:
+    Support   .......... Allow: Modify
+    Users     .......... Allow: Read & Execute
+
+User rpatel is a member of: Support, Users`,
+"Read only over the network share",["Modify over the network share","Full Control through inherited rights","No access due to conflicting entries"],
+"When a user connects over the network to a Windows shared folder, Windows combines permissions within Share, combines permissions within NTFS, and then applies the MOST restrictive result between Share and NTFS. Here, Share allows `Read`, while NTFS allows `Modify` (and `Read & Execute`). Because `Read` is more restrictive than `Modify`, `rpatel` gets `Read` only across the network. (If logged in locally at the server console, Share permissions do not apply and NTFS `Modify` wins.) Exam tip: Share vs NTFS = most restrictive wins.",
+["NTFS grants Modify locally, but the tighter Read Share permission caps remote network access.","Neither Share nor NTFS grants Full Control to Support or Users in this configuration.","Allow permissions combine and do not create an outright conflict; only explicit Deny removes access."]],
+
+["2.2","A remote auditor needs to encrypt five sensitive payroll spreadsheets on a Windows 11 Pro NTFS partition so that other local accounts on the same laptop cannot open them, without encrypting the whole volume. Which built-in Windows feature accomplishes that?",null,
+"EFS (per-file user certificates)",["BitLocker To Go encrypting USB flash drives","User Account Control (UAC) elevation prompts","Windows Defender SmartScreen download checks"],
+"EFS (Encrypting File System) provides transparent file- and folder-level encryption on NTFS volumes, binding decryption keys to the individual user's certificate so another account signing into the same PC cannot read the files. Remember to back up the EFS recovery certificate so data is not lost if the profile is damaged. BitLocker To Go encrypts entire removable USB drives, UAC guards administrative elevation, and SmartScreen warns on untrusted downloads. Exam tip: per-file/folder NTFS encryption = EFS; whole-drive encryption = BitLocker.",
+["BitLocker To Go encrypts entire removable drives rather than individual files inside NTFS folders.","UAC restricts unauthorized privilege elevation but does not encrypt files stored on disk.","SmartScreen screens downloaded apps and URLs rather than encrypting local spreadsheet files."]],
+
+["2.2","An Active Directory administrator wants to apply a strict password policy only to Finance laptops, map the department's shared home folders automatically, and execute a login script at sign-in. Which TWO AD features handle grouping targets and enforcing those settings?",null,
+["Organizational Units (OUs) to group target computer/user objects","Group Policy Objects (GPOs) linked to the target containers"],
+["Windows Hello PINs stored locally inside each user's TPM","Guest accounts enabled locally on every branch workstation","Microsoft personal accounts linked to Home-edition devices"],
+"In Active Directory, administrators place users and computers into Organizational Units (OUs) to reflect departments or locations, then link Group Policy Objects (GPOs) to those OUs to enforce settings like password policies, folder redirection, home folders, and logon scripts. Windows Hello PINs are device-bound sign-in methods, local Guest accounts create major security risk and are disabled by default, and personal Microsoft accounts bypass domain GPOs. Exam tip: OUs organize targets; GPOs push policies, scripts, and folder redirection.",
+["Windows Hello handles local biometric or PIN sign-in rather than domain-wide policy targeting.","Local Guest accounts lack auditing and security controls and cannot deploy domain scripts.","Personal Microsoft accounts are consumer identities outside Active Directory domain management."]],
+
+["2.2","A help desk tech advises a small-office owner on daily workstation accounts. The owner currently logs in every day as a local Administrator, keeps the Guest account active for visitors, and turned off UAC notifications. What is the BEST security improvement?",null,
+"Standard user, no Guest, turn UAC on",["Daily admin user, Guest on, disable UAC prompts","Daily Power User, Guest on, turn off UAC prompts","Disable Defender Firewall and keep active Guest"],
+"Running daily tasks with a Standard account limits what malware or accidental clicks can modify system-wide. Disabling the built-in Guest account removes an unauthenticated/shared entry point, and keeping User Account Control (UAC) enabled forces explicit consent or admin credentials ('Run as administrator') before privileged changes occur. Enabling the default Administrator with no PIN, promoting everyone to Power User, or disabling the firewall dramatically expands attack surface. Exam tip: daily Standard user + active UAC + disabled Guest = baseline Windows hygiene.",
+["Running daily as Administrator with Guest active and UAC off leaves the PC wide open to malware.","Granting Power User daily with Guest enabled and UAC off violates least privilege badly.","Turning off the firewall and keeping Guest active invites unsolicited remote and local access."]],
+
+// ===== 2.3 Wireless security protocols and auth (4) =====
+["2.3","A healthcare clinic upgrades its staff wireless network to defend against offline password-guessing attacks on captured handshakes while keeping modern strong encryption. Which wireless security configuration should be deployed?",null,
+"WPA3 with AES/SAE authentication",["WPA with legacy TKIP encryption","WEP using static 64-bit shared keys","Open SSID with hidden broadcast name"],
+"WPA3 replaces WPA2's older PSK handshake with SAE (Simultaneous Authentication of Equals), which provides forward secrecy and defeats offline dictionary/brute-force guessing against captured handshakes, while continuing to use strong AES-based encryption. Legacy WPA/TKIP and WEP are deprecated and easily broken, and an open hidden SSID offers zero encryption—attackers still read traffic and reveal hidden names in probe frames. Exam tip: WPA3 = SAE handshake + strong AES encryption, immune to offline dictionary capture attacks.",
+["Legacy WPA with TKIP is deprecated and vulnerable to packet decryption and key recovery.","WEP uses weak RC4 encryption with short static keys that modern tools crack in minutes.","An open SSID transmits frames in plaintext even when the network name broadcast is suppressed."]],
+
+["2.3","An enterprise wireless team inspects the access point configuration in the exhibit. Users must log in with their own corporate Active Directory credentials rather than a single shared Wi-Fi passphrase. Which two settings should be enabled?",
+`Corporate AP Profile — Draft
+  SSID            : Corp-Staff
+  Security Mode   : [ SELECT ]
+  Encryption      : [ SELECT ]
+  AAA Server      : 10.10.0.15 (UDP 1812 / 1813)
+  Goal            : Individual user login via domain credentials`,
+"WPA3-Enterprise (802.1X) with AES and RADIUS",["WPA2-Personal (PSK) with legacy TKIP","Open network with a splash-screen clickwrap","WPA2-Personal (PSK) with static MAC filtering"],
+"UDP ports 1812 (authentication) and 1813 (accounting) identify a RADIUS server used in 802.1X Enterprise wireless deployments. Selecting WPA3-Enterprise with AES encrypts traffic cleanly while authenticating every user individually through RADIUS (back-ended by Active Directory/Kerberos and optionally MFA). Personal PSK modes use a single shared password with no RADIUS lookup, and open networks or MAC filters offer neither encryption nor real identity verification. Exam tip: UDP 1812/1813 + individual Wi-Fi logins = RADIUS + WPA2/WPA3-Enterprise (802.1X).",
+["Personal PSK uses one shared passphrase rather than RADIUS and relies on deprecated TKIP.","An open network transmits unencrypted Wi-Fi traffic and does not authenticate users via RADIUS.","MAC addresses can be spoofed trivially and PSK mode cannot integrate per-user RADIUS accounts."]],
+
+["2.3","A network architect compares RADIUS and TACACS+ while securing switch administration logins and wireless access authentication. Which TWO statements accurately contrast those two AAA protocols?",null,
+["RADIUS typically uses UDP and encrypts only the password field","TACACS+ uses TCP 49 and encrypts the entire packet payload"],
+["RADIUS encrypts every command sent inside the admin session","TACACS+ separates authentication from authorization on UDP 1812","Kerberos replaces AES encryption on home wireless access points"],
+"RADIUS runs over UDP (standard ports 1812/1813), combines authentication and authorization, encrypts only the password field, and is the standard for Wi-Fi Enterprise (802.1X) and VPN user authentication. TACACS+ (Cisco-created) runs over TCP port 49, separates authentication, authorization, and accounting (allowing granular per-command device authorization), and encrypts the entire packet body. Kerberos is a ticket-based SSO authentication protocol, not a Wi-Fi cipher replacing AES. Exam tip: RADIUS = UDP + Wi-Fi/VPN + password encrypted; TACACS+ = TCP 49 + network device admin + full payload encrypted.",
+["Full packet encryption and per-command authorization are TACACS+ strengths, not RADIUS features.","UDP 1812 belongs to RADIUS; TACACS+ uses TCP 49 and splits AAA functions cleanly.","Kerberos authenticates identities with tickets and does not replace wireless AES encryption."]],
+
+["2.3","A university replaces older WPA2-Enterprise access points with a hybrid rollout supporting legacy medical sensors while phasing in modern laptops. What is the BEST security reason to enforce multifactor authentication (MFA) for VPN and wireless Enterprise admin portals?",null,
+"Stolen passwords alone cannot log in",["MFA eliminates the need for AES wireless encryption","MFA hides SSID names from passive radio scanners","MFA converts TKIP keys into SAE keys automatically"],
+"Enforcing MFA adds a second independent factor—such as a hardware security key, push prompt, or TOTP code—so even if an attacker obtains a password via phishing or reuse, they still cannot log into the wireless controller or VPN portal. MFA never replaces wireless encryption (AES), never suppresses SSID beacons, and cannot upgrade deprecated TKIP encryption into WPA3's SAE handshake. Exam tip: MFA defends specifically against compromised passwords and credential stuffing.",
+["MFA controls authentication at login; wireless frames still need AES encryption in transit.","MFA operates during user login and does not alter SSID broadcast beacons on access points.","Upgrading cipher suites requires compatible hardware/firmware, not enabling login MFA."]],
+
+// ===== 2.4 Malware types and detection/prevention (4) =====
+["2.4","An office laptop runs fine while the user is present, but Task Manager shows GPU utilization jumping to 98% whenever the machine sits idle, fans spin loudly, and electricity usage rises across the floor. No files appear locked or deleted. Which malware type is MOST likely active?",null,
+"Cryptominer consuming hardware cycles covertly",["Ransomware encrypting shared network volumes","Boot sector virus overwriting startup records","Stalkerware broadcasting live webcam snapshots"],
+"A cryptominer (cryptojacking malware) hijacks CPU or GPU resources to mine cryptocurrency in the background, causing loud fans, high heat, slowdowns, and elevated power draw without encrypting data or altering boot records. Ransomware locks files and demands payment, boot sector viruses infect the MBR/boot partition to load before the OS, and stalkerware secretly tracks location, messages, or camera activity. Exam tip: high idle CPU/GPU + hot loud laptop + no ransom note = cryptominer.",
+["Ransomware encrypts files and posts extortion demands rather than quietly mining at idle.","Boot sector malware modifies startup records and interferes with booting, not GPU mining.","Stalkerware focuses on covert surveillance of user location or activity rather than heavy GPU load."]],
+
+["2.4","A security analyst examines an alert from an organization's Endpoint Detection and Response (EDR) console in the exhibit. Which malware type best matches a payload that never saves an executable file to disk and executes strictly inside memory?",
+`EDR Alert — Workstation FIN-22
+  Process       : powershell.exe (spawned by Office app)
+  Disk Artifact : None (no dropped .exe / .dll on C:\\)
+  Behavior      : Suspicious code running exclusively in RAM
+  Network       : Beaconing to unrecognized external domain`,
+"Fileless malware operating directly in memory",["Potentially unwanted program (PUP) toolbar bundle","Adware injecting shopping coupons into browsers","Trojan dropper installing visible desktop games"],
+"Fileless malware lives in volatile RAM—often hijacking legitimate built-in interpreters like PowerShell or WMI—so traditional signature scanners looking for suspicious `.exe` files on disk frequently miss it. Behavioral monitoring in EDR/MDR/XDR detects abnormal parent-child process trees (such as an Office app launching a scripting engine) and suspicious outbound beacons. PUPs and adware normally drop installed files/extensions to disk, and a Trojan dropper explicitly writes payloads to storage. Exam tip: no disk artifact + lives in RAM + legitimate admin tools = fileless malware.",
+["PUPs are typically bundled installers written to disk alongside wanted freeware applications.","Adware focuses on displaying intrusive advertisements and generally installs browser add-ons.","A Trojan dropper writes malicious binary files onto the local drive, leaving disk artifacts."]],
+
+["2.4","A homeowner notices an unknown remote-control tool installed alongside a free video converter, plus a second alert showing a program hiding its own processes and registry keys from Task Manager. Which TWO malware categories match those behaviors?",null,
+["Potentially unwanted program (PUP) bundled with freeware","Rootkit concealing running processes from the OS"],
+["Email gateway filter blocking inbound spam attachments","Hardware firewall appliance inspecting perimeter traffic","User security training module teaching phishing cues"],
+"Freeware installers frequently bundle unwanted extras—toolbars, fake cleaners, or ad-supported helpers—classified as PUPs (Potentially Unwanted Programs). A rootkit operates deep within the OS (sometimes kernel level) specifically to conceal its files, network sockets, and running processes from standard tools like Task Manager or antivirus scanners, often requiring offline Recovery Console/WinRE scanning or a full OS reinstall. Email gateways, firewalls, and training are defensive tools, not malware. Exam tip: bundled freeware extras = PUP; hides itself from OS tools = rootkit.",
+["An email gateway is a defensive appliance that filters mail threats rather than malware.","A hardware firewall protects network boundaries and is not an unwanted software bundle.","User training is a preventive awareness control rather than a type of malicious software."]],
+
+["2.4","A company wants correlated visibility across endpoints, network telemetry, cloud identities, and email gateways—with 24/7 external analyst triage to contain threats quickly. Which defensive capability delivers that combined scope?",null,
+"MDR / XDR",["Basic local browser endpoint adware blocker","Offline USB boot tool run once per quarter","Standalone Windows Recovery Environment menu"],
+"XDR (Extended Detection and Response) correlates telemetry beyond single endpoints—linking email, network, identity, and cloud alerts—while MDR (Managed Detection and Response) pairs that detection stack with a 24/7 team of security analysts who investigate and help contain active incidents. Browser ad blockers only filter web ads, quarterly USB scans react too slowly, and Recovery Environment is a local offline repair tool rather than continuous monitoring. Exam tip: endpoints only = EDR; cross-domain correlation = XDR; outsourced 24/7 monitoring = MDR.",
+["Browser ad blockers filter page scripts and cannot correlate network, identity, and cloud telemetry.","Running a manual USB scan every few months misses active threats for weeks at a time.","Windows Recovery Environment is an offline repair mode, not a continuous detection service."]],
+
+// ===== 2.5 Social engineering, threats and vulnerabilities (4) =====
+["2.5","A payroll manager receives an email that appears to come from the CEO's exact executive domain, asks urgently for a wire transfer to a new vendor before noon, and tells her not to phone anyone. The CEO actually knows nothing about it. Which attack is this?",null,
+"BEC / whaling",["Dumpster diving for discarded email printouts","Tailgating through a rear warehouse loading door","Shoulder surfing behind a commuter on a train"],
+"Impersonating a senior executive to trick finance staff into wiring money or releasing sensitive data combines whaling (targeted spear phishing aimed at high-profile leaders/execs) with Business Email Compromise (BEC), which often uses spoofed or hijacked corporate email accounts and relies on urgency and secrecy. Calling the executive out-of-band on a known phone number stops the scam. Dumpster diving, tailgating, and shoulder surfing are physical/in-person information-gathering techniques. Exam tip: executive impersonation + urgent wire request = whaling / BEC.",
+["Dumpster diving searches discarded physical trash for documents rather than sending urgent emails.","Tailgating involves physically following an authorized person through a secured door.","Shoulder surfing means watching someone's screen or keypad directly in person."]],
+
+["2.5","A café visitor scans a sticker placed over the table's menu barcode and is taken to a realistic fake payment page requesting credit card details. What specific social engineering variant did the attacker use?",null,
+"Quishing (QR-code phishing)",["Vishing over a spoofed phone line","Smishing inside an SMS group chat","Evil twin broadcast on 2.4 GHz Wi-Fi"],
+"Quishing uses malicious QR codes—often pasted as stickers over legitimate restaurant menus, parking meters, or flyers, or embedded in emails—to steer victims silently to credential-harvesting or fraudulent payment websites while bypassing email link filters. Vishing uses voice calls, smishing uses SMS text messages, and an evil twin sets up a rogue look-alike Wi-Fi access point. Exam tip: match phishing channel names cleanly: email = phishing, voice = vishing, SMS = smishing, QR code = quishing.",
+["Vishing uses voice telephone calls to manipulate victims rather than printed QR codes.","Smishing delivers fraudulent links through SMS text messages instead of physical stickers.","An evil twin impersonates a wireless access point rather than altering a printed menu barcode."]],
+
+["2.5","A help desk analyst reviews the suspicious email header snippet in the exhibit. Notice the sender domain spelling and mismatched Reply-To address. What is the BEST immediate action for the technician?",
+`From:    IT Support <alerts@c0mpany-helpdesk.example>
+Reply-To: support-desk@external-mail.example
+Subject: URGENT — Mailbox locked in 15 minutes!
+Link text: https://portal.company.example/reset
+Actual URL: http://login-verify.external-mail.example/auth`,
+"Quarantine the message and alert staff not to click",["Open the link in Incognito mode to check its logo","Reply directly asking the sender for employee ID","Forward the active link to everyone as a warning"],
+"The exhibit displays classic phishing red flags: a look-alike sender domain (`c0mpany` with a zero), a mismatched `Reply-To` on an external domain, urgent lock-out pressure, and link text masking an unencrypted HTTP credential-harvesting site. The technician should quarantine/block the message and send a safe text-only advisory (without active links) instructing users not to click. Visiting the URL even in Incognito exposes the client, replying confirms an active mailbox, and forwarding the live link spreads the threat. Exam tip: never forward clickable phishing links when warning staff.",
+["Incognito mode does not block malicious web pages, tracking beacons, or drive-by exploits.","Replying verifies the mailbox is monitored and encourages further targeted social engineering.","Forwarding an active phishing link risks other employees accidentally clicking it anyway."]],
+
+["2.5","A web application stores raw user search strings directly into backend database queries without input validation, while an older lobby kiosk runs an unpatched EOL browser. Which vulnerability and attack pair matches this scenario?",null,
+"SQLi and legacy unsupported code",["Unpatched supply-chain attack and EOL BIOS flaw","Brute-force Wi-Fi attack and physical tailgating","DDoS traffic flood and discarded paper shredding"],
+"Unvalidated user input passed straight into database queries exposes the application to SQL injection (SQLi), allowing unauthorized data reads or changes. Separately, an unpatched end-of-life (EOL) kiosk browser leaves known security flaws open permanently because vendor patches stopped arriving. Neither issue describes a vendor supply-chain update compromise, Wi-Fi password guessing, physical impersonation, or a volumetric DDoS flood. Exam tip: untrusted input reaching database queries = SQLi; unvalidated output rendered in browsers = XSS.",
+["Nothing indicates compromised upstream vendor updates or undiscovered firmware zero-days.","No wireless brute-force guessing or in-person impersonation appears in the description.","DDoS overwhelms availability with flood traffic rather than exploiting database queries."]],
+
+// ===== 2.6 SOHO malware removal (4) =====
+["2.6","On a Windows Home laptop infected with confirmed adware, the technician has just disconnected the Ethernet cable and turned off Wi-Fi to quarantine the machine. What is the NEXT step in the standard 10-step SOHO malware removal process?",null,
+"Disable System Restore",["Educate the end user about infected freeware links","Schedule automatic weekly anti-malware scans","Re-enable System Restore with a brand-new snapshot"],
+"In CompTIA's 10-step SOHO malware removal sequence: (1) Investigate and verify symptoms, (2) Quarantine the infected system, (3) Disable System Restore (in Windows Home), (4) Remediate the system—(5) Update anti-malware software, (6) Scan and removal techniques (Safe Mode, preinstallation environment), (7) Reimage/reinstall if needed—(8) Schedule scans and run updates, (9) Enable System Restore and create a restore point, (10) Educate the end user. Disabling System Restore comes immediately after quarantine so rollback cannot revive the malware. Exam tip: quarantine is step 2; disable System Restore is step 3.",
+["Educating the end user is step 10, the final stage after cleanup and protection are done.","Scheduling scans and updates is step 8, performed only after remediation finishes.","Re-enabling System Restore and making a clean point is step 9, near the very end."]],
+
+["2.6","A technician has completed scanning and confirmed malware removal on a home PC, updated all definitions, and scheduled recurring weekly scans. Which TWO final steps complete the 10-step SOHO malware removal order correctly?",null,
+["Re-enable System Restore and create a fresh restore point","Educate the end user on safe browsing and update habits"],
+["Disable Wi-Fi permanently to prevent future downloads","Delete the anti-malware application after one clean pass","Turn off operating system updates to keep current drivers"],
+"After scheduling scans and running updates (step 8), the final two steps are: (9) Enable System Restore and create a clean restore point (in Windows Home), and (10) Educate the end user on recognizing phishing, avoiding shady downloads, and keeping protections active. Permanently disabling Wi-Fi breaks usability, removing anti-malware invites reinfection, and disabling OS updates leaves vulnerabilities unpatched. Exam tip: steps 8, 9, 10 end cleanly in order—schedule scans, restore point ON, educate user.",
+["Cutting network access permanently stops normal use; quarantine is only temporary during cleanup.","Uninstalling the scanner leaves the home computer defenseless against future infections.","Turning off OS patches exposes the cleaned PC directly to unpatched security flaws."]],
+
+["2.6","A technician reviews the service notes in the exhibit from a junior tech cleaning an infected SOHO desktop. Which error in the sequence MUST be corrected?",
+`Malware Cleanup Notes — Home PC
+  1. Verified fake antivirus pop-ups and high CPU.
+  2. Unplugged Ethernet and switched Wi-Fi off.
+  3. Disabled System Restore.
+  4. Immediately ran full scan using 9-month-old signatures.
+  5. Reconnected briefly afterward to download definition updates.`,
+"Definitions must be updated before running the scan",["Pop-up verification should wait until after formatting","Quarantine belongs after educating the home user","System Restore must remain permanently turned off"],
+"The junior tech skipped step 5 (update the anti-malware software) before running step 6 (scan and remove). Scanning with nine-month-old definitions misses newer threats and wastes time; updates should be pulled via Safe Mode with Networking or transferred offline from a clean USB drive before scanning, and never after assuming cleanup finished. Symptom verification is step 1, quarantine is step 2, and System Restore is re-enabled at step 9. Exam tip: always update anti-malware definitions BEFORE scanning.",
+["Verifying symptoms is always step 1 before taking disruptive steps like formatting.","Quarantine happens at step 2 to stop spread; user education happens at step 10.","System Restore is only disabled temporarily during cleanup and re-enabled at step 9."]],
+
+["2.6","After multiple attempts in Safe Mode and a bootable preinstallation environment, a SOHO PC still reinstalls rootkit components on every startup and system integrity cannot be trusted. What is the correct remediation step in the 10-step process?",null,
+"Back up clean data and reimage OS",["Leave PC quarantined until next reinstall cycle","Enable System Restore immediately to save state","Rename the suspicious executable in System32"],
+"Step 7 inside remediation specifically covers reimaging or reinstalling the operating system when malware (such as a persistent rootkit) cannot be reliably removed or verified clean through Safe Mode or preinstallation-environment scans. Preserving verified clean user files beforehand protects data while wiping the compromised OS cleanly. Leaving it infected, saving an infected restore point, or renaming a single binary fails to remove hidden rootkit persistence. Exam tip: if removal cannot be verified completely, step 7 = reimage/reinstall.",
+["Ignoring an active rootkit leaves personal data compromised and the PC unusable online.","Creating a restore point while still infected locks the rootkit into recovery snapshots.","Renaming one visible file will not erase kernel hooks, hidden services, or persistence."]],
+
+// ===== 2.7 Workstation security and hardening (4) =====
+["2.7","An IT technician prepares loaner laptops for field reps who occasionally leave machines unattended at coffee shops and customer offices. Which TWO hardening controls protect data at rest and prevent walk-up tampering while idle?",null,
+["Enable full-disk encryption for all data at rest","Configure a short screen-saver lock timeout with password"],
+["Keep the built-in Guest account enabled for quick sign-ins","Turn off password complexity and allow blank passwords","Enable AutoRun on USB ports to launch slide decks faster"],
+"Full-disk encryption (such as BitLocker or FileVault) protects sensitive data at rest if a loaner laptop is stolen or its SSD is physically removed. Pairing encryption with a short idle screen-saver lock requiring a password or Windows Hello blocks casual walk-up snooping whenever a field rep steps away from a table. Keeping Guest active, permitting blank passwords, and enabling USB AutoRun all weaken workstation security dramatically. Exam tip: pair theft defense (encryption/cable lock) with unattended screen lock.",
+["Guest accounts let unknown visitors sign in locally without individual accountability.","Allowing blank passwords removes basic authentication and makes walk-up access trivial.","USB AutoRun automatically executes media payloads, increasing malware infection risk."]],
+
+["2.7","A small business wants to prevent unauthorized changes to boot order on reception-desk PCs (so no one can boot a live USB drive to read files) AND disable unnecessary background services. Which actions apply best?",null,
+"BIOS/UEFI password; stop idle daemons",["Disable password expiration on shared lobby kiosks","Disable screen locks and leave SMBv1 service active","Share the default Administrator login on sticky notes"],
+"A BIOS/UEFI administrator password prevents unauthorized walk-up users from altering boot order, disabling Secure Boot, or booting external recovery USB drives to read local files offline. Stopping and disabling unnecessary background services shrinks open listening ports and reduces the overall attack surface as part of baseline workstation hardening. Removing password expiration, turning off screen locks, enabling SMBv1, or posting credentials on sticky notes introduces severe risk. Exam tip: lock firmware settings AND remove unneeded services.",
+["Removing password expiration weakens shared kiosk authentication controls over time.","Disabling screen locks exposes idle consoles, and SMBv1 carries known critical flaws.","Sticky notes leak administrator credentials physically to anyone passing reception."]],
+
+["2.7","A technician completes a workstation hardening checklist for a finance clerk handling regulated PII records. Why is deploying a corporate password manager alongside unique long passwords preferred over reusing one strong passphrase across 20 sites?",null,
+"One breach cannot unlock the other nineteen accounts",["Password managers bypass all MFA prompts automatically","Unique passwords eliminate the need to ever lock PCs","Local browser autofill blocks physical cable theft"],
+"Credential stuffing attacks directly exploit password reuse: when one external vendor suffers a data breach, automated scripts test that leaked email and password combination across dozens of other financial and corporate logins. A vetted password manager generates and vaults long, complex, unique passwords for every single site so one leak stays isolated—while discouraging sticky notes and weak memory habits. It never replaces MFA, screen-saver locks, or cable locks. Exam tip: uniqueness via a password manager stops credential reuse.",
+["Password managers complement MFA rather than bypassing secondary authentication factors.","Even strong unique passwords do not protect an unlocked, unattended desktop console.","Autofill features protect login hygiene and provide no defense against physical laptop theft."]],
+
+["2.7","During an audit of a call center, a technician discovers employees stay logged in at shift change, the default `Administrator` account still uses its original name, and unrestricted login hours allow 3 a.m. access. Which corrective set addresses all three findings?",null,
+"Logoff policy, rename admin, set times",["Keep default lockouts off, share logins, hide icons","Install free games, disable firewall, clear logs","Expand Guest rights, shorten default passwords"],
+"Standard account-hardening policy addresses each gap directly: instruct staff to log off at shift change (stopping session piggybacking), rename or disable the default built-in `Administrator` account (slowing automated guessing), and restrict permitted logon hours to match shift schedules (limiting after-hours insider or remote abuse). Disabling lockouts, widening Guest access, or turning off firewalls degrades protection across the board. Exam tip: match Windows account hardening terms—lockout, expiration, login hours, rename default admin, disable Guest.",
+["Turning off lockouts helps brute-force guessing, and sharing logins breaks accountability.","Disabling firewalls and clearing audit logs hide intrusions rather than hardening workstations.","Expanding Guest rights and shortening passwords lower baseline security for every desktop."]],
+
+// ===== 2.8 Mobile device security (4) =====
+["2.8","An employee's company-issued smartphone is lost in an airport taxi. The phone contains synced email, VPN credentials, and client PDFs. What mobile security capability lets IT immediately protect corporate data before anyone guesses the passcode?",null,
+"Trigger a remote wipe through the MDM console",["Disable airplane mode over a nearby Bluetooth link","Switch the screen wallpaper to a return address","Wait for the user's monthly carrier bill to reset"],
+"Mobile Device Management (MDM) allows administrators to locate a missing phone, lock it remotely, and execute a remote wipe (full wipe on corporate devices, or selective corporate container wipe on BYOD devices) so sensitive mail and documents cannot be extracted. Bluetooth has short range and will not reach a lost cab phone, a return wallpaper does not protect stored data, and carrier billing does not erase flash storage. Exam tip: lost/stolen phone = locator app + lock + remote wipe (backed by regular encrypted backups).",
+["Bluetooth only reaches a few meters and cannot disable airplane mode on a missing device.","A lock-screen message asks for return politely but does not protect corporate files inside.","Monthly billing cycles have zero effect on encrypted data stored locally on the phone."]],
+
+["2.8","A hospital lets nurses check shift schedules on their own personal phones (BYOD) while also issuing locked-down corporate tablets for patient charts. Which TWO mobile controls keep corporate data safe without erasing a nurse's personal photos?",null,
+["MDM configuration profiles creating a separate work container","Failed-login lockout policies with device encryption required"],
+["Disabling screen locks so staff unlock charts instantly","Installing side-loaded apps from unofficial APK mirrors","Turning off automatic OS and app security patching"],
+"In BYOD deployments, MDM configuration profiles isolate corporate email, apps, and VPN credentials inside a separate encrypted work container/profile—enabling selective wipe of only corporate data when an employee leaves. Requiring strong device encryption and failed-login lockout policies prevents brute-force passcode guessing. Removing screen locks, sideloading untrusted APKs, and disabling patches violate healthcare security and privacy rules. Exam tip: BYOD = work container/selective wipe; corp-owned = full wipe and stricter restrictions.",
+["Removing screen locks lets anyone picking up a tablet open confidential medical charts.","Unofficial sideloaded APKs bypass store vetting and frequently introduce mobile malware.","Stopping OS and app patches leaves known mobile vulnerabilities exposed permanently."]],
+
+["2.8","An organization evaluates antivirus/anti-malware, web content filtering, and regular cloud backups on its field smartphones. Which statement correctly states the role of backups in mobile security?",null,
+"Encrypted backups let staff recover after remote wipe",["Backups stop brute-force PIN guessing automatically","Backups replace OS patching for older phones","Backups encrypt incoming Bluetooth file transfers"],
+"Regular encrypted backups ensure that if a phone is lost, damaged, hit by ransomware, or remotely wiped by MDM, the user's authorized files and app state restore smoothly onto replacement hardware. Backups do not block PIN guessing (that requires failed-login limits/lockout), do not substitute for OS/app patching, and do not secure live Bluetooth transfers. Exam tip: pair remote wipe with verified backups so security actions never cause permanent business loss.",
+["Failed-login attempt limits and auto-wipe stop PIN guessing; backups only restore data.","Backups preserve files for recovery but leave unpatched OS flaws completely open.","Bluetooth link encryption handles transfer security rather than cloud backup tools."]],
+
+["2.8","A technician enrolls 40 new corporate tablets into MDM before handing them to delivery drivers. Which baseline mobile security configuration reduces risk BEST on day one?",null,
+"Encryption, passcode, and auto updates",["Enable developer debugging and root access for drivers","Turn off location services needed for device tracking","Permit installing unsigned apps from email attachments"],
+"Strong day-one corporate tablet baselines enable full-device encryption, enforce alphanumeric or long passcode screen locks with short timeouts, keep locator services active so lost tablets can be tracked, and push automatic OS and app security updates. Developer debugging/rooting breaks platform sandboxing, disabling locator kills recovery of lost devices, and allowing unsigned email installs invites mobile malware. Exam tip: baseline mobile checklist = encrypt, lock screen, patch OS/apps, locator on, restrict unknown sources.",
+["Rooting and USB debugging weaken built-in OS sandboxing and expose tablets to takeover.","Disabling device locator prevents IT from tracking or finding missing corporate tablets.","Allowing unsigned email apps bypasses official store checks and invites spyware or Trojans."]],
+
+// ===== 2.9 Data destruction and disposal (4) =====
+["2.9","A bank retires 200 spinning magnetic hard drives containing customer tax records and plans to recycle the scrap metal afterward. Which disposal method renders magnetic data permanently unrecoverable while keeping a verifiable compliance trail?",null,
+"Shredding or degaussing with a Certificate of Destruction",["Quick-formatting each drive inside Windows Disk Management","Deleting the tax folder and emptying the Recycle Bin","Running a single standard format before charity donation"],
+"For end-of-life magnetic HDDs carrying regulated customer data, physical destruction (shredding, pulverizing, incineration) or industrial degaussing (exposing platters to a strong magnetic field—HDDs only, ineffective on SSD flash!) makes data recovery impossible. Using a vetted third-party disposal vendor that issues a Certificate of Destruction (CoD) satisfies regulatory and environmental audit requirements. Quick formats and emptying the Recycle Bin leave underlying sectors easily recoverable. Exam tip: regulated EOL media + audit trail = vetted vendor + shredding/degaussing + Certificate of Destruction.",
+["Quick formatting rebuilds only file system headers while leaving actual customer data intact.","Emptying the Recycle Bin removes directory pointers rather than erasing magnetic platters.","Standard formatting before donation still leaves data vulnerable on sensitive bank drives."]],
+
+["2.9","A company replaces 30 NVMe SSDs from a finance department and wants to destroy them physically before disposal. Why should the technician avoid relying solely on a degausser for these drives?",null,
+"Flash chips ignore magnetic fields",["Degaussers shred SSD aluminum cases into flakes","Degaussers violate battery-acid recycling statutes","Degaussers leave Windows FAT32 tables mounted"],
+"Degaussing uses an intense magnetic pulse to scramble magnetic domains on spinning hard drive platters and magnetic backup tapes, so it has zero effect on solid-state drives (SSDs) or USB flash sticks that store electrical charges inside NAND flash memory chips. End-of-life SSDs must be physically shredded, crushed, pulverized, or incinerated at a certified facility (or crypto-erased when reused). Exam tip: HDD/tape = degausser works; SSD/flash = degausser fails—shred instead.",
+["Degaussers emit intense magnetic fields rather than mechanically shredding drive metal.","Battery recycling rules apply to lithium/lead-acid cells, not SSD magnetic degaussing.","Degaussers cannot erase NAND flash at all, regardless of whether FAT32 or NTFS was used."]],
+
+["2.9","A school intends to REUSE 50 working HDD-based desktops internally across a different department rather than destroying the drives. Which TWO sanitization methods erase previous data while leaving the drives functional for reimaging?",null,
+["Multi-pass data wiping software overwriting every sector","Full (non-quick) low-level/zero-fill write format process"],
+["Drilling three holes completely through the metal platters","Industrial shredding into small unusable metal fragments","Incinerating the internal disks at a disposal facility"],
+"When functional storage drives are repurposed internally or donated instead of recycled as scrap, non-destructive sanitization removes old files while preserving the hardware for future imaging. Dedicated data-wiping software (overwriting every sector with zeros or random passes) or a full zero-fill format permanently replaces prior data so standard recovery utilities fail. Drilling, shredding, and incineration destroy physical components permanently. Exam tip: reuse = wiping/sanitizing; retire = drilling, shredding, degaussing (HDD), or incineration.",
+["Drilling physically destroys the drive platters, making internal desktop reuse impossible.","Shredding breaks the entire hard drive into scrap pieces that cannot be reimaged.","Incineration melts the storage hardware completely and is only for terminal destruction."]],
+
+["2.9","After sending retired drives to an external e-waste vendor, a hospital compliance officer asks for proof that every serialized disk was properly destroyed under local environmental and privacy regulations. What document should the technician file?",null,
+"Certificate of Destruction (CoD)",["Purchase receipt for the replacement drives","Unencrypted CSV copy of old patient folders","Standard warranty card mailed with invoice"],
+"A Certificate of Destruction (CoD) is the formal legal/audit record issued by a certified third-party destruction vendor confirming the date, method, regulatory compliance, and serial numbers of destroyed media. Keeping it proves due diligence for privacy laws (such as HIPAA) and environmental disposal rules. Purchase receipts, old patient data copies, and warranty cards do not prove destruction occurred. Exam tip: third-party vendor disposal always ends with a signed Certificate of Destruction.",
+["A new hardware purchase receipt proves buying replacements, not destroying old disks.","Retaining an unencrypted data copy actually widens privacy risk instead of proving disposal.","Warranty cards cover defects on devices and provide no record of compliant destruction."]],
+
+// ===== 2.10 SOHO wireless and wired network security (4) =====
+["2.10","A technician sets up a new SOHO wireless router for a remote accountant. Reviewing the default web interface in the exhibit, which combination of changes fixes the TWO highest-risk settings shown?",
+`SOHO Router — Current Configuration
+  Admin Username / Pass : admin / admin
+  Management Access     : HTTP enabled on WAN (Internet)
+  SSID Name             : NETGEAR_Home_8842
+  UPnP                  : Enabled
+  Guest Wi-Fi           : Disabled`,
+"Reset admin password; drop WAN HTTP/UPnP",["Keep admin/admin and turn on UPnP for all cameras","Enable Telnet on WAN and leave Guest Wi-Fi open","Hide the SSID only while keeping default credentials"],
+"Leaving factory `admin/admin` credentials active while exposing HTTP management to the WAN lets attackers anywhere on the internet take over the router in seconds. UPnP also lets arbitrary LAN apps silently poke inbound port forwards through the firewall. Changing default admin credentials, disabling remote WAN management (enforcing HTTPS locally only), and turning off UPnP close the biggest exposures immediately—alongside updating firmware and setting WPA2/WPA3. Hiding the SSID alone provides almost zero security. Exam tip: default password, WAN management, and UPnP are top SOHO router risks.",
+["Leaving default logins and UPnP enabled keeps the router wide open to remote takeover.","Exposing Telnet on the WAN adds plaintext remote access risk and worsens exposure.","Hiding an SSID does not stop tools from finding it or block anyone using admin/admin."]],
+
+["2.10","A home office worker frequently hosts smart TVs, security cameras, and visiting friends on Wi-Fi while working on confidential client tax returns from a wired desktop. Which SOHO feature BEST isolates those untrusted devices from the work computer?",null,
+"Enable a separate isolated Guest wireless network",["Disable WPA3 encryption on the primary SSID","Forward TCP port 3389 directly to the desktop","Turn off content filtering and router firewall rules"],
+"Enabling a separate Guest Wi-Fi network places visitors, smart TVs, and security cameras onto an isolated wireless segment that grants outbound internet access while blocking direct communication with internal LAN devices such as the wired tax desktop. Turning off WPA3 encryption, port-forwarding RDP port 3389 to the public internet, or disabling content filtering and firewall rules exposes sensitive work data dramatically. Exam tip: IoT devices and guests at home belong on an isolated Guest network.",
+["Removing encryption exposes every wireless frame on the main network to local eavesdroppers.","Port-forwarding RDP (3389) invites constant internet brute-force attacks against the PC.","Disabling the firewall removes NAT/stateful protection for both wired and wireless hosts."]],
+
+["2.10","A small business hosts a public-facing web server behind its SOHO/edge firewall and wants external shoppers to reach it without giving direct access to the internal accounting LAN if the web server is compromised. Where should that server sit?",null,
+"Inside a screened subnet (DMZ)",["Connected directly to the internal printer VLAN","Bridged onto the employee Guest Wi-Fi network","Exposed via unrestricted UPnP port mapping"],
+"A screened subnet (formerly called a DMZ) creates a buffer zone between the untrusted internet and the trusted internal LAN. Public servers sit inside the screened subnet with strict firewall rules permitting only required external traffic in and blocking free lateral movement toward internal accounting workstations. Printer VLANs, Guest Wi-Fi, and unrestricted UPnP fail to provide proper edge segmentation. Exam tip: public-facing server isolated from internal LAN = screened subnet (DMZ).",
+["Placing a public server on an internal VLAN exposes internal office devices if compromised.","Guest Wi-Fi is meant for outbound visitor browsing, not hosting public enterprise servers.","UPnP opens random unmonitored port forwards with no firewall boundary against LAN movement."]],
+
+["2.10","A technician finishes securing a small café's wired switch and wireless router mounted near the rear hallway. Which physical and firmware hardening steps complete the setup properly?",null,
+"Lock placement, shut spare ports, patch",["Mount router beside the public doorway and unplug locks","Leave older factory firmware running to skip reboots","Forward every unused TCP port to the café register"],
+"Physically placing the router/switch inside a locked cabinet or back office stops visitors from pressing the hardware reset button or plugging in rogue cables. Disabling unused wired switch ports stops unauthorized walk-up connections, and installing the latest signed router firmware patches known vulnerabilities. Leaving public access, stale firmware, or wide-open port forwards exposes the entire café network. Exam tip: SOHO physical placement + disabled unused ports + updated firmware close both local and remote holes.",
+["Mounting gear near a public doorway invites tampering, theft, or pressing the reset pinhole.","Old factory firmware often contains publicly known flaws exploited by router botnets.","Forwarding unused ports exposes internal devices directly to automated internet scans."]],
+
+// ===== 2.11 Browser security settings (4) =====
+["2.11","A user downloads a portable system utility from a vendor's official website and wants to verify the file was not corrupted or tampered with in transit before running it. Which security step confirms file integrity?",null,
+"Compare the SHA-256 checksum",["Open the vendor file in an Incognito window","Clear browser cookies and cached images later","Disable the browser pop-up blocker first"],
+"Computing a file's cryptographic hash (such as SHA-256 using `Get-FileHash` on Windows or `sha256sum` on Linux/macOS) and matching it against the published checksum on the vendor's official HTTPS download page proves bit-for-bit integrity. Even a single flipped byte from corruption or malicious tampering generates a completely different digest. Incognito mode limits only local browser traces, clearing cookies deletes sessions, and disabling pop-up blockers raises redirect risk. Exam tip: download integrity = verify the SHA-256 hash.",
+["Private/Incognito browsing does not verify whether a downloaded binary was modified.","Clearing cookies or cache removes web session files and never validates installer integrity.","Disabling the pop-up blocker allows unwanted windows and offers zero integrity verification."]],
+
+["2.11","A help desk checks a browser audit report in the exhibit after a user complains of sluggish browsing and unexpected ad overlays on shopping sites. Which action should the technician take FIRST?",
+`Browser Extensions Inventory — Chrome
+  Name                   Permissions                 Source
+  PasswordVault Official Site data (approved domains)  Enterprise store
+  FastCouponSaver        Read/change ALL web data    Unknown (.crx sideload)
+  DarkMode Reader        Read/change active tab      Official store`,
+"Remove the sideloaded FastCouponSaver extension",["Disable TLS certificate validation in browser flags","Uninstall PasswordVault and save logins in Notepad","Turn off secure DNS lookups inside browser settings"],
+"`FastCouponSaver` was sideloaded from an unknown source outside the official store and holds broad permission to read and alter data on every visited website—a classic vector for ad injection and credential/session theft. Removing that untrusted extension eliminates the immediate threat (and scanning/changing passwords afterward is wise). Disabling TLS checks, storing passwords in plaintext Notepad, or disabling secure DNS lowers security severely. Exam tip: sideloaded browser extensions with 'read/change all sites' permissions are major red flags.",
+["Turning off TLS validation allows silent interception and fake HTTPS impersonation sites.","Saving passwords inside a plaintext Notepad file exposes every credential on disk.","Disabling secure DNS removes encryption on DNS queries and does nothing about bad extensions."]],
+
+["2.11","An employee logs into an internal banking app from a shared lobby PC and wants zero local browsing history, cookies, or form entries left behind once the window closes. Which TWO browser practices also help harden general day-to-day browsing?",null,
+["Use private/incognito browsing for shared-computer sessions","Keep browsers patched and rely on valid HTTPS certificates"],
+["Turn off the built-in pop-up blocker for smoother shopping","Save all banking credentials unencrypted on shared desktops","Install unverified third-party plug-ins for every web page"],
+"Private/incognito mode prevents a browser from retaining local history, cookies, and form entries after the session closes (though network admins/ISPs can still observe traffic). For daily safety, keeping the browser patched fixes zero-day flaws and honoring valid HTTPS/TLS certificate warnings prevents connecting to spoofed sites. Disabling pop-up blockers, saving logins on shared PCs, and installing unverified plug-ins create major risks. Exam tip: remember private browsing hides local traces ONLY—never ISP, firewall, or employer logs.",
+["Disabling pop-up blockers allows malicious fake alert windows and drive-by redirects.","Saving credentials on a shared lobby PC lets the next visitor sign straight into accounts.","Unverified plug-ins expand attack surface and often ship spyware or ad injectors."]],
+
+["2.11","A remote worker wants to prevent eavesdroppers on public Wi-Fi from seeing which domain names her browser looks up, while also keeping noisy tracking scripts from slowing web pages. Which TWO browser-level features address those goals?",null,
+["Enable Secure DNS (DNS over HTTPS / DoH)","Enable a reputable content/ad blocker extension"],
+["Clear saved passwords before visiting every website","Sync bookmarks to an unencrypted public USB stick","Disable the browser proxy and auto-update service"],
+"Secure DNS (DNS over HTTPS / DoH or DoT) encrypts DNS resolution requests so local café snoops cannot passively read every domain name queried. A vetted content/ad blocker stops malicious ads (malvertising) and intrusive tracking scripts from loading. Clearing passwords every visit hurts usability without encrypting DNS, USB bookmark syncing is irrelevant, and disabling auto-updates leaves browsers vulnerable. Exam tip: encrypted browser DNS lookups = Secure DNS / DoH; malvertising defense = ad blocker + patching.",
+["Wiping passwords constantly disrupts workflows and never encrypts outbound DNS queries.","Copying bookmarks to a USB stick does not stop Wi-Fi snooping or page tracking scripts.","Disabling browser auto-updates stops critical security patches from installing automatically."]]
+);
+
+/* ----- Bank expansion D3 & D4 (56 original questions: 4 each for 3.1-3.4 and 4.1-4.10). ----- */
+EXAM.qs.push(
+// ===== 3.1 Windows OS troubleshooting (4) =====
+["3.1","A Windows 11 desktop displays 'No bootable device found' on power-up immediately after an employee plugged in an external USB backup drive and rebooted. The internal NVMe SSD still appears normally inside UEFI setup. What should the technician do FIRST?",null,
+"Unplug removable drive; set boot order",["Run sfc /scannow on USB recovery prompt","Reinstall Windows onto the NVMe drive","Replace motherboard CMOS battery today"],
+"UEFI/BIOS often attempts to boot from attached removable media first when USB boot priority precedes the internal drive—producing 'No bootable device found' if a non-bootable backup drive is connected. Unplugging the USB drive (or moving Windows Boot Manager to the top of the boot order) solves the issue safely in seconds without touching data. Running `sfc`, reinstalling Windows, or replacing CMOS batteries before checking removable media wastes time and risks data loss. Exam tip: sudden boot error right after attaching USB media = unplug media and check boot order first.",
+["sfc repairs corrupted OS files inside Windows and cannot fix a wrong removable boot target.","Reinstalling Windows wipes settings unnecessarily when a plugged-in USB drive is the cause.","A dead CMOS battery loses clock/settings, whereas the SSD is still detected normally here."]],
+
+["3.1","A workstation keeps losing Kerberos domain authentication, shows mismatched ticket timestamps, and displays HTTPS certificate errors stating 'Not yet valid' on internal apps. What is the MOST likely root cause?",null,
+"System clock time drift",["Failing USB mouse controller on workstation","Corrupted NTFS compression on Documents","Missing audio codecs on European N edition"],
+"Significant clock skew (time drift—commonly more than 5 minutes in Active Directory) breaks Kerberos tickets, rejects TLS/HTTPS certificates whose validity window doesn't match the client clock, and scrambles log ordering. Checking the Windows Time service (`w32tm`), syncing with an NTP source (usually the domain controller), and checking the CMOS battery if drift returns after reboots fixes all three symptoms together. USB mice, NTFS compression, and audio codecs do not trigger certificate time errors. Exam tip: Kerberos login failures + HTTPS date errors = system clock drift.",
+["A USB controller fault affects attached peripherals rather than TLS dates or domain tickets.","NTFS file compression saves disk space and has zero impact on system time or certificates.","Missing media codecs stop audio/video playback without altering clock sync or Kerberos."]],
+
+["3.1","A technician reviews the Windows Event Viewer and System summary in the exhibit after a user reports recurring blue screens (BSODs) only when exporting large graphics files. What is the BEST next troubleshooting step?",
+`Event Viewer — Critical / Error Summary
+  BugCheck 0x00000116 : VIDEO_TDR_FAILURE
+  Faulting module     : nvlddmkm.sys
+  Occurrence          : 6 crashes in 4 days (only during GPU export)
+  Note                : Graphics driver updated 5 days ago`,
+"Roll back or clean-install the graphics driver",["Defragment the solid-state NVMe system volume","Disable User Account Control permanently in Windows","Delete the user profile and recreate it from scratch"],
+"The stop code `VIDEO_TDR_FAILURE` referencing `nvlddmkm.sys` (NVIDIA display driver) started immediately after a graphics driver update five days ago and triggers only during heavy GPU exports. Rolling back to the previous stable driver in Device Manager—or performing a clean install of the vendor-validated driver—directly resolves the crash. Defragmenting SSDs is unnecessary, disabling UAC reduces security without fixing drivers, and recreating the user profile leaves the faulty kernel driver untouched. Exam tip: correlate BSOD timing with recent updates and read the faulting `.sys` file name.",
+["SSDs should not be defragmented, and storage fragmentation does not cause nvlddmkm.sys errors.","UAC controls privilege prompts rather than GPU kernel-mode display driver stability.","Faulting .sys drivers run machine-wide and persist even inside a brand-new user profile."]],
+
+["3.1","A desktop displays 'USB hub power surge' / resource warnings on its front ports, and a second laptop shows a painfully slow user sign-in taking seven minutes every morning while other profiles load quickly. Which TWO fixes match those symptoms?",null,
+["Unplug faulty peripherals and test rear powered USB ports","Check large roaming profile files and startup app bloat"],
+["Format the main boot drive before inspecting user files","Turn off Windows Defender Firewall across every profile","Increase monitor refresh rate inside Display settings"],
+"USB controller/resource warnings often stem from a shorted peripheral, loose front-panel header, or unpowered hub drawing excessive current—unplugging devices and testing rear motherboard ports isolates the fault. A single slow-loading user profile usually points to an oversized roaming profile/desktop folder, failing network redirect, or heavy logon startup apps (whereas all profiles being slow hints at disk/RAM/malware issues). Formatting, disabling the firewall, or tweaking refresh rate fails to diagnose either symptom. Exam tip: one slow profile = profile size/startup apps; all profiles slow = hardware/OS/malware.",
+["Formatting destroys user data before determining whether a port or profile file is the cause.","Disabling the firewall increases exposure and has nothing to do with USB or profile speed.","Display refresh rate adjusts visual smoothness rather than USB power or logon delays."]],
+
+// ===== 3.2 Mobile OS and application troubleshooting (4) =====
+["3.2","A field tablet refuses to auto-rotate when turned sideways inside a warehouse inventory app, even though the screen responds smoothly to touch. What should the technician check FIRST?",null,
+"Confirm Rotation Lock is off",["Verify display cable wasn't turned loose","Perform a full factory reset of the tablet","Remove SIM card and wait ten minutes"],
+"The simplest and most common cause of a screen failing to rotate is accidental activation of Portrait/Rotation Lock in Quick Settings or Control Center (or an app explicitly locked to one orientation). Checking that toggle first follows troubleshooting best practice (test simple, non-destructive causes before hardware swaps or resets). Digitizer replacement, factory resets, and removing the SIM card are unnecessary early steps. Exam tip: mobile auto-rotate stopped working = check Rotation Lock toggle first, then test another app, then reboot/calibrate.",
+["An internal ribbon cable fault wouldn't explain smooth touch input; check software lock first.","A factory reset erases data and apps unnecessarily before checking a single Quick Settings toggle.","The cellular SIM card controls mobile network identity and has no role in screen orientation."]],
+
+["3.2","A smartphone battery drains from 100% to 15% by noon even when left in the user's pocket, and a mapping app freezes whenever launched. Which TWO non-destructive troubleshooting steps should the technician try FIRST?",null,
+["Inspect per-app battery usage and restrict background refresh","Force-stop the frozen app, clear its cache, and update it"],
+["Buy an unofficial uncertified high-voltage wall charger","Root the smartphone to delete built-in thermal protections","Enable developer mock-location spoofing for all services"],
+"Battery diagnostics in OS settings pinpoint runaway apps running constantly in the background (GPS, sync loops, ads), letting the tech restrict background activity or uninstall the culprit. For a single frozen or crashing app, force-stopping, clearing cache (avoiding wiping app data first unless needed), checking for app updates, and rebooting solves most glitches safely. Uncertified chargers risk battery damage, disabling thermal limits creates fire hazards, and mock-location breaks real mapping. Exam tip: single-app crash = force close, clear cache, update, reinstall.",
+["Uncertified chargers can overheat or damage batteries instead of reducing idle app drain.","Bypassing thermal safeguards voids safety controls and risks permanent hardware or fire damage.","Mock-location settings feed fake GPS coordinates and do not fix app freezes or battery drain."]],
+
+["3.2","A delivery driver's phone fails halfway through downloading and installing a major OS update over cellular data. Inspecting the device status in the exhibit, what is blocking the update?",
+`Software Update — Status Check
+  Current OS     : Version 17.2   ->  Target: Version 18.1 (6.4 GB)
+  Storage Free   : 2.1 GB available
+  Battery Level  : 14% (unplugged)
+  Connection     : Cellular (Roaming)`,
+"Low storage, low battery, roaming data",["Expired Bluetooth headset pairing key in Settings","NFC contactless payment wallet disabled for travel","Screen brightness slider positioned above 70 percent"],
+"Major mobile OS updates require three baseline conditions before installing: enough free storage to download AND unpack the package (far more than 2.1 GB for a 6.4 GB update), sufficient battery charge (typically 50% or plugged into power), and normally a reliable Wi-Fi connection (avoiding roaming cellular drops and fees). Bluetooth pairing, NFC wallet toggles, and screen brightness do not block OS update installs. Exam tip: failed mobile OS update = check free space, battery/charger, and Wi-Fi connection first.",
+["Bluetooth pairing records do not prevent the OS from downloading or unpacking firmware.","NFC wallet toggles affect tap-to-pay functions, not system software update checks.","Display brightness affects power drain slightly but never stops an OS update from starting."]],
+
+["3.2","A technician troubleshoots an employee's phone that pairs fine with a car stereo over Bluetooth yet fails to tap-to-pay at a café terminal. What should the technician check?",null,
+"Inspect NFC toggle and metal case",["Disable Airplane Mode while forcing 5G-only roaming","Re-pair the Bluetooth headset inside Wi-Fi settings","Clear the browser cookie jar on the default browser"],
+"Contactless tap-to-pay relies on NFC (Near Field Communication)—a very short-range radio (~4 cm) completely separate from Bluetooth or Wi-Fi. If Bluetooth works normally but tap-to-pay fails, verify NFC is toggled ON in settings, confirm the default payment app/wallet is configured, and check whether a thick metal/magnetic case or card holder shields the NFC antenna near the top/back of the phone. Browser cookies and Bluetooth pairing have no effect on NFC payments. Exam tip: car stereo/earbuds = Bluetooth; tap-to-pay/badge tap = NFC.",
+["Airplane Mode toggles cellular/Wi-Fi radios; working Bluetooth does not fix disabled NFC.","Bluetooth headsets use a completely different radio and protocol than NFC payment pads.","Browser cookies belong to web sessions and play no part in contactless wallet hardware."]],
+
+// ===== 3.3 Mobile OS and app security troubleshooting (4) =====
+["3.3","A company smartphone suddenly burns through its entire 20 GB monthly cellular plan in three days, feels unusually warm at idle, and displays pop-ups claiming 'Your phone has 19 viruses — tap here to clean!' What is the BEST interpretation?",null,
+"Malicious app or aggressive adware",["Normal pop-up notices from an OS dark theme","Expected battery calibration after charger swap","Routine NFC polling against nearby credit cards"],
+"Spiking background data usage, overheating at idle, sluggish response, and fake virus-warning pop-ups are classic signs of mobile malware, spyware, or aggressive adware—frequently acquired from unofficial app stores or deceptive links. The technician should review data/battery usage by app, revoke suspicious accessibility/admin rights, remove unknown apps, scan with reputable mobile anti-malware, or back up clean data and factory reset if persistent. Dark themes, charger swaps, and NFC polling never cause 20 GB spikes or fake alerts. Exam tip: fake virus pop-ups + huge mobile data spike = malicious app / adware.",
+["Dark themes change display colors only and never generate gigabytes of traffic or warnings.","Charger swaps do not trigger fake security scare pop-ups or massive cellular downloads.","NFC polling operates passively over centimeters without using cellular data plans."]],
+
+["3.3","An IT auditor inspects a sales rep's work phone in the exhibit after an MDM compliance alert fired. Which finding explains why MDM blocked access to corporate email?",
+`MDM Compliance Report — Mobile Device MOB-204
+  OS Version        : Android 14 (latest patch)
+  Screen Lock       : Enabled (8-char alphanumeric)
+  App Sources       : 'Install unknown apps' ALLOWED
+  Developer Options : USB Debugging ON
+  Integrity Check   : Bootloader UNLOCKED / Rooted`,
+"Rooted phone, USB debug, sideloading",["Strong 8-character alphanumeric lock screen enabled","Latest Android 14 monthly security patch installed","Corporate MDM compliance alert agent still active"],
+"MDM compliance policies immediately quarantine rooted (Android) or jailbroken (iOS) devices because unlocking the bootloader/rooting bypasses built-in OS sandboxing and lets malicious apps access other apps' encrypted data. Combined with USB debugging (`Developer Options`) and allowing unknown-source sideloads, the risk of data leakage is unacceptable—so email stays blocked until the phone is wiped and restored to factory locked firmware. Strong passcodes and current patches meet compliance rather than violating it. Exam tip: rooted/jailbroken + unofficial stores + dev mode = MDM compliance block.",
+["An 8-character alphanumeric passcode strengthens security and complies with policy.","Running the latest Android security patch is a required compliance pass condition.","Active MDM reporting is expected on enrolled phones and does not cause a violation."]],
+
+["3.3","Two apps on an employee's phone share nearly identical bank logos and names, and the user reports receiving unexpected login alerts from another country right after typing her password into one of them. What threat occurred?",null,
+"App spoofing harvested credentials for unauthorized access",["Standard OS app sandboxing triggered an international test","Bluetooth tethering duplicated the phone's IMEI number","Routine background auto-backup migrated the logo twice"],
+"App spoofing disguises a malicious app with a nearly identical icon, name, and login screen to a legitimate banking or business app—often distributed through unofficial stores, phishing links, or look-alike listings. Entering credentials hands them straight to attackers, resulting in immediate account compromise and leaked data. The technician should remove the spoofed app, scan the phone, reset the affected password from a clean device, enable MFA, and notify bank/security staff. Exam tip: duplicate look-alike app + unexpected logins = app spoofing.",
+["OS sandboxing isolates app data and never sends fake international login alerts.","Bluetooth tethering shares internet access and does not clone IMEI numbers or bank icons.","Cloud backup restores installed apps cleanly rather than spawning malicious look-alike logins."]],
+
+["3.3","An employee's smartphone displays 'Limited connectivity' on a coffee-shop Wi-Fi network AND suddenly shows a suspicious TLS certificate prompt when opening work email. Which TWO actions reduce immediate security risk?",null,
+["Disconnect from the untrusted Wi-Fi and switch to cellular","Do not bypass the certificate warning or enter credentials"],
+["Bypass the certificate prompt and sign into webmail","Disable the mobile VPN tunnel so pages load more quickly","Install the café's offered root certificate file permanently"],
+"Untrusted public Wi-Fi paired with unexpected TLS certificate warnings strongly suggests either a captive-portal mishap or an active on-path / evil-twin interception attack trying to inspect encrypted traffic. Disconnecting from the rogue Wi-Fi, switching to trusted cellular data (with VPN), and refusing to click past certificate warnings protects credentials immediately. Clicking through warnings, disabling VPN, or installing an unknown root certificate hands attackers full visibility into encrypted sessions. Exam tip: untrusted Wi-Fi + cert warning = disconnect, never bypass, never install unknown root certs.",
+["Proceeding past invalid TLS alerts exposes email logins to silent interception.","Turning off a VPN on public Wi-Fi removes encryption protecting corporate traffic.","Installing an untrusted root certificate lets an attacker forge valid-looking HTTPS sites."]],
+
+// ===== 3.4 PC security troubleshooting (4) =====
+["3.4","A workstation suddenly displays dozens of renamed files ending in `.locked_88a`, a bright red desktop text note demanding payment within 48 hours, and several shared department folders show the exact same extension. What should the technician do FIRST?",null,
+"Isolate from all networks now",["Pay the demanded fee quickly to unlock shared folders","Run Disk Cleanup to remove temporary encrypted stubs","Reboot into Normal Mode repeatedly to clear the note"],
+"Renamed files with random extensions, extortion notes, and identical damage across mapped shares are unmistakable signs of active ransomware. The top priority is containment: disconnect the workstation from Ethernet, Wi-Fi, and Bluetooth immediately (do NOT wait to run slow scans first) to halt further encryption across network shares, then alert IT security/incident response so affected shares can be isolated and restored from offline/immutable backups. Paying ransoms funds criminals and guarantees nothing. Exam tip: active ransomware = isolate/disconnect network immediately, escalate, restore from clean backups.",
+["Paying extortion offers zero guarantee of decryption and encourages repeat attacks.","Disk Cleanup deletes temp files and cannot decrypt or stop active ransomware encryption.","Rebooting keeps the PC networked and may re-trigger persistence or encrypt more data."]],
+
+["3.4","A legitimate internally compiled accounting script gets flagged and quarantined every Monday morning by endpoint antivirus right after updates roll out, even though security verified its source code and SHA-256 hash are clean. What describes this event?",null,
+"False-positive AV alert requiring a scoped exclusion",["Zero-day boot sector virus disguised as an invoice","Active SQL injection against the local spreadsheet","Persistent supply chain compromise of the CPU chip"],
+"Antivirus heuristics sometimes misclassify harmless, custom, or internally built scripts/utilities as malicious—a false positive. After confirming provenance, digital signature, or SHA-256 hash cleanly with security, the proper resolution is restoring the file and creating a narrowly scoped exclusion (by hash/signing cert/path, never disabling AV globally). It does not indicate a boot sector virus, SQL injection, or hardware CPU compromise. Exam tip: verified clean internal app blocked by AV = false positive; fix with narrow approved exception, never disable AV entirely.",
+["A boot sector virus targets startup records, whereas this verified script is confirmed clean.","SQL injection targets unvalidated database web queries rather than heuristic AV flags.","CPU supply chain compromises are unrelated to verified local accounting scripts."]],
+
+["3.4","A user reports every web search redirects to unfamiliar shopping pages, new pop-ups appear even when no browser is open, and Windows shows unwanted desktop toast notifications from an unknown site. Reviewing the exhibit, what caused the notifications?",
+`Browser Settings — Notifications & Site Permissions
+  Allowed to send notifications:
+    https://calendar.company.example
+    https://urgent-pc-alert.promo.example    (added yesterday)
+  Search Engine Default:
+    SafeFind-Search (set by extension: DealFinder Pro)`,
+"Site notification grant and extension",["A damaged Ethernet patch cable in the wall jack","An expired TPM 2.0 chip on the system motherboard","A misconfigured static default gateway IP address"],
+"Users frequently click 'Allow' on deceptive 'Click Allow to prove you are human' browser prompts, granting shady websites permission to push spam OS toast notifications even with the browser closed—while bundled extensions (`DealFinder Pro`) hijack the default search engine and redirect queries. Removing the rogue site from Notifications, deleting the hijacking extension, resetting the default search engine, and running an anti-malware scan fixes every symptom cleanly. Cables, TPM chips, and gateways do not cause promo notifications or search hijacks. Exam tip: persistent desktop toast ads = revoke rogue browser Notification permissions.",
+["Physical Ethernet cable faults drop connectivity rather than adding promo toast alerts.","TPM chips store cryptographic keys and cannot alter browser search engines or site alerts.","A wrong default gateway breaks internet routing rather than installing DealFinder Pro."]],
+
+["3.4","A desktop loses all internet access after a technician removed a suspicious proxy-injecting malware strain, even though Ethernet shows 'Connected' and pinging 8.8.8.8 succeeds. Which TWO settings should be checked to restore normal browsing?",null,
+["Clear leftover malicious proxy entries in Windows Settings","Flush DNS cache and inspect the local hosts file"],
+["Lower the BIOS fan curve inside UEFI setup menus","Disable Windows Update permanently on the workstation","Switch the Ethernet wall jack from Cat6 to Cat5"],
+"After removing proxy-based malware or adware, leftover rogue proxy addresses (`127.0.0.1:xxxx` or attacker IPs) often remain configured in Windows Proxy/Internet Options—breaking web browsers while raw ICMP pings still succeed. Clearing the leftover proxy, resetting the hosts file, and flushing DNS (`ipconfig /flushdns`) typically restores full web access cleanly. Fan curves, disabling updates, and downgrading Ethernet cable category will never fix residual browser proxy settings. Exam tip: ping works after malware cleanup + browsers fail = check leftover proxy settings and hosts file.",
+["BIOS fan speeds regulate hardware cooling and have no role in HTTP proxy routing.","Disabling OS updates lowers security and will not clear orphaned browser proxy entries.","Swapping Cat6 for Cat5 lowers physical capability without altering proxy or DNS state."]],
+
+// ===== 4.1 Documentation and support systems (4) =====
+["4.1","A help desk technician resolves a recurring VPN certificate renewal error for the fourth time this month. Which support system artifact should the technician create or update so junior agents can fix future tickets rapidly and consistently?",null,
+"A knowledge base (KB) article with verified steps",["An offboarding checklist for departing contractors","A physical shipping manifest inside the asset cage","A one-time invoice email sent to the CFO directly"],
+"A well-maintained knowledge base (KB) article documents repeatable root causes, exact error codes, screenshots, and verified step-by-step resolutions so Level 1 support analysts resolve recurring issues quickly, lowering mean time to resolution (MTTR) and avoiding repeated escalations. Offboarding checklists track departing employees' access revocation, shipping manifests record hardware in transit, and invoices document billing rather than technical fixes. Exam tip: recurring proven fix shared across support staff always belongs in the Knowledge Base (KB).",
+["Offboarding checklists govern removing accounts and reclaiming assets when staff leave.","Shipping manifests record boxes moving in transit rather than VPN troubleshooting steps.","Billing invoices document purchases rather than technical root causes or resolutions."]],
+
+["4.1","A technician closes a hardware-replacement ticket after swapping a failed laptop SSD. Reviewing the exhibit, which TWO important documentation elements are missing from the ticket record?",
+`Ticket #INC-88412   Status: Closed
+  User      : K. Brooks (Marketing)
+  Summary   : Replaced laptop SSD and imaged Windows 11.
+  Priority  : P3 - Normal`,
+["Updated asset tag / serial and CMDB inventory record","Clear resolution details, verification test, and time/SLA note"],
+["The user's home Wi-Fi password recorded in plain text","Screenshots of the technician's personal social feed","Approval signatures from every vendor salesperson"],
+"Complete ticket closure documentation records clear written resolution steps, confirmation that the user verified the fix, time/SLA metrics, and—whenever hardware is swapped—updated asset tags, serial numbers, warranty details, and CMDB inventory entries so lifecycle tracking stays accurate. Storing plaintext home passwords violates security and privacy, social media screenshots are unprofessional, and vendor sales signatures are not required on routine internal tickets. Exam tip: every hardware ticket updates both the ticket notes AND the CMDB/asset database.",
+["Storing personal plaintext passwords inside tickets creates a serious privacy and security risk.","Personal screenshots are unrelated and unprofessional inside a corporate support record.","Routine SSD swaps using stocked parts do not require sales signatures from every vendor."]],
+
+["4.1","A company requires external vendors to restore critical payroll servers within four hours and internal help desk staff to acknowledge normal desktop requests within two business hours. What agreements formally define those response targets?",null,
+"Service-level agreements (SLAs)",["End-user license agreements for external apps","Standard operating procedures for internal cabling","Mutual NDAs covering internal and external audits"],
+"Service-level agreements (SLAs) formally establish measurable response, resolution, and availability targets with clear escalation paths. External SLAs govern commitments with third-party vendors or outside customers (often carrying service credits or penalties for breaches), whereas internal SLAs (sometimes called operational-level agreements between departments) set internal acknowledgment and turnaround goals. EULAs cover software rights, SOPs document repeatable technical steps, and MNDAs protect confidential talks. Exam tip: measurable response or uptime targets mean SLAs.",
+["EULAs define permitted software installation and usage rights rather than response timers.","SOPs specify repeatable technical instructions instead of contractual response deadlines.","MNDAs protect bilateral secrets rather than defining four-hour server recovery targets."]],
+
+["4.1","When an employee submits resignation, HR opens a standardized ticket instructing IT to disable Active Directory/SSO access, revoke cloud licenses, collect the badge and laptop, and archive project files. What documentation process drives this sequence?",null,
+"A formal offboarding standard operating procedure (SOP)",["An emergency core-router firmware incident report","A physical safety MSDS/SDS chemical data sheet","A temporary BYOD guest-network splash disclaimer"],
+"A formal offboarding standard operating procedure (SOP) spells out every repeatable action triggered when an employee resigns or is terminated—disabling Active Directory and SSO accounts, revoking MFA tokens, reclaiming paid cloud licenses, collecting badges and laptops, updating asset tags, and archiving project files—so orphaned accounts never linger behind. Incident reports document outages or breaches, MSDS/SDS covers hazardous materials, and splash screens present AUP terms. Exam tip: offboarding means revoke access and reclaim assets.",
+["Incident reports investigate outages or security events rather than routine departures.","Safety data sheets (MSDS/SDS) document chemical hazards rather than IT account revocation.","Splash screens display policy notices to users connecting to networks or systems."]],
+
+// ===== 4.2 Change management procedures (4) =====
+["4.2","A team plans a routine monthly password-expiry reminder tweak that is already pre-approved, thoroughly documented, low risk, and follows an established checklist every month without waiting for a full Change Advisory Board (CAB) meeting. Which change type is this?",null,
+"Standard change",["Emergency change bypassing pre-approved windows","Normal change needing full multi-week CAB review","Shadow change performed without tracking records"],
+"Formal IT change management categorizes work into three distinct types: Standard changes are low-risk, routine, repeatable, and pre-approved via an established template so they proceed without waiting on each CAB meeting. Normal changes require a full request form, risk analysis, peer review, and CAB approval before implementation. Emergency changes respond urgently to active outages or severe threats using expedited approval and post-change review. Unapproved shadow changes violate policy entirely. Exam tip: routine and pre-approved equals Standard change.",
+["Emergency changes address urgent active outages or severe threats, not routine monthly tasks.","Normal changes require individual CAB review because they are not pre-approved templates.","Unapproved shadow changes bypass tracking, rollback plans, and risk controls entirely."]],
+
+["4.2","A retail chain enters a strict policy period from November 20 through January 5 where NO non-critical server or POS upgrades are allowed so holiday revenue is protected. What change-management control is active?",null,
+"A scheduled change freeze window",["A rollback test inside a lab sandbox","An end-user acceptance sign-off survey","A peer review of firewall rule syntax"],
+"A scheduled change freeze window temporarily prohibits non-emergency production changes during peak or high-stakes business periods—such as holiday retail seasons, tax deadlines, or financial quarter-end closes—to protect uptime when outage costs peak. Only critical approved emergency fixes proceed during a freeze, and normal maintenance resumes afterward. Lab sandboxes validate builds pre-rollout, end-user acceptance confirms success afterward, and peer reviews check technical accuracy beforehand. Exam tip: holiday blackout on upgrades means a change freeze.",
+["A sandbox tests changes safely before production; it does not block peak-season deploys.","End-user acceptance validates completed changes after rollout rather than freezing dates.","Peer review double-checks technical steps before approval, not calendar blackout periods."]],
+
+["4.2","The CAB evaluates the draft change request in the exhibit before a scheduled Sunday email migration. Which TWO required items are missing from the request?",
+`Change Request Form — CHG-4419
+  Type       : Normal
+  Owner      : J. Lin (Messaging Admin)
+  Purpose    : Upgrade SMTP relay TLS library
+  Scope      : Mail-Relay-01 and Mail-Relay-02
+  Window     : Sunday 02:00 - 04:00 (Maintenance Window)
+  Peer Review: Approved by D. Park
+  Status     : Pending CAB`,
+["Rollback plan and pre-change backup confirmation","Risk level analysis and sandbox/testing verification"],
+["The owner's personal home mailing address and birthday","A signed disposal receipt for retired desktop monitors","Approval from the building's cafeteria food vendor"],
+"Before a CAB approves a Normal change, it expects a documented risk level/impact analysis, evidence the change was tested (e.g., in a sandbox), and a concrete rollback/backout plan supported by verified backups in case the upgrade fails midway through the maintenance window. Personal home addresses, monitor disposal receipts, and cafeteria vendor approvals have zero relevance to IT change control. Exam tip: CAB checklist = purpose, scope, risk/impact, owner, testing/sandbox, maintenance window, backups & rollback plan.",
+["Collecting private personal addresses is irrelevant to IT change approval and violates privacy.","Monitor disposal receipts belong to e-waste records rather than an SMTP TLS upgrade.","External food vendors play no role in approving internal email infrastructure changes."]],
+
+["4.2","An IT administrator tests a new switch firmware build on an identical spare switch in an isolated lab rack before scheduling production deployment. Which change-management practice is demonstrated?",null,
+"Testing inside a sandbox prior to rollout",["Emergency patching during an active breach","End-user acceptance after production failure","Documenting an unannounced weekend outage"],
+"A sandbox is an isolated test or staging environment that mirrors production hardware, software, and configurations so administrators can safely validate firmware updates, scripts, or patches and catch bugs, incompatibilities, or unexpected resets with zero impact on live users. It forms a proactive pre-change step prior to CAB approval and maintenance-window rollout—unlike reactive emergency fixes, post-rollout user acceptance, or incident outage reports. Exam tip: isolated pre-production test environment means sandbox.",
+["Emergency patching reacts to urgent live failures rather than proactive lab validation.","End-user acceptance confirms business usability after deployment, not pre-change lab testing.","Outage documentation happens after a failure rather than preventing it during testing."]],
+
+// ===== 4.3 Workstation backup and recovery methods (4) =====
+["4.3","A studio runs a full backup every Sunday and a differential backup every weeknight Monday through Saturday. On Friday morning at 9 a.m., a studio desktop drive fails completely. Which backups are needed to restore the MOST recent data?",null,
+"Sunday's full backup and Thursday night's differential",["Sunday's full plus Monday, Tuesday, Wednesday, Thursday","Thursday night's differential backup all by itself","Friday night's scheduled differential and full backup"],
+"Every differential backup copies ALL data changed since the last FULL backup—so Thursday night's differential already includes Monday's, Tuesday's, and Wednesday's changes! Therefore restoring requires only TWO sets: Sunday's full backup plus Thursday night's differential (faster restore than incrementals, though differentials grow larger each day). Incremental chains require every intermediate day; Friday night's job has not run yet. Exam tip: incremental = last full + ALL incrementals in order; differential = last full + ONLY the latest differential.",
+["Restoring every intermediate night describes an incremental chain, not a differential chain.","A differential excludes unchanged baseline files stored inside Sunday's full backup.","Friday night's backup runs after the 9 a.m. failure and does not exist yet."]],
+
+["4.3","A backup administrator implements the 3-2-1 backup rule for an accounting office's critical ledger files. Which setup satisfies EVERY requirement of the 3-2-1 rule?",null,
+"3 copies, 2 media types, 1 offsite copy",["3 identical copies on the same desktop SSD","2 local USB sticks locked in one desk drawer","1 full cloud sync with no local backup copy"],
+"The 3-2-1 rule dictates keeping **3 total copies** of data (1 primary live copy + 2 backups), stored on **2 different storage media/types** (for example local NAS/HDD + cloud object storage or tape), with at least **1 copy stored offsite** (protecting against fire, flood, theft, or local ransomware). Keeping three copies on one SSD fails from a single drive crash, two USB sticks in one desk fail in a fire, and cloud-only sync leaves just one backup (or propagates deletions). Exam tip: 3 copies, 2 media types, 1 offsite (bonus modern tip: 1 immutable/air-gapped).",
+["Storing all copies on one SSD fails completely if that single drive dies or is stolen.","Keeping two USB drives in one drawer fails to provide media diversity or offsite protection.","A single cloud sync without local copies risks synced deletions and lacks 3 total copies."]],
+
+["4.3","A small business verifies backups in the exhibit after moving to a synthetic full schedule to shrink Sunday backup windows. What is the key benefit of synthetic full backups, and how should restores be tested?",
+`Backup Policy — Finance File Server
+  Week 1 Sun : Traditional Full (12 TB over WAN — 18 hrs)
+  Mon - Sat  : Incremental backups (~120 GB/day)
+  Week 2 Sun : Synthetic Full (assembled on backup server from
+               Week 1 Full + Mon-Sat incrementals)
+  Restore Test: None logged in the past 14 months`,
+"Cuts WAN load, but schedule regular restore tests",["Never requires any underlying baseline backup data","Guarantees zero ransomware risk without offline copies","Eliminates checking whether files open cleanly later"],
+"A synthetic full backup combines the previous full backup plus subsequent incrementals directly on the backup server—avoiding pulling 12 TB across the production network/WAN again every Sunday while still delivering fast full-style restores. However, 14 months with zero restore tests is dangerous: an untested backup is only a hope! Organizations must periodically test restores (often to an alternate location) to confirm integrity and meet recovery targets. Exam tip: synthetic full = saves production network time; restore testing = mandatory periodically.",
+["Synthetic fulls depend directly on valid prior full and incremental backup blocks.","Backups remain exposed to ransomware unless isolated, offline, or immutable copies exist.","Skipping restore tests risks discovering silent corruption only during a real disaster."]],
+
+["4.3","A hospital recovers a corrupted billing database while needing to preserve the broken database files for vendor root-cause investigation. Which recovery option should the technician choose?",null,
+"Restore from backup to an alternate location",["Run an in-place restore overwriting live files","Disable the Grandfather-Father-Son rotation scheme","Delete the onsite copy before verifying integrity"],
+"Restoring to an alternate location (a clean staging server or separate folder/volume) brings the healthy database back quickly while preserving the damaged live copy intact for forensic or vendor debugging—and lets admins verify data before cutover. An in-place restore overwrites the original files immediately, destroying evidence needed for diagnosis. Disabling GFS retention or deleting onsite copies removes valuable historical recovery points. Exam tip: keep corrupted files for analysis or test restores safely = alternate location restore.",
+["An in-place restore overwrites the damaged files, destroying evidence needed for root cause.","GFS (Grandfather-Father-Son) maintains daily/weekly/monthly archives and should stay intact.","Deleting the onsite copy before testing eliminates your fastest local recovery option."]],
+
+// ===== 4.4 Common safety procedures (4) =====
+["4.4","A technician prepares to replace a server power supply and add DIMMs inside an open rack chassis. Which safety sequence prevents both personal electrical injury and electrostatic discharge (ESD) damage to the memory modules?",null,
+"Unplug power first, then ground yourself",["Keep power plugged in with no ESD mat attached","Wear rubber rain boots touching live PSU rails","Store bare DIMMs loosely on static carpet tiles"],
+"First unplug/disconnect power (and let capacitors discharge) before opening or servicing internal power components—note that technicians also must NEVER open inside a PSU housing due to dangerous retained capacitor charge! For ESD protection around sensitive boards and DIMMs, use an ESD wrist strap connected to a grounded point (like an unpainted metal chassis or grounded ESD mat) and transport parts inside antistatic bags. Carpet generates high static voltage. Exam tip: power disconnected FIRST for personal safety; ESD strap/mat/bags for component safety.",
+["Working on energized internal components risks electrocution and shorts across boards.","Touching live PSU rails risks fatal shock regardless of wearing ordinary rubber boots.","Carpet builds strong static charges that easily damage unshielded memory chips."]],
+
+["4.4","A data center installs a heavy UPS battery bank and routes new fiber/power bundles beneath the service hallway. Which TWO safety practices prevent workplace injuries and equipment hazards?",null,
+["Use proper team lifting techniques (bend knees, keep straight back)","Use cable management trays, ties, and covers to stop trips"],
+["Run loose extension cords diagonally across walking aisles","Wear loose dangling neckties and metal rings near chassis","Use water hoses on an energized electrical panel fire"],
+"Heavy rack servers and UPS units require proper lifting ergonomics (bend at the knees, lift with legs, keep load close, team-lift heavy hardware) to prevent back injuries. Proper cable management prevents trip hazards, airflow blockage, and accidental unplugging. Loose aisle cords create trip risks, jewelry/neckties risk shorts or snagging, and water conducts electricity on live fires (use a Class C / clean-agent extinguisher instead). Exam tip: proper lifting + cable management + safety goggles/masks when blowing dust + Class C fire extinguishers for electronics.",
+["Unsecured floor cords create major trip hazards and risk yanking live power cables free.","Jewelry and loose clothing conduct electricity or snag on sharp rack edges and fans.","Water conducts electricity and must never be sprayed on energized electrical fires."]],
+
+["4.4","While dusting out a very dirty warehouse floor PC with compressed air, tiny metallic and concrete particulates billow into the air around the technician's face. Which TWO personal protective equipment (PPE) items should be worn?",null,
+["Safety goggles to shield eyes from blowing debris","A dust mask or respirator to avoid inhaling particles"],
+["An open wool sweater to attract dust away from boards","Uninsulated copper gloves while holding live power leads","Sandals to dissipate stray static charge onto concrete"],
+"Blowing dust and industrial grime out of vents launches sharp particulates toward the eyes and lungs; wearing safety goggles and a dust mask/respirator prevents eye injury and respiratory irritation (ideally moving the PC outdoors or using an ESD-safe vacuum). Wool sweaters generate massive static electricity, copper gloves conduct electricity, and sandals expose feet to dropped heavy hardware hazards. Exam tip: heavy dust cleanup = goggles + mask + outdoor ventilation / ESD-safe vacuum.",
+["Wool builds heavy static electricity that can discharge into sensitive motherboard chips.","Copper is conductive and would dangerously increase electrical shock risk near power.","Open-toed footwear exposes feet to dropped tools, sharp metal, and heavy chassis edges."]],
+
+["4.4","A rack PDU suddenly sparks and emits electrical smoke inside a closed server closet. After triggering the power cutoff/EPO safely if accessible, which fire extinguisher class is appropriate for energized electrical equipment?",null,
+"Class C (or clean-agent / CO2) rated extinguisher",["Class A pressurized water extinguisher only","Class K wet-chemical kitchen grease extinguisher","Buckets of tap water carried from the break room"],
+"Class C extinguishers (often CO2 or clean-agent systems in server rooms so electronics avoid corrosive powder residue) are designed specifically for energized electrical fires because the extinguishing medium is non-conductive. Class A pressurized water and tap water conduct electricity and can electrocute the responder while ruining gear, and Class K is designed for commercial kitchen cooking oils/fats. Exam tip: A = ash (wood/paper), B = barrel (flammable liquids), C = current (electrical), D = metals, K = kitchen.",
+["Class A water extinguishers conduct electricity and pose electrocution risk on live gear.","Class K wet-chemical agents target high-temperature cooking grease fires in kitchens.","Tap water conducts current, spreads electrical hazard, and destroys surviving hardware."]],
+
+// ===== 4.5 Environmental impacts and local controls (4) =====
+["4.5","A swollen lithium-ion laptop battery and empty laser-printer toner cartridges sit in the IT storage room awaiting disposal. Where should the technician verify safe handling, spill cleanup, and disposal procedures for hazardous items?",null,
+"Check the Safety Data Sheet (SDS)",["Read the laptop's software end-user license agreement","Inspect the Windows Event Viewer Application error log","Check the corporate Wi-Fi Acceptable Use Policy page"],
+"An SDS (Safety Data Sheet, formerly MSDS) documents chemical hazards, safe storage temperatures, required PPE, emergency first aid, spill procedures, and compliant disposal instructions for batteries, toner, solvents, and refrigerants. Swollen batteries and toner must go to certified hazardous/e-waste recycling—never regular trash—because lithium-ion batteries can vent/ignite and toner dust is an inhalation hazard. EULAs, Event Viewer, and AUPs contain no chemical handling guidance. Exam tip: hazardous IT materials (batteries, toner, cleaners) = SDS/MSDS + certified recycling.",
+["EULAs cover software licensing terms rather than hazardous material safety or disposal.","Event Viewer logs OS and app events and stores nothing about toner or battery chemicals.","Acceptable Use Policies define user behavior rules rather than chemical handling specs."]],
+
+["4.5","A small server closet experiences repeated unexpected reboots during summer brownouts and also suffers static electricity shocks in winter when relative humidity plunges to 12%. Which TWO controls fix both environmental problems?",null,
+["Install a UPS to bridge brownouts and under-voltage sags","Regulate HVAC temperature, ventilation, and room humidity"],
+["Use a basic surge suppressor strip to power through outages","Replace intake cooling fans with a standard household vacuum","Spray ordinary window cleaner over motherboard heatsinks"],
+"An Uninterruptible Power Supply (UPS) contains a battery that instantly supplies clean power during blackouts, brownouts, and voltage sags—whereas a plain surge suppressor only clamps brief high-voltage spikes and offers zero runtime during sags/outages. Proper HVAC controls keep server rooms within recommended temperature, airflow/ventilation, and humidity bands (roughly 40–60% RH) so low humidity does not breed ESD and excessive humidity does not cause condensation. Exam tip: spikes = surge suppressor; sags/brownouts/outages = UPS.",
+["Surge suppressors clamp short voltage spikes only and provide zero battery backup for sags.","Ordinary household vacuums generate static charge and can damage electronic components.","Spraying liquid cleaner on live electronics risks corrosion, residue, and short circuits."]],
+
+["4.5","After vacuuming dust out of a noisy desktop chassis with an ordinary household carpet vacuum, the PC refuses to power on again. What environmental/handling risk most likely damaged the system?",null,
+"Electrostatic discharge (ESD) inside the nozzle",["Excessive humidity created by the room dehumidifier","Under-voltage brownout triggered by the surge strip","Corrosive ozone released from the Ethernet cable jacket"],
+"Standard household vacuums build massive static electricity charges inside plastic hoses and nozzles as dry dust rushes past—discharging directly into exposed motherboard components when held near circuit boards. Technicians should clean PC dust using ESD-safe anti-static vacuums or short upright blasts of compressed air outdoors (while holding fan blades still so they do not spin-generate reverse voltage or ruin bearings). Exam tip: ordinary vacuum + dead PC = ESD damage; use an ESD-safe vacuum or compressed air.",
+["Dehumidifiers lower moisture rather than raising it, and do not explain vacuuming damage.","A surge suppressor manages wall voltage spikes rather than static buildup in a vacuum hose.","Plastic Ethernet cable jackets do not release ozone or damage cleaned motherboard chips."]],
+
+["4.5","A company closes an old branch office and packs 35 CRT monitors, 20 swollen laptop batteries, and 14 expired UPS lead-acid batteries. What is the ONLY compliant disposal approach?",null,
+"Send items to a certified e-waste/hazardous recycler",["Drop all monitors and batteries in the office dumpster","Smash glass tubes outdoors to save shipping box space","Seal swollen batteries inside airtight cardboard bins"],
+"Old CRT monitors contain toxic lead and phosphor coatings, while damaged lithium-ion and expired lead-acid batteries pose chemical-leak, heavy-metal, and thermal-runaway fire hazards. Environmental laws prohibit discarding these items into regular landfill trash—they must be turned over to a certified e-waste or hazardous-waste recycler with documented disposal records. Crushing glass tubes disperses toxic lead dust outdoors, and sealing swollen batteries tightly inside boxes raises ignition risk. Exam tip: batteries, CRTs, and toner always require certified recycling.",
+["Putting lead-acid batteries and CRTs in normal trash violates environmental waste laws.","Breaking CRT tubes releases hazardous leaded glass and toxic phosphor dust into the air.","Packing swollen lithium batteries together tightly raises puncture and fire hazards."]],
+
+// ===== 4.6 Prohibited content, privacy, licensing, policy (4) =====
+["4.6","While imaging a failing laptop belonging to a departing employee, a technician spots files that appear to contain illegal/prohibited material. What is the technician's correct FIRST action following incident-response and legal procedure?",null,
+"Stop, isolate PC, notify management",["Delete the suspicious files to protect company storage","Copy the files onto a personal USB stick to examine","Confront the employee directly on the office floor"],
+"Upon encountering suspected illegal or prohibited content, technicians must immediately stop accessing/opening further files, preserve the system untouched (isolate from the network without modifying timestamps), document what was seen, and escalate immediately to management/HR/legal—who engage law enforcement if appropriate and authorize forensic imaging using proper chain of custody. Deleting files destroys evidence; copying them to personal drives puts the technician in legal jeopardy; confronting the user risks tampering. Exam tip: suspected illegal content = stop, preserve, document, notify management/HR/legal (chain of custody).",
+["Deleting suspicious files destroys potential legal evidence and violates chain of custody.","Copying illegal files to a personal drive may constitute unlawful possession or tampering.","Confronting the suspect risks flight, violence, or destruction of additional evidence."]],
+
+["4.6","A forensic specialist prepares to seize a workstation after a suspected financial fraud event. Referring to the exhibit log, which order of volatility correctly sequences data capture from most volatile to least volatile?",
+`Forensic Capture Request — Workstation FIN-09
+  Evidence Items to Preserve:
+    [A] System RAM & active network connections
+    [B] Local NVMe SSD full bit-level drive image
+    [C] Archival tape/cloud backup snapshots
+    [D] CPU cache and live register state`,
+"D -> A -> B -> C (registers, RAM, SSD, archive)",["C -> B -> A -> D (archive, SSD, RAM, registers)","B -> C -> D -> A (SSD, archive, registers, RAM)","A -> B -> D -> C (RAM, SSD, registers, archive)"],
+"The order of volatility mandates collecting the most fleeting data first before power loss or normal activity overwrites it: (1) CPU registers and cache (`D`), (2) system RAM and live network sockets/processes (`A`), (3) local persistent storage/NVMe SSD via bit-level forensic image (`B`), and (4) remote/archival backups and logs (`C`). Always document every handoff in the chain-of-custody log (who, what, when, where, hashes, signatures). Exam tip: most volatile first = CPU/RAM -> swap/temp -> disk image -> archival backups.",
+["Starting with archival tapes risks losing live RAM keys and network state if the PC powers off.","Imaging the SSD first alters or overlooks live volatile memory and active CPU state.","Capturing RAM before CPU cache reverses the fastest-changing layer of volatility."]],
+
+["4.6","A medical clinic stores patient visit charts alongside credit card receipts from copay terminals. Which TWO regulatory/data categories directly apply to protecting those two datasets?",null,
+["HIPAA / PHI rules governing protected health information","PCI DSS standards governing payment cardholder data"],
+["Open-source GPL copyleft licenses covering public software","Digital Rights Management (DRM) blocking MP3 playback","Mutual Non-Disclosure Agreements (MNDAs) for home Wi-Fi"],
+"Patient medical records constitute Protected Health Information (PHI) regulated in the U.S. under HIPAA, while credit/debit card numbers and copay transactions fall under PCI DSS (Payment Card Industry Data Security Standard). Both require strict encryption, access controls, auditing, and retention policies. Open-source GPL covers code distribution, DRM protects commercial media copyrights, and MNDAs are bilateral business confidentiality contracts. Exam tip: health charts = PHI/HIPAA; card numbers = PCI DSS; SSN/passport = PII.",
+["Open-source GPL governs software redistribution rights rather than patient or card data.","DRM restricts copying digital movies or music rather than regulating medical or card data.","MNDAs protect confidential business talks between two partners, not statutory PCI/HIPAA."]],
+
+["4.6","A graphic designer downloads a personal home-edition photo editor onto a corporate workstation to complete client billable work, bypassing IT's corporate subscription pool and clicking past the login banner. Which TWO policy/licensing concepts are directly violated?",null,
+["EULA personal-use versus commercial/corporate licensing terms","Acceptable Use Policy (AUP) shown on the splash screen"],
+["Chain-of-custody evidence transfer seal documentation","Order of volatility tracking for volatile CPU registers","Hazardous waste SDS/MSDS binder storage compliance"],
+"Many 'free for personal use' EULAs explicitly forbid commercial or corporate production use, exposing the employer to licensing audits and fines—corporate seats must be properly licensed (perpetual or subscription). Bypassing company rules on installed software also breaches the Acceptable Use Policy (AUP) displayed on login splash screens. Chain of custody, volatility order, and SDS binders belong to forensics and safety rather than licensing or AUP. Exam tip: personal vs corporate license mismatch = EULA violation; splash screen rules = AUP.",
+["Chain of custody tracks physical/digital forensic evidence handoffs, not software licenses.","Order of volatility sequences forensic capture steps rather than enforcing install policies.","SDS binders explain chemical hazards like toner/batteries rather than licensing agreements."]],
+
+// ===== 4.7 Communication techniques and professionalism (4) =====
+["4.7","A frustrated finance director walks into the IT office yelling that a payroll freeze just cost her team an entire afternoon. Which technician response BEST reflects professionalism and de-escalation?",null,
+"Listen actively and stay calm",["Interrupt to list every ticket ahead of hers firmly","Mirror her tone so she understands IT feels stressed","Use deep kernel acronyms to prove technical mastery"],
+"When handling upset or angry customers, professional technicians stay calm and empathetic, practice active listening without interrupting, validate the business disruption, avoid defensive blame or confusing technical jargon, ask concise open-ended questions to gather facts quickly, and communicate realistic timelines and follow-up plans. Interrupting, mirroring hostility, or reciting deep technical acronyms only escalates conflict and damages IT credibility. Exam tip: angry customer equals calm tone, active listening, plain language, and clear follow-up expectations.",
+["Interrupting an upset user escalates anger and breaks trust before facts are understood.","Matching hostility turns a support interaction into a personal conflict and looks unprofessional.","Dumping heavy jargon frustrates non-technical leaders instead of explaining clear progress."]],
+
+["4.7","While repairing a VP's laptop on-site, a technician notices a confidential draft layoff spreadsheet left open on the desk and gets three personal text alerts on her phone. Which TWO actions uphold professionalism and confidentiality?",null,
+["Avoid reading/exposing confidential papers and keep discreet","Silence personal distractions and stay focused on the repair"],
+["Photograph the spreadsheet as proof the desk stayed messy","Check personal texts aloud while the VP explains symptoms","Show up 25 minutes late to keep expectations flexible"],
+"Respecting confidential materials—never reading, photographing, or repeating sensitive documents left on a user's desk—and silencing personal phones or distractions directly preserve trust and professional integrity during on-site repairs. Arriving punctually, dressing appropriately for the workplace, showing cultural sensitivity, and documenting outcomes clearly round out strong support etiquette. Photographing HR layoff drafts is a severe privacy breach, checking personal messages shows disrespect, and tardiness erodes reliability. Exam tip: protect desk confidentiality and avoid distractions.",
+["Photographing confidential HR spreadsheets constitutes an unauthorized privacy breach.","Checking personal messages during a visit signals disrespect and invites diagnostic errors.","Being on time is a core professionalism standard; arriving late erodes customer confidence."]],
+
+["4.7","A user who speaks English as a second language submits a vague ticket saying 'computer broken.' Which communication style helps the technician gather accurate facts respectfully and quickly?",null,
+"Use polite, open-ended questions",["Ask yes/no jargon in overly technical language","Use idioms and slang to keep language casual","Close the ticket requesting clearer language"],
+"Asking calm, patient, open-ended questions—such as 'What were you doing just before the screen changed?' or 'What exact message appeared on screen?'—using simple, jargon-free words respects cultural and language differences and gathers accurate diagnostic context far faster than abrupt yes/no grilling. Avoiding idioms, sarcasm, and slang prevents misinterpretation across languages, while closing vague tickets outright leaves the customer unsupported and hurts trust. Exam tip: vague ticket equals patient, open-ended, jargon-free questions.",
+["Rapid jargon-heavy yes/no questions confuse non-technical users and miss key context.","Idioms and slang often fail to translate clearly across cultures and create misunderstanding.","Closing tickets abruptly without assisting shows poor service and delays fixing the problem."]],
+
+["4.7","Before finishing a lengthy migration call, the technician summarizes the fix, asks the customer if anything else seems off, confirms when follow-up monitoring ends, and logs all details cleanly in the ticket. Why is setting expectations and documenting follow-up critical?",null,
+"Eliminates surprises and ensures clear verified closure",["Bypasses SLA timers for every future company incident","Allows the technician to skip testing any changes","Replaces the need to keep OS patches up to date"],
+"Setting clear expectations—for example, confirming exactly when you will follow up to verify stability—paired with accurate ticket documentation builds lasting user trust, eliminates surprises over unresolved timelines, verifies that fixes held under real work conditions, and equips teammates with complete history if the issue reappears. Clear communication works alongside SLA targets, change validation, and ongoing patching rather than replacing them. Exam tip: great closeout means verify satisfaction, document results, and state follow-up timing.",
+["Setting follow-up expectations supports SLAs rather than bypassing contractual commitments.","Clear communication complements testing changes and never replaces technical validation.","Customer follow-up records do not substitute for ongoing operating system security patching."]],
+
+// ===== 4.8 Basics of scripting (4) =====
+["4.8","A Windows technician wants to automate nightly cleanup tasks, query Active Directory users, and configure system services natively using object-based cmdlets. Which script file extension matches that native Windows scripting tool?",null,
+".ps1 (PowerShell script)",[".sh (Linux/macOS shell script)",".bat (legacy Command Prompt batch)",".vbs (older VBScript engine)"],
+"PowerShell scripts use the `.ps1` extension and pass structured .NET objects (rather than raw text strings) between cmdlets, making them the modern Windows standard for automation, service checks, updates, drive mapping, and AD management. `.sh` is used on Linux/macOS shells (Bash), `.bat` runs legacy Windows Command Prompt commands, and `.vbs` is legacy VBScript (deprecated by Microsoft). Exam tip: `.ps1` = PowerShell; `.bat` = CMD batch; `.sh` = Bash/Linux; `.py` = Python; `.js` = JavaScript; `.vbs` = legacy VBScript.",
+[".sh targets POSIX/Linux/macOS shells such as Bash rather than native AD cmdlets.",".bat executes basic legacy Command Prompt commands without PowerShell object pipelines.",".vbs is legacy VBScript being deprecated in favor of PowerShell for modern Windows admin."]],
+
+["4.8","An administrator receives a forwarded email attachment named `cleanup_temp.ps1` from an unknown vendor and wonders whether to run it on a file server. Reviewing the script snippet in the exhibit, what is the PRIMARY risk if executed blindly?",
+`# cleanup_temp.ps1 (excerpt)
+$paths = @("C:\\Temp", "D:\\Finance\\Archive")
+foreach ($p in $paths) {
+    Remove-Item -Path "$p\\*" -Recurse -Force -ErrorAction SilentlyContinue
+}
+Restart-Computer -Force`,
+"Unintended mass deletion and forced server reboot",["It merely prints read-only free disk space statistics","It encrypts only personal browser bookmarks silently","It safely repairs corrupted Windows system binaries"],
+"Line-by-line inspection reveals the script recursively deletes EVERY file inside `C:\\Temp` AND `D:\\Finance\\Archive` while silencing errors (`SilentlyContinue`), then immediately forces a reboot (`Restart-Computer -Force`). Running unverified or poorly reviewed scripts is a major operational and security risk: unintentional settings changes, crashes, mass deletions, downtime, or hidden malware execution. Always read, understand, and test scripts in a sandbox first! Exam tip: never run unknown scripts on production systems—inspect code for destructive commands like recursive deletes, forced reboots, or silent error suppression.",
+["Nothing in the excerpt measures free space; Remove-Item deletes files recursively.","It executes destructive deletion and reboot commands rather than modifying bookmarks.","No system-file repair command such as sfc or DISM appears anywhere in the snippet."]],
+
+["4.8","A macOS/Linux administrator writes a quick script starting with `#!/bin/bash` to rotate old application logs and check mounted disk space each morning via cron. Which file extension and purpose fit best?",null,
+".sh script automating routine backups and log tasks",[".ps1 script managing Windows Group Policy consoles",".vbs script updating legacy Internet Explorer bars",".bat script mapping SMB printers on Ubuntu laptops"],
+"Shell scripts on Linux and macOS commonly begin with a shebang interpreter line (`#!/bin/bash`), use the `.sh` extension, and automate repetitive tasks such as log rotation, scheduled backups, file transfers, unattended installs, and system health checks via cron or systemd timers. `.ps1` targets Windows PowerShell, `.vbs` is legacy Windows VBScript, and `.bat` runs Windows Command Prompt commands rather than native Linux shells. Exam tip: `#!/bin/bash` equals `.sh` Linux/macOS; cmdlets equal `.ps1` PowerShell.",
+[".ps1 scripts belong to PowerShell environments rather than standard Bash cron scripts.",".vbs is legacy Windows scripting unrelated to Linux/macOS Bash log rotation.",".bat files are interpreted by Windows Command Prompt rather than native Ubuntu shells."]],
+
+["4.8","Which cross-platform general-purpose scripting language uses `.py` files and is widely favored for parsing log files, automating API requests, and collecting inventory data across Windows, macOS, and Linux?",null,
+"Python (.py)",["Batch (.bat)","VBScript (.vbs)","Command (.cmd)"],
+"Python (`.py`) is a versatile cross-platform scripting language running natively on Windows, macOS, and Linux. Its readable syntax and extensive standard libraries make it a favorite for IT log parsing, REST API automation, backups, network checks, and inventory gathering. By contrast, `.bat`, `.cmd`, and `.vbs` belong strictly to Windows scripting hosts rather than cross-platform server automation. Exam tip: cross-platform automation with `.py` equals Python; web or Node.js scripting uses `.js` JavaScript.",
+[".bat runs strictly inside Windows Command Prompt environments rather than Linux/macOS.",".vbs is a legacy Windows scripting host language being phased out by Microsoft.",".cmd is a Windows command-script extension lacking cross-platform Python libraries."]],
+
+// ===== 4.9 Remote access technologies (4) =====
+["4.9","A Linux systems administrator needs to connect securely over an encrypted command-line session to configure a headless Ubuntu server across the internet, replacing unencrypted Telnet. Which protocol should be used?",null,
+"SSH (TCP port 22) with key-based authentication",["VNC without encryption over public port 5900","Telnet (TCP port 23) with shared root logins","RDP directly exposed on router WAN port 3389"],
+"SSH (Secure Shell, TCP port 22) encrypts interactive command-line administration, tunneling, and file transfers (`scp`/`sftp`), completely replacing plaintext Telnet (TCP 23). Pairing SSH with key-based authentication and disabled direct root login drastically improves security. Unencrypted VNC, Telnet, and WAN-exposed RDP expose passwords or sessions directly to eavesdropping and brute-force attacks. Exam tip: encrypted Linux/network CLI = SSH (22); plaintext legacy CLI = Telnet (23); Windows GUI remote desktop = RDP (3389).",
+["Unencrypted VNC exposes graphical desktop traffic and passwords over the public internet.","Telnet sends usernames, passwords, and commands in clear text, inviting credential theft.","Exposing RDP port 3389 straight to the internet invites automated brute-force compromise."]],
+
+["4.9","A managed service provider (MSP) supports 450 endpoints across twelve small businesses—pushing silent patches, gathering inventory telemetry, running maintenance scripts, and launching attended screen-sharing sessions from one central console. Which tool category is this?",null,
+"Remote Monitoring and Management (RMM) platform",["Standalone consumer webcam chat application","Unsecured peer-to-peer FTP directory server","Static analog VGA KVM cable on a lobby desk"],
+"RMM (Remote Monitoring and Management) platforms allow MSPs and internal IT teams to track endpoint health continuously, push silent OS and third-party patches, run scheduled maintenance scripts, maintain hardware/software inventory, and start attended or unattended screen-sharing and file-transfer sessions from one unified dashboard. Consumer video apps, plain FTP directories, and local analog VGA KVM switches cannot deliver centralized fleet monitoring or automated patching. Exam tip: MSP patching, alerts, and remote support mean RMM.",
+["Consumer video chat tools lack silent patch deployment, scripting, and fleet telemetry.","Plain FTP only transfers files unencrypted without monitoring or remote desktop control.","A local VGA KVM switch controls adjacent rack machines physically, not 450 remote PCs."]],
+
+["4.9","A technician inspects the remote-access firewall policy in the exhibit before approving a contractor's Windows support setup. Which change MUST be made to eliminate the biggest security exposure?",
+`Remote Access Policy — Contractor Support
+  Target Host   : FIN-APPSRV01 (10.30.5.14)
+  Protocol      : RDP (TCP 3389) — OPEN TO 0.0.0.0/0 (Any Internet IP)
+  Auth          : Single-factor password only
+  VPN Required  : No`,
+"Close public 3389; require VPN plus MFA first",["Change SSH port 22 to 23 so packets move faster","Turn off TLS encryption on RDP to save server CPU","Grant local Domain Admin rights to every contractor"],
+"Exposing RDP (TCP 3389) directly to `0.0.0.0/0` (the entire public internet) with single-factor password auth is one of the top initial-access vectors for ransomware! Closing the public rule and requiring contractors to connect over an encrypted VPN tunnel (with MFA) before reaching RDP—plus least-privilege accounts—closes the hole immediately. Switching to Telnet (23), disabling encryption, or widening admin rights makes security far worse. Exam tip: never expose RDP/VNC/WinRM directly to the internet—put them behind VPN + MFA.",
+["Port 23 is unencrypted Telnet and exposes plaintext credentials rather than helping RDP.","Disabling encryption exposes session content and credentials without stopping public scans.","Granting broad Domain Admin violates least privilege and magnifies breach blast radius."]],
+
+["4.9","A support engineer needs to manage graphical desktops on virtual machines running inside a Linux KVM hypervisor using a lightweight protocol built for smooth VM video/audio redirection, while another admin executes remote PowerShell commands on Windows servers over HTTP/HTTPS. Which pair matches those tools?",null,
+"SPICE and WinRM",["Telnet for Linux VM graphics; FTP for shells","DNS for Linux VM audio; SMTP for commands","DHCP for desktop sharing; ICMP for scripting"],
+"SPICE (Simple Protocol for Independent Computing Environments) streams graphical desktop sessions, audio, and USB redirection efficiently for virtualized environments (such as Linux KVM/QEMU), while WinRM (Windows Remote Management) enables remote scripting and PowerShell execution across Windows machines (TCP 5985 HTTP / 5986 HTTPS). Telnet, FTP, DNS, SMTP, DHCP, and ICMP serve entirely different networking roles. Exam tip: VM graphics on KVM = SPICE; remote PowerShell/Windows mgmt = WinRM; cross-platform GUI share = VNC.",
+["Telnet is plaintext CLI only, and FTP moves files rather than executing PowerShell sessions.","DNS resolves hostnames and SMTP relays email; neither streams desktops or runs scripts.","DHCP leases IP addresses and ICMP sends diagnostics rather than remote management."]],
+
+// ===== 4.10 Basic artificial intelligence (AI) concepts (4) =====
+["4.10","A help desk analyst uses a public web-based generative AI chatbot to rewrite an incident summary and pastes an unredacted customer spreadsheet containing full names, addresses, and account numbers into the prompt. Which core risk does this create?",null,
+"Sensitive data exposure",["Overclocking public servers and local GPUs","Converting NTFS partitions into public FAT32","Eliminating public software licensing checks"],
+"Public generative AI chatbots operate on external third-party cloud platforms. Pasting unredacted customer PII, credentials, proprietary blueprints, or confidential incident records into prompts risks sensitive data exposure, privacy-law or NDA breaches, retention in vendor logs, and potential exposure during human review or model training cycles. Organizations reduce risk with redaction rules, DLP guardrails, acceptable-use training, and approved private enterprise AI tenants offering contractual zero-training guarantees. Exam tip: never paste PII or secrets into public AI tools.",
+["Sending text to a web chatbot runs on remote servers and does not overclock local GPUs.","Web prompts never convert or modify local disk file systems such as NTFS or FAT32.","Software license compliance remains fully required regardless of using AI tools."]],
+
+["4.10","An intern asks an AI assistant for exact Windows registry keys to resolve an obscure printer crash. The assistant confidently invents three non-existent registry paths and cites a fake Microsoft KB article number. What AI limitation occurred?",null,
+"Hallucination producing confident fabricated facts",["Perfect accuracy verified against live documentation","Data encryption preventing registry key discovery","Plagiarism policy enforcement inside the browser"],
+"AI hallucination occurs when a generative language model outputs plausible-sounding yet completely fabricated details—such as invented CLI commands, non-existent KB article numbers, or fake Windows registry paths—delivered with high confidence. Because models predict probable tokens rather than checking live authoritative sources, technicians MUST validate AI-suggested paths, commands, and citations against official documentation and test inside a sandbox before editing production workstations. Exam tip: outdated real facts mean stale training data; confident invented facts mean hallucination.",
+["The fabricated KB numbers and keys are false, proving the answer is inaccurate, not verified.","Nothing was encrypted; the model simply generated plausible-sounding false text.","Plagiarism involves copying existing work unattributed, not inventing fake technical paths."]],
+
+["4.10","A university IT team integrates an AI drafting helper inside its campus email and document suite. Which TWO policies promote responsible, trustworthy workplace AI usage?",null,
+["Verify AI outputs for accuracy, bias, and source reliability","Require human review and disclose AI use per policy"],
+["Paste unredacted student health records into free chatbots","Submit unverified AI text verbatim as original legal advice","Disable plagiarism checks and audit logs across the suite"],
+"Responsible AI integration pairs appropriate-use/plagiarism rules with human-in-the-loop verification: staff must check outputs for accuracy, hidden bias, hallucinations, and reliable citations, while adhering to privacy rules (never feeding sensitive/regulated data to unapproved public tools) and transparent disclosure policies. Pasting student health data breaks privacy laws, treating unverified outputs as legal advice invites liability, and removing audit logs erases accountability. Exam tip: trust but verify—accuracy, bias, privacy, human review, and appropriate-use policy.",
+["Entering unredacted health records into public tools violates privacy laws and campus policy.","Unverified AI text can hallucinate critical legal claims and should never be sent blindly.","Removing plagiarism and audit controls weakens academic integrity and accountability."]],
+
+["4.10","An engineering firm compares hosting a private internal AI assistant inside its own cloud tenant against letting employees use free public AI websites for reviewing proprietary product blueprints. Why is the private deployment preferred?",null,
+"Keeps source data controlled under corporate privacy rules",["Guarantees zero bias and zero hallucinations forever","Removes every requirement to patch host servers","Eliminates the need for any user login or MFA"],
+"Private or enterprise AI deployments keep company prompts, engineering blueprints, and indexed knowledge inside approved organizational boundaries backed by contractual zero-training commitments, SSO/MFA access controls, audit logging, and vetted internal source repositories. That architecture preserves confidentiality and compliance far better than free public chatbots. However, private models can still hallucinate facts or show bias, and their underlying servers and apps still require regular patching and authentication. Exam tip: private AI improves privacy, not infallibility.",
+["Private hosting improves data privacy, not perfect infallibility—bias and hallucinations remain.","Servers and cloud tenants hosting private AI still need regular patching and hardening.","Enterprise AI deployments require stronger IAM, SSO, and MFA—never anonymous access."]]
+);
 
 </script>
 <script>

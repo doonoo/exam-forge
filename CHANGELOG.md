@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.22.0 (2026-12-21) — 514 new practice questions across all four exams
+
+- Added **514 original, objective-mapped practice questions** across all four games (2,162 total), including **109 new exhibit questions** and **115 new "Choose two" questions**, all appended after existing content so saved progress, question indices and On Call follow-ups stay intact.
+- **CompTIA Network+ (N10-009):** +100 questions (4 per objective across all 25 objectives; now **654** questions, 112 exhibits, 56 Choose-two).
+- **CompTIA A+ Core 1 (220-1201):** +135 questions (5 per objective across all 27 objectives; now **438** questions, 45 exhibits, 33 Choose-two).
+- **CompTIA A+ Core 2 (220-1202):** +144 questions (4 per objective across all 36 objectives; now **546** questions, 49 exhibits, 40 Choose-two).
+- **CompTIA Security+ (SY0-801):** +135 questions (5 per objective across all 27 objectives; now **524** questions, 62 exhibits, 54 Choose-two).
+- Every new question includes a detailed explanation (70+ words) and rationale for every wrong option, with zero new giveaways added across any exam.
+- **Android build 32** with rebuilt exam pages and updated question counts in the picker and README.
+
 ## 1.21.1 (2026-12-21) — Engine, lab and save bug fixes
 
 - **Achievements and themes.** Collector now unlocks as soon as 4 themes are available, and Network+ learners can unlock Green Screen and Bench Pro through Config Labs and Network Lab tickets.
