@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.21.1 (2026-12-21) — Engine, lab and save bug fixes
+
+- **Achievements and themes.** Collector now unlocks as soon as 4 themes are available, and Network+ learners can unlock Green Screen and Bench Pro through Config Labs and Network Lab tickets.
+- **Hands-on and CLI labs.** Network Lab ignores stray fault clicks before moving to the fix step. Config Lab keeps `allowed vlan all` intact on `add` and handles `show spanning-tree vlan` on switches without a MAC address. Windows and Linux terminal labs now handle `cd ..` at drive roots, `net use /delete` with no mapped drives, bare-wildcard `del *.*`, `find /` and `du -sh /`, `grep -v`/`-c`, and missing operands on `chmod`/`chown`/`grep`.
+- **Practice, Tutor and Subnet Sprint.** Multi-select Tutor questions now let you deselect a choice before grading. Streak-freeze milestones reset after a broken streak. Untouched Sim PBQs in mock exams no longer record phantom misses in objective stats. Subnet Sprint preserves its `spBest` default on reset and stops its timer cleanly when navigating away.
+- **Saves, quests and music.** Reset progress now recovers from an unreadable local save, the home Continue banner skips an empty Review quest, and the top-bar Next track button advances tracks without popping open the music modal.
+- **Android build 31** with matching rebuilt exam pages and 9 new regression checks (`13a`–`13i`).
+
 ## 1.21.0 (2026-12-19) — On Call
 
 - Play **24 new troubleshooting cases** across all four games. Find **On Call** at the top of **Troubleshooting Cases**. Each ticket includes four decisions, with fresh evidence and feedback for every choice. The evidence stays visible when you retry.
