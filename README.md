@@ -17,42 +17,57 @@
 </p>
 
 <p align="center">
-  <a href="docs/media/exam-forge-trailer.mp4"><img src="docs/media/exam-forge-trailer.gif" width="800" alt="Exam Forge trailer: the exam picker, practice questions with explanations, a Config Lab terminal, a Boss Battle, a Network Lab ticket, a Linux terminal lab and a Security+ lesson"></a><br>
-  <sub>34-second trailer · <a href="docs/media/exam-forge-trailer.mp4">watch the full-quality MP4</a></sub>
+  <a href="docs/media/exam-forge-trailer.mp4"><img src="docs/media/exam-forge-trailer.gif" width="800" alt="Exam Forge trailer: the exam picker, a practice question with explanations, a Config Lab terminal, a Break/Fix ticket, mock exam tools, a Boss Battle and the Cram Sheet"></a><br>
+  <sub>47-second trailer · <a href="docs/media/exam-forge-trailer.mp4">watch the full-quality MP4</a></sub>
 </p>
 
 > **Unofficial.** Exam Forge is a free, non-commercial study aid. It is not affiliated with, sponsored by or endorsed by CompTIA or any other certification body. CompTIA, Network+ and other certification names are trademarks of their respective owners, used here only to say which exam the material helps you prepare for.
 
+## Why use it
+
+- **2,160+ original questions.** After every answer you see why it's right and why each other option is wrong.
+- **Real command-line practice.** Type commands on simulated Cisco-style switches and routers, Windows and Linux.
+- **Break/Fix tickets.** Something random is broken. Find it, fix only that, then explain the cause in your own words.
+- **Full mock exams.** 90 questions with a timer, PBQs, flagging, option strikethrough and a scratchpad. Pause and resume any time.
+- **A plan for your weak spots.** Coach, spaced review of missed questions, a readiness score and a printable Cram Sheet.
+- **Free and private.** No ads, no account, no paywall. Your progress stays on your device.
+
 ## Exams
 
-| Exam | Status |
-|---|---|
-| **CompTIA Network+ (N10-009)** | ✅ Ready |
-| **CompTIA A+ Core 1 (220-1201)** | ✅ Ready |
-| **CompTIA A+ Core 2 (220-1202)** | ✅ Ready |
-| **CompTIA Security+ (SY0-801, V8)** | ✅ Ready |
-| More exams | Planned: [help add one](https://github.com/doonoo/exam-forge/blob/main/CONTRIBUTING.md) |
+| Exam | Questions | Hands-on labs | Break/Fix tickets | Troubleshooting cases |
+|---|---|---|---|---|
+| **CompTIA Network+** (N10-009) | 654 | 23 Config Labs + 15 Network Lab tickets | 6 | 27 |
+| **CompTIA A+ Core 1** (220-1201) | 438 | 8 settings + 6 command-line | 3 | 16 |
+| **CompTIA A+ Core 2** (220-1202) | 546 | 12 settings + 11 command-line | 3 | 16 |
+| **CompTIA Security+** (SY0-801, V8) | 524 | 6 settings + 4 command-line + 3 interactive PBQs | 3 | 18 |
+
+Every exam also has a study guide for all of its official objectives, PBQ sims, flashcards and a 90-question mock exam. Want another exam? [Help add one](https://github.com/doonoo/exam-forge/blob/main/CONTRIBUTING.md).
 
 ## Screenshots
 
 | | |
 |---|---|
-| ![Pick an exam](docs/media/01-all-exams.png) <br><sub>Four CompTIA exams in one app</sub> | ![Network+ home](docs/media/02-netplus-home.png) <br><sub>Home: Continue button, streaks, weekly XP and daily quests</sub> |
-| ![Exam-style question](docs/media/03-question.png) <br><sub>Exam-style questions with exhibits</sub> | ![Explanation](docs/media/04-explained.png) <br><sub>Every answer explained, including why each wrong option is wrong</sub> |
-| ![Config Lab](docs/media/05-configlab.png) <br><sub>Config Lab: type real IOS-style commands</sub> | ![Boss Battle](docs/media/06-boss.png) <br><sub>Boss Battle with HP bars</sub> |
-| ![Network Lab](docs/media/07-netlab.png) <br><sub>Network Lab: troubleshoot a broken network</sub> | ![Linux terminal lab](docs/media/08-aplus-terminal.png) <br><sub>A+ Core 2 Linux and Windows terminal labs</sub> |
-| ![Security+ lesson](docs/media/09-secplus-study.png) <br><sub>Lessons for every official objective</sub> | <img src="docs/media/10-mobile-home.png" width="220" alt="Phone layout"> <br><sub>Works on phones too (website or Android app)</sub> |
+| ![Explanation](docs/media/04-explained.png) <br><sub>Every answer explained, including why each wrong option is wrong</sub> | ![Config Lab](docs/media/05-configlab.png) <br><sub>Config Lab: type real IOS-style commands</sub> |
+| ![Break/Fix ticket](docs/media/12-breakfix.png) <br><sub>Break/Fix: hunt down a rogue service on a Linux server</sub> | ![Mock exam tools](docs/media/11-mock-tools.png) <br><sub>Mock exam with strikethrough and a scratchpad</sub> |
+| ![Cram Sheet](docs/media/13-cram-sheet.png) <br><sub>Cram Sheet built from your weakest objectives</sub> | ![Network+ home](docs/media/02-netplus-home.png) <br><sub>Home: streak, weekly XP, exam countdown and daily quests</sub> |
 
-### What's in the Network+ game
+<details>
+<summary><b>More screenshots</b></summary>
 
-- **Study guide** for all 25 official objectives. Every bullet in the objectives is taught, with scenarios and common traps.
-- **654 original practice questions** (112 with exhibits and 56 "Choose two" questions). Each one has a detailed explanation, including why every wrong answer is wrong.
-- **Exam-style practice:** exhibits, "Choose two" questions, performance-based questions (PBQs), and a 90-question mock exam with flag-and-review. One of each mock's PBQs is a live Config Lab terminal, like the real exam's simulations.
-- **Hands-on labs:** 23 **Config Labs** where you type real commands on Cisco IOS-style switches and routers (VLANs, trunks, static routes, OSPF, LACP, NAT/PAT, STP root bridge, router-on-a-stick, FHRP, ACLs, port security, hardening, DHCP snooping, AAA, monitoring, IPv6), plus vendor-neutral wireless, cloud and DNS consoles. 6 **Break/Fix tickets** (a working network with one random fault: find it with show commands, fix only that, then name the root cause to close the ticket), an optional **real-gear mode** (no live checkmarks, IOS-style errors and `?` help, you submit when you think you're done), 15 Network Lab troubleshooting tickets with a clickable topology and a simulated terminal, a typed-answer subnetting trainer, a VLSM subnet planner and a 90-second Subnet Sprint.
-- **27 troubleshooting cases** with step-by-step decisions, including subnet boundaries, VLAN trunks, Wi-Fi channels, flow data, load balancing and DNS. There are also 15 PBQ sims including firewall rule order and packet filtering puzzles.
-- Network+ runs on the same engine as the other exams (since 1.13.0), so it has the same look and every shared feature below.
+| | |
+|---|---|
+| ![Boss Battle](docs/media/06-boss.png) <br><sub>Boss Battle with HP bars</sub> | ![Network Lab](docs/media/07-netlab.png) <br><sub>Network Lab: troubleshoot a broken network</sub> |
+| ![Linux terminal lab](docs/media/08-aplus-terminal.png) <br><sub>A+ Core 2 Linux and Windows terminal labs</sub> | ![Security+ lesson](docs/media/09-secplus-study.png) <br><sub>Lessons for every official objective</sub> |
+| ![Exam picker](docs/media/01-all-exams.png) <br><sub>Four CompTIA exams in one app, with your progress on each</sub> | <img src="docs/media/10-mobile-home.png" width="220" alt="Phone layout"> <br><sub>Works on phones too (website or Android app)</sub> |
 
-### Shared by every game
+</details>
+
+## What's inside
+
+Click a section to open it.
+
+<details>
+<summary><b>Features in every game</b></summary>
 
 **On Call** is at the top of **Troubleshooting Cases**. Each exam has six tickets. Read the evidence, make four decisions, then choose **Try the follow-up** to apply the same skill to a different problem. Your case stars and follow-up score are separate. The 24 follow-ups also appear in regular practice. See the [case topics and technical references](https://github.com/doonoo/exam-forge/blob/main/docs/on-call.md).
 
@@ -62,7 +77,48 @@
 - **Track:** pass estimate, score and readiness charts, objective heatmap, bank coverage bar, and exam-day countdown (plus readiness, streak, countdown and paused mock badges right on the exam picker).
 - **Feel:** 8 themes, text size, 16 offline music tracks (lo-fi, chiptune, synthwave, ambient, dubstep, techno, drum & bass, trance, piano, rock, punk, blues, boom bap, trap, G-funk and a boss theme) with a player (favorites, playlist, genre shuffles, Auto: Mix, previous/next), sound effects that climb with your combo, and full arcade effects (hit pops, combo callouts, Boss Battle arena, rank stamps).
 
-### What's in the Security+ game
+</details>
+
+<details>
+<summary><b>CompTIA Network+ (N10-009)</b></summary>
+
+- **Study guide** for all 25 official objectives. Every bullet in the objectives is taught, with scenarios and common traps.
+- **654 original practice questions** (112 with exhibits and 56 "Choose two" questions). Each one has a detailed explanation, including why every wrong answer is wrong.
+- **Exam-style practice:** exhibits, "Choose two" questions, performance-based questions (PBQs), and a 90-question mock exam with flag-and-review. One of each mock's PBQs is a live Config Lab terminal, like the real exam's simulations.
+- **Hands-on labs:** 23 **Config Labs** where you type real commands on Cisco IOS-style switches and routers (VLANs, trunks, static routes, OSPF, LACP, NAT/PAT, STP root bridge, router-on-a-stick, FHRP, ACLs, port security, hardening, DHCP snooping, AAA, monitoring, IPv6), plus vendor-neutral wireless, cloud and DNS consoles. 6 **Break/Fix tickets** (a working network with one random fault: find it with show commands, fix only that, then name the root cause to close the ticket), an optional **real-gear mode** (no live checkmarks, IOS-style errors and `?` help, you submit when you think you're done), 15 Network Lab troubleshooting tickets with a clickable topology and a simulated terminal, a typed-answer subnetting trainer, a VLSM subnet planner and a 90-second Subnet Sprint.
+- **27 troubleshooting cases** with step-by-step decisions, including subnet boundaries, VLAN trunks, Wi-Fi channels, flow data, load balancing and DNS. There are also 15 PBQ sims including firewall rule order and packet filtering puzzles.
+
+</details>
+
+<details>
+<summary><b>CompTIA A+ Core 1 (220-1201)</b></summary>
+
+- **Study guide** for all 27 official 220-1201 objectives, with key points, deep dives, scenarios, common traps and a checklist for each one.
+- **438 original practice questions** (45 with exhibits like ipconfig output, RAID status and printer status pages, plus 33 "Choose two" questions), weighted like the exam (mobile devices, networking, hardware, virtualization and cloud, hardware and network troubleshooting). Every question explains the right answer and why each wrong answer is wrong.
+- **8 hands-on labs** where you work real-looking settings screens: UEFI setup for Windows 11 and Hyper-V, a compatible PC build, securing a SOHO router, setting up a company phone, deploying a multifunction printer, a malware-sandbox VM, a RAID 6 array with a hot spare, and fixing a PC's IPv4 settings with live ping and nslookup results. Labs link from the Study Guide, Practice and missed questions, and every mock exam includes one as a PBQ.
+- **6 command-line labs** that use the same simulator as Core 2: fix a hand-typed static IP with netsh, find where the internet breaks (ping/tracert), work around a dead DNS server, back up a failing drive before checking it (SMART, robocopy, chkdsk), clear a stuck print queue (net stop/start spooler) and move a laptop to 5 GHz Wi-Fi (netsh wlan).
+- **3 Break/Fix terminal tickets (9 randomized faults):** static IPv4 conflict/gateway/DNS issues, DHCP APIPA / dead DNS / stale DNS cache, and conference room Wi-Fi / stuck print queue / stopped Print Spooler service.
+- **16 troubleshooting cases** including failed upgrades, display problems, private printing, cable tracing, dock compatibility, mobile sync, RAID failures and Wi-Fi dropouts.
+- **10 PBQ sims** (ports, connectors, RAID, tools, printers, cloud and VMs, DNS/DHCP, internet types, hardware symptoms, display problems) and a **90-question, 90-minute mock exam** with 3 PBQs, flag-and-review and a scaled score.
+- **Modes:** Practice by domain or objective, Quick 10, Boss Battle, Rapid Fire, a mistakes pile that brings missed questions back after 1 and 3 days, and flashcards for ports, acronyms and key facts.
+
+</details>
+
+<details>
+<summary><b>CompTIA A+ Core 2 (220-1202)</b></summary>
+
+- **Study guide** for all 36 official 220-1202 objectives: operating systems, security, software troubleshooting and operational procedures.
+- **546 original practice questions** (49 with exhibits like netstat, Event Viewer and NTFS permissions, plus 40 "Choose two" questions), weighted like the exam (28/28/23/21), each explaining why every wrong answer is wrong.
+- **Command-line simulator:** 11 terminal labs where you type real commands. Windows: ipconfig, ping, nslookup, netstat, tasklist/taskkill, gpupdate, gpresult, net use, net user, net start/stop, sc query, sfc, DISM, chkdsk, diskpart and robocopy. Linux: chmod, chown, sudo, apt, systemctl, df, du, grep, passwd -S and /etc/hosts with tee.
+- **3 Break/Fix terminal tickets (9 randomized faults):** Windows workstation triage (rogue connection, active Guest, corrupt system store), Ubuntu web workstation down (stopped nginx, full `/var`, wrong `deploy.sh` permissions), and domain policy/shares/DNS issues (pending GPO, stale mapped drive, stale DNS cache).
+- **16 troubleshooting cases** covering Windows startup, macOS recovery, Linux file permissions, shared folders, offline OneDrive files, AI-assisted support, mobile incidents and customer communication.
+- **12 settings labs:** Active Directory onboarding, writing a good ticket, a change request, securing remote access, plus: lock down a shared Windows PC, set share and NTFS permissions with live effective-access results, put the SOHO malware removal steps in order, configure a traveling laptop's networking, build an MDM policy, harden a browser, plan a backup schedule, and fix Linux permissions and /etc/hosts.
+- **10 PBQ sims** (Windows tools, commands, Linux commands, file systems, malware, social engineering, data destruction, backups, remote access, script types), flashcards for Windows/macOS/Linux tools, acronyms and key facts, and a 90-question mock exam with a lab PBQ.
+
+</details>
+
+<details>
+<summary><b>CompTIA Security+ (SY0-801)</b></summary>
 
 - **Study guide** for all 27 official SY0-801 (V8) objectives, including the new AI threats objective (2.6), weighted like the exam (16/24/19/27/14).
 - **524 original practice questions** (62 with exhibits such as sign-in logs, SPF and DMARC records, firewall rule bases, nmap output, a CVSS vector, certificate details and risk tables, plus 54 "Choose two" questions). Every explanation is detailed (about 90 words): why the right answer is right, why each wrong answer is wrong, and an exam tip.
@@ -74,26 +130,7 @@
 - **18 security cases** covering phishing, ransomware, data exposure, access reviews, supplier assessments, monitoring gaps, recovery exercises and automated ticket handling.
 - **15 PBQ sims** (control types and categories, threat actors, malware, indicators of compromise, email security, resilience, data protection, risk treatment, agreements, access control models, AI threats, incident response phases, secure protocols, data sources), five cheat sheets, flashcards for secure ports, acronyms and tools, and a 90-question mock exam.
 
-### What's in the A+ Core 2 game
-
-- **Study guide** for all 36 official 220-1202 objectives: operating systems, security, software troubleshooting and operational procedures.
-- **546 original practice questions** (49 with exhibits like netstat, Event Viewer and NTFS permissions, plus 40 "Choose two" questions), weighted like the exam (28/28/23/21), each explaining why every wrong answer is wrong.
-- **Command-line simulator:** 11 terminal labs where you type real commands. Windows: ipconfig, ping, nslookup, netstat, tasklist/taskkill, gpupdate, gpresult, net use, net user, net start/stop, sc query, sfc, DISM, chkdsk, diskpart and robocopy. Linux: chmod, chown, sudo, apt, systemctl, df, du, grep, passwd -S and /etc/hosts with tee.
-- **3 Break/Fix terminal tickets (9 randomized faults):** Windows workstation triage (rogue connection, active Guest, corrupt system store), Ubuntu web workstation down (stopped nginx, full `/var`, wrong `deploy.sh` permissions), and domain policy/shares/DNS issues (pending GPO, stale mapped drive, stale DNS cache).
-- **16 troubleshooting cases** covering Windows startup, macOS recovery, Linux file permissions, shared folders, offline OneDrive files, AI-assisted support, mobile incidents and customer communication.
-- **12 settings labs:** Active Directory onboarding, writing a good ticket, a change request, securing remote access, plus: lock down a shared Windows PC, set share and NTFS permissions with live effective-access results, put the SOHO malware removal steps in order, configure a traveling laptop's networking, build an MDM policy, harden a browser, plan a backup schedule, and fix Linux permissions and /etc/hosts.
-- **10 PBQ sims** (Windows tools, commands, Linux commands, file systems, malware, social engineering, data destruction, backups, remote access, script types), flashcards for Windows/macOS/Linux tools, acronyms and key facts, and a 90-question mock exam with a lab PBQ.
-
-### What's in the A+ Core 1 game
-
-- **Study guide** for all 27 official 220-1201 objectives, with key points, deep dives, scenarios, common traps and a checklist for each one.
-- **438 original practice questions** (45 with exhibits like ipconfig output, RAID status and printer status pages, plus 33 "Choose two" questions), weighted like the exam (mobile devices, networking, hardware, virtualization and cloud, hardware and network troubleshooting). Every question explains the right answer and why each wrong answer is wrong.
-- **8 hands-on labs** where you work real-looking settings screens: UEFI setup for Windows 11 and Hyper-V, a compatible PC build, securing a SOHO router, setting up a company phone, deploying a multifunction printer, a malware-sandbox VM, a RAID 6 array with a hot spare, and fixing a PC's IPv4 settings with live ping and nslookup results. Labs link from the Study Guide, Practice and missed questions, and every mock exam includes one as a PBQ.
-- **6 command-line labs** that use the same simulator as Core 2: fix a hand-typed static IP with netsh, find where the internet breaks (ping/tracert), work around a dead DNS server, back up a failing drive before checking it (SMART, robocopy, chkdsk), clear a stuck print queue (net stop/start spooler) and move a laptop to 5 GHz Wi-Fi (netsh wlan).
-- **3 Break/Fix terminal tickets (9 randomized faults):** static IPv4 conflict/gateway/DNS issues, DHCP APIPA / dead DNS / stale DNS cache, and conference room Wi-Fi / stuck print queue / stopped Print Spooler service.
-- **16 troubleshooting cases** including failed upgrades, display problems, private printing, cable tracing, dock compatibility, mobile sync, RAID failures and Wi-Fi dropouts.
-- **10 PBQ sims** (ports, connectors, RAID, tools, printers, cloud and VMs, DNS/DHCP, internet types, hardware symptoms, display problems) and a **90-question, 90-minute mock exam** with 3 PBQs, flag-and-review and a scaled score.
-- **Modes:** Practice by domain or objective, Quick 10, Boss Battle, Rapid Fire, a mistakes pile that brings missed questions back after 1 and 3 days, and flashcards for ports, acronyms and key facts.
+</details>
 
 ## How to use it
 
@@ -108,6 +145,10 @@
 After the first visit, the website also works offline.
 
 **Your progress** is saved on your device only. Nothing is sent anywhere. To move to another device, or to keep a backup, use **Backup & restore all exams** on the exam picker (one JSON file for all four exams) or **Save & Backup** inside each game. Single-exam files are tied to one exam. For older files without an exam identifier, check the filename before confirming. **Undo last restore** brings back the previous local save.
+
+## Found a mistake?
+
+If a question is wrong or unclear, or you have an idea for a feature, [open an issue](https://github.com/doonoo/exam-forge/issues/new). For a question, include the exam and the question text. Feedback has already shaped features like the "explain it in your own words" step in Break/Fix tickets.
 
 ## Content rules
 
