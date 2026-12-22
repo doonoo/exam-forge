@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.24.1 (2026-12-22) — Change confidence tags after answering
+
+- **Tag confidence after the fact:** you can now click `😎 Sure`, `🤔 Unsure`, or `🎲 Guessing` (or press `S`, `U`, `G`) *after* answering a question while viewing the explanation. Switching tags cleanly updates your calibration totals, lucky-guess readiness adjustment, and Review Mistakes pile (and switching back to `Sure` restores the exact post-grade Review state).
+- **Android build 37** with rebuilt exam pages and 1 new regression check (`17a`).
+
 ## 1.24.0 (2026-12-22) — Standard & IPv4 Subnetting Calculators
 
 - **Built-in Standard Calculator (`🧮 Calc`):** available from the top bar on every screen, inside Practice/Boss/Mock/Custom round toolbars beside `📝 Notes`, and in Reference. Safe offline expression parser supporting `+ − × ÷ ^ % ( )`, unary `±`, `2ˣ`, `√`, implicit multiplication, keyboard input (isolated from active round shortcuts; `Escape` closes), recent history chips, automatic `HEX`/`BIN` readout for 32-bit integers, clipboard copy, and **→ Notes** to append results directly to your round scratchpad.

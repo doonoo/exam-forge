@@ -591,7 +591,7 @@ html.light .calckey.eq{color:#fff}
     <button class="sync snd skip" onclick="muNext()" title="Next track" aria-label="Next track">⏭</button><button id="sndbtn" class="sync snd" onclick="fxPanel()" title="Sound &amp; effects"><span class="eq"><i></i><i></i><i></i><i></i></span>🎵</button>
   </header>
   <main id="app"></main>
-  <div class="foot">Unofficial study game for the CompTIA Security+ (SY0-801) exam. All questions are original. Not affiliated with or endorsed by CompTIA. CompTIA and Security+ are trademarks of CompTIA, Inc. · <a href="../../index.html">All exams</a> · Free &amp; open source · v1.24.0</div>
+  <div class="foot">Unofficial study game for the CompTIA Security+ (SY0-801) exam. All questions are original. Not affiliated with or endorsed by CompTIA. CompTIA and Security+ are trademarks of CompTIA, Inc. · <a href="../../index.html">All exams</a> · Free &amp; open source · v1.24.1</div>
 </div>
 <div id="modal"></div>
 <div id="toast"></div>
@@ -6521,20 +6521,73 @@ function weekKey(t){const d=new Date(t||Date.now());const day=(d.getDay()+6)%7;d
 
 /* ---------------- confidence tags ---------------- */
 const tagRound=()=>R&&!R.nav&&!R.rapid&&S.conf!==false;
-function setConf(k){const q=R&&R.qs[R.i];if(!q||q.answered)return;q.conf=k;["sure","unsure","guess"].forEach(x=>{const b=document.getElementById("cf_"+x);if(b&&b.classList)b.classList.toggle("on",x===k)})}
+function confNoteText(q,changed){
+  if(!q)return "";
+  if(q.ok&&!q.gen&&q.conf==="guess")return "🎲 Right, but a guess: added to Review so it sticks.";
+  if(q.ok&&!q.gen&&q.conf==="unsure")return "🤔 Right, but you weren't sure: added to Review so it sticks.";
+  if(changed){
+    if(q.ok&&!q.gen&&q.conf==="sure")return q._missAfterGrade?"😎 Updated to Sure.":"😎 Updated to Sure (removed from Review).";
+    return `${{sure:"😎 Sure",unsure:"🤔 Unsure",guess:"🎲 Guessing"}[q.conf]} — confidence updated.`;
+  }
+  return "";
+}
+function renderConfUi(q,changed){
+  ["sure","unsure","guess"].forEach(x=>{const b=document.getElementById("cf_"+x);if(b&&b.classList)b.classList.toggle("on",x===q.conf)});
+  if(q.answered){
+    const lbl=document.getElementById("conflbl");if(lbl)lbl.textContent="How sure were you?";
+    const note=document.getElementById("confnote");
+    if(note){const msg=confNoteText(q,changed);note.textContent=msg;if(note.style)note.style.display=msg?"":"none"}
+  }
+}
+function setConf(k){
+  if(!["sure","unsure","guess"].includes(k))return;
+  const q=R&&R.qs[R.i];if(!q||R.finished)return;
+  if(!q.answered){q.conf=k;renderConfUi(q,false);return}
+  if(!q.confGraded||q.confGraded===k)return;
+  const prev=q.confGraded;
+  S.cf[prev].n=Math.max(0,S.cf[prev].n-1);
+  if(q.ok)S.cf[prev].ok=Math.max(0,S.cf[prev].ok-1);
+  S.cf[k].n++;
+  if(q.ok)S.cf[k].ok++;
+  if(q.ok&&!q.gen){
+    if(prev!=="guess"&&k==="guess")S.luck++;
+    else if(prev==="guess"&&k!=="guess")S.luck=Math.max(0,(S.luck||0)-1);
+    if(k!=="sure")addMiss(q);
+    else{
+      const idx=S.miss.findIndex(m=>m.key===q.key);
+      if(q._missAfterGrade){
+        if(idx>=0)S.miss[idx]=Object.assign({},q._missAfterGrade);
+        else S.miss.push(Object.assign({},q._missAfterGrade));
+      }else if(idx>=0)S.miss.splice(idx,1);
+    }
+  }
+  q.conf=k;q.confGraded=k;
+  renderConfUi(q,true);
+  save();
+}
 const _showQPlus=showQ;showQ=function(){
   if(R&&R.lives!=null)R.name="Survival "+"❤️".repeat(Math.max(0,R.lives));
   if(roundClosed())return;
   _showQPlus();if(!R||R.nav||R.finished)return;const q=R.qs[R.i];
-  if(tagRound()){q.conf=q.conf||"sure";app.innerHTML=app.innerHTML.replace('<div id="after"></div>',`<div class="row conf" id="confrow"><span class="sub" style="font-size:13px">How sure are you?</span>${[["sure","😎 Sure","S"],["unsure","🤔 Unsure","U"],["guess","🎲 Guessing","G"]].map(([k,l,h])=>`<button class="chip ${q.conf===k?"on":""}" id="cf_${k}" onclick="setConf('${k}')" title="Key ${h}">${l}</button>`).join("")}</div><div id="after"></div>`)}
+  if(tagRound()){q.conf=q.conf||"sure";app.innerHTML=app.innerHTML.replace('<div id="after"></div>',`<div class="row conf" id="confrow"><span class="sub" id="conflbl" style="font-size:13px">How sure are you?</span>${[["sure","😎 Sure","S"],["unsure","🤔 Unsure","U"],["guess","🎲 Guessing","G"]].map(([k,l,h])=>`<button class="chip ${q.conf===k?"on":""}" id="cf_${k}" onclick="setConf('${k}')" title="Key ${h}">${l}</button>`).join("")}</div><div id="after"></div>`)}
   if(R.qlimit&&!R.rapid){
     app.innerHTML=app.innerHTML.replace('<div class="prompt">',`<div class="timer"><i id="tbar"></i></div><div class="prompt">`);
     startQuestionTimer(q,R.qlimit*1000);
   }
-  const kh=keyHandler;keyHandler=e=>{if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName||""))return;if(!q.answered&&tagRound()&&/^[sug]$/i.test(e.key)){setConf({s:"sure",u:"unsure",g:"guess"}[e.key.toLowerCase()]);return}if(kh)kh(e)}};
+  const kh=keyHandler;keyHandler=e=>{if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName||""))return;if(tagRound()&&!R.finished&&/^[sug]$/i.test(e.key)){setConf({s:"sure",u:"unsure",g:"guess"}[e.key.toLowerCase()]);return}if(kh)kh(e)}};
 const _gradePlus=grade;grade=function(q,picks){const before=R?R.points||0:0,conf=tagRound()?(q.conf||"sure"):null;_gradePlus(q,picks);if(!R)return;
-  if(conf){const c=S.cf[conf];c.n++;if(q.ok)c.ok++;const tagged=S.cf.sure.n+S.cf.unsure.n+S.cf.guess.n;if(tagged>=50)award("calib");
-    if(q.ok&&conf!=="sure"&&!q.gen){addMiss(q);if(conf==="guess")S.luck++;const a=document.getElementById("after");if(a)a.innerHTML=`<div class="sub" style="margin-bottom:6px">${conf==="guess"?"🎲 Right, but a guess":"🤔 Right, but you weren't sure"}: added to Review so it sticks.</div>`+a.innerHTML}}
+  if(conf){
+    const _em=S.miss.find(m=>m.key===q.key);q._missAfterGrade=_em?Object.assign({},_em):null;
+    q.conf=conf;q.confGraded=conf;
+    const c=S.cf[conf];c.n++;if(q.ok)c.ok++;const tagged=S.cf.sure.n+S.cf.unsure.n+S.cf.guess.n;if(tagged>=50)award("calib");
+    if(q.ok&&conf!=="sure"&&!q.gen){addMiss(q);if(conf==="guess")S.luck++}
+    const lbl=document.getElementById("conflbl");if(lbl)lbl.textContent="How sure were you?";
+    const msg=confNoteText(q,false);
+    const a=document.getElementById("after");
+    if(a)a.innerHTML=`<div id="confnote" class="sub" style="margin-bottom:6px${msg?"":";display:none"}">${esc(msg)}</div>`+a.innerHTML;
+    const note=document.getElementById("confnote");
+    if(note){note.textContent=msg;if(note.style)note.style.display=msg?"":"none"}
+  }
   if(R.rapid){if(q.ok&&R.fever)R.points+=R.points-before;if(R.streak>=10&&!R.fever&&q.ok){R.fever=true;award("fever");toast("🔥 FEVER! Double points until you miss");qev("fever",1)}if(!q.ok)R.fever=false}
   if(R.lives!=null&&!q.ok){R.lives--;if(R.lives<=0){const a=document.getElementById("after");if(a)a.innerHTML=a.innerHTML.replace(/<button class="btn" onclick="nextQ\(\)">[^<]*<\/button>/,`<button class="btn" onclick="endRound()">Game over: see results</button>`)}}
   qev("ans",1);if(q.ok)qev("ok",1);qev("streak",R.streak,true);if(R.kind==="review"&&q.ok)qev("review",1);save()};

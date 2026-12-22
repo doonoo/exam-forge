@@ -948,6 +948,54 @@ async function main(){
     return [detail.every(x=>x.opened && x.isolated && x.subnetTab && x.closed),detail];
   });
 
+  check('17a','Confidence tags can be changed after answering (click or S/U/G) and cleanly reconcile calibration, luck, and Review pile',()=>{
+    const g2=environment();
+    let globalKey=null;
+    g2.ctx.document.addEventListener=(ev,fn)=>{if(ev==='keydown'){globalKey=fn;g2.ctx.globalKey=fn;}};
+    g2.run(scripts('exams/'+exams[0]+'/index.html'));
+    const r=g2.run(`(()=>{
+      const pickRight=q=>{if(q.multi){q.cs.forEach(i=>answer(i));submitMulti()}else answer(q.cs[0])};
+      const pickWrong=q=>{const ws=q.opts.map((_,i)=>i).filter(i=>!q.cs.includes(i));if(q.multi){ws.slice(0,q.cs.length).forEach(i=>answer(i));submitMulti()}else answer(ws[0])};
+      startRound('quick',{dom:'all',obj:'',drills:false,type:'written'});
+      const q=R.qs[0];
+      pickRight(q);
+      const afterDefault=S.cf.sure.n===1 && S.cf.sure.ok===1 && S.cf.guess.n===0 && S.luck===0 && !S.miss.some(m=>m.key===q.key);
+      globalKey({key:'g',target:{tagName:'BODY'}});
+      const afterGuess=q.conf==='guess' && S.cf.sure.n===0 && S.cf.sure.ok===0 && S.cf.guess.n===1 && S.cf.guess.ok===1 && S.luck===1 && S.miss.some(m=>m.key===q.key);
+      setConf('guess');
+      const idem=S.cf.guess.n===1 && S.cf.guess.ok===1 && S.luck===1;
+      setConf('unsure');
+      const afterUnsure=q.conf==='unsure' && S.cf.guess.n===0 && S.cf.unsure.n===1 && S.cf.unsure.ok===1 && S.luck===0 && S.miss.some(m=>m.key===q.key);
+      setConf('sure');
+      const backSure=q.conf==='sure' && S.cf.unsure.n===0 && S.cf.sure.n===1 && S.cf.sure.ok===1 && S.luck===0 && !S.miss.some(m=>m.key===q.key);
+      // Pre-seeded review question should restore stepped box/due on switch back to sure
+      nextQ();
+      const q2=R.qs[R.i];
+      S.miss.push({key:q2.key,box:0,due:0});
+      pickRight(q2);
+      const mStepped=S.miss.find(m=>m.key===q2.key);
+      const steppedOk=!!mStepped && mStepped.box===1 && mStepped.due>0;
+      setConf('guess');
+      const mGuess=S.miss.find(m=>m.key===q2.key);
+      const guessReset=!!mGuess && mGuess.box===0 && mGuess.due===0 && S.luck===1;
+      setConf('sure');
+      const mRestored=S.miss.find(m=>m.key===q2.key);
+      const restoredOk=!!mRestored && mRestored.box===1 && mRestored.due>0 && S.luck===0;
+      // Wrong answer changed from sure to guess must not add luck
+      nextQ();
+      const q3=R.qs[R.i];
+      const sureBefore=S.cf.sure.n;
+      const guessBefore=S.cf.guess.n;
+      const guessOkBefore=S.cf.guess.ok;
+      pickWrong(q3);
+      setConf('guess');
+      const wrongOk=S.cf.sure.n===sureBefore && S.cf.guess.n===guessBefore+1 && S.cf.guess.ok===guessOkBefore && S.luck===0 && S.miss.some(m=>m.key===q3.key);
+      return {afterDefault,afterGuess,idem,afterUnsure,backSure,steppedOk,guessReset,restoredOk,wrongOk};
+    })()`);
+    const ok=Object.values(r).every(Boolean);
+    return [ok,r];
+  });
+
   for(const q of results)console.log(q.status.padEnd(5),q.id.padEnd(3),q.description,'\n         '+JSON.stringify(q.detail));
   const fail=results.filter(x=>x.status==='FAIL').length,errors=results.filter(x=>x.status==='ERROR').length;
   console.log(`\n${results.length} checks, ${results.length-fail-errors} passed, ${fail} failed, ${errors} harness errors`);
