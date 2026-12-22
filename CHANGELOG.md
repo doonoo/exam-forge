@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.23.2 (2026-12-22) — Daylight theme works again
+
+- **Daylight is a real light theme.** Its colors were lost when Network+ features moved to the shared engine, so picking it left the screen dark in every game. It now has a full light palette with readable text contrast. Terminals and exhibits stay dark on purpose. The Claude edition already had a working Daylight theme.
+- **Easier to read in every theme:** theme picker badges show their label, and untried objectives in the Coach heatmap are legible.
+- **Study Guide list** no longer shows raw `<b>` tags in the previews.
+- **Android build 35** with rebuilt exam pages and 2 new regression checks (`15b`, `15c`).
+
 ## 1.23.1 (2026-12-22) — Text boxes follow your theme
 
 - **Text boxes match the theme.** The scratchpad, the "explain it in your own words" boxes in Break/Fix tickets, and the box for pasting a backup code were bright white on the dark theme. They now use your theme's colors, with a highlighted border while you type.

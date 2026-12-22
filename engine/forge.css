@@ -316,8 +316,31 @@ body.fever .timer i{background:linear-gradient(90deg,#ff6b6b,#ffb547)!important}
 .cal{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
 .btaunt{margin-top:8px;font-size:12px;font-style:italic;color:var(--red);animation:enter .3s ease both}
 .arena.rage{border-color:rgba(255,80,80,.7);box-shadow:0 0 22px rgba(255,80,80,.35)}.arena.rage .bsprite:not(.hit):not(.atk):not(.dead){animation:gbob .6s ease-in-out infinite;filter:drop-shadow(0 0 10px rgba(255,60,60,.9))}
+html.light{color-scheme:light;
+  --bg:#f3f6fb; --panel:#ffffff; --panel2:#eef2f8; --line:#d3dbe9;
+  --text:#18202f; --muted:#526079; --accent:#077460; --accent2:#2563c4;
+  --amber:#8f5600; --red:#c02b2b; --green:#0f7540;
+}
+/* Terminals, exhibits and ACL listings stay dark in Daylight, so they keep the dark palette inside. */
+html.light :is(.log,.fwacl,.nlterm){
+  --panel:#111a2e; --panel2:#17223b; --line:#25334f; --text:#e7ecf5; --muted:#8a98b4; --accent:#3ee6c4; --accent2:#5aa9ff;
+  --amber:#ffb547; --red:#ff6b6b; --green:#3ee68a;
+}
+html.light :is(.ng,.tstep,.scaled,.scq,.tt,.hpb){border-color:var(--line)}
+html.light .chk details.ci{border-bottom-color:var(--line)}
+html.light .tutin{border-color:var(--line);background:var(--panel2)}
+html.light .tt{background:var(--panel2)}
+html.light :is(.mcard .bar,.quest .bar,.hpb){background:var(--line)}
+html.light .rstars i:not(.on){color:var(--line)}
+html.light .mode:is(.m0,.m4,.m7,.m8,.m9,.m10,.m11,.mP,.mR,.mC,.mL) .ic{color:#18202f}
+html.light .mode.m0 .ic{background:#d3dbe9}
+html.light .mode.mT .ic{color:#fff;background:linear-gradient(135deg,#5b3fd6,#0f7540)}
+html.light .hc.on{color:#fff}
+.hc:not(.on){color:var(--muted)}
 html.light body{background-image:radial-gradient(circle at 15% -10%,rgba(11,154,128,.10),transparent 40%),radial-gradient(circle at 110% 10%,rgba(47,111,214,.10),transparent 40%)}
-html.light .btn:not(.ghost){color:#fff}html.light .gfx.call small,html.light .gfx.pop small{color:#fff}
+html.light .btn:not(.ghost){color:#fff}
+html.light :is(.gfx.call,.gfx.pop,.fxpop,.xpfloat),html.light :is(.gfx.call,.gfx.pop) small{text-shadow:0 0 4px #fff,0 0 10px #fff,0 0 18px #fff}
+html.light :is(.gfx.call,.gfx.pop) small{color:var(--text)}html.light .gfx.pop.dmg{color:var(--red)}
 @media (max-width:560px){.hc span{display:none}.nlterm{height:240px}}
 /* v26: favorites, skip button */
 .plrow{display:flex;align-items:center;justify-content:space-between;gap:6px}.plrow .tgl{flex:1}

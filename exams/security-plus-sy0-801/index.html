@@ -338,8 +338,31 @@ body.fever .timer i{background:linear-gradient(90deg,#ff6b6b,#ffb547)!important}
 .cal{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
 .btaunt{margin-top:8px;font-size:12px;font-style:italic;color:var(--red);animation:enter .3s ease both}
 .arena.rage{border-color:rgba(255,80,80,.7);box-shadow:0 0 22px rgba(255,80,80,.35)}.arena.rage .bsprite:not(.hit):not(.atk):not(.dead){animation:gbob .6s ease-in-out infinite;filter:drop-shadow(0 0 10px rgba(255,60,60,.9))}
+html.light{color-scheme:light;
+  --bg:#f3f6fb; --panel:#ffffff; --panel2:#eef2f8; --line:#d3dbe9;
+  --text:#18202f; --muted:#526079; --accent:#077460; --accent2:#2563c4;
+  --amber:#8f5600; --red:#c02b2b; --green:#0f7540;
+}
+/* Terminals, exhibits and ACL listings stay dark in Daylight, so they keep the dark palette inside. */
+html.light :is(.log,.fwacl,.nlterm){
+  --panel:#111a2e; --panel2:#17223b; --line:#25334f; --text:#e7ecf5; --muted:#8a98b4; --accent:#3ee6c4; --accent2:#5aa9ff;
+  --amber:#ffb547; --red:#ff6b6b; --green:#3ee68a;
+}
+html.light :is(.ng,.tstep,.scaled,.scq,.tt,.hpb){border-color:var(--line)}
+html.light .chk details.ci{border-bottom-color:var(--line)}
+html.light .tutin{border-color:var(--line);background:var(--panel2)}
+html.light .tt{background:var(--panel2)}
+html.light :is(.mcard .bar,.quest .bar,.hpb){background:var(--line)}
+html.light .rstars i:not(.on){color:var(--line)}
+html.light .mode:is(.m0,.m4,.m7,.m8,.m9,.m10,.m11,.mP,.mR,.mC,.mL) .ic{color:#18202f}
+html.light .mode.m0 .ic{background:#d3dbe9}
+html.light .mode.mT .ic{color:#fff;background:linear-gradient(135deg,#5b3fd6,#0f7540)}
+html.light .hc.on{color:#fff}
+.hc:not(.on){color:var(--muted)}
 html.light body{background-image:radial-gradient(circle at 15% -10%,rgba(11,154,128,.10),transparent 40%),radial-gradient(circle at 110% 10%,rgba(47,111,214,.10),transparent 40%)}
-html.light .btn:not(.ghost){color:#fff}html.light .gfx.call small,html.light .gfx.pop small{color:#fff}
+html.light .btn:not(.ghost){color:#fff}
+html.light :is(.gfx.call,.gfx.pop,.fxpop,.xpfloat),html.light :is(.gfx.call,.gfx.pop) small{text-shadow:0 0 4px #fff,0 0 10px #fff,0 0 18px #fff}
+html.light :is(.gfx.call,.gfx.pop) small{color:var(--text)}html.light .gfx.pop.dmg{color:var(--red)}
 @media (max-width:560px){.hc span{display:none}.nlterm{height:240px}}
 /* v26: favorites, skip button */
 .plrow{display:flex;align-items:center;justify-content:space-between;gap:6px}.plrow .tgl{flex:1}
@@ -529,7 +552,7 @@ input[type=range]{accent-color:var(--accent);flex:1}
     <button class="sync snd skip" onclick="muNext()" title="Next track" aria-label="Next track">⏭</button><button id="sndbtn" class="sync snd" onclick="fxPanel()" title="Sound &amp; effects"><span class="eq"><i></i><i></i><i></i><i></i></span>🎵</button>
   </header>
   <main id="app"></main>
-  <div class="foot">Unofficial study game for the CompTIA Security+ (SY0-801) exam. All questions are original. Not affiliated with or endorsed by CompTIA. CompTIA and Security+ are trademarks of CompTIA, Inc. · <a href="../../index.html">All exams</a> · Free &amp; open source · v1.23.1</div>
+  <div class="foot">Unofficial study game for the CompTIA Security+ (SY0-801) exam. All questions are original. Not affiliated with or endorsed by CompTIA. CompTIA and Security+ are trademarks of CompTIA, Inc. · <a href="../../index.html">All exams</a> · Free &amp; open source · v1.23.2</div>
 </div>
 <div id="modal"></div>
 <div id="toast"></div>
@@ -4845,7 +4868,7 @@ function studyHome(q){stopTimer();keyHandler=null;window.scrollTo(0,0);q=(q||"")
   app.innerHTML=`<div class="topline"><button class="back" onclick="home()">← Home</button><span class="counter">${Object.keys(S.studied).length}/${OBJS.length} studied</span></div><h1>📖 Study Guide</h1>
   <p class="sub">Original notes for every official ${EXAM.code} objective, with the official checklist, scenarios and common traps.</p>
   <input class="ans" placeholder="Search the guide…" value="${esc(q)}" oninput="studyHome(this.value)" style="width:100%;margin:6px 0 10px">
-  ${Object.entries(DOMS).map(([d,v])=>{const os=OBJS.filter(([o])=>domOf(o)==d&&hit(o));if(!os.length)return "";return `<h2>${d}.0 ${v[0]} <span class="tag">${v[1]}%</span></h2><div class="slist">${os.map(([o,t])=>`<button class="scen" onclick="studyObj('${o}')"><div><div class="t">${o} ${esc(t)}</div><div class="d">${esc((L[o]&&L[o].sum)||"").slice(0,120)}…</div></div><span class="badge ${S.studied[o]?"done":""}">${S.studied[o]?"✔":acc(o)}</span></button>`).join("")}</div>`}).join("")}`;
+  ${Object.entries(DOMS).map(([d,v])=>{const os=OBJS.filter(([o])=>domOf(o)==d&&hit(o));if(!os.length)return "";return `<h2>${d}.0 ${v[0]} <span class="tag">${v[1]}%</span></h2><div class="slist">${os.map(([o,t])=>`<button class="scen" onclick="studyObj('${o}')"><div><div class="t">${o} ${esc(t)}</div><div class="d">${esc(strip((L[o]&&L[o].sum)||"").slice(0,120))}…</div></div><span class="badge ${S.studied[o]?"done":""}">${S.studied[o]?"✔":acc(o)}</span></button>`).join("")}</div>`}).join("")}`;
   const el=document.querySelector&&document.querySelector("input.ans");if(el&&q&&el.focus){el.focus();if(el.setSelectionRange)el.setSelectionRange(q.length,q.length)}}
 const acc=o=>{const s=S.obj[o];return s&&s.a?Math.round(s.c/s.a*100)+"%":"new"};
 function studyObj(o){stopTimer();keyHandler=null;window.scrollTo(0,0);const L=EXAM.lessons[o]||{},i=OBJS.findIndex(x=>x[0]===o),prev=OBJS[i-1],next=OBJS[i+1];const sims=EXAM.sims.filter(s=>s.obj===o);
@@ -6549,7 +6572,7 @@ function cgDom(d){CG.doms=CG.doms.includes(d)?CG.doms.filter(x=>x!==d):CG.doms.c
 function cgPreset(i){CG=JSON.parse(JSON.stringify(PRESETS[i][1]));customSetup()}
 
 /* ---------------- Coach ---------------- */
-function heatmap(){return `<div class="heat">${OBJS.map(([o,t])=>{const x=S.obj[o];const p=x&&x.a?x.c/x.a:null;const col=p==null?"var(--panel2)":p>=.8?"var(--green)":p>=.6?"var(--amber)":"var(--red)";return `<button class="hc" style="background:${col}" title="${esc(o+" "+t)}${p==null?"":" · "+Math.round(p*100)+"%"}" onclick="studyObj('${o}')">${o}</button>`}).join("")}</div><p class="sub" style="font-size:12px">Green 80%+ · amber 60–79% · red under 60% · grey not tried. Tap one to study it.</p>`}
+function heatmap(){return `<div class="heat">${OBJS.map(([o,t])=>{const x=S.obj[o];const p=x&&x.a?x.c/x.a:null;const col=p==null?"var(--panel2)":p>=.8?"var(--green)":p>=.6?"var(--amber)":"var(--red)";return `<button class="hc${p==null?"":" on"}" style="background:${col}" title="${esc(o+" "+t)}${p==null?"":" · "+Math.round(p*100)+"%"}" onclick="studyObj('${o}')">${o}</button>`}).join("")}</div><p class="sub" style="font-size:12px">Green 80%+ · amber 60–79% · red under 60% · grey not tried. Tap one to study it.</p>`}
 function coachHome(){stopTimer();keyHandler=null;window.scrollTo(0,0);const w=coachWeak(3);
   app.innerHTML=`<div class="topline"><button class="back" onclick="home()">← Home</button></div><h1>🧭 Coach</h1><p class="sub">Your three weakest objectives right now (accuracy with a small-sample correction). Study, practice, then take a 12-question round built from them.</p>
   ${w.map(x=>{const ls=typeof labsFor==="function"?labsFor(x.o):[],cs=typeof casesFor==="function"?casesFor(x.o):[];return `<div class="card"><b>${x.o}</b> ${esc(x.t)}<div class="sub" style="font-size:13px">${x.a?`${Math.round(x.p*100)}% of ${x.a} answered`:"Not tried yet"}</div>
@@ -6672,7 +6695,7 @@ const VARS=["bg","panel","panel2","line","text","muted","accent","accent2"];
 function applyTheme(){const de=document.documentElement;if(!de)return;const t=THEMES.find(x=>x.id===S.theme)||THEMES[0];if(de.classList)de.classList.toggle("light",t.id==="light");if(de.style&&de.style.setProperty)VARS.forEach(k=>{if(t.v&&t.v[k])de.style.setProperty("--"+k,t.v[k]);else if(de.style.removeProperty)de.style.removeProperty("--"+k)});
   const w=document.querySelector(".wrap");if(w&&w.style)w.style.zoom=S.ui.fs&&S.ui.fs!==1?S.ui.fs:""}
 function themeScreen(){stopTimer();keyHandler=null;window.scrollTo(0,0);app.innerHTML=`<div class="topline"><button class="back" onclick="home()">← Home</button></div><h1>🎨 Themes &amp; text size</h1>
-  <div class="modes">${THEMES.map(t=>{const ok=themeOk(t),on=S.theme===t.id,v=t.v&&t.v.bg?t.v:t.id==="light"?{bg:"#f4f7fb",accent:"#0b9a80",panel:"#fff"}:{bg:"#0a0f1d",accent:"#3ee6c4",panel:"#111a2e"};return `<button class="mode" ${ok?`onclick="setTheme('${t.id}')"`:"disabled"} style="background:${v.bg};border-color:${on?v.accent:"var(--line)"}"><span class="ic" style="color:${v.accent}">${ok?"🎨":"🔒"} THEME</span><h3 style="color:${t.id==="light"?"#111":"#fff"}">${ok?"":"🔒 "}${t.n}${on?" ✔":""}</h3><p style="color:${t.id==="light"?"#444":"#bbb"}">${ok?"Tap to use":themeNeed(t)}</p></button>`}).join("")}</div>
+  <div class="modes">${THEMES.map(t=>{const ok=themeOk(t),on=S.theme===t.id,v=t.v&&t.v.bg?t.v:t.id==="light"?{bg:"#f3f6fb",accent:"#077460",panel:"#fff"}:{bg:"#0a0f1d",accent:"#3ee6c4",panel:"#111a2e"};return `<button class="mode" ${ok?`onclick="setTheme('${t.id}')"`:"disabled"} style="background:${v.bg};border-color:${on?v.accent:"var(--line)"}"><span class="ic" style="color:${v.accent};background:${v.panel}">${ok?"🎨":"🔒"} THEME</span><h3 style="color:${t.id==="light"?"#111":"#fff"}">${ok?"":"🔒 "}${t.n}${on?" ✔":""}</h3><p style="color:${t.id==="light"?"#444":"#bbb"}">${ok?"Tap to use":themeNeed(t)}</p></button>`}).join("")}</div>
   <h2>Text size</h2><div class="row">${[[.9,"Small"],[1,"Normal"],[1.12,"Large"],[1.25,"Extra large"]].map(([f,l])=>`<button class="chip ${S.ui.fs===f?"on":""}" onclick="S.ui.fs=${f};save();applyTheme();themeScreen()">${l}</button>`).join("")}</div>`}
 function setTheme(id){const t=THEMES.find(x=>x.id===id);if(!t||!themeOk(t))return;S.theme=id;save();applyTheme();themeScreen()}
 const _hudPlus=hud;hud=function(){_hudPlus();applyTheme()};

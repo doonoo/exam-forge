@@ -858,6 +858,24 @@ async function main(){
     });
     return [out.every(x=>x.themed&&x.areas>=4&&x.allClassed),out];
   });
+  check('15b','Daylight defines the full palette and keeps terminals dark on every exam page',()=>{
+    const vars=['bg','panel','panel2','line','text','muted','accent','accent2','amber','red','green'];
+    const lum=h=>{const f=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*f[0]+.7152*f[1]+.0722*f[2]};
+    const ratio=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((p,q)=>q-p);return (x+.05)/(y+.05)};
+    const out=exams.map(e=>{
+      const page=read('exams/'+e+'/index.html'),rule=(page.match(/html\.light\{[^}]*\}/)||[''])[0],v={};
+      vars.forEach(k=>{const m=rule.match(new RegExp('--'+k+':(#[0-9a-f]{6})'));if(m)v[k]=m[1]});
+      const complete=vars.every(k=>v[k]);
+      const readable=complete&&['text','muted','accent','accent2','amber','red','green'].every(k=>['bg','panel','panel2'].every(b=>ratio(v[k],v[b])>=4.5));
+      return {e,complete,light:complete&&lum(v.bg)>.8,readable,terminalsDark:/html\.light :is\(\.log,\.fwacl,\.nlterm\)\{[^}]*--text:#e7ecf5/.test(page)};
+    });
+    return [out.every(x=>x.complete&&x.light&&x.readable&&x.terminalsDark),out];
+  });
+
+  check('15c','Study Guide previews contain no escaped HTML tags',()=>{
+    const out=exams.map((e,i)=>{const g=game(i);g.run('studyHome()');return !/&lt;\/?[a-z]+&gt;/i.test(g.run("app.innerHTML"))});
+    return [out.every(Boolean),out];
+  });
 
   for(const q of results)console.log(q.status.padEnd(5),q.id.padEnd(3),q.description,'\n         '+JSON.stringify(q.detail));
   const fail=results.filter(x=>x.status==='FAIL').length,errors=results.filter(x=>x.status==='ERROR').length;
