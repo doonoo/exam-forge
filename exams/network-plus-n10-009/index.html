@@ -81,6 +81,9 @@ h2{font-size:20px;margin:26px 0 10px}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:center}
 input.ans{flex:1;min-width:180px;font-family:var(--mono);font-size:18px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:11px 14px;outline:none}
 input.ans:focus{border-color:var(--accent)}
+textarea.ans{display:block;width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-family:var(--mono);font-size:14px;line-height:1.5;outline:none}
+textarea.ans:focus{border-color:var(--accent)}
+textarea.ans::placeholder{color:var(--muted);opacity:1}
 table.sn{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:14px;margin-top:10px}
 table.sn td{padding:6px 8px;border-bottom:1px solid var(--line)}
 table.sn td:first-child{color:var(--muted);font-family:var(--sans)}
@@ -526,7 +529,7 @@ input[type=range]{accent-color:var(--accent);flex:1}
     <button class="sync snd skip" onclick="muNext()" title="Next track" aria-label="Next track">⏭</button><button id="sndbtn" class="sync snd" onclick="fxPanel()" title="Sound &amp; effects"><span class="eq"><i></i><i></i><i></i><i></i></span>🎵</button>
   </header>
   <main id="app"></main>
-  <div class="foot">Unofficial study game for the CompTIA Network+ (N10-009) exam. All questions are original. Not affiliated with or endorsed by CompTIA. CompTIA and Network+ are trademarks of CompTIA, Inc. · <a href="../../index.html">All exams</a> · Free &amp; open source · v1.23.0</div>
+  <div class="foot">Unofficial study game for the CompTIA Network+ (N10-009) exam. All questions are original. Not affiliated with or endorsed by CompTIA. CompTIA and Network+ are trademarks of CompTIA, Inc. · <a href="../../index.html">All exams</a> · Free &amp; open source · v1.23.1</div>
 </div>
 <div id="modal"></div>
 <div id="toast"></div>

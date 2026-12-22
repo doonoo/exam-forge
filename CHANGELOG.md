@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.23.1 (2026-12-22) — Text boxes follow your theme
+
+- **Text boxes match the theme.** The scratchpad, the "explain it in your own words" boxes in Break/Fix tickets, and the box for pasting a backup code were bright white on the dark theme. They now use your theme's colors, with a highlighted border while you type.
+- **README:** short highlights, an exam comparison table, click-to-open details, a feedback link, and new screenshots and trailer.
+- **Android build 34** with rebuilt exam pages and 1 new regression check (`15a`).
+
 ## 1.23.0 (2026-12-22) — Bookmarks, mock resume, exam tools, Cram Sheet, all-in-one backup and Terminal Break/Fix
 
 - **Unseen filter, bank coverage & bookmarks:** track per-question seen status (`S.seen`) and bookmarks (`S.bm`) across Practice, Mock Exams, and Tutor. Filter by **Unseen only** or **Bookmarked** in Practice Setup and Custom Game, see bank coverage (`seen / total`) on Home, Practice, and Progress, and toggle `★ Save` directly on questions and missed-question reviews.

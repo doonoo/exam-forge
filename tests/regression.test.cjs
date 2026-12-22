@@ -850,6 +850,14 @@ async function main(){
     })()`);
     return [escClosed && caseRes.moved && caseRes.done && caseRes.enterAdvanced && tutRes.cardStep && tutRes.cardAdv && tutRes.qPicked && tutRes.qAdv,{escClosed,caseRes,tutRes}];
   });
+  check('15a','Text areas use theme colors on every exam page',()=>{
+    const out=exams.map(e=>{
+      const page=read('exams/'+e+'/index.html'),rule=(page.match(/textarea\.ans\{[^}]*\}/)||[''])[0];
+      const areas=page.match(/<textarea[^>]*>/g)||[];
+      return {e,themed:/background:var\(--panel2\)/.test(rule)&&/color:var\(--text\)/.test(rule),areas:areas.length,allClassed:areas.every(a=>/class="ans"/.test(a))};
+    });
+    return [out.every(x=>x.themed&&x.areas>=4&&x.allClassed),out];
+  });
 
   for(const q of results)console.log(q.status.padEnd(5),q.id.padEnd(3),q.description,'\n         '+JSON.stringify(q.detail));
   const fail=results.filter(x=>x.status==='FAIL').length,errors=results.filter(x=>x.status==='ERROR').length;
