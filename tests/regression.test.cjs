@@ -877,6 +877,77 @@ async function main(){
     return [out.every(Boolean),out];
   });
 
+  check('16a','Standard calculator parser, calcPress flow, history, HEX/BIN readout, and scratchpad export',()=>{
+    const g2=environment();
+    g2.run(scripts('exams/'+exams[0]+'/index.html'));
+    const r=g2.run(`(()=>{
+      const prec=calcEval('2+3*4').value===14;
+      const paren=calcEval('(2+3)*4').value===20;
+      const impl=calcEval('2(3+4)').value===14;
+      const pow1=calcEval('2^8-2').value===254;
+      const pow2=calcEval('2^3^2').value===512;
+      const unary=calcEval('-5+3').value===-2;
+      const sq=calcEval('sqrt(144)').value===12;
+      const pct=calcEval('200*15%').value===30;
+      const fp=calcEval('0.1+0.2').value===0.3;
+      const div0=!calcEval('5/0').ok;
+      const bad=!calcEval('2+*3').ok;
+      calcPress('C');calcPress('2');calcPress('5');calcPress('5');
+      const meta=calcNumMeta(255);
+      calcPress('+');calcPress('1');calcPress('=');
+      const dispOk=CALC.disp==='256' && CALC.hist.length===1 && CALC.hist[0].r==='256';
+      startRound('quick');
+      calcToNotes('255+1 = 256');
+      const padOk=R.notes.includes('255+1 = 256');
+      return {prec,paren,impl,pow1,pow2,unary,sq,pct,fp,div0,bad,meta,dispOk,padOk};
+    })()`);
+    const ok=r.prec && r.paren && r.impl && r.pow1 && r.pow2 && r.unary && r.sq && r.pct && r.fp && r.div0 && r.bad && r.meta==='HEX 0xFF · BIN 11111111' && r.dispOk && r.padOk;
+    return [ok,r];
+  });
+
+  check('16b','Subnetting calculator handles CIDR, dotted masks, edge prefixes, invalid inputs, VLSM host sizing, and same-subnet check',()=>{
+    const g2=environment();
+    g2.run(scripts('exams/'+exams[0]+'/index.html'));
+    const r=g2.run(`(()=>{
+      const c26=subnetCalcInfo('192.168.10.45/26');
+      const c26Ok=c26.ok && c26.net==='192.168.10.0' && c26.bc==='192.168.10.63' && c26.first==='192.168.10.1' && c26.last==='192.168.10.62' && c26.usable===62 && c26.wildcard==='0.0.0.63' && c26.nextNet==='192.168.10.64' && c26.cls==='Class C' && /Private/i.test(c26.scope);
+      const mp=maskToPrefix('255.255.252.0');
+      const p30=subnetCalcInfo('10.0.0.5/30');
+      const p31=subnetCalcInfo('10.0.0.5/31');
+      const p32=subnetCalcInfo('10.0.0.5/32');
+      const p0=subnetCalcInfo('10.0.0.5/0');
+      const badIp=!subnetCalcInfo('999.1.1.1/24').ok;
+      const badMask=maskToPrefix('255.0.255.0')===null;
+      const h50=hostsToSubnet(50);
+      const h1000=hostsToSubnet(1000);
+      const sameT=sameSubnetCheck('192.168.10.45','192.168.10.60',26);
+      const sameF=sameSubnetCheck('192.168.10.45','192.168.10.70',26);
+      return {c26Ok,mp,u30:p30.usable,u31:p31.usable,u32:p32.usable,p0Ok:p0.ok&&p0.net==='0.0.0.0'&&p0.bc==='255.255.255.255',badIp,badMask,h50:h50.ok&&h50.p===26&&h50.usable===62,h1000:h1000.ok&&h1000.p===22&&h1000.usable===1022,sameT:sameT.ok&&sameT.same===true,sameF:sameF.ok&&sameF.same===false};
+    })()`);
+    const ok=r.c26Ok && r.mp===22 && r.u30===2 && r.u31===2 && r.u32===1 && r.p0Ok && r.badIp && r.badMask && r.h50 && r.h1000 && r.sameT && r.sameF;
+    return [ok,r];
+  });
+
+  check('16c','Calculator modal opens on all 4 exams, switches tabs, isolates keyboard from active round, and closes on Escape',()=>{
+    const detail=exams.map(dir=>{
+      const g2=environment();
+      let globalKey=null;
+      g2.ctx.document.addEventListener=(ev,fn)=>{if(ev==='keydown'){globalKey=fn;g2.ctx.globalKey=fn;}};
+      g2.run(scripts('exams/'+dir+'/index.html'));
+      g2.run(`startRound('quick');openCalc();`);
+      const opened=g2.run(`CALC.open===true && document.getElementById('modal').innerHTML.includes('calcbox')`);
+      g2.run(`calcPress('C')`);
+      globalKey({key:'1',target:{tagName:'BODY'}});
+      const isolated=g2.run(`!R.qs[R.i].answered && CALC.expr==='1' && CALC.disp==='1'`);
+      g2.run(`calcSetTab('subnet')`);
+      const subnetTab=g2.run(`CALC.tab==='subnet' && document.getElementById('modal').innerHTML.includes('sc_ip')`);
+      globalKey({key:'Escape',target:{tagName:'BODY'}});
+      const closed=g2.run(`CALC.open===false && document.getElementById('modal').innerHTML===''`);
+      return {code:g2.run('EXAM.code'),opened,isolated,subnetTab,closed};
+    });
+    return [detail.every(x=>x.opened && x.isolated && x.subnetTab && x.closed),detail];
+  });
+
   for(const q of results)console.log(q.status.padEnd(5),q.id.padEnd(3),q.description,'\n         '+JSON.stringify(q.detail));
   const fail=results.filter(x=>x.status==='FAIL').length,errors=results.filter(x=>x.status==='ERROR').length;
   console.log(`\n${results.length} checks, ${results.length-fail-errors} passed, ${fail} failed, ${errors} harness errors`);

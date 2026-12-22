@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.24.0 (2026-12-22) — Standard & IPv4 Subnetting Calculators
+
+- **Built-in Standard Calculator (`🧮 Calc`):** available from the top bar on every screen, inside Practice/Boss/Mock/Custom round toolbars beside `📝 Notes`, and in Reference. Safe offline expression parser supporting `+ − × ÷ ^ % ( )`, unary `±`, `2ˣ`, `√`, implicit multiplication, keyboard input (isolated from active round shortcuts; `Escape` closes), recent history chips, automatic `HEX`/`BIN` readout for 32-bit integers, clipboard copy, and **→ Notes** to append results directly to your round scratchpad.
+- **Built-in IPv4 Subnetting Calculator (`🌐 Subnetting` tab):** live IPv4/CIDR and dotted-mask breakdown for `/0`–`/32` (including `/31` RFC 3021 P2P and `/32` host routes) showing network, broadcast, wildcard, usable host range, next subnet, class & scope, color-split 32-bit binary view, hosts-needed → smallest subnet VLSM sizer with one-click **Apply**, and a two-IP same-subnet checker.
+- **Android build 36** with rebuilt exam pages and 3 new regression checks (`16a`–`16c`).
+
 ## 1.23.2 (2026-12-22) — Daylight theme works again
 
 - **Daylight is a real light theme.** Its colors were lost when Network+ features moved to the shared engine, so picking it left the screen dark in every game. It now has a full light palette with readable text contrast. Terminals and exhibits stay dark on purpose. The Claude edition already had a working Daylight theme.

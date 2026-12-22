@@ -12,7 +12,7 @@ const sample=(a,n)=>shuffle(a).slice(0,n);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const strip=s=>String(s).replace(/<[^>]+>/g,"");
 const DAY=864e5;function dayKey(t){const d=new Date(t||Date.now());return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
-let keyHandler=null;document.addEventListener("keydown",e=>{if(e.key==="Escape"){const m=document.getElementById("modal");if(m&&m.innerHTML){if(typeof pendingRestore!=="undefined")pendingRestore=null;closeModal();return}}if(keyHandler)keyHandler(e)});
+let keyHandler=null;document.addEventListener("keydown",e=>{const m=document.getElementById("modal");if(m&&m.innerHTML){if(e.key==="Escape"){if(typeof pendingRestore!=="undefined")pendingRestore=null;closeModal();return}if(typeof calcKey==="function")calcKey(e);return}if(keyHandler)keyHandler(e)});
 let timerId=null,roundTimerId=null;
 function stopQuestionTimer(){if(timerId!=null){clearInterval(timerId);timerId=null}}
 function stopTimer(){
@@ -210,7 +210,7 @@ function startRound(kind,arg){
   if(kind==="review"){const d=missPick(10);if(!d.length){toast("No mistakes in your pile yet.");return home()}return launch({kind,name:"Review Mistakes"},d.map(fromMiss))}
   if(kind==="mock"){clearMock();const qs=examSet(EXAM.questions-3);const pb=sample(EXAM.sims,3).map(mkPbq);if(typeof mkLabPbq==="function"&&(EXAM.labs||[]).length){const i=ri(pb.length),same=EXAM.labs.filter(L=>domOf(L.obj)===pb[i].d);pb[i]=mkLabPbq(pick(same.length?same:EXAM.labs))}return launch({kind,name:"Mock Exam",nav:true,deadline:Date.now()+EXAM.minutes*6e4},pb.concat(qs))}}
 function showQ(){window.scrollTo(0,0);const q=R.qs[R.i];if(R.nav)return showNavQ();const n=R.endless?"∞":R.qs.length;
-  app.innerHTML=`<div class="topline"><button class="back" onclick="quitRound()">← Quit</button><span class="tag">${esc(R.name)}</span><span class="tag">Obj ${q.obj}</span>${bmBtnHtml(q)}${scratchpadBtn()}
+  app.innerHTML=`<div class="topline"><button class="back" onclick="quitRound()">← Quit</button><span class="tag">${esc(R.name)}</span><span class="tag">Obj ${q.obj}</span>${bmBtnHtml(q)}${scratchpadBtn()}${typeof calcBtnHtml==="function"?calcBtnHtml():""}
    ${R.deadline?'<span id="clock"></span>':""}<span class="counter">Q ${R.i+1}/${n} · ${R.rapid?R.points+" pts":R.score+" correct"}${R.streak>=3&&typeof GFX==="undefined"?" · 🔥"+R.streak:""}</span></div>
    ${R.rapid?`<div class="timer"><i id="tbar"></i></div>`:""}${scratchpadHtml()}
    <div class="prompt">${q.prompt}${q.multi?` <span class="choose">(Choose ${q.cs.length===2?"two":q.cs.length}.)</span>`:""}</div>
@@ -330,7 +330,7 @@ function tickExam(){
 function showNavQ(){if(roundClosed())return;window.scrollTo(0,0);const q=R.qs[R.i],n=R.qs.length;
   const body=q.lab?labPbqBody(q):q.pbq?`<div class="prompt">${q.data.inst}</div><div class="simtab">${q.data.rows.map((r,i)=>`<div class="simrow"><div class="sl">${r.l}</div><div class="sc"><select id="pq${i}" onchange="pbqSet(${i},this.value)"><option value="">Choose…</option>${q.data.choices.map(c=>`<option ${q.ans[i]===c?"selected":""}>${esc(c)}</option>`).join("")}</select></div></div>`).join("")}</div><p class="sub" style="font-size:12px">Performance-based question: partial credit for each correct row. You can change it until you submit.</p>`
    :`<div class="prompt">${q.prompt}${q.multi?` <span class="choose">(Choose ${q.cs.length===2?"two":q.cs.length}.)</span>`:""}</div>${q.exhibit?`<div class="log exhibit"><div class="xh">EXHIBIT</div>${q.exhibit}</div>`:""}<div class="opts">${q.opts.map((o,i)=>optRowHtml(q,i,o,q.sel.includes(i)?"sel":"","navPick")).join("")}</div>`;
-  app.innerHTML=`<div class="topline"><button class="back" onclick="quitRound()">${R.kind==="mock"?"← Save &amp; exit":"← Quit"}</button><span class="tag">${esc(R.name.toUpperCase())}</span>${q.pbq?`<span class="tag hardtag">PBQ · ${esc(q.s.title)}</span>`:""}${bmBtnHtml(q)}${scratchpadBtn()}<span class="counter" id="topinfo">${navTop()}</span></div>
+  app.innerHTML=`<div class="topline"><button class="back" onclick="quitRound()">${R.kind==="mock"?"← Save &amp; exit":"← Quit"}</button><span class="tag">${esc(R.name.toUpperCase())}</span>${q.pbq?`<span class="tag hardtag">PBQ · ${esc(q.s.title)}</span>`:""}${bmBtnHtml(q)}${scratchpadBtn()}${typeof calcBtnHtml==="function"?calcBtnHtml():""}<span class="counter" id="topinfo">${navTop()}</span></div>
    <div class="timer"><i style="width:${(R.i+1)/n*100}%;background:var(--red)"></i></div>${scratchpadHtml()}${body}
    <div class="row navbar"><button class="btn ghost" onclick="navGo(${R.i-1})" ${R.i?"":"disabled"}>← Previous</button><button class="btn ghost ${q.flag?"flagon":""}" onclick="navFlag()">${q.flag?"🚩 Flagged":"🏳️ Flag for review"}</button>
    ${R.i<n-1?`<button class="btn" onclick="navGo(${R.i+1})">Next →</button>`:""}<button class="btn ${R.i<n-1?"ghost":""}" onclick="navReview()" style="margin-left:auto">Review &amp; submit</button></div>

@@ -36,6 +36,7 @@ def build(d):
     <div class="logo"><a class="lhome" href="../../index.html" title="All exams">EXAM<span>·</span>FORGE</a> <span class="lsub" onclick="home()" title="This exam's home screen">{e(cfg['badge'])}</span></div>
     <div class="rank"><div id="rank"></div><div class="xpbar"><i id="xpfill"></i></div></div>
     <button id="sync" class="sync local" onclick="saveScreen()" title="Saved on this device only">💾 Device</button>
+    <button id="calcbtn" class="sync" onclick="openCalc()" title="Standard &amp; Subnetting Calculator" aria-label="Calculator">🧮 Calc</button>
     <button class="sync snd skip" onclick="muNext()" title="Next track" aria-label="Next track">⏭</button><button id="sndbtn" class="sync snd" onclick="fxPanel()" title="Sound &amp; effects"><span class="eq"><i></i><i></i><i></i><i></i></span>🎵</button>
   </header>
   <main id="app"></main>
@@ -65,6 +66,7 @@ def build(d):
 {r('engine/gamefx.js')}
 {r('engine/extras.js')}
 {r('engine/ui.js')}
+{r('engine/calc.js')}
 {r('engine/progress.js')}
 /* ================= BOOT ================= */
 if("serviceWorker"in navigator&&/^https?:$/.test(location.protocol)&&!window.Capacitor)navigator.serviceWorker.register("../../sw.js").catch(()=>{{}});
