@@ -12,10 +12,11 @@
 /* ---------- labs everywhere ---------- */
 function labExtras(){const out=[];
   if(typeof CL_LABS!=="undefined")CL_LABS.forEach(x=>out.push({id:x.id,title:x.title,obj:x.obj,icon:"⌨️",pseudo:"cl"}));
-  if(typeof NL_SCEN!=="undefined")NL_SCEN.forEach((x,i)=>out.push({id:"nl:"+i,title:x.title,obj:x.obj,icon:"🖧",pseudo:"nl"}));return out}
+  if(typeof NL_SCEN!=="undefined")NL_SCEN.forEach((x,i)=>out.push({id:"nl:"+i,title:x.title,obj:x.obj,icon:"🖧",pseudo:"nl"}));
+  if(typeof TBF_LABS!=="undefined")TBF_LABS.forEach(x=>out.push({id:"tbf:"+x.id,title:x.title,obj:x.obj,icon:x.icon||"🔥",pseudo:"tbf"}));return out}
 {const _lf=labsFor;labsFor=function(o){return _lf(o).concat(labExtras().filter(L=>L.obj===o))};
  const _ld=labsForDom;labsForDom=function(d){return _ld(d).concat(labExtras().filter(L=>String(domOf(L.obj))===String(d)))};
- const _sl=startLab;startLab=function(id){const m=/^nl:(\d+)$/.exec(String(id));if(m&&typeof nlStart==="function")return nlStart(+m[1]);return _sl(id)}}
+ const _sl=startLab;startLab=function(id){const s=String(id);const m=/^nl:(\d+)$/.exec(s);if(m&&typeof nlStart==="function")return nlStart(+m[1]);if(s.startsWith("tbf:")&&typeof tbfStart==="function")return tbfStart(s.slice(4));return _sl(id)}}
 
 /* ---------- drills ---------- */
 function genOsi(){const O=EXAM.osi,it=pick(O.items),L=it[1],ls=sample([1,2,3,4,5,6,7].filter(x=>x!==L),3),nm=x=>`Layer ${x} – ${O.layers[x]}`;

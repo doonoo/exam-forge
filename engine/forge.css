@@ -465,3 +465,30 @@ input[type=range]{accent-color:var(--accent);flex:1}
 #fxcv{z-index:30}
 @keyframes banner{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}25%{transform:translate(-50%,-50%) scale(1)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
 .lvlbanner b{display:block;font-size:40px;line-height:1.1}
+
+/* ===== v1.23.0: bookmarks, strikethrough, scratchpad, mock resume, cram sheet & print ===== */
+.optwrap{display:flex;align-items:stretch;gap:6px}
+.optwrap .opt{flex:1;min-width:0}
+.opt.struck{opacity:.48}
+.opt.struck > span:last-child{text-decoration:line-through;text-decoration-thickness:2px}
+.stbtn{flex:none;width:36px;background:var(--panel2);color:var(--muted);border:1px solid var(--line);border-radius:10px;font-size:13px;font-family:var(--mono);padding:0;transition:border-color .12s,color .12s,opacity .12s}
+.stbtn:hover:not(:disabled){color:var(--text);border-color:var(--muted)}
+.stbtn.on{color:var(--red);border-color:var(--red);background:rgba(255,107,107,.10)}
+.stbtn:disabled{opacity:.35;cursor:default}
+.bmbtn{background:var(--panel2);color:var(--muted);border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:12px;font-family:var(--mono);white-space:nowrap}
+.bmbtn:hover{color:var(--text);border-color:var(--accent2)}
+.bmbtn.on{color:var(--amber);border-color:var(--amber);background:rgba(255,181,71,.12)}
+.bmbtn.sm{padding:2px 8px;font-size:11px;margin-left:6px}
+.scratchpad{margin:8px 0 14px;padding:12px 14px;border-left:3px solid var(--accent2)}
+.scratchpad textarea{width:100%;font-size:14px;min-height:84px;resize:vertical;margin-top:6px}
+.resumebar{margin-top:14px;border-color:var(--accent);background:linear-gradient(100deg,rgba(62,230,196,.12),rgba(90,169,255,.08))}
+.cramitem{padding:10px 0;border-bottom:1px solid var(--line)}
+.cramitem:last-child{border-bottom:0}
+@media print{
+  #bgcv,#fxcv,#fxbg,#modal,#toast,header.hud,.noprint,.row.noprint,.foot{display:none!important}
+  html,body{background:#fff!important;color:#111!important;font-size:12pt}
+  .wrap{max-width:none;padding:0;margin:0;zoom:1!important}
+  .card,.tipbox,.miss,.cramitem,.log{background:#fff!important;color:#111!important;border-color:#ccc!important;box-shadow:none!important;break-inside:avoid}
+  .sub,.tag,.mono,.prompt b{color:#333!important}
+}
+

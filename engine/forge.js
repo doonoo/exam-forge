@@ -12,7 +12,7 @@ const sample=(a,n)=>shuffle(a).slice(0,n);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const strip=s=>String(s).replace(/<[^>]+>/g,"");
 const DAY=864e5;function dayKey(t){const d=new Date(t||Date.now());return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
-let keyHandler=null;document.addEventListener("keydown",e=>{if(keyHandler)keyHandler(e)});
+let keyHandler=null;document.addEventListener("keydown",e=>{if(e.key==="Escape"){const m=document.getElementById("modal");if(m&&m.innerHTML){if(typeof pendingRestore!=="undefined")pendingRestore=null;closeModal();return}}if(keyHandler)keyHandler(e)});
 let timerId=null,roundTimerId=null;
 function stopQuestionTimer(){if(timerId!=null){clearInterval(timerId);timerId=null}}
 function stopTimer(){
@@ -26,7 +26,8 @@ const domOf=o=>+String(o).split(".")[0];
 
 /* ---------- state ---------- */
 const KEY=EXAM.key;
-function fresh(){return {v:1,xp:0,dom:{},obj:{},miss:[],ach:{},fc:{},studied:{},simBest:{},labs:{},cases:{},exams:[],daily:{last:"",streak:0,best:0},snd:true,theme:"dark",t:0}}
+const MOCK_SAVE=KEY+":mock";
+function fresh(){return {v:1,xp:0,dom:{},obj:{},miss:[],ach:{},fc:{},studied:{},simBest:{},labs:{},cases:{},exams:[],seen:{},bm:{},daily:{last:"",streak:0,best:0},snd:true,theme:"dark",t:0}}
 // Load after feature modules have extended fresh() with all defaults.
 let S=fresh();
 function save(){return persistProgress()}
@@ -46,14 +47,20 @@ let AC=null;function sfx(k){if(!S.snd)return;try{if(!AC){const C=window.AudioCon
 
 /* ---------- question bank ---------- */
 const WRITTEN=EXAM.qs.map((x,i)=>({key:"q"+i,obj:x[0],prompt:x[1],exhibit:x[2],c:x[3],w:x[4],ex:x[5],why:x[6]}));
+const canBm=q=>!!(q&&!q.pbq&&!q.gen&&/^q\d+$/.test(q.key||""));
+const isBm=k=>!!(S.bm&&S.bm[k]);
+const markSeen=q=>{if(canBm(q)){S.seen=S.seen||{};S.seen[q.key]=1}};
+const seenCount=()=>WRITTEN.filter(q=>S.seen&&S.seen[q.key]).length;
+const bmCount=()=>WRITTEN.filter(q=>S.bm&&S.bm[q.key]).length;
+function toggleBookmark(key,btnId){if(!/^q\d+$/.test(key||""))return;S.bm=S.bm||{};if(S.bm[key])delete S.bm[key];else S.bm[key]=Date.now();save();const on=isBm(key);const b=document.getElementById(btnId||"bmbtn");if(b){b.textContent=on?"★ Saved":"☆ Save";if(b.classList)b.classList.toggle("on",on)}}
 function mk(base){const cs=[].concat(base.c),all=shuffle(cs.concat(base.w));const ix=all.map(o=>cs.includes(o)?1:0);
-  return Object.assign({},base,{opts:all,cs:all.map((o,i)=>ix[i]?i:-1).filter(i=>i>=0),multi:cs.length>1,d:domOf(base.obj),answered:false,sel:[]})}
+  return Object.assign({},base,{opts:all,cs:all.map((o,i)=>ix[i]?i:-1).filter(i=>i>=0),multi:cs.length>1,d:domOf(base.obj),answered:false,sel:[],strike:[]})}
 function genPort(){const p=pick(EXAM.ports);const rev=Math.random()<.5;const others=sample(EXAM.ports.filter(x=>x!==p&&x[2]!==p[2]&&x[0]!==p[0]),3);
   return rev?mk({key:"pp"+p[0],obj:EXAM.portObj,prompt:`A technician needs to allow <b>${p[2]}</b> through a firewall. Which port does it use by default?`,c:p[0]+(p[1]?" ("+p[1]+")":""),w:others.map(o=>o[0]+(o[1]?" ("+o[1]+")":"")),ex:`${p[2]} uses ${p[0]} ${p[1]}. ${p[3]}`,why:others.map(o=>`${o[0]} is ${o[2]}.`),gen:true})
    :mk({key:"pn"+p[0],obj:EXAM.portObj,prompt:`A packet capture shows traffic to port <b>${p[0]}</b>${p[1]?" ("+p[1]+")":""}. Which protocol is this most likely?`,c:p[2],w:others.map(o=>o[2]),ex:`Port ${p[0]} is ${p[2]}. ${p[3]}`,why:others.map(o=>`${o[2]} uses port ${o[0]}.`),gen:true})}
 function genAcr(pool=EXAM.acr){const a=pick(pool);const others=sample(EXAM.acr.filter(x=>x!==a),3);
   return mk({key:"ac"+a[0],obj:a[2]||EXAM.portObj,prompt:`On the exam, what does the acronym <b>${esc(a[0])}</b> stand for?`,c:a[1],w:others.map(o=>o[1]),ex:`${a[0]} = ${a[1]}.${a[3]?" "+a[3]:""}`,why:others.map(o=>`That's ${o[0]}.`),gen:true})}
-function poolFor(f){return WRITTEN.filter(q=>(!f.dom||f.dom==="all"||domOf(q.obj)==f.dom)&&(!f.obj||q.obj===f.obj)&&(f.type!=="exam"||q.exhibit||Array.isArray(q.c)))}
+function poolFor(f){return WRITTEN.filter(q=>(!f.dom||f.dom==="all"||domOf(q.obj)==f.dom)&&(!f.obj||q.obj===f.obj)&&(f.type!=="exam"||q.exhibit||Array.isArray(q.c))&&(f.type!=="unseen"||!(S.seen&&S.seen[q.key]))&&(f.type!=="bookmarked"||!!(S.bm&&S.bm[q.key])))}
 function genTool(pool=EXAM.tools){const T=EXAM.tools,t=pick(pool);const rev=Math.random()<.5;const others=sample(T.filter(x=>x!==t&&x[1]!==t[1]&&x[0]!==t[0]),3);
   return rev?mk({key:"tl"+t[0],obj:t[2],prompt:`A technician needs to <b>${t[1]}</b>. Which tool or command should be used?`,c:t[0],w:others.map(o=>o[0]),ex:`${t[0]}: ${t[1]}. ${t[3]||""}`,why:others.map(o=>`${o[0]} is used to ${o[1]}.`),gen:true})
    :mk({key:"tn"+t[0],obj:t[2],prompt:`What is <b>${esc(t[0])}</b> used for?`,c:t[1][0].toUpperCase()+t[1].slice(1),w:others.map(o=>o[1][0].toUpperCase()+o[1].slice(1)),ex:`${t[0]}: ${t[1]}. ${t[3]||""}`,why:others.map(o=>`That's ${o[0]}.`),gen:true})}
@@ -91,11 +98,101 @@ function examSet(n){/* domain-weighted, no repeats */const out=[],used=new Set()
   ds.forEach(d=>{counts[d]=Math.round(n*DOMS[d][1]/100);tot+=counts[d]});counts[ds[ds.length-1]]+=n-tot;
   ds.forEach(d=>{const pool=shuffle(WRITTEN.filter(q=>domOf(q.obj)==d));for(let i=0;i<counts[d];i++){const b=pool.find(q=>!used.has(q.key));if(b){used.add(b.key);out.push(mk(b))}else out.push(genDrill())}});return shuffle(out)}
 
+/* ---------- mock exam auto-save & resume ---------- */
+function serializeMockQ(q){
+  if(q.pbq&&q.lab&&q.cl){const {L:_omit,...stCopy}=q.st||{};return {t:"cl",lid:q.L.id,st:stCopy,touched:!!q.touched,flag:!!q.flag}}
+  if(q.pbq&&q.lab)return {t:"lab",lid:q.L.id,st:q.st,tab:q.tab||0,touched:!!q.touched,flag:!!q.flag};
+  if(q.pbq)return {t:"sim",sid:q.s.id,data:q.data,ans:q.ans||[],flag:!!q.flag};
+  if(q.gen)return {t:"g",q:{key:q.key,obj:q.obj,prompt:q.prompt,exhibit:q.exhibit,c:q.c,w:q.w,ex:q.ex,why:q.why,opts:q.opts,cs:q.cs,multi:q.multi,d:q.d,gen:true,hard:!!q.hard,sel:q.sel||[],flag:!!q.flag,strike:q.strike||[]}};
+  return {t:"w",key:q.key,opts:q.opts,cs:q.cs,sel:q.sel||[],flag:!!q.flag,strike:q.strike||[]};
+}
+function restoreMockQ(item){
+  if(!item||typeof item!=="object")return null;
+  if(item.t==="cl"&&typeof CL_LABS!=="undefined"&&typeof mkClPbq==="function"){
+    const L=CL_LABS.find(x=>x.id===item.lid);if(!L)return null;
+    const q=mkClPbq(L);q.st=Object.assign({},item.st,{L});q.touched=!!item.touched;q.flag=!!item.flag;return q;
+  }
+  if(item.t==="lab"&&typeof labById==="function"&&typeof mkLabPbq==="function"){
+    const L=labById(item.lid);if(!L)return null;
+    const q=mkLabPbq(L);q.st=item.st;q.tab=item.tab||0;q.touched=!!item.touched;q.flag=!!item.flag;return q;
+  }
+  if(item.t==="sim"){
+    const s=EXAM.sims.find(x=>x.id===item.sid);if(!s||!item.data||!Array.isArray(item.data.rows))return null;
+    return {pbq:true,key:"pbq_"+s.id,s,data:item.data,d:domOf(s.obj),obj:s.obj,ans:Array.isArray(item.ans)?item.ans:[],flag:!!item.flag,prompt:s.title};
+  }
+  if(item.t==="g"&&item.q&&Array.isArray(item.q.opts)&&Array.isArray(item.q.cs)){
+    return Object.assign({},item.q,{answered:false,sel:Array.isArray(item.q.sel)?item.q.sel:[],strike:Array.isArray(item.q.strike)?item.q.strike:[],flag:!!item.q.flag});
+  }
+  if(item.t==="w"){
+    const base=WRITTEN.find(x=>x.key===item.key);if(!base||!Array.isArray(item.opts)||!Array.isArray(item.cs))return null;
+    return Object.assign({},base,{opts:item.opts,cs:item.cs,multi:item.cs.length>1,d:domOf(base.obj),answered:false,sel:Array.isArray(item.sel)?item.sel:[],strike:Array.isArray(item.strike)?item.strike:[],flag:!!item.flag});
+  }
+  return null;
+}
+function saveMock(){
+  if(!R||R.kind!=="mock"||R.finished||R.graded)return;
+  const rem=R.deadline!=null?Math.max(0,R.deadline-Date.now()):null;
+  if(rem===0)return;
+  try{localStorage.setItem(MOCK_SAVE,JSON.stringify({v:1,savedAt:Date.now(),i:R.i,rem,notes:R.notes||"",qs:R.qs.map(serializeMockQ)}))}catch{}
+}
+function clearMock(){try{localStorage.removeItem(MOCK_SAVE)}catch{}}
+function loadMock(){
+  try{
+    const raw=localStorage.getItem(MOCK_SAVE);if(!raw)return null;
+    const d=JSON.parse(raw);
+    if(!d||d.v!==1||!Array.isArray(d.qs)||!d.qs.length)return null;
+    if(d.rem!=null&&(!Number.isFinite(d.rem)||d.rem<=0))return null;
+    return d;
+  }catch{return null}
+}
+function hasSavedMock(){return !!loadMock()}
+function savedMockSummary(){
+  const d=loadMock();if(!d)return null;
+  const answered=d.qs.filter(item=>{
+    if(item.t==="lab"||item.t==="cl")return !!item.touched;
+    if(item.t==="sim")return item.data&&Array.isArray(item.data.rows)&&item.data.rows.every((_,k)=>item.ans&&item.ans[k]);
+    const cs=item.t==="w"?item.cs:(item.q&&item.q.cs)||[];
+    const sel=item.t==="w"?item.sel:(item.q&&item.q.sel)||[];
+    return Array.isArray(sel)&&Array.isArray(cs)&&cs.length>0&&sel.length===cs.length;
+  }).length;
+  return {answered,total:d.qs.length,rem:d.rem};
+}
+function resumeMock(){
+  const d=loadMock();if(!d){toast("No saved mock exam found.");return home()}
+  const qs=d.qs.map(restoreMockQ).filter(Boolean);
+  if(!qs.length){clearMock();toast("Could not restore saved mock exam.");return home()}
+  return launch({kind:"mock",name:"Mock Exam",nav:true,i:Math.max(0,Math.min(d.i||0,qs.length-1)),deadline:d.rem!=null?Date.now()+d.rem:null,notes:d.notes||""},qs);
+}
+function discardMock(){clearMock();home();toast("Saved mock exam discarded.")}
+
+/* ---------- strikethrough & scratchpad ---------- */
+function toggleStrike(i,ev){
+  if(ev){ev.stopPropagation&&ev.stopPropagation();ev.preventDefault&&ev.preventDefault()}
+  if(!R||R.finished||roundClosed())return;
+  const q=R.qs[R.i];if(!q||q.pbq||(!R.nav&&q.answered))return;
+  q.strike=q.strike||[];
+  const j=q.strike.indexOf(i);if(j>=0)q.strike.splice(j,1);else q.strike.push(i);
+  const on=q.strike.includes(i);
+  const b=document.getElementById("o"+i);if(b&&b.classList)b.classList.toggle("struck",on);
+  const sb=document.getElementById("st"+i);if(sb&&sb.classList)sb.classList.toggle("on",on);
+  if(R.kind==="mock")saveMock();
+}
+function bmBtnHtml(q){return canBm(q)?`<button type="button" class="bmbtn ${isBm(q.key)?"on":""}" id="bmbtn" onclick="toggleBookmark('${q.key}','bmbtn')" title="Bookmark question">${isBm(q.key)?"★ Saved":"☆ Save"}</button>`:""}
+function scratchpadBtn(){return `<button type="button" class="bmbtn ${R&&R.padOpen?"on":""}" id="padbtn" onclick="toggleScratchpad()" title="Toggle scratchpad">📝 Notes</button>`}
+function scratchpadHtml(){return `<div id="scratchpad" class="card scratchpad" style="${R&&R.padOpen?"":"display:none"}"><div class="row" style="margin:0;justify-content:space-between"><b>📝 Scratchpad</b><button type="button" class="bmbtn sm" onclick="clearScratchpad()">Clear</button></div><div class="sub" style="font-size:12px">Subnetting math, CIDR blocks, port notes, or elimination notes…</div><textarea id="padtxt" class="ans" rows="4" placeholder="Type notes here (shortcuts pause while typing)…" oninput="setScratchpad(this.value)">${esc(R&&R.notes||"")}</textarea></div>`}
+function toggleScratchpad(){if(!R)return;R.padOpen=!R.padOpen;const el=document.getElementById("scratchpad");if(el)el.style.display=R.padOpen?"":"none";const b=document.getElementById("padbtn");if(b&&b.classList)b.classList.toggle("on",R.padOpen);if(R.padOpen){const t=document.getElementById("padtxt");if(t&&t.focus)t.focus()}}
+function setScratchpad(v){if(!R)return;R.notes=String(v==null?"":v);if(R.kind==="mock")saveMock()}
+function clearScratchpad(){if(!R)return;R.notes="";const t=document.getElementById("padtxt");if(t)t.value="";if(R.kind==="mock")saveMock()}
+function optRowHtml(q,i,o,cls,fn){
+  const struck=(q.strike||[]).includes(i);
+  return `<div class="optwrap"><button class="opt ${cls}${struck?" struck":""}" id="o${i}" onclick="${fn}(${i})" oncontextmenu="toggleStrike(${i},event);return false"><span class="k">${i+1}</span><span>${o}</span></button><button type="button" class="stbtn ${struck?"on":""}" id="st${i}" onclick="toggleStrike(${i},event)" title="Cross out option (or right-click)" aria-label="Cross out option ${i+1}">✕</button></div>`;
+}
+
 /* ---------- round engine ---------- */
 let R=null;
 function launch(o,qs){
   stopTimer();
-  const round=R=Object.assign({qs,i:0,score:0,xp:0,streak:0,best:0,t0:Date.now()},o);
+  const round=R=Object.assign({qs,i:0,score:0,xp:0,streak:0,best:0,t0:Date.now(),notes:"",padOpen:false},o);
   showQ();
   if(round.deadline&&!round.finished)roundTimerId=setInterval(()=>{if(R===round)tickExam()},500);
 }
@@ -104,23 +201,24 @@ function startRound(kind,arg){
     const f=arg||PF,first=genQ(f);
     if(!first){practiceSetup();return toast("No questions match. Try another domain or type.")}
     if(kind==="practice")return launch({kind,name:"Practice",endless:true,f},[first]);
+    if(f.type==="unseen"||f.type==="bookmarked")return launch({kind,name:"Quick 10"},shuffle(poolFor(f)).slice(0,10).map(mk));
     return launch({kind,name:"Quick 10"},[first,...Array.from({length:9},()=>genQ(f))]);
   }
   if(kind==="obj")return launch({kind,name:"Objective "+arg,obj:arg},shuffle(poolFor({obj:arg})).slice(0,10).map(mk));
   if(kind==="boss")return launch({kind,name:"Boss Battle",pass:true},examSet(30));
   if(kind==="rapid")return launch({kind,name:"Rapid Fire",rapid:true,limit:25,points:0},Array.from({length:20},()=>genQ({drillShare:.35})));
   if(kind==="review"){const d=missPick(10);if(!d.length){toast("No mistakes in your pile yet.");return home()}return launch({kind,name:"Review Mistakes"},d.map(fromMiss))}
-  if(kind==="mock"){const qs=examSet(EXAM.questions-3);const pb=sample(EXAM.sims,3).map(mkPbq);if(typeof mkLabPbq==="function"&&(EXAM.labs||[]).length){const i=ri(pb.length),same=EXAM.labs.filter(L=>domOf(L.obj)===pb[i].d);pb[i]=mkLabPbq(pick(same.length?same:EXAM.labs))}return launch({kind,name:"Mock Exam",nav:true,deadline:Date.now()+EXAM.minutes*6e4},pb.concat(qs))}}
+  if(kind==="mock"){clearMock();const qs=examSet(EXAM.questions-3);const pb=sample(EXAM.sims,3).map(mkPbq);if(typeof mkLabPbq==="function"&&(EXAM.labs||[]).length){const i=ri(pb.length),same=EXAM.labs.filter(L=>domOf(L.obj)===pb[i].d);pb[i]=mkLabPbq(pick(same.length?same:EXAM.labs))}return launch({kind,name:"Mock Exam",nav:true,deadline:Date.now()+EXAM.minutes*6e4},pb.concat(qs))}}
 function showQ(){window.scrollTo(0,0);const q=R.qs[R.i];if(R.nav)return showNavQ();const n=R.endless?"∞":R.qs.length;
-  app.innerHTML=`<div class="topline"><button class="back" onclick="quitRound()">← Quit</button><span class="tag">${esc(R.name)}</span><span class="tag">Obj ${q.obj}</span>
+  app.innerHTML=`<div class="topline"><button class="back" onclick="quitRound()">← Quit</button><span class="tag">${esc(R.name)}</span><span class="tag">Obj ${q.obj}</span>${bmBtnHtml(q)}${scratchpadBtn()}
    ${R.deadline?'<span id="clock"></span>':""}<span class="counter">Q ${R.i+1}/${n} · ${R.rapid?R.points+" pts":R.score+" correct"}${R.streak>=3&&typeof GFX==="undefined"?" · 🔥"+R.streak:""}</span></div>
-   ${R.rapid?`<div class="timer"><i id="tbar"></i></div>`:""}
+   ${R.rapid?`<div class="timer"><i id="tbar"></i></div>`:""}${scratchpadHtml()}
    <div class="prompt">${q.prompt}${q.multi?` <span class="choose">(Choose ${q.cs.length===2?"two":q.cs.length}.)</span>`:""}</div>
    ${q.exhibit?`<div class="log exhibit"><div class="xh">EXHIBIT</div>${q.exhibit}</div>`:""}
-   <div class="opts">${q.opts.map((o,i)=>`<button class="opt" id="o${i}" onclick="answer(${i})"><span class="k">${i+1}</span><span>${o}</span></button>`).join("")}</div>
+   <div class="opts">${q.opts.map((o,i)=>optRowHtml(q,i,o,"","answer")).join("")}</div>
    ${q.multi?`<div class="row"><button class="btn" id="msub" onclick="submitMulti()" disabled>Submit</button><span class="sub" id="mcount">0/${q.cs.length} selected</span></div>`:""}
    <div id="after"></div>`;
-  keyHandler=e=>{const k=+e.key;if(!q.answered&&k>=1&&k<=q.opts.length)answer(k-1);else if(q.answered&&e.key==="Enter")nextQ()};
+  keyHandler=e=>{if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName||""))return;const k=+e.key;if(!q.answered&&k>=1&&k<=q.opts.length)answer(k-1);else if(q.answered&&e.key==="Enter")nextQ()};
   if(R.rapid)startQuestionTimer(q,R.limit*1000*(q.multi||q.exhibit?1.6:1));
   if(R.deadline)tickExam();
 }
@@ -141,25 +239,27 @@ function canAnswer(){
   if(q.until&&Date.now()>=q.until){grade(q,[]);return false}
   return true;
 }
-function answer(i){if(!canAnswer())return;const q=R.qs[R.i];if(q.multi){const j=q.sel.indexOf(i);if(j>=0)q.sel.splice(j,1);else if(q.sel.length<q.cs.length)q.sel.push(i);
+function unstrike(q,i){if(!q.strike)return;const sj=q.strike.indexOf(i);if(sj>=0){q.strike.splice(sj,1);const b=document.getElementById("o"+i);if(b&&b.classList)b.classList.remove("struck");const sb=document.getElementById("st"+i);if(sb&&sb.classList)sb.classList.remove("on")}}
+function answer(i){if(!canAnswer())return;const q=R.qs[R.i];unstrike(q,i);if(q.multi){const j=q.sel.indexOf(i);if(j>=0)q.sel.splice(j,1);else if(q.sel.length<q.cs.length)q.sel.push(i);
     const b=document.getElementById("o"+i);if(b&&b.classList)b.classList.toggle("sel",q.sel.includes(i));const s=document.getElementById("msub");if(s)s.disabled=q.sel.length!==q.cs.length;const c=document.getElementById("mcount");if(c)c.textContent=`${q.sel.length}/${q.cs.length} selected`;return}
   grade(q,[i])}
 function submitMulti(){if(!canAnswer())return;const q=R.qs[R.i];if(q.sel.length===q.cs.length)grade(q,q.sel.slice())}
 function whyHtml(q){const wr=q.opts.map((o,i)=>[o,i]).filter(([o,i])=>!q.cs.includes(i));const pk=q.pick||q.sel||[];
   return wr.length&&q.why?`<div class="why"><b>Why the other answers are wrong</b>${wr.map(([o,i])=>{const k=q.w.indexOf(o),mine=pk.includes(i);return `<div class="wy${mine?" mine":""}"><span class="x">✘</span> ${mine?`<span class="yp">Your pick:</span> `:""}<b>${o}</b><br><span class="sub">${q.why[k]||""}</span></div>`}).join("")}</div>`:""}
-function grade(q,picks){stopQuestionTimer();q.answered=true;q.pick=picks.slice().sort((a,b)=>a-b);q.ok=q.pick.join()===q.cs.join();record(q.obj,q.ok);markActive();
+function grade(q,picks){stopQuestionTimer();q.answered=true;q.pick=picks.slice().sort((a,b)=>a-b);q.ok=q.pick.join()===q.cs.join();record(q.obj,q.ok);markSeen(q);markActive();
   if(q.ok){R.score++;R.streak++;R.best=Math.max(R.best,R.streak);const x=R.rapid?0:q.gen?5:10;R.xp+=x;if(R.rapid){const left=Math.max(0,R.limit*1000-(Date.now()-q.t0));R.points+=Math.round(100+left/100)*Math.min(4,1+Math.floor(R.streak/3))}
     if(missHit(q.key)==="grad")award("review");sfx("ok");award("first");if(R.streak>=10)award("ten")}else{R.streak=0;addMiss(q);sfx("bad")}
-  q.opts.forEach((_,i)=>{const b=document.getElementById("o"+i);if(!b)return;b.disabled=true;if(b.classList){if(q.cs.includes(i))b.classList.add("ok");else if(q.pick.includes(i))b.classList.add("bad");else b.classList.add("dim")}});
+  q.opts.forEach((_,i)=>{const b=document.getElementById("o"+i);if(b){b.disabled=true;if(b.classList){if(q.cs.includes(i))b.classList.add("ok");else if(q.pick.includes(i))b.classList.add("bad");else b.classList.add("dim")}}const sb=document.getElementById("st"+i);if(sb)sb.disabled=true});
   const s=document.getElementById("msub");if(s)s.style.display="none";const a=document.getElementById("after");
   if(a)a.innerHTML=`<div class="fb ${q.ok?"":"no"}"><b class="v">${q.ok?"✔ Correct":q.pick.length?"✘ Not quite":"⏱ Time's up"}</b>${q.ex}</div>${whyHtml(q)}
    <div class="row"><button class="btn" onclick="nextQ()">${R.endless||R.i<R.qs.length-1?"Next →":"See results"}</button>${R.endless?`<button class="btn ghost" onclick="endRound()">End session</button>`:""}</div>`;save()}
-function nextQ(){if(roundClosed())return;if(R.endless){R.qs.push(genQ(R.f));R.i++;return showQ()}if(R.i<R.qs.length-1){R.i++;showQ()}else endRound()}
-function quitRound(){stopTimer();R=null;home()}
+function nextQ(){if(roundClosed())return;if(R.endless){const nq=genQ(R.f);if(!nq){toast("You've gone through every matching question!");return endRound()}R.qs.push(nq);R.i++;return showQ()}if(R.i<R.qs.length-1){R.i++;showQ()}else endRound()}
+function quitRound(){if(R&&R.kind==="mock"&&!R.finished)saveMock();stopTimer();R=null;home()}
 // Guard every result, reward, audio and achievement hook at the single entry point.
 function endRound(){
   if(!R||R.finished)return;
   R.finished=true;
+  if(R.kind==="mock")clearMock();
   stopTimer();keyHandler=null;closeModal();
   if(R.nav)navGradeAll();
   finishRound();
@@ -203,7 +303,7 @@ function moreMisses(limit){
 }
 function missedHtml(missed,limit){
   const html=missed.slice(0,limit).map(q=>q.pbq?`<div class="miss"><div class="q"><span class="tag">Obj ${q.obj}</span><span class="tag hardtag">PBQ</span> ${esc(q.s.title)}: ${Math.round((q.credit||0)*100)}% credit</div><table class="cheat">${(q.rowRes||[]).map(r=>`<tr><td>${r.l}</td><td style="color:${r.good?"var(--green)":"var(--red)"}">${r.good?"✔":"✘"} ${esc(r.mine)}</td><td>${r.good?"":"✔ "+esc(r.ans)}</td></tr>`).join("")}</table>${q.lab?labSolHtml(q.L):""}<div class="row"><button class="btn ghost" onclick="${q.lab?`startLab('${q.L.id}')`:`startSim('${q.s.id}')`}">${q.lab?"Practice this lab →":"Practice this sim →"}</button></div></div>`
-    :`<div class="miss"><div class="q"><span class="tag">Obj ${q.obj}</span>${q.prompt}</div>${q.exhibit?`<div class="log exhibit" style="margin:6px 0">${q.exhibit}</div>`:""}<div class="a">✔ ${[].concat(q.c).join(" + ")}</div>${q.pick&&q.pick.length?`<div class="sub">You chose: ${q.pick.map(i=>q.opts[i]).join(" + ")}</div>`:`<div class="sub">${R.nav?"Not answered":"Time ran out"}</div>`}<div class="sub" style="margin-top:4px">${q.ex}</div></div>`).join("");
+    :`<div class="miss"><div class="q"><span class="tag">Obj ${q.obj}</span>${canBm(q)?`<button type="button" class="bmbtn sm ${isBm(q.key)?"on":""}" id="bm_${q.key}" onclick="toggleBookmark('${q.key}','bm_${q.key}')">${isBm(q.key)?"★ Saved":"☆ Save"}</button>`:""} ${q.prompt}</div>${q.exhibit?`<div class="log exhibit" style="margin:6px 0">${q.exhibit}</div>`:""}<div class="a">✔ ${[].concat(q.c).join(" + ")}</div>${q.pick&&q.pick.length?`<div class="sub">You chose: ${q.pick.map(i=>q.opts[i]).join(" + ")}</div>`:`<div class="sub">${R.nav?"Not answered":"Time ran out"}</div>`}<div class="sub" style="margin-top:4px">${q.ex}</div></div>`).join("");
   return html+(missed.length>limit?`<button class="btn ghost" onclick="moreMisses(${limit+40})">Show more (${missed.length-limit} left)</button>`:"");
 }
 const scaled=p=>Math.max(100,Math.min(900,Math.round((100+8*p)/10)*10));
@@ -229,20 +329,20 @@ function tickExam(){
 }
 function showNavQ(){if(roundClosed())return;window.scrollTo(0,0);const q=R.qs[R.i],n=R.qs.length;
   const body=q.lab?labPbqBody(q):q.pbq?`<div class="prompt">${q.data.inst}</div><div class="simtab">${q.data.rows.map((r,i)=>`<div class="simrow"><div class="sl">${r.l}</div><div class="sc"><select id="pq${i}" onchange="pbqSet(${i},this.value)"><option value="">Choose…</option>${q.data.choices.map(c=>`<option ${q.ans[i]===c?"selected":""}>${esc(c)}</option>`).join("")}</select></div></div>`).join("")}</div><p class="sub" style="font-size:12px">Performance-based question: partial credit for each correct row. You can change it until you submit.</p>`
-   :`<div class="prompt">${q.prompt}${q.multi?` <span class="choose">(Choose ${q.cs.length===2?"two":q.cs.length}.)</span>`:""}</div>${q.exhibit?`<div class="log exhibit"><div class="xh">EXHIBIT</div>${q.exhibit}</div>`:""}<div class="opts">${q.opts.map((o,i)=>`<button class="opt ${q.sel.includes(i)?"sel":""}" id="o${i}" onclick="navPick(${i})"><span class="k">${i+1}</span><span>${o}</span></button>`).join("")}</div>`;
-  app.innerHTML=`<div class="topline"><button class="back" onclick="quitRound()">← Quit</button><span class="tag">${esc(R.name.toUpperCase())}</span>${q.pbq?`<span class="tag hardtag">PBQ · ${esc(q.s.title)}</span>`:""}<span class="counter" id="topinfo">${navTop()}</span></div>
-   <div class="timer"><i style="width:${(R.i+1)/n*100}%;background:var(--red)"></i></div>${body}
+   :`<div class="prompt">${q.prompt}${q.multi?` <span class="choose">(Choose ${q.cs.length===2?"two":q.cs.length}.)</span>`:""}</div>${q.exhibit?`<div class="log exhibit"><div class="xh">EXHIBIT</div>${q.exhibit}</div>`:""}<div class="opts">${q.opts.map((o,i)=>optRowHtml(q,i,o,q.sel.includes(i)?"sel":"","navPick")).join("")}</div>`;
+  app.innerHTML=`<div class="topline"><button class="back" onclick="quitRound()">${R.kind==="mock"?"← Save &amp; exit":"← Quit"}</button><span class="tag">${esc(R.name.toUpperCase())}</span>${q.pbq?`<span class="tag hardtag">PBQ · ${esc(q.s.title)}</span>`:""}${bmBtnHtml(q)}${scratchpadBtn()}<span class="counter" id="topinfo">${navTop()}</span></div>
+   <div class="timer"><i style="width:${(R.i+1)/n*100}%;background:var(--red)"></i></div>${scratchpadHtml()}${body}
    <div class="row navbar"><button class="btn ghost" onclick="navGo(${R.i-1})" ${R.i?"":"disabled"}>← Previous</button><button class="btn ghost ${q.flag?"flagon":""}" onclick="navFlag()">${q.flag?"🚩 Flagged":"🏳️ Flag for review"}</button>
    ${R.i<n-1?`<button class="btn" onclick="navGo(${R.i+1})">Next →</button>`:""}<button class="btn ${R.i<n-1?"ghost":""}" onclick="navReview()" style="margin-left:auto">Review &amp; submit</button></div>
    <details class="navgrid-wrap"><summary>Question navigator</summary>${navGrid()}</details>`;
-  tickExam();if(R.finished)return;
-  keyHandler=e=>{if(e.target&&/INPUT|SELECT/.test(e.target.tagName||""))return;const k=+e.key;if(!q.pbq&&k>=1&&k<=q.opts.length)navPick(k-1);else if(e.key==="ArrowRight"&&R.i<n-1)navGo(R.i+1);else if(e.key==="ArrowLeft"&&R.i)navGo(R.i-1)}}
+  tickExam();if(R.finished)return;if(R.kind==="mock")saveMock();
+  keyHandler=e=>{if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName||""))return;const k=+e.key;if(!q.pbq&&k>=1&&k<=q.opts.length)navPick(k-1);else if(e.key==="ArrowRight"&&R.i<n-1)navGo(R.i+1);else if(e.key==="ArrowLeft"&&R.i)navGo(R.i-1)}}
 function navGrid(){return `<div class="navgrid">${R.qs.map((q,i)=>`<button class="ng ${qDone(q)?"done":""} ${q.flag?"fl":""} ${i===R.i?"cur":""}" onclick="navGo(${i})">${i+1}${q.flag?"🚩":""}</button>`).join("")}</div>`}
-function navPick(i){if(roundClosed())return;const q=R.qs[R.i];if(q.pbq)return;if(q.multi){const j=q.sel.indexOf(i);if(j>=0)q.sel.splice(j,1);else{if(q.sel.length>=q.cs.length)q.sel.shift();q.sel.push(i)}}else q.sel=[i];
-  q.opts.forEach((_,k)=>{const b=document.getElementById("o"+k);if(b&&b.classList)b.classList.toggle("sel",q.sel.includes(k))});const t=document.getElementById("topinfo");if(t){t.innerHTML=navTop();tickExam()}}
-function pbqSet(i,v){if(roundClosed())return;const q=R.qs[R.i];if(!q||!q.pbq)return;q.ans[i]=v;const t=document.getElementById("topinfo");if(t){t.innerHTML=navTop();tickExam()}}
-function navFlag(){if(roundClosed())return;const q=R.qs[R.i];q.flag=!q.flag;showNavQ()}
-function navGo(i){if(roundClosed())return;if(i<0||i>=R.qs.length)return;R.i=i;showNavQ()}
+function navPick(i){if(roundClosed())return;const q=R.qs[R.i];if(q.pbq)return;unstrike(q,i);if(q.multi){const j=q.sel.indexOf(i);if(j>=0)q.sel.splice(j,1);else{if(q.sel.length>=q.cs.length)q.sel.shift();q.sel.push(i)}}else q.sel=[i];
+  q.opts.forEach((_,k)=>{const b=document.getElementById("o"+k);if(b&&b.classList)b.classList.toggle("sel",q.sel.includes(k))});const t=document.getElementById("topinfo");if(t){t.innerHTML=navTop();tickExam()}if(R.kind==="mock")saveMock()}
+function pbqSet(i,v){if(roundClosed())return;const q=R.qs[R.i];if(!q||!q.pbq)return;q.ans[i]=v;const t=document.getElementById("topinfo");if(t){t.innerHTML=navTop();tickExam()}if(R.kind==="mock")saveMock()}
+function navFlag(){if(roundClosed())return;const q=R.qs[R.i];q.flag=!q.flag;if(R.kind==="mock")saveMock();showNavQ()}
+function navGo(i){if(roundClosed())return;if(i<0||i>=R.qs.length)return;R.i=i;if(R.kind==="mock")saveMock();showNavQ()}
 function navReview(){if(roundClosed())return;keyHandler=null;window.scrollTo(0,0);const un=R.qs.map((q,i)=>i).filter(i=>!qDone(R.qs[i])),fl=R.qs.map((q,i)=>i).filter(i=>R.qs[i].flag);
   const jump=a=>a.length?a.map(i=>`<button class="ng" onclick="navGo(${i})">${i+1}</button>`).join(""):`<span class="sub">None</span>`;
   app.innerHTML=`<div class="topline"><button class="back" onclick="navGo(${R.i})">← Back to question ${R.i+1}</button><span class="tag">${esc(R.name.toUpperCase())} · REVIEW</span><span class="counter"><span id="clock"></span></span></div>
@@ -257,7 +357,7 @@ function navGradeAll(){if(R.graded)return;R.graded=true;R.qs.forEach(q=>{if(q.la
     }else labPbqGrade(q);
     return;
   }if(q.pbq){const any=q.ans.some(Boolean);let ok=0;q.rowRes=q.data.rows.map((r,i)=>{const g=q.ans[i]===r.a;if(g)ok++;if(any)record(q.obj,g);return {l:r.l,good:g,mine:q.ans[i]||"—",ans:r.a}});q.credit=ok/q.data.rows.length;q.ok=q.credit===1;q.answered=any;R.xp+=ok*4;return}
-  if(!qDone(q))return;q.answered=true;q.pick=q.sel.slice().sort((a,b)=>a-b);q.ok=q.pick.join()===q.cs.join();record(q.obj,q.ok);if(q.ok){R.score++;R.xp+=12;if(missHit(q.key)==="grad")award("review")}else addMiss(q)});markActive()}
+  if(!qDone(q))return;q.answered=true;q.pick=q.sel.slice().sort((a,b)=>a-b);q.ok=q.pick.join()===q.cs.join();record(q.obj,q.ok);markSeen(q);if(q.ok){R.score++;R.xp+=12;if(missHit(q.key)==="grad")award("review")}else addMiss(q)});markActive()}
 
 /* ---------- review mistakes: spaced repetition (due → 1 day → 3 days → graduate) ---------- */
 const GAP=[1,3],GRAD=3;
@@ -272,9 +372,12 @@ let PF={dom:"all",obj:"",drills:true,type:"mixed"};
 function pfChips(items,on,set){return `<div class="chips">${items.map(([v,l])=>`<button class="chipt ${on(v)?"on":""}" onclick="${set(v)};practiceSetup()">${l}</button>`).join("")}</div>`}
 function practiceSetup(){stopTimer();keyHandler=null;window.scrollTo(0,0);if(!PF.type)PF.type="mixed";
   const drillOk=!PF.obj&&(PF.dom==="all"||EXAM.drillDoms.includes(+PF.dom));const n=poolFor(PF).length;
-  const T=[["mixed","Mixed (everything)"],["written","Written questions"],["exam","Exam-style only (exhibits & Choose two)"]].concat(drillOk?[["drills","Drills: ports, acronyms, tools"]]:[]);if(PF.type==="drills"&&!drillOk)PF.type="mixed";
+  const unseenN=poolFor(Object.assign({},PF,{type:"unseen"})).length,bmN=poolFor(Object.assign({},PF,{type:"bookmarked"})).length;
+  const T=[["mixed","Mixed (everything)"],["written","Written questions"],["exam","Exam-style only (exhibits & Choose two)"],["unseen","Unseen only ("+unseenN+")"],["bookmarked","Bookmarked ("+bmN+")"]].concat(drillOk?[["drills","Drills: ports, acronyms, tools"]]:[]);if(PF.type==="drills"&&!drillOk)PF.type="mixed";
+  const sc=seenCount(),covPct=Math.round(100*sc/Math.max(1,WRITTEN.length));
   app.innerHTML=`<div class="topline"><button class="back" onclick="home()">← Home</button></div><h1>🎯 Practice Questions</h1><p class="sub">No timer, no score pressure, no end. Questions keep coming with full explanations until you press <b>End session</b>. You get a summary when you stop.</p>
-   <div class="card"><h3 style="margin-top:0">Domain</h3>${pfChips([["all","All domains"]].concat(Object.entries(DOMS).map(([d,v])=>[d,d+".0 "+v[0]])),v=>PF.dom==v&&!PF.obj,v=>`PF.dom='${v}';PF.obj=''`)}
+   <div class="card"><div class="mono" style="font-size:13px;margin-bottom:10px">Bank coverage: <b>${sc}/${WRITTEN.length}</b> seen (${covPct}%) · ★ <b>${bmCount()}</b> bookmarked</div>
+   <h3 style="margin-top:0">Domain</h3>${pfChips([["all","All domains"]].concat(Object.entries(DOMS).map(([d,v])=>[d,d+".0 "+v[0]])),v=>PF.dom==v&&!PF.obj,v=>`PF.dom='${v}';PF.obj=''`)}
    <h3>Or one objective</h3><select id="objsel" class="pfsel" onchange="PF.obj=this.value;if(PF.obj)PF.dom='all';practiceSetup()"><option value="">Any objective</option>${OBJS.map(([o,t])=>`<option value="${o}" ${PF.obj===o?"selected":""}>${o} ${esc(t.slice(0,70))}</option>`).join("")}</select>
    <h3>Question type</h3>${pfChips(T,v=>PF.type===v,v=>`PF.type='${v}'`)}
    <p class="sub" style="font-size:13px;margin:10px 0 0">${PF.type==="drills"?"Quick-recall drills generated from the exam's lists.":n+" question"+(n===1?"":"s")+" in this selection."+(PF.type==="mixed"&&drillOk?" Mixed also slips in a few drills.":"")}</p>
@@ -345,9 +448,12 @@ function toggleStudied(o){if(S.studied[o])delete S.studied[o];else{S.studied[o]=
 /* ---------- readiness & progress ---------- */
 function readiness(){let w=0,s=0;const per={};Object.entries(DOMS).forEach(([d,v])=>{const x=S.dom[d];const p=x&&x.a>=10?x.c/x.a:null;per[d]=p;if(p!=null){w+=v[1];s+=p*v[1]}});return {pct:w?Math.round(s/w*100):null,per,cover:w}}
 function progressScreen(){stopTimer();keyHandler=null;window.scrollTo(0,0);const r=readiness();const ex=S.exams.slice(-12);
+  const sc=seenCount(),covPct=Math.round(100*sc/Math.max(1,WRITTEN.length)),bmc=bmCount();
   const objs=OBJS.map(([o,t])=>{const x=S.obj[o];return {o,t,p:x&&x.a?x.c/x.a:null,a:x?x.a:0}});
   app.innerHTML=`<div class="topline"><button class="back" onclick="home()">← Home</button></div><h1>📈 Progress</h1>
   <div class="card"><p>Readiness: <b>${r.pct==null?"answer 10+ questions in a domain to start":r.pct+"%"}</b> (domain-weighted accuracy; aim for 80%+ before booking)</p>
+  <div class="dom"><span>Question bank coverage</span><span class="meta">${sc}/${WRITTEN.length} seen · ${covPct}%${bmc?` · ★ ${bmc} saved`:""}</span><div class="bar"><i style="width:${covPct}%;background:var(--accent2)"></i></div></div>
+  ${bmc?`<div class="row" style="margin:6px 0 12px"><button class="btn ghost" onclick="PF={dom:'all',obj:'',drills:false,type:'bookmarked'};startRound('quick')">★ Practice bookmarked (${bmc})</button></div>`:""}
   ${Object.entries(DOMS).map(([d,v])=>{const x=S.dom[d]||{c:0,a:0};const p=x.a?Math.round(x.c/x.a*100):0;return `<div class="dom"><span>${d}.0 ${v[0]}</span><span class="meta">${x.c}/${x.a} · ${x.a?p+"%":"—"}</span><div class="bar"><i style="width:${p}%"></i></div></div>`}).join("")}</div>
   <h2>Exam scores</h2><div class="card">${ex.length?`<table class="cheat">${ex.map(e=>`<tr><td>${e.k==="mock"?"Mock exam":"Boss Battle"}</td><td class="mono">${e.p}%</td><td class="mono">≈${scaled(e.p)}</td><td class="sub">${dayKey(e.t)}</td></tr>`).join("")}</table>`:`<p class="sub">No Boss Battles or mock exams yet.</p>`}</div>
   <h2>Objectives</h2><div class="card"><table class="cheat">${objs.map(x=>`<tr><td><a href="#" onclick="studyObj('${x.o}');return false">${x.o}</a> ${esc(x.t.slice(0,60))}</td><td class="mono" style="color:${x.p==null?"var(--muted)":x.p>=.8?"var(--green)":x.p>=.6?"var(--amber)":"var(--red)"}">${x.p==null?"—":Math.round(x.p*100)+"%"}</td><td class="mono sub">${x.a}</td></tr>`).join("")}</table></div>`}

@@ -4,7 +4,7 @@
    sha256sum/md5sum (+ -c), openssl (genrsa, req, x509), nmap, ss/netstat,
    kill, crontab, usermod -L / passwd -l, ufw. State lives on the lab's st.
    ===================================================================== */
-const SEC_HELP="sha256sum [-c FILE], md5sum, openssl genrsa|req|x509, nmap [-sV] HOST, ss -tlnp, kill PID, crontab -l|-r [-u USER], usermod -L USER, passwd -l USER, ufw status|enable|deny from IP, head/tail [-n N], wc -l, and pipes: cmd | grep [-v|-c|-i] | awk '{print $N}' | sort [-rn] | uniq -c | head";
+const SEC_HELP="sha256sum [-c FILE], md5sum, openssl genrsa|req|x509, nmap [-sV] HOST, ss -tlnp, kill PID, crontab -l|-r [-u USER], usermod -L USER, passwd -l|-S USER, ufw status|enable|deny from IP, head/tail [-n N], wc -l, and pipes: cmd | grep [-v|-c|-i] | awk '{print $N}' | sort [-rn] | uniq -c | head";
 function fakeHash(s,len){let h1=0x811c9dc5,h2=0x1234567,out="";const str=String(s);for(let r=0;out.length<len;r++){for(let i=0;i<str.length;i++){h1^=str.charCodeAt(i)+r;h1=Math.imul(h1,16777619)>>>0;h2=Math.imul(h2^h1,2246822519)>>>0}out+=(h1>>>0).toString(16).padStart(8,"0")+(h2>>>0).toString(16).padStart(8,"0")}return out.slice(0,len)}
 function fileHash(f,alg){const k=alg==="md5"?"md5":"sha256";return f[k]||fakeHash((f.content||"")+(f.size||""),alg==="md5"?32:64)}
 function secFilter(lines,seg){const a=tSplit(seg),c=a[0],fl=a.slice(1).filter(x=>/^-/.test(x)).join(""),pa=a.slice(1).filter(x=>!/^-/.test(x));
@@ -42,7 +42,11 @@ function secExec(st,line){const F=st.flags;let a=tSplit(line),root=false;if(a[0]
   case "kill":{const pid=+pa[0];const p=(st.procs||[]).find(x=>x.pid===pid);if(!p)return `kill: (${pa[0]}) - No such process`;if(!root&&p.user!==st.user)return `kill: (${pid}) - Operation not permitted`;st.procs=st.procs.filter(x=>x!==p);st.listen=(st.listen||[]).filter(x=>x.pid!==pid);(F.killed=F.killed||[]).push(pid);return ""}
   case "crontab":{const u=val("-u")||st.user;if(u!==st.user&&!root)return "crontab: must be privileged to use -u";st.cron=st.cron||{};if(/l/.test(fl)){(F.cronList=F.cronList||[]).push(u);const c=st.cron[u]||[];return c.length?c.join("\n"):`no crontab for ${u}`}
     if(/r/.test(fl)){(F.cronRemoved=F.cronRemoved||[]).push(u);delete st.cron[u];return ""}return "usage: crontab -l | -r [-u user]"}
-  case "usermod":case "passwd":{const u=pa[pa.length-1];if(!(cmd==="usermod"&&/L/.test(fl))&&!(cmd==="passwd"&&/l/.test(fl)))return cmd==="usermod"?"usage: usermod -L USER (lock the account)":"usage: passwd -l USER (lock the password)";if(!root)return needRoot();if(!(st.users||[]).includes(u))return `${cmd}: user '${u}' does not exist`;st.locked=st.locked||{};st.locked[u]=true;return cmd==="passwd"?"passwd: password changed.":""}
+  case "usermod":case "passwd":{const u=pa[pa.length-1];
+    if(cmd==="passwd"&&args.includes("-S")){if(!u)return "usage: passwd -S USER";if(!(st.users||[]).includes(u))return `passwd: user '${u}' does not exist`;const isL=!!(st.locked&&st.locked[u]);(F.passwdStatus=F.passwdStatus||[]).push(u);return `${u} ${isL?"L":"P"} 2026-12-01 0 99999 7 -1`}
+    if(!(cmd==="usermod"&&/L/.test(fl))&&!(cmd==="passwd"&&/l/.test(fl)))return cmd==="usermod"?"usage: usermod -L USER (lock the account)":"usage: passwd -l|-S USER";if(!root)return needRoot();if(!(st.users||[]).includes(u))return `${cmd}: user '${u}' does not exist`;st.locked=st.locked||{};st.locked[u]=true;
+    const sh=st.files&&st.files["/etc/shadow"];if(sh&&sh.content){sh.content=sh.content.split("\n").map(line=>{const pts=line.split(":");if(pts[0]===u&&pts[1]&&!/^[!*]/.test(pts[1])){pts[1]="!"+pts[1];return pts.join(":")}return line}).join("\n")}
+    return cmd==="passwd"?"passwd: password changed.":""}
   case "ufw":{st.ufw=st.ufw||{active:false,rules:[]};const U=st.ufw;if(pa[0]==="status"){F.ufwStatus=true;return U.active?"Status: active\n\nTo                         Action      From\n"+U.rules.map(r=>`Anywhere                   DENY        ${r}`).join("\n"):"Status: inactive"}
     if(!root)return "ERROR: You need to be root to run this script";if(pa[0]==="enable"){U.active=true;return "Firewall is active and enabled on system startup"}
     if(pa[0]==="deny"&&pa[1]==="from"&&pa[2]){U.rules.push(pa[2]);return "Rule added"}return "usage: ufw status | ufw enable | ufw deny from IP"}

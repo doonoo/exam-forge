@@ -628,6 +628,229 @@ async function main(){
     return [detail.credit===0 && !detail.answered && !detail.obj && !detail.dom,detail];
   });
 
+  check('14a','Seen tracking, Unseen/Bookmarked filters, and bookmarks persist and validate cleanly',()=>{
+    const g=game(1);
+    const out=g.run(`(()=>{
+      startRound('obj',OBJS[0][0]);
+      const q=R.qs[0];
+      answer(q.cs[0]);if(q.multi)submitMulti();
+      const seenOk=!!S.seen[q.key] && seenCount()===1;
+      toggleBookmark(q.key,'bmbtn');
+      const bmOk=isBm(q.key) && bmCount()===1;
+      const unseenHasQ=poolFor({type:'unseen'}).some(x=>x.key===q.key);
+      const bmPool=poolFor({type:'bookmarked'});
+      const customBm=customQs({doms:Object.keys(DOMS),type:'bookmarked',n:10});
+      const customUn=customQs({doms:Object.keys(DOMS),type:'unseen',n:10});
+      practiceSetup();
+      const uiHasFilters=app.innerHTML.includes('Unseen only') && app.innerHTML.includes('Bookmarked (1)') && app.innerHTML.includes('Bank coverage');
+      let badRejected=false;
+      try{checkedProgress({...S,bm:{q0:-5}})}catch{badRejected=true}
+      let badSeenRejected=false;
+      try{checkedProgress({...S,seen:{q0:'yes'}})}catch{badSeenRejected=true}
+      return {key:q.key,seenOk,bmOk,unseenHasQ,bmPoolLen:bmPool.length,customBmLen:customBm.length,customUnHasQ:customUn.some(x=>x.key===q.key),uiHasFilters,badRejected,badSeenRejected};
+    })()`);
+    const reloaded=game(1,g.local).run(`[seenCount(),bmCount(),isBm('${out.key}')]`);
+    return [out.seenOk && out.bmOk && !out.unseenHasQ && out.bmPoolLen===1 && out.customBmLen===1 && !out.customUnHasQ && out.uiHasFilters && out.badRejected && out.badSeenRejected && reloaded[0]===1 && reloaded[1]===1 && reloaded[2]===true,{out,reloaded}];
+  });
+
+  check('14b','Mock exam auto-saves, resumes all PBQ types with notes/flags/strikes, and clears on submit/discard',()=>{
+    const detail=exams.map((_,i)=>{
+      const g=game(i);
+      const saved=g.run(`(()=>{
+        startRound('mock');
+        const wi=R.qs.findIndex(q=>!q.pbq&&!q.gen);
+        const si=R.qs.findIndex(q=>q.pbq&&!q.lab);
+        const li=R.qs.findIndex(q=>q.pbq&&q.lab);
+        navGo(wi);navPick(R.qs[wi].cs[0]);navFlag();toggleStrike((R.qs[wi].cs[0]+1)%R.qs[wi].opts.length);
+        setScratchpad('check subnet /26');
+        navGo(si);pbqSet(0,R.qs[si].data.rows[0].a);
+        if(li>=0){navGo(li);if(R.qs[li].cl){mockClRun('en')}else if(R.qs[li].L.term){termRun('help')}else{const f=R.qs[li].L.solution[0];labSet(f[0],f[1])}}
+        navGo(wi);
+        const expectedRem=Math.max(0,R.deadline-Date.now());
+        quitRound();
+        home();
+        return {wi,si,li,expectedKey:R?null:JSON.parse(localStorage.getItem(MOCK_SAVE)).qs[wi].key,hasResume:app.innerHTML.includes('resumeMock()'),expectedRem};
+      })()`);
+      const g2=game(i,g.local);
+      const res=g2.run(`(()=>{
+        const sum=savedMockSummary();
+        resumeMock();
+        const wq=R.qs[${saved.wi}];
+        const sq=R.qs[${saved.si}];
+        const lq=${saved.li}>=0?R.qs[${saved.li}]:null;
+        const okResume=R.i===${saved.wi} && wq.key==='${saved.expectedKey}' && wq.flag && wq.sel.includes(wq.cs[0]) && wq.strike.length===1 && R.notes==='check subnet /26' && sq.ans[0]===sq.data.rows[0].a && (!lq || lq.touched);
+        endRound();
+        const clearedAfterEnd=!hasSavedMock();
+        startRound('mock');const during=hasSavedMock();discardMock();
+        return {sumOk:sum&&sum.total===EXAM.questions,okResume,clearedAfterEnd,during,clearedAfterDiscard:!hasSavedMock()};
+      })()`);
+      return {exam:i,hasResume:saved.hasResume,...res};
+    });
+    return [detail.every(d=>d.hasResume&&d.sumOk&&d.okResume&&d.clearedAfterEnd&&d.during&&d.clearedAfterDiscard),detail];
+  });
+
+  check('14c','Option strikethrough un-strikes on selection and scratchpad pauses shortcuts',()=>{
+    const g=game(0);
+    let captured;
+    g.ctx.document.addEventListener=(ev,fn)=>{if(ev==='keydown')captured=fn};
+    const detail=g.run(`(()=>{
+      startRound('quick');
+      const q=R.qs[0];
+      const pickIdx=q.cs[0];
+      toggleStrike(pickIdx);
+      const struck=q.strike.includes(pickIdx);
+      toggleScratchpad();
+      const padOpen=R.padOpen;
+      setScratchpad('note 1');
+      if(keyHandler)keyHandler({key:'1',target:{tagName:'TEXTAREA'}});
+      const paused=!q.answered;
+      clearScratchpad();
+      const cleared=R.notes==='';
+      answer(pickIdx);
+      const unstruck=!q.strike.includes(pickIdx);
+      return {struck,padOpen,paused,cleared,unstruck};
+    })()`);
+    return [Object.values(detail).every(Boolean),detail];
+  });
+
+  check('14d','Exam picker shows readiness/streak/countdown/mock and all-in-one backup validates, restores, rolls back, and undoes',()=>{
+    const g=game(0);
+    const wMatch=exams.map((_,i)=>{
+      const gx=game(i);gx.run(read('exams.js'));
+      return gx.run(`(()=>{const ex=window.EXAMS.find(x=>x.saveKey===KEY);const d=Object.fromEntries(Object.entries(DOMS).map(([k,v])=>[k,v[1]]));return ex && JSON.stringify(ex.weights)===JSON.stringify(d)})()`);
+    });
+    g.run(`record('1.1',true);for(let k=0;k<10;k++)record('1.1',k<8);S.daily={last:dayKey(),streak:5,best:5};S.examDate=dayKey(Date.now()+12*DAY);addXp(450);startRound('mock');quitRound()`);
+    const g1=game(1);g1.run('record("1.1",true);addXp(220)');
+    const c1Backup=g1.run('JSON.stringify(backupFile())');
+    g1.local.forEach((v,k)=>g.local.set(k,v));
+    g.ctx.c1Backup=c1Backup;
+    g.run(read('exams.js'));g.run(scripts('index.html'));
+    const card=g.fields.exams.innerHTML.split('</a>').find(s=>s.includes('N10-009'));
+    const cardOk=card.includes('450 XP') && card.includes('82% ready') && card.includes('5d') && card.includes('12d left') && card.includes('Mock paused');
+    const ops=g.run(`(()=>{
+      const all=window._efPicker.buildAllBackup();
+      const parsedAll=window._efPicker.parseAllBackup(JSON.stringify(all));
+      const parsedC1=window._efPicker.parseAllBackup(c1Backup);
+      const one=JSON.stringify({format:'exam-forge',version:1,examId:'network-plus-n10-009',progress:{...all.exams['network-plus-n10-009'],xp:999}});
+      const parsedOne=window._efPicker.parseAllBackup(one);
+      let badOk=false;
+      try{window._efPicker.parseAllBackup(JSON.stringify({format:'exam-forge-all',version:1,exams:{'unknown-exam':{v:1}}}))}catch{badOk=true}
+      let badDomOk=false;
+      try{window._efPicker.parseAllBackup(JSON.stringify({format:'exam-forge-all',version:1,exams:{'network-plus-n10-009':{...all.exams['network-plus-n10-009'],dom:{1:{c:9,a:2}}}}}))}catch{badDomOk=true}
+      // test rollback on storage write error
+      window._efPicker.openRestoreModal(parsedOne);
+      const put=localStorage.setItem;
+      localStorage.setItem=(k,v)=>{if(k==='netplus-n10-009-v2')throw new Error('quota');put(k,v)};
+      const rolled=!window._efPicker.confirmAllRestore();
+      localStorage.setItem=put;
+      const still450=JSON.parse(localStorage.getItem('netplus-n10-009-v2')).xp===450;
+      // real restore + undo
+      window._efPicker.openRestoreModal(parsedOne);
+      const restored=window._efPicker.confirmAllRestore();
+      const xp999=JSON.parse(localStorage.getItem('netplus-n10-009-v2')).xp===999;
+      const undone=window._efPicker.undoAllRestore()===1;
+      const back450=JSON.parse(localStorage.getItem('netplus-n10-009-v2')).xp===450;
+      return {nExams:Object.keys(parsedAll).length,c1Ok:!!parsedC1['a-plus-core1-220-1201'],oneOk:parsedOne['network-plus-n10-009'].xp===999,badOk,badDomOk,rolled,still450,restored,xp999,undone,back450};
+    })()`);
+    return [wMatch.every(Boolean) && cardOk && ops.nExams===2 && ops.c1Ok && ops.oneOk && ops.badOk && ops.badDomOk && ops.rolled && ops.still450 && ops.restored && ops.xp999 && ops.undone && ops.back450,{wMatch,card,ops}];
+  });
+
+  check('14e','Personalized Pre-Exam Cram Sheet renders weak objectives, missed items, and bookmarks',()=>{
+    const detail=exams.map((_,i)=>game(i).run(`(()=>{
+      addMiss(WRITTEN[0]);toggleBookmark(WRITTEN[1].key);
+      cramSheet();
+      const h=app.innerHTML;
+      return [EXAM.code,h.includes('Pre-Exam Cram Sheet'),h.includes('Priority objectives'),h.includes('Tricky missed questions (1)'),h.includes('Bookmarked questions (1)'),h.includes('window.print')];
+    })()`));
+    return [detail.every(x=>x.slice(1).every(Boolean)),detail];
+  });
+
+  check('14f','All 9 Terminal Break/Fix tickets (27 faults) diagnose, explain, verify, and reject shotgun fixes',()=>{
+    const detail=[1,2,3].map(i=>game(i).run(`(()=>{
+      if(TBF_LABS.length!==3)throw Error(EXAM.code+' expected 3 TBF tickets');
+      let faults=0;
+      for(const B of TBF_LABS){
+        if(B.faults.length!==3)throw Error(B.id+' expected 3 faults');
+        const baseOk=labChecks(B,B.base()).every(r=>r[1]);
+        if(!baseOk)throw Error(B.id+' base fails tasks: '+labChecks(B,B.base()).filter(r=>!r[1]).map(r=>r[0]).join('; '));
+        for(let f=0;f<B.faults.length;f++){
+          faults++;
+          const fl=B.faults[f];
+          B.force=f;tbfStart(B.id);
+          if(labChecks(B,TBF.st).every(r=>r[1]))throw Error(B.id+' fault '+f+' starts solved');
+          for(const cmd of fl.fix){
+            if(cmd==='@elevate'){if(!TBF.st.admin)tbfElevate();continue}
+            const out=tbfExec(cmd);
+            if(/(not recognized|command not found|Usage:|missing operand|syntax of the command is incorrect|Permission denied|Access is denied)/i.test(out))
+              throw Error(B.id+' fault '+f+' cmd error on '+cmd+': '+out);
+          }
+          if(!labChecks(B,TBF.st).every(r=>r[1]))throw Error(B.id+' fault '+f+' fix failed: '+labChecks(B,TBF.st).filter(r=>!r[1]).map(r=>r[0]).join('; '));
+          const model=fl.t+'. '+fl.cause+'. '+fl.note.replace(/<[^>]+>/g,'')+' Found with '+fl.proof[0]+'.';
+          const sc=whyScore(model,fl);
+          if(sc.hit!==sc.tot)throw Error(B.id+' fault '+f+' model misses rubric: '+sc.res.filter(x=>!x[1]).map(x=>x[0]).join(' | '));
+          B.faults.forEach((g,j)=>{if(j!==f){const o=whyScore(g.t+'. '+g.cause+'.',fl);if(o.res.slice(0,-1).every(x=>x[1]))throw Error(B.id+' fault '+j+' overlaps fault '+f)}});
+          if(whyScore('it was broken so i fixed it',fl).hit!==0)throw Error(B.id+' fault '+f+' vague text scored >0');
+          if(tbfVerify()!=='why')throw Error(B.id+' fault '+f+' did not prompt why');
+          document.getElementById('tbfwhy').value=model;
+          if(tbfWhySubmit()!=='rc')throw Error(B.id+' fault '+f+' did not advance to rc');
+          if(tbfRcPick(TBF.rcAns)!==true)throw Error(B.id+' fault '+f+' rc failed');
+          if(!TBF.done||!S.tbfReal[B.id]||!document.getElementById('tbfdone').innerHTML.includes('You looked before you touched'))
+            throw Error(B.id+' fault '+f+' not clean close: '+JSON.stringify(tbfLooked()));
+          delete B.force;
+        }
+      }
+      // shotgun fix check on first ticket fault 0
+      const T0=TBF_LABS[0];delete S.tbfReal[T0.id];T0.force=0;tbfStart(T0.id);
+      for(const cmd of T0.faults[0].fix.filter(c=>!/^(ipconfig\\s+\\/all|sudo\\s+ss|netstat|tasklist)/i.test(c))){if(cmd==='@elevate'){if(!TBF.st.admin)tbfElevate()}else tbfExec(cmd)}
+      if(labChecks(T0,TBF.st).every(r=>r[1])){
+        tbfVerify();tbfWhySubmit(true);tbfRcPick(TBF.rcAns);
+      }
+      const shotgunBlocked=!S.tbfReal[T0.id];
+      delete T0.force;
+      return {code:EXAM.code,faults,breakfix:!!S.ach.breakfix,explainer:!!S.ach.explainer,shotgunBlocked};
+    })()`));
+    return [detail.every(x=>x.faults===9 && x.breakfix && x.explainer && x.shotgunBlocked),detail];
+  });
+
+  check('14g','Global Escape closes modals and Cases/Tutor support full keyboard navigation',()=>{
+    const g2=environment();
+    let globalKey=null;
+    g2.ctx.document.addEventListener=(ev,fn)=>{if(ev==='keydown'){globalKey=fn;g2.ctx.globalKey=fn;}};
+    g2.run(scripts('exams/'+exams[0]+'/index.html'));
+    g2.run(`pendingRestore={state:S};document.getElementById('modal').innerHTML='<div class="modal">x</div>'`);
+    globalKey({key:'Escape',target:{tagName:'BODY'}});
+    const escClosed=g2.run(`document.getElementById('modal').innerHTML==='' && pendingRestore===null`);
+    // Cases keyboard nav
+    const caseRes=g2.run(`(()=>{
+      startCase(CASES[0].id);
+      const st=CS.c.steps[0];
+      const goodPos=CS.order[0].findIndex(k=>st.o[k][1]);
+      globalKey({key:String(goodPos+1),target:{tagName:'BODY'}});
+      const moved=CS.i===1;
+      for(let s=1;s<CS.c.steps.length;s++){const gp=CS.order[s].findIndex(k=>CS.c.steps[s].o[k][1]);globalKey({key:String(gp+1),target:{tagName:'BODY'}})}
+      const done=CS.done;const prevId=CS.c.id;
+      globalKey({key:'Enter',target:{tagName:'BODY'}});
+      const enterAdvanced=(R&&R.kind==='followUp')||(CS.c.id!==prevId);
+      return {moved,done,enterAdvanced};
+    })()`);
+    // Tutor keyboard nav
+    const tutRes=g2.run(`(()=>{
+      tutorStart(OBJS[0][0]);
+      const cardStep=TU.steps[0].t==='card';
+      globalKey({key:'Enter',target:{tagName:'BODY'}});
+      const cardAdv=TU.i===1;
+      const qi=TU.steps.findIndex(s=>s.t==='q'&&!s.q.multi);
+      TU.i=qi;tutorShow();
+      const q=TU.steps[qi].q;
+      globalKey({key:String(q.cs[0]+1),target:{tagName:'BODY'}});
+      const qPicked=q.answered && q.ok;
+      globalKey({key:'Enter',target:{tagName:'BODY'}});
+      const qAdv=TU.i===qi+1;
+      return {cardStep,cardAdv,qPicked,qAdv};
+    })()`);
+    return [escClosed && caseRes.moved && caseRes.done && caseRes.enterAdvanced && tutRes.cardStep && tutRes.cardAdv && tutRes.qPicked && tutRes.qAdv,{escClosed,caseRes,tutRes}];
+  });
+
   for(const q of results)console.log(q.status.padEnd(5),q.id.padEnd(3),q.description,'\n         '+JSON.stringify(q.detail));
   const fail=results.filter(x=>x.status==='FAIL').length,errors=results.filter(x=>x.status==='ERROR').length;
   console.log(`\n${results.length} checks, ${results.length-fail-errors} passed, ${fail} failed, ${errors} harness errors`);

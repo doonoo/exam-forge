@@ -52,10 +52,10 @@ function checkedProgress(data){
   const state=merge(fresh(),data);
   const values=(group,valid)=>requireValid(Object.values(group).every(valid));
   for(const group of [state.dom,state.obj])values(group,v=>object(v)&&count(v.a)&&count(v.c)&&v.c<=v.a);
-  for(const group of [state.labs,state.cases,state.clab,state.nlab])values(group,v=>object(v)&&count(v.stars)&&v.stars<=3);
+  for(const group of [state.labs,state.cases,state.clab,state.nlab,state.tbf])values(group,v=>object(v)&&count(v.stars)&&v.stars<=3);
   for(const group of [state.daily,state.dchal])requireValid(count(group.streak)&&count(group.best));
   for(const group of [state.simBest,state.rh])values(group,percent);
-  for(const group of [state.ach,state.studied,state.clabReal])values(group,count);
+  for(const group of [state.ach,state.studied,state.clabReal,state.tbfReal,state.seen,state.bm])values(group,count);
   values(state.fc,v=>object(v)&&count(v.b)&&v.b<=4&&count(v.due));
   values(state.tut,v=>object(v)&&percent(v.p)&&count(v.t));
   values(state.bfWhy.last,v=>object(v)&&percent(v.pct)&&count(v.t));
@@ -131,6 +131,7 @@ function doRestore(){
     return;
   }
   S=next;R=null;unreadableSave=false;pendingRestore=null;
+  if(typeof clearMock==="function")clearMock();
   closeModal();storageNotice("");hud();home();
   if(!saveWarning)toast("✔ Progress restored");
 }
@@ -145,6 +146,6 @@ function loadProgress(){
       "Device storage unavailable. Download a backup before leaving.");
   }
 }
-function resetProgress(){unreadableSave=false;pendingRestore=null;S=fresh();R=null;save();closeModal();hud();home()}
+function resetProgress(){unreadableSave=false;pendingRestore=null;S=fresh();R=null;if(typeof clearMock==="function")clearMock();save();closeModal();hud();home()}
 loadProgress();
 try{fxApplyBg()}catch{}

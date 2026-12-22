@@ -56,9 +56,10 @@
 
 **On Call** is at the top of **Troubleshooting Cases**. Each exam has six tickets. Read the evidence, make four decisions, then choose **Try the follow-up** to apply the same skill to a different problem. Your case stars and follow-up score are separate. The 24 follow-ups also appear in regular practice. See the [case topics and technical references](https://github.com/doonoo/exam-forge/blob/main/docs/on-call.md).
 
-- **Learn:** Coach for your weakest objectives, a step-by-step Tutor for every objective, cheat sheets, an Objectives Map, and confidence tags (Sure/Unsure/Guessing) with calibration.
-- **Play:** Custom Game, Daily Challenge, Rapid Fire (Classic, Blitz, Survival, Sprint, with Fever), Boss Battles with an HP bar (24/30 to win), daily quests and chests, streak freezes and a weekly XP goal.
-- **Track:** pass estimate, score and readiness charts, objective heatmap and exam-day countdown.
+- **Learn:** Coach for your weakest objectives, a step-by-step Tutor for every objective, a printable **Pre-Exam Cram Sheet**, cheat sheets, an Objectives Map, and confidence tags (Sure/Unsure/Guessing) with calibration.
+- **Play:** Custom Game, Daily Challenge, Rapid Fire (Classic, Blitz, Survival, Sprint, with Fever), Boss Battles with an HP bar (24/30 to win), daily quests and chests, streak freezes, and a weekly XP goal. Practice and Custom Game support **Unseen only** and **Bookmarked** filters with bank coverage tracking.
+- **Real-exam tools:** **auto-save & resume** for in-progress Mock Exams, option **strikethrough** (right-click or `✕` toggle), a built-in **scratchpad** (`📝 Notes`), `★ Save` bookmarks, `Escape` modal close, and full keyboard shortcuts in rounds, Cases and Tutor.
+- **Track:** pass estimate, score and readiness charts, objective heatmap, bank coverage bar, and exam-day countdown (plus readiness, streak, countdown and paused mock badges right on the exam picker).
 - **Feel:** 8 themes, text size, 16 offline music tracks (lo-fi, chiptune, synthwave, ambient, dubstep, techno, drum & bass, trance, piano, rock, punk, blues, boom bap, trap, G-funk and a boss theme) with a player (favorites, playlist, genre shuffles, Auto: Mix, previous/next), sound effects that climb with your combo, and full arcade effects (hit pops, combo callouts, Boss Battle arena, rank stamps).
 
 ### What's in the Security+ game
@@ -67,6 +68,7 @@
 - **524 original practice questions** (62 with exhibits such as sign-in logs, SPF and DMARC records, firewall rule bases, nmap output, a CVSS vector, certificate details and risk tables, plus 54 "Choose two" questions). Every explanation is detailed (about 90 words): why the right answer is right, why each wrong answer is wrong, and an exam tip.
 - **Official objective checklist** on every lesson: each bullet CompTIA lists for that objective (713 in all), explained.
 - **4 command-line labs** where you type real commands: hunt a brute-force attack in auth.log with grep/awk/sort/uniq and respond (ufw, usermod -L, crontab, kill), verify downloads with sha256sum, generate a key and CSR and inspect certificates with openssl, and find rogue listeners with nmap and ss.
+- **3 Break/Fix terminal tickets (9 randomized faults):** Linux incident containment (rogue listener, cron beacon, disabled ufw), SSH intrusion response (firewall block, locked account, cryptominer), and integrity & hardening audit (tampered download, world-readable private key, stopped nginx), with look-before-you-touch checks and "explain it in your own words" rubrics.
 - **3 interactive PBQs:** order a firewall rule base with live test traffic, triage a SOC alert queue, and collect evidence in order of volatility.
 - **6 settings labs:** build screened-subnet firewall rules, stop spoofing with SPF/DKIM/DMARC, write an identity and access policy, harden a Linux web server, plan backups and disaster recovery around RTO/RPO, and protect customer data (tokenization, masking, deidentification, retention).
 - **18 security cases** covering phishing, ransomware, data exposure, access reviews, supplier assessments, monitoring gaps, recovery exercises and automated ticket handling.
@@ -76,7 +78,8 @@
 
 - **Study guide** for all 36 official 220-1202 objectives: operating systems, security, software troubleshooting and operational procedures.
 - **546 original practice questions** (49 with exhibits like netstat, Event Viewer and NTFS permissions, plus 40 "Choose two" questions), weighted like the exam (28/28/23/21), each explaining why every wrong answer is wrong.
-- **Command-line simulator:** 11 terminal labs where you type real commands. Windows: ipconfig, ping, nslookup, netstat, tasklist/taskkill, gpupdate, gpresult, net use, net user, sfc, DISM, chkdsk, diskpart and robocopy. Linux: chmod, chown, sudo, apt, systemctl, df, du, grep and /etc/hosts with tee.
+- **Command-line simulator:** 11 terminal labs where you type real commands. Windows: ipconfig, ping, nslookup, netstat, tasklist/taskkill, gpupdate, gpresult, net use, net user, net start/stop, sc query, sfc, DISM, chkdsk, diskpart and robocopy. Linux: chmod, chown, sudo, apt, systemctl, df, du, grep, passwd -S and /etc/hosts with tee.
+- **3 Break/Fix terminal tickets (9 randomized faults):** Windows workstation triage (rogue connection, active Guest, corrupt system store), Ubuntu web workstation down (stopped nginx, full `/var`, wrong `deploy.sh` permissions), and domain policy/shares/DNS issues (pending GPO, stale mapped drive, stale DNS cache).
 - **16 troubleshooting cases** covering Windows startup, macOS recovery, Linux file permissions, shared folders, offline OneDrive files, AI-assisted support, mobile incidents and customer communication.
 - **12 settings labs:** Active Directory onboarding, writing a good ticket, a change request, securing remote access, plus: lock down a shared Windows PC, set share and NTFS permissions with live effective-access results, put the SOHO malware removal steps in order, configure a traveling laptop's networking, build an MDM policy, harden a browser, plan a backup schedule, and fix Linux permissions and /etc/hosts.
 - **10 PBQ sims** (Windows tools, commands, Linux commands, file systems, malware, social engineering, data destruction, backups, remote access, script types), flashcards for Windows/macOS/Linux tools, acronyms and key facts, and a 90-question mock exam with a lab PBQ.
@@ -87,6 +90,7 @@
 - **438 original practice questions** (45 with exhibits like ipconfig output, RAID status and printer status pages, plus 33 "Choose two" questions), weighted like the exam (mobile devices, networking, hardware, virtualization and cloud, hardware and network troubleshooting). Every question explains the right answer and why each wrong answer is wrong.
 - **8 hands-on labs** where you work real-looking settings screens: UEFI setup for Windows 11 and Hyper-V, a compatible PC build, securing a SOHO router, setting up a company phone, deploying a multifunction printer, a malware-sandbox VM, a RAID 6 array with a hot spare, and fixing a PC's IPv4 settings with live ping and nslookup results. Labs link from the Study Guide, Practice and missed questions, and every mock exam includes one as a PBQ.
 - **6 command-line labs** that use the same simulator as Core 2: fix a hand-typed static IP with netsh, find where the internet breaks (ping/tracert), work around a dead DNS server, back up a failing drive before checking it (SMART, robocopy, chkdsk), clear a stuck print queue (net stop/start spooler) and move a laptop to 5 GHz Wi-Fi (netsh wlan).
+- **3 Break/Fix terminal tickets (9 randomized faults):** static IPv4 conflict/gateway/DNS issues, DHCP APIPA / dead DNS / stale DNS cache, and conference room Wi-Fi / stuck print queue / stopped Print Spooler service.
 - **16 troubleshooting cases** including failed upgrades, display problems, private printing, cable tracing, dock compatibility, mobile sync, RAID failures and Wi-Fi dropouts.
 - **10 PBQ sims** (ports, connectors, RAID, tools, printers, cloud and VMs, DNS/DHCP, internet types, hardware symptoms, display problems) and a **90-question, 90-minute mock exam** with 3 PBQs, flag-and-review and a scaled score.
 - **Modes:** Practice by domain or objective, Quick 10, Boss Battle, Rapid Fire, a mistakes pile that brings missed questions back after 1 and 3 days, and flashcards for ports, acronyms and key facts.
@@ -103,7 +107,7 @@
 
 After the first visit, the website also works offline.
 
-**Your progress** is saved on your device only. Nothing is sent anywhere. To move to another device, or to keep a backup, use **Save & Backup** inside the game. Each file is tied to one exam. For older files without an exam identifier, check the filename before confirming. **Undo last restore** brings back the previous local save.
+**Your progress** is saved on your device only. Nothing is sent anywhere. To move to another device, or to keep a backup, use **Backup & restore all exams** on the exam picker (one JSON file for all four exams) or **Save & Backup** inside each game. Single-exam files are tied to one exam. For older files without an exam identifier, check the filename before confirming. **Undo last restore** brings back the previous local save.
 
 ## Content rules
 

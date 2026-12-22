@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.23.0 (2026-12-22) — Bookmarks, mock resume, exam tools, Cram Sheet, all-in-one backup and Terminal Break/Fix
+
+- **Unseen filter, bank coverage & bookmarks:** track per-question seen status (`S.seen`) and bookmarks (`S.bm`) across Practice, Mock Exams, and Tutor. Filter by **Unseen only** or **Bookmarked** in Practice Setup and Custom Game, see bank coverage (`seen / total`) on Home, Practice, and Progress, and toggle `★ Save` directly on questions and missed-question reviews.
+- **Auto-save & resume Mock Exams:** in-progress mock exams automatically persist question order, answers, flags, strikethroughs, scratchpad notes, remaining time, and Sim/Lab/Config Lab PBQ state under `KEY + ":mock"`. Resume or discard cleanly from the Home banner.
+- **Real-exam test tools:** cross out eliminated choices with right-click or each option's `✕` toggle (selecting an option un-strikes it), and use the toggleable **📝 Notes** scratchpad drawer during any round (shortcuts pause while typing).
+- **All-in-one backup & richer picker (`index.html`):** export/import all four exams in a single JSON file (single-exam backups also supported) with strict validation, diff modal, write verification/rollback, and Undo. Exam cards now show readiness %, active streak, exam countdown, and paused mock status.
+- **Personalized Pre-Exam Cram Sheet:** dynamic printable review sheet pulling your 5 weakest objectives (summary, key points, common traps), due/recent missed questions, and bookmarked questions, accessible from Home, Coach, and Reference.
+- **Terminal Break/Fix tickets for Security+ and A+ (Core 1 & Core 2):** added **9 new randomized Break/Fix tickets (27 faults)** — 3 Linux incident tickets for Security+, 3 Windows troubleshooting tickets for A+ Core 1, and 3 Windows/Linux tickets for A+ Core 2 — using real-gear rules, read-only diagnostics before mutation, "Explain it in your own words" rubrics, and root-cause checks. Added `net start` listing, `sc query`, and `passwd -S` diagnostics.
+- **Maintenance & keyboard polish:** upgraded GitHub Actions workflows (`release.yml`, `pages.yml`, `android.yml`) to Node 24-native action majors (`actions/checkout@v7`, `actions/setup-node@v7`, `actions/setup-java@v6`, `actions/upload-artifact@v7`). Added global `Escape` modal close and full keyboard navigation in Troubleshooting Cases (`1`–`4`, `Enter`) and Interactive Tutor (`1`–`5`, `Enter`).
+- **Android build 33** with rebuilt exam pages and 7 new regression check groups (`14a`–`14g`).
+
 ## 1.22.0 (2026-12-21) — 514 new practice questions across all four exams
 
 - Added **514 original, objective-mapped practice questions** across all four games (2,162 total), including **109 new exhibit questions** and **115 new "Choose two" questions**, all appended after existing content so saved progress, question indices and On Call follow-ups stay intact.

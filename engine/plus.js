@@ -29,7 +29,7 @@ const _showQPlus=showQ;showQ=function(){
     app.innerHTML=app.innerHTML.replace('<div class="prompt">',`<div class="timer"><i id="tbar"></i></div><div class="prompt">`);
     startQuestionTimer(q,R.qlimit*1000);
   }
-  const kh=keyHandler;keyHandler=e=>{if(!q.answered&&tagRound()&&/^[sug]$/i.test(e.key)){setConf({s:"sure",u:"unsure",g:"guess"}[e.key.toLowerCase()]);return}if(kh)kh(e)}};
+  const kh=keyHandler;keyHandler=e=>{if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName||""))return;if(!q.answered&&tagRound()&&/^[sug]$/i.test(e.key)){setConf({s:"sure",u:"unsure",g:"guess"}[e.key.toLowerCase()]);return}if(kh)kh(e)}};
 const _gradePlus=grade;grade=function(q,picks){const before=R?R.points||0:0,conf=tagRound()?(q.conf||"sure"):null;_gradePlus(q,picks);if(!R)return;
   if(conf){const c=S.cf[conf];c.n++;if(q.ok)c.ok++;const tagged=S.cf.sure.n+S.cf.unsure.n+S.cf.guess.n;if(tagged>=50)award("calib");
     if(q.ok&&conf!=="sure"&&!q.gen){addMiss(q);if(conf==="guess")S.luck++;const a=document.getElementById("after");if(a)a.innerHTML=`<div class="sub" style="margin-bottom:6px">${conf==="guess"?"🎲 Right, but a guess":"🤔 Right, but you weren't sure"}: added to Review so it sticks.</div>`+a.innerHTML}}
@@ -49,6 +49,12 @@ function customQs(c){
   if(c.type==="mistakes"){
     const keys=new Set(pool.map(q=>q.key));
     return missPick(c.n,S.miss.filter(m=>keys.has(m.key))).map(fromMiss);
+  }
+  if(c.type==="unseen"){
+    return shuffle(pool.filter(q=>!(S.seen&&S.seen[q.key]))).slice(0,c.n).map(mk);
+  }
+  if(c.type==="bookmarked"){
+    return shuffle(pool.filter(q=>!!(S.bm&&S.bm[q.key]))).slice(0,c.n).map(mk);
   }
   const written=shuffle(pool),out=[];
   const draws=c.type==="mixed"?drillFamilies(doms):[];
@@ -86,13 +92,13 @@ function rapidHub(){stopTimer();keyHandler=null;window.scrollTo(0,0);app.innerHT
    <button class="mode" onclick="startRound('blitz')"><span class="ic">💨 BLITZ</span><h3>Blitz</h3><p>20 questions, only 15 seconds each.</p></button>
    <button class="mode m3" onclick="startRound('survival')"><span class="ic">❤️ SURVIVAL</span><h3>Survival</h3><p>Endless questions. Three misses and you're out.</p></button>
    <button class="mode" onclick="startRound('sprint')"><span class="ic">🏎️ SPRINT</span><h3>Sprint (warm-up)</h3><p>25 quick drills: ${(EXAM.ports||[]).length?"ports, ":""}${(EXAM.tools||[]).length?"tools, ":""}acronyms. 10 seconds each.</p></button></div>`}
-const PRESETS=[["Exam simulation",{doms:Object.keys(DOMS),type:"written",n:EXAM.questions,qt:0,lim:EXAM.minutes,end:true}],["Quick 10 with a timer",{doms:Object.keys(DOMS),type:"mixed",n:10,qt:45,lim:0,end:false}],["Mistakes only",{doms:Object.keys(DOMS),type:"mistakes",n:20,qt:0,lim:0,end:false}],["Drill warm-up",{doms:Object.keys(DOMS),type:"mixed",n:30,qt:20,lim:0,end:false}]];
+const PRESETS=[["Exam simulation",{doms:Object.keys(DOMS),type:"written",n:EXAM.questions,qt:0,lim:EXAM.minutes,end:true}],["Quick 10 with a timer",{doms:Object.keys(DOMS),type:"mixed",n:10,qt:45,lim:0,end:false}],["Mistakes only",{doms:Object.keys(DOMS),type:"mistakes",n:20,qt:0,lim:0,end:false}],["Unseen 20",{doms:Object.keys(DOMS),type:"unseen",n:20,qt:0,lim:0,end:false}],["Drill warm-up",{doms:Object.keys(DOMS),type:"mixed",n:30,qt:20,lim:0,end:false}]];
 function customSetup(){stopTimer();keyHandler=null;window.scrollTo(0,0);const sel=(id,opts,v)=>`<select id="${id}" onchange="cgSet('${id}',this.value)">${opts.map(([k,l])=>`<option value="${k}" ${String(v)===String(k)?"selected":""}>${l}</option>`).join("")}</select>`;
   app.innerHTML=`<div class="topline"><button class="back" onclick="home()">← Home</button></div><h1>⚙️ Custom Game</h1><p class="sub">Build exactly the session you want.</p>
   <h2>Presets</h2><div class="row">${PRESETS.map((p,i)=>`<button class="btn ghost" onclick="cgPreset(${i})">${p[0]}</button>`).join("")}</div>
   <h2>Domains</h2><div class="row">${Object.entries(DOMS).map(([d,v])=>`<button class="chip ${CG.doms.includes(d)?"on":""}" onclick="cgDom('${d}')">${d}.0 ${esc(v[0])}</button>`).join("")}</div>
   <div class="card lbscreen" style="border-radius:10px">
-   <div class="lbf"><span class="lbl">Question source</span>${sel("type",[["mixed","Mixed (written + drills)"],["written","Written questions only"],["mistakes","My mistakes pile only"]],CG.type)}</div>
+   <div class="lbf"><span class="lbl">Question source</span>${sel("type",[["mixed","Mixed (written + drills)"],["written","Written questions only"],["unseen","Unseen questions only"],["bookmarked","Bookmarked questions only"],["mistakes","My mistakes pile only"]],CG.type)}</div>
    <div class="lbf"><span class="lbl">Number of questions</span>${sel("n",[5,10,20,30,60,90].map(x=>[x,x]),CG.n)}</div>
    <div class="lbf"><span class="lbl">Timer per question</span>${CG.end?"Off during review mode":sel("qt",[[0,"Off"],[20,"20 seconds"],[45,"45 seconds"],[90,"90 seconds"]],CG.qt)}</div>
    <div class="lbf"><span class="lbl">Overall time limit</span>${sel("lim",[[0,"Off"],[15,"15 minutes"],[30,"30 minutes"],[60,"60 minutes"],[90,"90 minutes"]],CG.lim)}</div>
@@ -108,7 +114,7 @@ function coachHome(){stopTimer();keyHandler=null;window.scrollTo(0,0);const w=co
   app.innerHTML=`<div class="topline"><button class="back" onclick="home()">← Home</button></div><h1>🧭 Coach</h1><p class="sub">Your three weakest objectives right now (accuracy with a small-sample correction). Study, practice, then take a 12-question round built from them.</p>
   ${w.map(x=>{const ls=typeof labsFor==="function"?labsFor(x.o):[],cs=typeof casesFor==="function"?casesFor(x.o):[];return `<div class="card"><b>${x.o}</b> ${esc(x.t)}<div class="sub" style="font-size:13px">${x.a?`${Math.round(x.p*100)}% of ${x.a} answered`:"Not tried yet"}</div>
    <div class="row"><button class="btn ghost" onclick="studyObj('${x.o}')">📖 Study</button><button class="btn ghost" onclick="tutorStart('${x.o}')">🧑‍🏫 Tutor</button><button class="btn ghost" onclick="startRound('obj','${x.o}')">🎯 Drill</button>${ls[0]?`<button class="btn ghost" onclick="startLab('${ls[0].id}')">🛠️ Lab</button>`:""}${cs[0]?`<button class="btn ghost" onclick="startCase('${cs[0].id}')">🕵️ Case</button>`:""}</div></div>`}).join("")}
-  <div class="row"><button class="btn" onclick="startRound('coach')">▶ Coached round (12 questions)</button></div><h2>All objectives</h2>${heatmap()}`}
+  <div class="row"><button class="btn" onclick="startRound('coach')">▶ Coached round (12 questions)</button><button class="btn ghost" onclick="cramSheet()">⚡ Open Cram Sheet</button></div><h2>All objectives</h2>${heatmap()}`}
 
 /* ---------------- Progress additions ---------------- */
 function passEst(){const ex=S.exams.slice(-8);if(ex.length<2)return null;let w=0,s=0;ex.forEach((e,i)=>{const wt=(e.k==="mock"?2:1)*(1+i/ex.length);w+=wt;s+=wt*e.p});const mean=s/w,sd=Math.max(4,10/Math.sqrt(ex.length)),need=(EXAM.pass-100)/8;
@@ -136,12 +142,33 @@ function refList(){const R2=(EXAM.refs||[]).slice();if((EXAM.ports||[]).length)R
   R2.push({id:"_acr",t:"Acronym glossary",html:`<input class="ans sm" placeholder="Filter…" oninput="refFilter(this.value)"><table class="cheat" id="acrtab">${EXAM.acr.slice().sort((a,b)=>a[0].localeCompare(b[0])).map(a=>`<tr data-k="${esc((a[0]+" "+a[1]).toLowerCase())}"><td class="mono"><b>${esc(a[0])}</b></td><td>${esc(a[1])}<div class="sub">${a[3]||""}</div></td></tr>`).join("")}</table>`});
   if((EXAM.facts||[]).length)R2.push({id:"_facts",t:"Key facts",html:`<table class="cheat">${EXAM.facts.map(f=>`<tr><td><b>${f[0]}</b></td><td>${f[1]}</td></tr>`).join("")}</table>`});return R2}
 function refHome(){stopTimer();keyHandler=null;window.scrollTo(0,0);app.innerHTML=`<div class="topline"><button class="back" onclick="home()">← Home</button></div><h1>📋 Reference</h1><p class="sub">Cheat sheets to review before practice or right before the exam.</p>
-  <div class="modes">${refList().map(r=>`<button class="mode" onclick="refShow('${r.id}')"><span class="ic">📋 SHEET</span><h3>${esc(r.t)}</h3></button>`).join("")}<button class="mode m3" onclick="objMap()"><span class="ic">🗺️ MAP</span><h3>Objectives Map</h3></button></div>`}
+  <div class="modes"><button class="mode m2" onclick="cramSheet()"><span class="ic">⚡ CRAM</span><h3>Pre-Exam Cram Sheet</h3><p>Weakest objectives, traps, missed &amp; bookmarked questions.</p></button>${refList().map(r=>`<button class="mode" onclick="refShow('${r.id}')"><span class="ic">📋 SHEET</span><h3>${esc(r.t)}</h3></button>`).join("")}<button class="mode m3" onclick="objMap()"><span class="ic">🗺️ MAP</span><h3>Objectives Map</h3></button></div>`}
 function refShow(id){const r=refList().find(x=>x.id===id);if(!r)return refHome();window.scrollTo(0,0);app.innerHTML=`<div class="topline"><button class="back" onclick="refHome()">← Reference</button></div><h1>📋 ${esc(r.t)}</h1><div class="card lesson">${r.html}</div>`}
 function refFilter(v){v=String(v||"").toLowerCase();const t=document.getElementById("acrtab");if(!t||!t.querySelectorAll)return;t.querySelectorAll("tr").forEach(tr=>{tr.style.display=!v||(tr.dataset.k||"").includes(v)?"":"none"})}
 function objMap(){stopTimer();keyHandler=null;window.scrollTo(0,0);const cnt=o=>WRITTEN.filter(q=>q.obj===o).length;
   app.innerHTML=`<div class="topline"><button class="back" onclick="refHome()">← Reference</button></div><h1>🗺️ Objectives Map</h1><p class="sub">Every official objective with the game content that covers it. Tap an objective to study it.</p>
   ${Object.entries(DOMS).map(([d,v])=>`<h2>${d}.0 ${esc(v[0])} <span class="tag">${v[1]}%</span></h2><div class="card"><table class="cheat"><tr><th>Objective</th><th>Q</th><th>Labs</th><th>Cases</th><th>You</th></tr>${OBJS.filter(([o])=>String(domOf(o))===d).map(([o,t])=>{const x=S.obj[o];const p=x&&x.a?Math.round(x.c/x.a*100)+"%":"—";return `<tr><td><a href="#" onclick="studyObj('${o}');return false"><b>${o}</b></a> ${esc(t)}${S.studied[o]?" ✔":""}</td><td class="mono">${cnt(o)}</td><td class="mono">${typeof labsFor==="function"?labsFor(o).length:0}</td><td class="mono">${typeof casesFor==="function"?casesFor(o).length:0}</td><td class="mono">${p}</td></tr>`}).join("")}</table></div>`).join("")}`}
+
+function cramSheet(){
+  stopTimer();keyHandler=null;window.scrollTo(0,0);
+  const weak=coachWeak(5),rp=readiness().pct,sc=seenCount(),dl=daysLeft();
+  const missQs=missPick(15).map(m=>WRITTEN.find(q=>q.key===m.key)).filter(Boolean);
+  const bmQs=WRITTEN.filter(q=>S.bm&&S.bm[q.key]);
+  const bmc=bmQs.length;
+  const qCard=(q,extra)=>`<div class="cramitem"><div class="q"><span class="tag">Obj ${q.obj}</span>${extra||""} ${q.prompt}</div><div class="a" style="color:var(--green);margin-top:4px">✔ ${[].concat(q.c).map(x=>esc(strip(x))).join(" + ")}</div><div class="sub" style="margin-top:4px;font-size:13px">${q.ex}</div></div>`;
+  app.innerHTML=`<div class="topline noprint"><button class="back" onclick="home()">← Home</button><button class="btn ghost" onclick="if(window.print)window.print()">🖨️ Print / Save PDF</button><button class="btn" onclick="startRound('coach')">🎯 Practice weak areas</button>${bmc?`<button class="btn ghost" onclick="PF={dom:'all',obj:'',drills:false,type:'bookmarked'};startRound('quick')">★ Practice bookmarks (${bmc})</button>`:""}</div>
+  <h1>⚡ Pre-Exam Cram Sheet · ${EXAM.code}</h1>
+  <div class="card"><div class="row" style="margin:0;gap:16px;font-size:14px"><span>🎯 Readiness: <b>${rp==null?"—":rp+"%"}</b></span><span>📊 Bank coverage: <b>${sc}/${WRITTEN.length}</b> (${Math.round(100*sc/Math.max(1,WRITTEN.length))}%)</span><span>📚 Studied: <b>${Object.keys(S.studied).length}/${OBJS.length}</b></span><span>🩹 Review due: <b>${missDueN()}</b></span><span>★ Bookmarks: <b>${bmc}</b></span>${dl!=null?`<span>📅 <b>${dl>0?dl+"d left":dl===0?"Exam day":"Date passed"}</b></span>`:""}</div></div>
+  <h2>Priority objectives (your 5 weakest)</h2>
+  ${weak.map(x=>{const L=EXAM.lessons[x.o]||{};return `<div class="card lesson" style="margin-bottom:10px"><div class="row" style="margin:0 0 6px;justify-content:space-between;align-items:center"><div><b>${x.o}</b> ${esc(x.t)} <span class="tag">${x.a?Math.round(x.p*100)+"% ("+x.a+")":"Not tried"}</span></div><div class="row noprint" style="margin:0"><button class="bmbtn sm" onclick="studyObj('${x.o}')">Study</button><button class="bmbtn sm" onclick="startRound('obj','${x.o}')">Drill</button></div></div>
+    ${L.sum?`<p style="margin:4px 0 8px">${L.sum}</p>`:""}
+    ${(L.k||[]).length?`<ul>${L.k.slice(0,4).map(k=>`<li>${k}</li>`).join("")}</ul>`:""}
+    ${(L.tr||[]).length?`<div class="card tipbox" style="margin-top:8px;padding:8px 12px"><b>⚠ Common traps</b><ul>${L.tr.map(t=>`<li>${t}</li>`).join("")}</ul></div>`:""}</div>`}).join("")}
+  <h2>Tricky missed questions (${missQs.length})</h2>
+  <div class="card">${missQs.length?missQs.map(q=>qCard(q)).join(""):`<p class="sub" style="margin:0">No missed questions in your review pile right now.</p>`}</div>
+  <h2>Bookmarked questions (${bmc})</h2>
+  <div class="card">${bmc?bmQs.map(q=>qCard(q,`<button type="button" class="bmbtn sm on noprint" onclick="toggleBookmark('${q.key}');cramSheet()">★ Remove</button>`)).join(""):`<p class="sub" style="margin:0">No bookmarked questions yet. Click <b>☆ Save</b> on any question to collect it here.</p>`}</div>`;
+}
 
 /* ---------------- step-by-step Tutor (offline) ---------------- */
 let TU=null;
@@ -161,11 +188,14 @@ function tutorStart(o){
 }
 function tutorShow(){const T=TU,s=T.steps[T.i];window.scrollTo(0,0);keyHandler=null;
   if(!s){const p=pct0(T.ok,T.n);S.tut[T.o]={p,t:Date.now()};award("scholar");addXp(15);markActive();save();app.innerHTML=`<div class="topline"><button class="back" onclick="studyObj('${T.o}')">← ${T.o}</button></div><div class="card" style="text-align:center"><div class="big">${T.ok}/${T.n}</div><p>Lesson ${T.o} complete${T.n?` · ${p}% on the checks`:""}. +15 XP</p><div class="row" style="justify-content:center"><button class="btn" onclick="startRound('obj','${T.o}')">Practice ${T.o}</button><button class="btn ghost" onclick="coachHome()">Coach</button></div></div>`;return}
-  const head=`<div class="topline"><button class="back" onclick="studyObj('${T.o}')">← ${T.o}</button><span class="tag">🧑‍🏫 Tutor</span><span class="counter">Step ${T.i+1}/${T.steps.length}</span></div><div class="bar"><i style="width:${Math.round(T.i/T.steps.length*100)}%"></i></div>`;
-  if(s.t==="card"){app.innerHTML=`${head}<h1>${esc(s.c.h)}</h1><div class="card lesson">${s.c.b}</div><div class="row"><button class="btn" onclick="TU.i++;tutorShow()">Got it →</button></div>`;return}
-  const q=s.q;app.innerHTML=`${head}<h1>${s.final?"Final check":"Quick check"}</h1><div class="prompt">${q.prompt}${q.multi?` <span class="choose">(Choose ${q.cs.length===2?"two":q.cs.length}.)</span>`:""}</div>${q.exhibit?`<div class="log exhibit"><div class="xh">EXHIBIT</div>${q.exhibit}</div>`:""}<div class="opts">${q.opts.map((o,i)=>`<button class="opt" id="o${i}" onclick="tutorPick(${i})"><span class="k">${i+1}</span><span>${o}</span></button>`).join("")}</div><div id="after"></div>`}
+  const q=s.t==="q"?s.q:null;
+  const head=`<div class="topline"><button class="back" onclick="studyObj('${T.o}')">← ${T.o}</button><span class="tag">🧑‍🏫 Tutor</span>${q?bmBtnHtml(q):""}<span class="counter">Step ${T.i+1}/${T.steps.length}</span></div><div class="bar"><i style="width:${Math.round(T.i/T.steps.length*100)}%"></i></div>`;
+  if(s.t==="card"){app.innerHTML=`${head}<h1>${esc(s.c.h)}</h1><div class="card lesson">${s.c.b}</div><div class="row"><button class="btn" onclick="TU.i++;tutorShow()">Got it →</button></div>`;
+    keyHandler=e=>{if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName||""))return;if(e.key==="Enter"){TU.i++;tutorShow()}};return}
+  app.innerHTML=`${head}<h1>${s.final?"Final check":"Quick check"}</h1><div class="prompt">${q.prompt}${q.multi?` <span class="choose">(Choose ${q.cs.length===2?"two":q.cs.length}.)</span>`:""}</div>${q.exhibit?`<div class="log exhibit"><div class="xh">EXHIBIT</div>${q.exhibit}</div>`:""}<div class="opts">${q.opts.map((o,i)=>`<button class="opt" id="o${i}" onclick="tutorPick(${i})"><span class="k">${i+1}</span><span>${o}</span></button>`).join("")}</div><div id="after"></div>`;
+  keyHandler=e=>{if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName||""))return;const k=+e.key;if(!q.answered&&k>=1&&k<=q.opts.length)tutorPick(k-1);else if(q.answered&&e.key==="Enter"){TU.i++;tutorShow()}}}
 function tutorPick(i){const q=TU.steps[TU.i].q;if(q.answered)return;if(q.multi){const b=document.getElementById("o"+i),j=q.sel.indexOf(i);if(j>=0){q.sel.splice(j,1);if(b&&b.classList)b.classList.remove("sel");return}q.sel.push(i);if(b&&b.classList)b.classList.add("sel");if(q.sel.length<q.cs.length)return}else q.sel=[i];
-  q.answered=true;q.ok=q.sel.slice().sort((a,b)=>a-b).join()===q.cs.join();TU.n++;if(q.ok)TU.ok++;else addMiss(q);record(q.obj,q.ok);
+  q.answered=true;q.ok=q.sel.slice().sort((a,b)=>a-b).join()===q.cs.join();TU.n++;if(q.ok)TU.ok++;else addMiss(q);record(q.obj,q.ok);markSeen(q);
   q.opts.forEach((_,k)=>{const b=document.getElementById("o"+k);if(b&&b.classList){b.disabled=true;b.classList.add(q.cs.includes(k)?"ok":q.sel.includes(k)?"bad":"dim")}});
   const a=document.getElementById("after");if(a)a.innerHTML=`<div class="fb ${q.ok?"":"no"}"><b class="v">${q.ok?"✔ Correct":"✘ Not quite"}</b>${q.ex}</div>${whyHtml(q)}<div class="row"><button class="btn" onclick="TU.i++;tutorShow()">Continue →</button></div>`;save()}
 const _studyObjTutor=studyObj;studyObj=function(o){_studyObjTutor(o);app.innerHTML=app.innerHTML.replace(/(<h1[^>]*>[\s\S]*?<\/h1>)/,`$1<div class="row"><button class="btn" onclick="tutorStart('${o}')">🧑‍🏫 Learn it step by step${S.tut[o]?" ✔":""}</button></div>`)};
@@ -195,7 +225,7 @@ const THEMES=[
  {id:"terminal",n:"Green Screen",labsN:5,v:{bg:"#030803",panel:"#081208",panel2:"#0c1a0c",line:"#1a3a1a",text:"#c8f7c8",muted:"#6fae6f",accent:"#39ff14",accent2:"#9dff7a"}},
  {id:"royal",n:"Royal",chest:1,v:{bg:"#100b1d",panel:"#191230",panel2:"#22193f",line:"#34285c",text:"#eee8fb",muted:"#a499c4",accent:"#c084fc",accent2:"#fbbf24"}},
  {id:"neon",n:"Neon Arcade",chest:1,v:{bg:"#07040f",panel:"#110a1f",panel2:"#180f2c",line:"#2c1d4f",text:"#f2ecff",muted:"#9d8fc7",accent:"#ff3ea5",accent2:"#22d3ee"}}];
-function labsCleared(){return Object.keys(S.labs||{}).length+Object.keys(S.clab||{}).length+Object.keys(S.nlab||{}).length}
+function labsCleared(){return Object.keys(S.labs||{}).length+Object.keys(S.clab||{}).length+Object.keys(S.nlab||{}).length+Object.keys(S.tbf||{}).length}
 function themeOk(t){if(t.chest)return !!S.unl[t.id];if(t.lvl)return level().l>=t.lvl;if(t.streak)return S.daily.best>=t.streak;if(t.labsN)return labsCleared()>=t.labsN;return true}
 function themeNeed(t){return t.chest?"Find it in a quest chest":t.lvl?`Reach level ${t.lvl}`:t.streak?`Reach a ${t.streak}-day streak`:t.labsN?`Finish ${t.labsN} labs`:""}
 const VARS=["bg","panel","panel2","line","text","muted","accent","accent2"];

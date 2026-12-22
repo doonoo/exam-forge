@@ -45,8 +45,10 @@ function caseScreen(){const {c,i}=CS,st=c.steps[i];
     <div class="row">${Number.isInteger(c.followUp)?'<button class="btn" onclick="caseFollowUp()">Try the follow-up →</button>':""}<button class="btn ghost" onclick="caseNext()">Next case →</button><button class="btn ghost" onclick="caseList()">All cases</button></div>`
   :`${CS.fb}${st.m?`<span class="tag">Step ${st.m}: ${METH_STEPS[st.m]}</span>`:""}<div class="prompt" style="font-size:18px">${st.q}</div>
     ${st.evidence?`<div class="log exhibit" style="white-space:pre-wrap;overflow-wrap:anywhere"><div class="xh">EVIDENCE</div>${esc(st.evidence)}</div>`:""}
-    <div class="opts">${CS.order[i].map(k=>{const t=CS.tried.includes(k);return `<button class="opt ${t?"bad dim":""}" id="co${k}" onclick="casePick(${k})" ${t?"disabled":""}><span>${st.o[k][0]}</span></button>`}).join("")}</div>`}`;
-  keyHandler=null}
+    <div class="opts">${CS.order[i].map((k,idx)=>{const t=CS.tried.includes(k);return `<button class="opt ${t?"bad dim":""}" id="co${k}" onclick="casePick(${k})" ${t?"disabled":""}><span class="k">${idx+1}</span><span>${st.o[k][0]}</span></button>`}).join("")}</div>`}`;
+  keyHandler=e=>{if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName||""))return;
+    if(CS.done){if(e.key==="Enter"){if(Number.isInteger(c.followUp))caseFollowUp();else caseNext()}return}
+    const n=+e.key;if(n>=1&&n<=CS.order[i].length){const k=CS.order[i][n-1];if(!CS.tried.includes(k))casePick(k)}}}
 function casePick(k){if(!CS||CS.done)return;const {c,i}=CS,st=c.steps[i],o=st.o[k];
   if(o[1]){record(c.obj,!CS.stepMiss);CS.fb="";CS.tried=[];CS.stepMiss=false;CS.i++;if(CS.i>=c.steps.length){CS.finalFeedback=o[2];return caseFinish()}CS.fb=`<div class="fb"><b class="v">✔ Good call</b>${o[2]||""}${st.r?`<div class="log exhibit" style="white-space:pre-wrap;margin-top:8px">${st.r}</div>`:""}</div>`;return caseScreen()}
   CS.miss++;CS.stepMiss=true;CS.tried.push(k);CS.fb=`<div class="fb no"><b class="v">✘ Not the best next step</b>${o[2]||""}</div>`;caseScreen()}
