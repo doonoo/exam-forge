@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — Claude edition v41
+
+Changes `legacy/netplus-classic/index.html` (the Claude artifact build). The website and Android app only get one reworded WPA3 explanation.
+
+- **Cloud save fix:** opening the game on a new device or a new day could overwrite better cloud progress. Saves are now compared by progress, and the replaced copy can be restored from Save & Backup.
+- **Other fixes:** results score stuck at 0, keyboard shortcuts answering questions behind dialogs or with Ctrl/Cmd/Alt, early exits and untouched PBQs counted as wrong, Network Lab and Config Lab errors, late tutor replies replacing the current screen, flashcard boxes, and phone overflow.
+- **New:** pause and resume Mock Exams, cross out answers, notes, saved and unseen question filters, a step-by-step Subnet Walkthrough, and 106 questions from the Network+ content files (654 total).
+
 ## 1.24.1 (2026-12-22) — Change confidence tags after answering
 
 - **Tag confidence after the fact:** you can now click `😎 Sure`, `🤔 Unsure`, or `🎲 Guessing` (or press `S`, `U`, `G`) *after* answering a question while viewing the explanation. Switching tags cleanly updates your calibration totals, lucky-guess readiness adjustment, and Review Mistakes pile (and switching back to `Sure` restores the exact post-grade Review state).

@@ -28,7 +28,7 @@
 
 ## Adding questions
 
-**Exam-style questions:** append to the end of `HARD4`. Each entry is:
+**Exam-style questions:** append to the end of `HARD5` (it was `HARD4` before v41). Each entry is:
 
 ```js
 ["2.3",                        // official objective
