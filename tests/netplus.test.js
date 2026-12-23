@@ -95,7 +95,7 @@ eval(src + `
   // ---------- screens ----------
   home(); objMap(); domainPick(); simList(); fcHome(); studyHome(); studyHome("dhcp"); portRef(); glossary(); glossary("vlan");
   practiceSetup(); rapidSetup(); customSetup(); saveScreen(); scenList(); labsHub();
-  home(); for (const t of ["Learn", "Practice", "Test yourself", "labsHub()", "startRound('mock')"]) ok(els.app.innerHTML.includes(t), "home missing " + t);
+  home(); for (const t of ["Learn", "Practice", "Test yourself", "labsHub()", "mockStart()"]) ok(els.app.innerHTML.includes(t), "home missing " + t);
   ok(!els.app.innerHTML.includes("domainPick()") && !els.app.innerHTML.includes("startRound('hard')"), "redundant modes should be gone from home");
   { let total = 0; OBJS.forEach(([o]) => { const D = DEEP[o]; ok(D && D.s.length >= 3 && D.sc.length >= 3 && D.tr.length >= 3, "deep dive incomplete for " + o);
       const n = (D.s.flat().join(" ") + D.sc.flat().join(" ") + D.tr.join(" ")).replace(/<[^>]+>/g, "").length; ok(n >= 2700, "deep dive too thin for " + o + ": " + n); total += n;
@@ -470,7 +470,7 @@ eval(src + `
       document.getElementById("nl" + fo).disabled = false; nlPick(fo); ok(NL.stage === "fix", "correct fault moves to fix"); nlNext();
       const xo = NL.xo.findIndex(k => s.fix[k][1]); document.getElementById("nl" + xo).disabled = false; nlPick(xo); ok(NL.done && S.nlab[s.id], "lab completes");
       ok(S.nlab[s.id].stars === (i === 0 ? 1 : 2), "lab stars (probes were many): " + s.id + " " + S.nlab[s.id].stars); });
-    { nlStart(1); NL.probes = 0; nlRun("ipconfig /all"); const s = NL.s; const fo = NL.fo.findIndex(k => s.fault[k][1]); document.getElementById("nl" + fo).disabled = false; nlPick(fo); const xo = NL.xo.findIndex(k => s.fix[k][1]); document.getElementById("nl" + xo).disabled = false; nlPick(xo);
+    { nlStart(1); NL.probes = 0; nlRun("ipconfig /all"); const s = NL.s; const fo = NL.fo.findIndex(k => s.fault[k][1]); document.getElementById("nl" + fo).disabled = false; nlPick(fo); nlNext(); const xo = NL.xo.findIndex(k => s.fix[k][1]); document.getElementById("nl" + xo).disabled = false; nlPick(xo);
       ok(S.nlab[s.id].stars === 3 && S.ach.netlab, "efficient perfect lab = 3 stars + achievement"); }
     nlHome(); ok(els.app.innerHTML.includes("Network Lab"), "lab list"); labsHub(); ok(els.app.innerHTML.includes("nlHome()"), "labs hub links the network lab");
     // coach
@@ -526,7 +526,7 @@ eval(src + `
     ch = run("acl", [[0, ["en", "conf t", "ip access-list extended PAYROLL", "permit tcp 192.168.10.0 0.0.0.255 host 192.168.50.10 eq 443", "permit tcp 192.168.10.0 0.0.0.255 host 192.168.50.10 eq 22", "int gi0/2", "ip access-group PAYROLL out"]]]); ok(ch[0][1] && !ch[1][1], "SSH from the whole subnet fails");
     ch = run("acl", [[0, ["en", "conf t", "access-list 101 permit tcp 192.168.10.0 0.0.0.255 host 192.168.50.10 eq https", "ip access-list extended PAYROLL", "10 permit tcp 192.168.10.0 0.0.0.255 host 192.168.50.10 eq https", "20 permit tcp host 192.168.10.5 host 192.168.50.10 eq ssh", "int gi0/2", "ip access-group PAYROLL out"]]]); ok(ch.every(x => x[1]), "named ports and sequence numbers work");
     ch = run("lacp", [[0, ["en", "conf t", "int range gi0/23 - 24", "channel-group 1 mode passive", "int po1", "sw mode trunk"]]]); ok(!ch[0][1], "LACP passive against a passive partner must fail");
-    ch = run("trunk", [[0, ["en", "conf t", "vlan 99", "name NATIVE", "int gi0/24", "sw mode trunk", "sw trunk allowed vlan add 10,20,99", "sw trunk native vlan 99"]]]); ok(ch[2][1], "allowed vlan add builds the list from 'all' correctly");
+    ch = run("trunk", [[0, ["en", "conf t", "vlan 99", "name NATIVE", "int gi0/24", "sw mode trunk", "sw trunk allowed vlan add 10,20,99", "sw trunk native vlan 99"]]]); ok(!ch[2][1] && ch[1][1] !== undefined, "real IOS: 'add' on a trunk that allows all VLANs changes nothing");
     ch = run("chan", [[0, ["ap AP1", "radio 2.4 channel 1", "radio 5 width 40", "radio 5 channel 36", "exit", "ap AP2", "radio 2.4 channel 6", "radio 5 width 40", "radio 5 channel 40", "exit", "ap AP3", "radio 2.4 channel 11", "radio 5 width 40", "radio 5 channel 149"]]]); ok(ch[1][1] && !ch[3][1], "36 and 40 at 40 MHz overlap");
     ok(clExec("ap AP1") === "" && clExec("radio 2.4 width 40").includes("20 MHz"), "2.4 GHz width warning");
     ch = run("vpc", [[0, ["security-group web-sg", "inbound allow tcp 443 0.0.0.0/0", "inbound allow tcp 22 198.51.100.7/32", "exit", "route-table public-rt", "route 0.0.0.0/0 igw", "exit", "route-table private-rt", "route 0.0.0.0/0 igw"]]]); ok(!ch[1][1] && !ch[3][1], "SSH from anywhere and private→igw must fail");
@@ -566,12 +566,58 @@ eval(src + `
     endRound(); ok(els.app.innerHTML.includes("Labs for what you missed"), "results suggest labs for misses");
     S.obj = {}; coachHome(); ok(els.app.innerHTML.includes("🧪 Lab"), "coach shows lab buttons");
     console.log("✔ config lab (" + CL_LABS.length + " labs solved by their solutions, wrong configs rejected, parser) + labs in study, practice, coach and results"); }
+  // ---------- v41 ----------
+  { const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    // question tools: cross-out never changes the graded answer, saved/seen tracking feeds Practice
+    S.seen = {}; S.bm = {}; launch({ kind: "quick", name: "t", summary: true }, [G.hardAt(5)]);
+    let q = R.qs[0]; const w = q.opts.findIndex((o, j) => !q.cs.includes(j)); strike(w); ok(same(q.strike, [w]) && !q.answered, "cross out"); strike(w); ok(!q.strike.length, "undo cross out");
+    toggleBm(); ok(S.bm.hq5 && !S.seen.hq5, "save a question"); ok(els.app.innerHTML.includes("padtxt") && els.app.innerHTML.includes("strike("), "tools shown");
+    strike(q.cs[0]); q.cs.forEach(j => answer(j)); if (q.multi) submitMulti(); ok(q.ok && S.seen.hq5 && bankCount(S.seen) === 1, "crossed-out option can still be picked; question marked seen");
+    { const m = HARD.findIndex(x => Array.isArray(x[3])); launch({ kind: "quick", name: "t", summary: true }, [G.hardAt(m)]); q = R.qs[0]; answer(1); strike(1); ok(!q.sel.length && same(q.strike, [1]), "crossing out a selected choice deselects it"); }
+    { const g = makeGen({ doms: [1, 2, 3, 4, 5], types: { written: 1, hard: 1 }, only: "saved" }); ok(g.size === 1 && g().key === "hq5", "saved filter"); }
+    { const g = makeGen({ doms: [1, 2, 3, 4, 5], types: { written: 1, hard: 1 }, only: "unseen" }); ok(g.size === CONCEPTS.length + HARD.length - 1, "unseen filter"); }
+    PC = { dom: "all", type: "saved" }; startQuick(); ok(R.qs.length === 1 && R.qs[0].key === "hq5", "quick saved round"); PC = { dom: "all", type: "unseen" }; startPractice(); ok(R.qs[0].key !== "hq5", "unseen practice"); PC = null;
+    startRapid("blitz", 15); ok(!els.app.innerHTML.includes("strike("), "no tools in timed Rapid Fire");
+    // paused mock: every question type survives a save and resume, including Config Lab state
+    for (let n = 0; n < 12; n++) { startRound("mock"); let cl = R.qs.findIndex(z => z.cl), sim = R.qs.findIndex(z => z.pbq && !z.cl), bk = R.qs.findIndex(z => !z.pbq);
+      if (cl >= 0) { navGo(cl); mockClRun("enable"); } navGo(sim); pbqSet("p", 0, "x"); navGo(bk); q = R.qs[bk]; q.cs.forEach(j => navPick(j)); const o2 = q.opts.findIndex((o, j) => !q.cs.includes(j)); strike(o2); navFlag(); R.notes = "26 = 64"; showNavQ();
+      const before = R.qs, keys = before.map(z => z.key), rem = R.deadline - Date.now(); mockExit(); ok(mockLoad() && els.app.innerHTML.includes("Mock Exam paused"), "banner after pausing");
+      mockResume(); const a = R.qs; ok(a !== before && same(a.map(z => z.key), keys) && R.i === bk && R.notes === "26 = 64", "same questions, position and notes");
+      ok(Math.abs(R.deadline - Date.now() - rem) < 3000, "clock stopped"); a.forEach((z, j) => { ok(z.prompt === before[j].prompt && z.obj === before[j].obj && z.d === before[j].d, "question restored " + z.key); if (!z.pbq) ok(same(z.opts, before[j].opts) && same(z.cs, before[j].cs) && same(z.why, before[j].why) && z.multi === before[j].multi, "options restored " + z.key); });
+      ok(a[bk].flag && same(a[bk].strike, [o2]) && same([...a[bk].sel].sort(), a[bk].cs) && a[sim].ans.p[0] === "x", "answers restored"); if (cl >= 0) { const strip = z => { const { L, ...r } = z.st; return r; }; ok(a[cl].st.cmds === 1 && same(strip(a[cl]), strip(before[cl])) && a[cl].st.L === before[cl].st.L && a[cl].st.L.tasks.every(t => { t[1](a[cl].st.devs); return true; }), "config lab restored " + a[cl].key); }
+      if (n < 11) { mockExit(); mockDiscard(); ok(!mockLoad(), "discard"); } }
+    mockStart(); ok(R.kind === "mock" && els.modal.innerHTML.includes("paused Mock Exam"), "asks before replacing a paused exam"); closeModal();
+    { const sim = R.qs.filter(z => z.pbq), was = {}; for (const z of sim) z.ans && (z.ans.p = []); sim.forEach(z => { if (z.cl) z.st.cmds = 0; }); const a0 = Object.values(S.dom).reduce((s, d) => s + d.a, 0); endRound();
+      ok(Object.values(S.dom).reduce((s, d) => s + d.a, 0) - a0 === 87, "untouched PBQs add no wrong rows to stats"); ok(!mockLoad(), "submitting clears the paused copy"); home(); ok(!els.app.innerHTML.includes("Mock Exam paused"), "no banner"); }
+    // leaving a custom game early only counts what was answered
+    { CUS = JSON.parse(JSON.stringify(CUS_DEFAULT)); startCustom(); const a0 = Object.values(S.dom).reduce((s, d) => s + d.a, 0); ans(R.qs[0]); quitExam(); ok(els.modal.innerHTML.includes("R.countUnanswered=false"), "early exit flag"); R.countUnanswered = false; endRound(); ok(Object.values(S.dom).reduce((s, d) => s + d.a, 0) - a0 === 1, "early exit counts 1 answer"); }
+    // flashcards known before they are due stay in their box
+    { const c = DECKS.ports.cards()[0]; S.fc[c.k] = { b: 2, due: Date.now() + 9e7 }; const due = S.fc[c.k].due; FC = { id: "ports", cards: [c, c], i: 0, flip: true, known: 0, miss: 0 }; rateFC(true); ok(S.fc[c.k].b === 2 && S.fc[c.k].due === due, "early review keeps its box"); S.fc[c.k].due = 0; rateFC(true); ok(S.fc[c.k].b === 3, "due review moves up"); }
+    // Network Lab: a stray click between the fault and the fix does nothing. Config Lab: add on an "all" trunk keeps all
+    { nlStart(0); const f = NL.fo.findIndex(k => NL.s.fault[k][1]); [0, 1, 2, 3].forEach(j => { document.getElementById("nl" + j).disabled = false; }); nlPick(f); nlPick((f + 1) % 4); ok(NL.xt === 0 && !NL.done, "stray fault click ignored"); nlNext(); ok(!NL.wait, "fix step opens"); }
+    { clStart("vlan20"); ["en", "conf t", "int gi0/24", "sw mode trunk", "switchport trunk allowed vlan add 30"].forEach(c => clExec(c)); ok(CL.devs[0].ifs["Gi0/24"].allowed === "all", "add keeps all"); ok(clExec("do show spanning-tree vlan 1").includes("not simulated"), "spanning-tree without a MAC"); }
+    // Subnet Walkthrough: check every answer against independent math, then play it
+    const I = s => s.split(".").reduce((a, x) => a * 256 + +x, 0), T4 = n => [Math.floor(n / 16777216), Math.floor(n / 65536) % 256, Math.floor(n / 256) % 256, n % 256].join(".");
+    for (let k = 0; k < 1500; k++) { const W = swOne(), [ip, p] = W.title.replace("Find the subnet of ", "").split("/"), size = Math.pow(2, 32 - p), net = Math.floor(I(ip) / size) * size, oct = Math.ceil(p / 8), A = W.steps.map(s => s.a);
+      const bl = Math.pow(2, oct * 8 - p); ok(same(A, [String(oct), String(256 - bl), String(bl), T4(net), T4(net + size), T4(net + size - 1), String(size - 2)]), "walkthrough " + W.title + " " + A.join(" "));
+      const V = swPlan(); let off = 0; ok(V.steps.length === 17 && V.steps[0].a === V.rows.slice().sort((a, b) => b.n - a.n)[0].l && new Set(V.rows.map(r => r.n)).size >= 3, "plan order");
+      V.rows.forEach((r, i) => { let pp = 30; while (Math.pow(2, 32 - pp) - 2 < r.n) pp--; const z = Math.pow(2, 32 - pp), b = I(V.base.join(".")) + off, st = V.steps.slice(1 + i * 4, 5 + i * 4).map(s => s.a); ok(off % z === 0 && same(st, [String(z), String(pp), T4(b), T4(b + z - 1)]), "plan row " + r.l + " " + r.n + " " + st.join(" ")); off += z; }); ok(off <= 256, "plan fits"); 
+      for (const s of W.steps.concat(V.steps)) for (const x of ["0", "7", "64", "192.168.1.9", "Sales"]) ok(!/undefined|NaN/.test(s.bad(x) + s.why + s.think + s.q), "walkthrough text " + s.q + s.bad(x)); }
+    for (const kind of ["one", "plan"]) { swHome(); swStart(kind); let g = 0; while (SW.i < SW.steps.length && g++ < 99) { const s = SW.steps[SW.i]; if (s.opts) swCheck(s.opts.indexOf(s.a)); else { document.getElementById("swin").value = s.a; swCheck(); } } ok(SW.first === SW.steps.length && S.sw[kind] === 1 && els.app.innerHTML.includes("Your work"), "walkthrough " + kind); }
+    swStart("one"); for (let k = 0; k < 3; k++) { document.getElementById("swin").value = "9"; swCheck(); } ok(SW.i === 1 && SW.first === 0, "3 misses reveal the answer"); labsHub(); ok(els.app.innerHTML.includes("swHome()"), "walkthrough on the labs page");
+    console.log("✔ v41 (cross-out, notes, saved + unseen, paused mock x12, walkthrough x1,500, lab and stats fixes)"); }
   // ---------- save system ----------
   const r = parseBackup(backupCode()); ok(r.xp === S.xp, "backup round-trip");
   await initCloud(); await new Promise(res => setImmediate(res)); ok(cloudDoc && JSON.parse(cloudDoc.s).xp === S.xp, "cloud save");
   cloudDoc = { s: JSON.stringify(Object.assign(fresh(), { xp: 424242, t: Date.now() + 1e6 })), t: Date.now() + 1e6 };
   await initCloud(); ok(S.xp === 424242, "cloud load of newer save");
-  console.log("✔ save system (local, backup code, cloud)");
+  // v41: opening the game must never overwrite a better cloud save. A new device rolls today's quests before the cloud answers.
+  { const tick = () => new Promise(res => setImmediate(res)), cx = () => JSON.parse(cloudDoc.s).xp, best = xp => JSON.stringify(Object.assign(fresh(), { xp, t: Date.now() - 36e5 }));
+    CLOUD.ref = null; cloudDoc = { s: best(5000), t: Date.now() - 36e5 }; S = fresh(); questsToday(); ok(!S.t, "rolling quests is not progress"); await initCloud(); await tick(); ok(S.xp === 5000 && cx() === 5000, "new device loads the cloud save");
+    CLOUD.ref = null; S = Object.assign(fresh(), { xp: 900, t: Date.now() }); await initCloud(); await tick(); ok(S.xp === 5000 && cx() === 5000 && prevSave().xp === 900, "a stale device with a later timestamp loads the cloud save and keeps its own copy");
+    CLOUD.ref = null; S = Object.assign(fresh(), { xp: 6000, t: 5 }); await initCloud(); await tick(); ok(cx() === 6000 && S.xp === 6000, "more progress on this device goes up");
+    doReset(); ok(S.epoch > 0 && prevSave().xp === 6000, "reset keeps an undo copy"); CLOUD.ref = null; await initCloud(); await tick(); ok(S.xp === 0 && cx() === 0, "a deliberate reset still wins"); restorePrev(); ok(els.modal.innerHTML.includes("6,000"), "previous save can be restored"); closeModal(); }
+  console.log("✔ save system (local, backup code, cloud, no overwrite by a new or stale device)");
   console.log("\\nALL TESTS PASSED");
 })().catch(e => { console.error("FAIL:", e.stack); process.exit(1); });
 `);

@@ -23,7 +23,7 @@ Don't type "(Choose two.)" in the prompt (the game adds it), then run `npm run b
 
 ## The classic CompTIA Network+ game
 
-`legacy/netplus-classic/index.html` is the original hand-built CompTIA Network+ game (its questions are in the `HARD4` array there). It is kept for the Claude artifact build only and is no longer served on the website or in the APK. Content for the website goes in `content/network-plus-n10-009/`. If you change the classic file, run `node tests/netplus.test.js legacy/netplus-classic/index.html`.
+`legacy/netplus-classic/index.html` is the original hand-built CompTIA Network+ game (new questions go at the end of the `HARD5` array there). It is kept for the Claude artifact build only and is no longer served on the website or in the APK. Content for the website goes in `content/network-plus-n10-009/`. If you change the classic file, run `node tests/netplus.test.js legacy/netplus-classic/index.html`.
 
 ## Adding a new exam
 
