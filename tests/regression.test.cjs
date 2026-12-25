@@ -182,7 +182,8 @@ async function main(){
       for(const [i,q] of R.qs.entries()){
         if(!q.pbq)continue;
         navGo(i);
-        if(q.cl)for(const [dev,cmds] of q.L.solution){
+        if(q.tk){q.T.pool.find(f=>f.id===q.fid).sol.forEach(s=>nwChange('fix',W=>NL.K.step(W,s)));nwMockRc(q.fid)}
+        else if(q.cl)for(const [dev,cmds] of q.L.solution){
           if(q.st.devs.length>1)mockClDev(dev);
           cmds.forEach(c=>mockClRun(c));
         }
@@ -517,18 +518,31 @@ async function main(){
     })()`);
     return [detail.unlocked>=4 && detail.green && detail.collector && detail.tech,detail];
   });
-  check('13b','Network Lab ignores extra fault clicks before nlNext()',()=>{
-    const detail=game(0).run(`(()=>{
-      nlStart(0);
-      const right=NL.fo.findIndex(k=>NL.s.fault[k][1]);
-      const other=NL.fo.findIndex(k=>!NL.s.fault[k][1]);
-      nlPick(right);
-      nlPick(other);
-      const stayed=!NL.done && NL.awaitNext && NL.xt===0;
-      nlNext();
-      return {stayed,awaitAfter:NL.awaitNext,stage:NL.stage};
-    })()`);
-    return [detail.stayed && !detail.awaitAfter && detail.stage==='fix',detail];
+  check('13b','A root cause can only be named once the fix is proven, and an open ticket survives a reload but not a reset',()=>{
+    const detail=exams.map((_,i)=>{
+      const g=game(i);
+      const a=g.run(`(()=>{
+        nlStart(0);
+        nwCause(NL.fid);
+        const waits=NL.stage==='work'&&!NL.end;
+        nwAuto();
+        return {waits,fid:NL.fid,world:JSON.stringify(NL.W)};
+      })()`);
+      const again=game(i,g.local);
+      again.ctx.expected=a;
+      const b=again.run(`(()=>{
+        labList();
+        const offered=app.innerHTML.includes('nlResume()');
+        nlResume();
+        const kept=NL.fid===expected.fid&&JSON.stringify(NL.W)===expected.world;
+        nwVerify();nwCause(NL.fid);nwCause(NL.t.pool.find(f=>f.id!==NL.fid).id);
+        const closed=NL.stage==='done'&&!NL.wrong.length&&!nwOpen();
+        nlStart(1);resetProgress();
+        return {offered,kept,closed,reset:!nwOpen()&&!Object.keys(S.nlab).length};
+      })()`);
+      return {waits:a.waits,...b};
+    });
+    return [detail.every(d=>Object.values(d).every(Boolean)),detail];
   });
   check('13c','Config Lab preserves allowed vlan all on add and handles spanning-tree without MAC',()=>{
     const detail=game(0).run(`(()=>{
@@ -660,16 +674,18 @@ async function main(){
         startRound('mock');
         const wi=R.qs.findIndex(q=>!q.pbq&&!q.gen);
         const si=R.qs.findIndex(q=>q.pbq&&!q.lab);
-        const li=R.qs.findIndex(q=>q.pbq&&q.lab);
+        const li=R.qs.findIndex(q=>q.pbq&&q.lab&&!q.tk);
+        const ti=R.qs.findIndex(q=>q.tk);
         navGo(wi);navPick(R.qs[wi].cs[0]);navFlag();toggleStrike((R.qs[wi].cs[0]+1)%R.qs[wi].opts.length);
         setScratchpad('check subnet /26');
         navGo(si);pbqSet(0,R.qs[si].data.rows[0].a);
         if(li>=0){navGo(li);if(R.qs[li].cl){mockClRun('en')}else if(R.qs[li].L.term){termRun('help')}else{const f=R.qs[li].L.solution[0];labSet(f[0],f[1])}}
+        navGo(ti);nwAsk('see');nwMockRc(R.qs[ti].co[1]);
         navGo(wi);
         const expectedRem=Math.max(0,R.deadline-Date.now());
         quitRound();
         home();
-        return {wi,si,li,expectedKey:R?null:JSON.parse(localStorage.getItem(MOCK_SAVE)).qs[wi].key,hasResume:app.innerHTML.includes('resumeMock()'),expectedRem};
+        return {wi,si,li,ti,expectedKey:R?null:JSON.parse(localStorage.getItem(MOCK_SAVE)).qs[wi].key,hasResume:app.innerHTML.includes('resumeMock()'),expectedRem};
       })()`);
       const g2=game(i,g.local);
       const res=g2.run(`(()=>{
@@ -678,7 +694,8 @@ async function main(){
         const wq=R.qs[${saved.wi}];
         const sq=R.qs[${saved.si}];
         const lq=${saved.li}>=0?R.qs[${saved.li}]:null;
-        const okResume=R.i===${saved.wi} && wq.key==='${saved.expectedKey}' && wq.flag && wq.sel.includes(wq.cs[0]) && wq.strike.length===1 && R.notes==='check subnet /26' && sq.ans[0]===sq.data.rows[0].a && (!lq || lq.touched);
+        const tq=R.qs[${saved.ti}];
+        const okResume=tq.tk && tq.touched && tq.rc===tq.co[1] && !!tq.nl.chat.see && R.i===${saved.wi} && wq.key==='${saved.expectedKey}' && wq.flag && wq.sel.includes(wq.cs[0]) && wq.strike.length===1 && R.notes==='check subnet /26' && sq.ans[0]===sq.data.rows[0].a && (!lq || lq.touched);
         endRound();
         const clearedAfterEnd=!hasSavedMock();
         startRound('mock');const during=hasSavedMock();discardMock();

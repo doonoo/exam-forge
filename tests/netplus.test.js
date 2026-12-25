@@ -19,7 +19,7 @@ const mkEl = id => ({ id, innerHTML: "", textContent: "", style: {}, disabled: f
 const els = {};
 global.document = { getElementById: id => els[id] || (els[id] = mkEl(id)), addEventListener() {}, querySelector: () => mkEl(), querySelectorAll: () => [] };
 const store = {}; let cloudDoc = null; let now = 0; const timers = [];
-global.localStorage = { getItem: k => store[k] || null, setItem: (k, v) => { store[k] = v; } };
+global.localStorage = { getItem: k => store[k] || null, setItem: (k, v) => { store[k] = v; }, removeItem: k => { delete store[k]; } };
 global.performance = { now: () => now };
 global.setInterval = f => { timers.push(f); return timers.length; }; global.clearInterval = () => {};
 global.setTimeout = (f, ms) => { if (ms <= 2500) Promise.resolve().then(f); return 1; }; global.clearTimeout = () => {};
@@ -40,7 +40,9 @@ class FakeAC { constructor() { this.t = 0; this.state = "running"; this.sampleRa
   createBufferSource() { this.nodes++; return { buffer: null, connect() {}, start() {}, stop() {} }; }
   createWaveShaper() { this.shapers = (this.shapers || 0) + 1; return { curve: null, oversample: "", connect() {} }; } }
 const ok = (c, msg) => { if (!c) throw new Error(msg); };
-eval(src + `
+// checks shared with the exam pages: the ticket lab, the labs page and the Subnet Walkthrough
+const shared = fs.readFileSync(require("path").join(__dirname, "ticketlab.page.js"), "utf8");
+eval(src + "\n" + shared + `
 (async () => {
   const ans = q => { if (q.multi) { q.cs.forEach(j => answer(j)); submitMulti(); } else answer(Math.random() < .7 ? q.cs[0] : (q.cs[0] + 1) % q.opts.length); };
 
@@ -121,7 +123,7 @@ eval(src + `
   if (S.miss.length) { startRound("review"); for (let i = 0; i < R.qs.length; i++) { ans(R.qs[R.i]); nextQ(); } }
   // Mock exam: real-test navigation (pick, change, flag, navigate, review, submit)
   let clMock = 0;
-  for (let run = 0; run < 6; run++) {
+  for (let run = 0; run < 6; run++) { let tickets = 0;
     startRound("mock"); ok(R.nav && R.qs.length === 90, "mock should be 90 nav questions");
     ok(R.qs.slice(0, 3).every(q => q.pbq) && R.qs.slice(3, 8).every(q => q.exhibit), "mock should open with 3 PBQs then exhibit items");
     ok(R.qs.filter(q => q.pbq).length === 3, "mock should have 3 PBQs");
@@ -131,6 +133,8 @@ eval(src + `
     let pbqPts = 0;
     R.qs.forEach((q, i) => { navGo(i); if (q.cl) { clMock++; ok(!qDone(q) && els.app.innerHTML.includes("mterm") && !/cltask ok|✔/.test(els.app.innerHTML), "config lab PBQ shows a terminal and no ticks before submit");
         for (const [dev, cmds] of q.L.solution) { if (q.st.devs.length > 1) mockClDev(dev); for (const c of cmds) mockClRun(c); } ok(qDone(q), "config lab PBQ counts as answered"); pbqPts += 1; return; }
+      if (q.tk) { tickets++; ok(!qDone(q) && els.app.innerHTML.includes("Troubleshooting task") && !/nwVerify|nwHint\\(/.test(els.app.innerHTML), "ticket PBQ shows the ticket without hints or a check");
+        const f = q.T.pool.find(x => x.id === q.fid); f.sol.forEach(s => nwChange("fix", W => NL.K.step(W, s))); ok(qDone(q), "ticket PBQ counts as answered"); nwMockRc(run % 2 ? q.fid : q.T.pool.find(x => x !== f).id); pbqPts += run % 2 ? 1 : 2 / 3; return; }
       if (q.pbq) { // fill a PBQ: row 0 wrong, rest right, then fix row 0 on the first PBQ only
         const d = q.data, base = q.s.vlsm ? ip2i([...d.base, 0]) : 0;
         d.rows.forEach((r, j) => { if (q.s.vlsm) { pbqSet("p", j, "/" + r.p); pbqSet("n", j, i2ip(base + r.net)); } else pbqSet("p", j, r.a); });
@@ -141,12 +145,13 @@ eval(src + `
       const wrong = (q.cs[0] + 1) % q.opts.length; navPick(wrong); // first a wrong pick...
       if (i % 3) { if (q.multi) { q.sel.slice().forEach(s => navPick(s)); ok(!q.sel.length, "deselect"); } q.cs.forEach(c => navPick(c)); want[i] = true; } else want[i] = q.multi ? q.sel.slice().sort().join() === q.cs.join() : false; // ...then change answer
       if (i % 7 === 0) navFlag(); });
-    navGo(1); navFlag(); ok(R.qs[1].flag && R.qs[7].flag && !R.qs[8].flag, "flagging"); ok(R.score === 0, "mock must not grade before submit");
+    ok(tickets === 1, "every mock exam has one ticket"); navGo(1); navFlag(); ok(R.qs[1].flag && R.qs[7].flag && !R.qs[8].flag, "flagging"); ok(R.score === 0, "mock must not grade before submit");
     navGo(0); navGo(-1); navGo(999); navReview(); ok(els.app.innerHTML.includes("Review your answers"), "review screen"); navSubmitAsk(9); closeModal();
     endRound(); const exp = want.filter(Boolean).length;
     ok(R.score === exp, "mock graded " + R.score + " expected " + exp);
     const credit = R.qs.filter(q => q.pbq).reduce((t, q) => t + q.credit, 0); ok(Math.abs(credit - pbqPts) < 1e-9, "PBQ partial credit " + credit + " vs " + pbqPts);
-    ok(els.app.innerHTML.includes("PBQs:") && els.app.innerHTML.includes("Practice this sim"), "PBQ results shown");
+    { const lost = f => R.qs.some(q => q.pbq && q.credit < 1 && f(q)), shows = t => els.app.innerHTML.includes(t);
+      ok(shows("PBQs:") && shows("Practice this sim") === lost(q => !q.cl && !q.tk) && shows("Practice this ticket") === lost(q => q.tk), "PBQ results shown, with a link to practice each one that cost points"); }
     ok(!S.miss.some(m => String(m.key).startsWith("pbq_")), "PBQs must not enter the mistakes pile"); ok(els.app.innerHTML.includes("Estimated scaled score"), "scaled score shown");
   }
   ok(clMock >= 1, "mock exams include config lab PBQs");
@@ -437,42 +442,7 @@ eval(src + `
       ok(good.length === 1 && good[0].every((r, i) => r === F.R[i]), "firewall order must have exactly one valid answer, found " + good.length); }
     for (let k = 0; k < 30; k++) { const d = SIMS.find(s => s.id === "fwflow").build(); ok(d.rows.every(r => d.choices.includes(r.a)), "fwflow answer not in choices"); }
     ok(SIMS.length >= 12 && SCEN.length >= 16, "new sims and cases present");
-    { let l = 0, n = 0; NL_SCEN.forEach(s => ["fault", "fix"].forEach(k => { const o = s[k], c = o.find(x => x[1])[0].length, m = Math.max(...o.filter(x => !x[1]).map(x => x[0].length)); n++; if (c > m) l++; })); ok(l / n <= .4, "network lab: correct answer is the longest option in " + l + "/" + n + " sets (keep ≤40%)"); }
-    // network lab
-    const expect = { vlan: [["ipconfig /all", "169.254"], ["ping 8.8.8.8", "General failure"], ["@sw1", "Gi0/5   desk-3-07  connected  99"]],
-      dnsbad: [["nslookup www.example.com", "timed-out"], ["nslookup www.example.com 192.168.10.5", "198.51.100.80"], ["ping 8.8.8.8", "Received = 4, Lost = 0"], ["ping www.example.com", "could not find host"]],
-      gwbad: [["ping 8.8.8.8", "Destination host unreachable"], ["ping 192.168.10.20", "TTL=128"], ["nslookup www.example.com", "198.51.100.80"]],
-      noroute: [["ping 8.8.8.8", "Destination net unreachable"], ["@r1", "Gateway of last resort is not set"], ["nslookup www.example.com", "Server failed"], ["tracert 8.8.8.8", "reports: Destination net unreachable"]],
-      acl443: [["curl https://www.example.com", "port 443"], ["curl http://www.example.com", "301"], ["@r1", "deny tcp any any eq 443"], ["ping www.example.com", "Lost = 0"]],
-      duplex: [["@sw1", "Half-duplex"], ["@pc", "manually set"], ["ping 192.168.10.1", "Lost = 1"]],
-      dupip: [["@pc", "address conflict"], ["@r1", "001b.a9c4.10fe"], ["ping 192.168.10.1", "Lost = 2"]],
-      poolfull: [["ipconfig /all", "169.254"], ["@srv", "100 of 100 leases"], ["@sw1", "Gi0/5   desk-3-07  connected  10"]],
-      clock: [["curl https://www.example.com", "not yet valid"], ["curl http://www.example.com", "301"], ["date", "03/01/2026"], ["w32tm /query /status", "Local CMOS Clock"], ["@r1", "Nov 30 2026"], ["nslookup www.example.com", "198.51.100.80"]],
-      dnsrec: [["nslookup fileserver", "Non-existent domain"], ["ping 192.168.10.20", "TTL=128"], ["ping fileserver", "could not find host"], ["nslookup www.example.com", "198.51.100.80"], ["@srv", "deleted"], ["ipconfig /flushdns", "Successfully flushed"]],
-      loop: [["ping 192.168.10.1", "Lost = 2"], ["@sw1", "flapping between port Gi0/7 and port Gi0/8"], ["@sw1", "DISABLED"], ["@sw1", "9813302 broadcasts"]],
-      jumbo: [["ping 8.8.8.8", "Lost = 0"], ["ping -l 3000 8.8.8.8", "Request timed out"], ["curl https://www.example.com", "Operation timed out"], ["curl http://www.example.com", "301"], ["@pc", "9014"], ["@sw1", "18422 giants"]],
-      rogue: [["ipconfig /all", "DHCP Server . . . . . . . . . . . : 192.168.0.1"], ["ipconfig", "192.168.0.57"], ["ping 192.168.10.1", "Request timed out"], ["ping 192.168.0.1", "TTL=64"], ["nslookup www.example.com", "timed-out"], ["arp -a", "c0-56-27-aa-13-02"], ["@sw1", "snooping is disabled"], ["@srv", "declined"]],
-      psec: [["ipconfig", "Media disconnected"], ["ping 192.168.10.1", "General failure"], ["@sw1", "err-disabled"], ["@sw1", "PSECURE_VIOLATION"], ["@pc", "Link DOWN"]],
-      relay: [["ipconfig /all", "169.254"], ["@r1", "no ip helper-address"], ["@srv", "0 of 100 leases"], ["@sw1", "20   SALES     active   Gi0/5"]] };
-    { nlStart(NL_SCEN.findIndex(s => s.id === "vlan")); const o1 = nlRun("ping -f -l 1472 192.168.10.1"), o2 = nlRun("ping -f -l 1500 192.168.10.1");
-      nlStart(NL_SCEN.findIndex(s => s.id === "duplex")); const o3 = nlRun("ping -f -l 1472 192.168.10.1"), o4 = nlRun("ping -f -l 1600 192.168.10.1"), o5 = nlRun("ping -n 2 8.8.8.8");
-      ok(o3.includes("Lost = 1") && o4.includes("fragmented but DF set") && o5.includes("Pinging 8.8.8.8"), "ping options (-l, -f, -n) parse correctly"); ok(o1.includes("General failure") && o2.includes("General failure"), "apipa ping with options"); }
-    ok(Object.keys(expect).length === NL_SCEN.length, "every lab ticket has expected outputs in the harness");
-    { nlStart(NL_SCEN.findIndex(s => s.id === "duplex")); ok(nlRun("nslookup fileserver").includes("192.168.10.20") && !nlRun("curl https://www.example.com").includes("not yet valid"), "healthy tickets aren't affected by the new flags"); }
-    const allCmds = ["help", "date", "w32tm /query /status", "w32tm /resync", "ipconfig /flushdns", "ipconfig", "ipconfig /all", "ipconfig /renew", "ipconfig /release", "ping 192.168.10.1", "ping 192.168.10.5", "ping 192.168.10.99", "ping 8.8.8.8", "ping www.example.com", "ping nosuchhost", "tracert 8.8.8.8", "tracert 192.168.10.20",
-      "nslookup www.example.com", "nslookup fileserver", "nslookup bad.name", "nslookup www.example.com 8.8.8.8", "arp -a", "curl https://www.example.com", "curl http://www.example.com", "hostname", "show ip route", "foo", "cls"];
-    NL_SCEN.forEach((s, i) => { ok(s.fault.filter(o => o[1]).length === 1 && s.fix.filter(o => o[1]).length === 1, "lab " + s.id + " needs exactly 1 correct fault and fix");
-      nlStart(i); for (const c of allCmds) { const out = nlRun(c); ok(typeof out === "string" && out.length, "lab command produced nothing: " + c); nlCmd(c); }
-      for (const d of ["pc", "sw1", "r1", "srv", "isp"]) { ok(nlDevOut(d).length > 10, "device output empty " + d); nlDev(d); }
-      for (const [c, want] of expect[s.id] || []) { const out = c[0] === "@" ? nlDevOut(c.slice(1)) : nlRun(c); ok(out.includes(want), "lab " + s.id + ": '" + c + "' should include '" + want + "' but got: " + out); }
-      ok(els.app.innerHTML.includes("nltopo") && els.app.innerHTML.includes("nlterm"), "lab screen renders");
-      const fo = NL.fo.findIndex(k => s.fault[k][1]), wrongF = NL.fo.findIndex(k => !s.fault[k][1]); if (i === 0) { document.getElementById("nl" + wrongF).disabled = false; nlPick(wrongF); ok(NL.stage === "fault", "wrong fault keeps you on fault"); }
-      document.getElementById("nl" + fo).disabled = false; nlPick(fo); ok(NL.stage === "fix", "correct fault moves to fix"); nlNext();
-      const xo = NL.xo.findIndex(k => s.fix[k][1]); document.getElementById("nl" + xo).disabled = false; nlPick(xo); ok(NL.done && S.nlab[s.id], "lab completes");
-      ok(S.nlab[s.id].stars === (i === 0 ? 1 : 2), "lab stars (probes were many): " + s.id + " " + S.nlab[s.id].stars); });
-    { nlStart(1); NL.probes = 0; nlRun("ipconfig /all"); const s = NL.s; const fo = NL.fo.findIndex(k => s.fault[k][1]); document.getElementById("nl" + fo).disabled = false; nlPick(fo); nlNext(); const xo = NL.xo.findIndex(k => s.fix[k][1]); document.getElementById("nl" + xo).disabled = false; nlPick(xo);
-      ok(S.nlab[s.id].stars === 3 && S.ach.netlab, "efficient perfect lab = 3 stars + achievement"); }
-    nlHome(); ok(els.app.innerHTML.includes("Network Lab"), "lab list"); labsHub(); ok(els.app.innerHTML.includes("nlHome()"), "labs hub links the network lab");
+    console.log("✔ " + sharedChecks(ok)); ok(NL_SCEN.length >= 20 && nwAll() >= 95, "20 tickets with 95 causes"); nlHome(); ok(els.app.innerHTML.includes("Network Lab"), "ticket list");
     // coach
     coachHome(); ok(els.app.innerHTML.includes("Start Coach round") && els.app.innerHTML.includes("heat"), "coach screen");
     const W = coachWeak(3); ok(W.length === 3 && W[0].score <= W[2].score, "coach picks weakest");
@@ -501,9 +471,9 @@ eval(src + `
       ok(B.rage, "boss enrages at half HP"); ok(gfxArena().includes("arena rage") && gfxArena().includes("btaunt"), "arena shows rage + taunt"); }
     // display
     setTheme("light"); ok(S.theme === "light" && THEME_VARS.includes("--text"), "light theme"); themesScreen(); ok(els.app.innerHTML.includes("Text size"), "text size controls"); setFs(1.15); ok(S.ui.fs === 1.15, "text size saved"); setFs(1); setTheme("default");
-    home(); ok(els.app.innerHTML.includes("coachHome()") && els.app.innerHTML.includes("progressScreen()") && els.app.innerHTML.includes("Network Lab tickets"), "home links coach, progress, lab");
+    home(); ok(els.app.innerHTML.includes("coachHome()") && els.app.innerHTML.includes("progressScreen()") && els.app.innerHTML.includes("Network Lab"), "home links coach, progress, lab");
     { const o = Object.assign({}, S); delete o.cf; delete o.nlab; const m = Object.assign(fresh(), o); ok(m.cf.sure && m.nlab, "old saves get v23 fields"); }
-    console.log("✔ v23 (4 new PBQs incl. unique firewall order, network lab x" + NL_SCEN.length + ", coach, progress + pass estimate, confidence, fever, boss phases, light theme/text size)"); }
+    console.log("✔ v23 (4 new PBQs incl. unique firewall order, coach, progress + pass estimate, confidence, fever, boss phases, light theme/text size)"); }
   // ---------- v33: Config Lab ----------
   { const run = (id, cmds) => { clStart(id); for (const [dev, list] of cmds) { clSetDev(dev, true); for (const c of list) clCmd(c); } return clChecks(); };
     ok(CL_LABS.length >= 16 && new Set(CL_LABS.map(l => l.id)).size === CL_LABS.length, "config labs present with unique ids");
@@ -554,7 +524,7 @@ eval(src + `
       ok(clExec("do show standby brief").includes("10.1.1.1"), "show standby brief");
       ch = run("fhrp", [[0, ["en", "conf t", "int gi0/0", "standby 1 ip 10.1.1.1", "standby 1 preempt"]], [1, ["en", "conf t", "int gi0/0", "standby 1 ip 10.1.1.1", "standby 1 priority 120"]]]); ok(!ch[1][1], "R2 with the higher priority fails");
       clStart("fhrp"); clExec("en"); clExec("conf t"); clExec("int gi0/0"); ok(clExec("standby 1 ip 10.1.1.2").includes("must not"), "virtual IP can't be the interface address"); }
-    clHome(); ok(els.app.innerHTML.includes("Config Lab") && els.app.innerHTML.includes("Services & cloud"), "config lab home"); labsHub(); ok(els.app.innerHTML.includes("clHome()") && els.app.innerHTML.includes("nlHome()"), "labs hub links config lab");
+    clHome(); ok(els.app.innerHTML.includes("Command line") && CL_LABS.every(l => els.app.innerHTML.includes("clStart('" + l.id + "')")), "the labs page lists every config lab"); ok(els.app.innerHTML.includes("nlHome()") && ["startSubnet()", "vlsm", "swHome()"].every(x => els.app.innerHTML.includes(x)), "and the tickets and subnetting tools");
     clStart("vlan20"); clHint(); clHint(); clSolution(); run("vlan20", CL_LABS[0].solution); ok(S.clab.vlan20.stars === 3, "best stars are kept");
     clStart("trunk"); clHint(); for (const c of CL_LABS[1].solution[0][1]) clCmd(c); ok(CL.done, "lab with a hint completes");
     // labs everywhere
@@ -579,33 +549,24 @@ eval(src + `
     PC = { dom: "all", type: "saved" }; startQuick(); ok(R.qs.length === 1 && R.qs[0].key === "hq5", "quick saved round"); PC = { dom: "all", type: "unseen" }; startPractice(); ok(R.qs[0].key !== "hq5", "unseen practice"); PC = null;
     startRapid("blitz", 15); ok(!els.app.innerHTML.includes("strike("), "no tools in timed Rapid Fire");
     // paused mock: every question type survives a save and resume, including Config Lab state
-    for (let n = 0; n < 12; n++) { startRound("mock"); let cl = R.qs.findIndex(z => z.cl), sim = R.qs.findIndex(z => z.pbq && !z.cl), bk = R.qs.findIndex(z => !z.pbq);
-      if (cl >= 0) { navGo(cl); mockClRun("enable"); } navGo(sim); pbqSet("p", 0, "x"); navGo(bk); q = R.qs[bk]; q.cs.forEach(j => navPick(j)); const o2 = q.opts.findIndex((o, j) => !q.cs.includes(j)); strike(o2); navFlag(); R.notes = "26 = 64"; showNavQ();
+    for (let n = 0; n < 12; n++) { startRound("mock"); let cl = R.qs.findIndex(z => z.cl), sim = R.qs.findIndex(z => z.pbq && !z.cl && !z.tk), tk = R.qs.findIndex(z => z.tk), bk = R.qs.findIndex(z => !z.pbq);
+      if (cl >= 0) { navGo(cl); mockClRun("enable"); } navGo(tk); nwAsk("see"); nwRun("help"); nwMockRc(R.qs[tk].co[0]); navGo(sim); pbqSet("p", 0, "x"); navGo(bk); q = R.qs[bk]; q.cs.forEach(j => navPick(j)); const o2 = q.opts.findIndex((o, j) => !q.cs.includes(j)); strike(o2); navFlag(); R.notes = "26 = 64"; showNavQ();
       const before = R.qs, keys = before.map(z => z.key), rem = R.deadline - Date.now(); mockExit(); ok(mockLoad() && els.app.innerHTML.includes("Mock Exam paused"), "banner after pausing");
       mockResume(); const a = R.qs; ok(a !== before && same(a.map(z => z.key), keys) && R.i === bk && R.notes === "26 = 64", "same questions, position and notes");
       ok(Math.abs(R.deadline - Date.now() - rem) < 3000, "clock stopped"); a.forEach((z, j) => { ok(z.prompt === before[j].prompt && z.obj === before[j].obj && z.d === before[j].d, "question restored " + z.key); if (!z.pbq) ok(same(z.opts, before[j].opts) && same(z.cs, before[j].cs) && same(z.why, before[j].why) && z.multi === before[j].multi, "options restored " + z.key); });
-      ok(a[bk].flag && same(a[bk].strike, [o2]) && same([...a[bk].sel].sort(), a[bk].cs) && a[sim].ans.p[0] === "x", "answers restored"); if (cl >= 0) { const strip = z => { const { L, ...r } = z.st; return r; }; ok(a[cl].st.cmds === 1 && same(strip(a[cl]), strip(before[cl])) && a[cl].st.L === before[cl].st.L && a[cl].st.L.tasks.every(t => { t[1](a[cl].st.devs); return true; }), "config lab restored " + a[cl].key); }
+      ok(a[bk].flag && same(a[bk].strike, [o2]) && same([...a[bk].sel].sort(), a[bk].cs) && a[sim].ans.p[0] === "x", "answers restored"); ok(qDone(a[tk]) && a[tk].rc === a[tk].co[0] && same(a[tk].co, before[tk].co) && same(a[tk].nl.W, before[tk].nl.W) && same(a[tk].nl.con, before[tk].nl.con) && a[tk].nl.chat.see.length, "ticket restored with its console, answers and root cause"); if (cl >= 0) { const strip = z => { const { L, ...r } = z.st; return r; }; ok(a[cl].st.cmds === 1 && same(strip(a[cl]), strip(before[cl])) && a[cl].st.L === before[cl].st.L && a[cl].st.L.tasks.every(t => { t[1](a[cl].st.devs); return true; }), "config lab restored " + a[cl].key); }
       if (n < 11) { mockExit(); mockDiscard(); ok(!mockLoad(), "discard"); } }
     mockStart(); ok(R.kind === "mock" && els.modal.innerHTML.includes("paused Mock Exam"), "asks before replacing a paused exam"); closeModal();
-    { const sim = R.qs.filter(z => z.pbq), was = {}; for (const z of sim) z.ans && (z.ans.p = []); sim.forEach(z => { if (z.cl) z.st.cmds = 0; }); const a0 = Object.values(S.dom).reduce((s, d) => s + d.a, 0); endRound();
+    { const sim = R.qs.filter(z => z.pbq), was = {}; for (const z of sim) z.ans && (z.ans.p = []); sim.forEach(z => { if (z.cl) z.st.cmds = 0; if (z.tk) z.touched = false; }); const a0 = Object.values(S.dom).reduce((s, d) => s + d.a, 0); endRound();
       ok(Object.values(S.dom).reduce((s, d) => s + d.a, 0) - a0 === 87, "untouched PBQs add no wrong rows to stats"); ok(!mockLoad(), "submitting clears the paused copy"); home(); ok(!els.app.innerHTML.includes("Mock Exam paused"), "no banner"); }
     // leaving a custom game early only counts what was answered
     { CUS = JSON.parse(JSON.stringify(CUS_DEFAULT)); startCustom(); const a0 = Object.values(S.dom).reduce((s, d) => s + d.a, 0); ans(R.qs[0]); quitExam(); ok(els.modal.innerHTML.includes("R.countUnanswered=false"), "early exit flag"); R.countUnanswered = false; endRound(); ok(Object.values(S.dom).reduce((s, d) => s + d.a, 0) - a0 === 1, "early exit counts 1 answer"); }
     // flashcards known before they are due stay in their box
     { const c = DECKS.ports.cards()[0]; S.fc[c.k] = { b: 2, due: Date.now() + 9e7 }; const due = S.fc[c.k].due; FC = { id: "ports", cards: [c, c], i: 0, flip: true, known: 0, miss: 0 }; rateFC(true); ok(S.fc[c.k].b === 2 && S.fc[c.k].due === due, "early review keeps its box"); S.fc[c.k].due = 0; rateFC(true); ok(S.fc[c.k].b === 3, "due review moves up"); }
-    // Network Lab: a stray click between the fault and the fix does nothing. Config Lab: add on an "all" trunk keeps all
-    { nlStart(0); const f = NL.fo.findIndex(k => NL.s.fault[k][1]); [0, 1, 2, 3].forEach(j => { document.getElementById("nl" + j).disabled = false; }); nlPick(f); nlPick((f + 1) % 4); ok(NL.xt === 0 && !NL.done, "stray fault click ignored"); nlNext(); ok(!NL.wait, "fix step opens"); }
+    // Network Lab: a stray tap on a cause before the fix is proven does nothing. Config Lab: add on an "all" trunk keeps all
+    { nlStart(0); nwCause(NL.fid); ok(NL.stage === "work" && !NL.end, "naming the cause waits for a proven fix"); NL.wrong = []; nwAuto(); nwVerify(); nwCause(NL.fid); nwCause(NL.t.pool[1].id); ok(NL.stage === "done" && !NL.wrong.length, "a stray tap after closing does nothing"); }
     { clStart("vlan20"); ["en", "conf t", "int gi0/24", "sw mode trunk", "switchport trunk allowed vlan add 30"].forEach(c => clExec(c)); ok(CL.devs[0].ifs["Gi0/24"].allowed === "all", "add keeps all"); ok(clExec("do show spanning-tree vlan 1").includes("not simulated"), "spanning-tree without a MAC"); }
-    // Subnet Walkthrough: check every answer against independent math, then play it
-    const I = s => s.split(".").reduce((a, x) => a * 256 + +x, 0), T4 = n => [Math.floor(n / 16777216), Math.floor(n / 65536) % 256, Math.floor(n / 256) % 256, n % 256].join(".");
-    for (let k = 0; k < 1500; k++) { const W = swOne(), [ip, p] = W.title.replace("Find the subnet of ", "").split("/"), size = Math.pow(2, 32 - p), net = Math.floor(I(ip) / size) * size, oct = Math.ceil(p / 8), A = W.steps.map(s => s.a);
-      const bl = Math.pow(2, oct * 8 - p); ok(same(A, [String(oct), String(256 - bl), String(bl), T4(net), T4(net + size), T4(net + size - 1), String(size - 2)]), "walkthrough " + W.title + " " + A.join(" "));
-      const V = swPlan(); let off = 0; ok(V.steps.length === 17 && V.steps[0].a === V.rows.slice().sort((a, b) => b.n - a.n)[0].l && new Set(V.rows.map(r => r.n)).size >= 3, "plan order");
-      V.rows.forEach((r, i) => { let pp = 30; while (Math.pow(2, 32 - pp) - 2 < r.n) pp--; const z = Math.pow(2, 32 - pp), b = I(V.base.join(".")) + off, st = V.steps.slice(1 + i * 4, 5 + i * 4).map(s => s.a); ok(off % z === 0 && same(st, [String(z), String(pp), T4(b), T4(b + z - 1)]), "plan row " + r.l + " " + r.n + " " + st.join(" ")); off += z; }); ok(off <= 256, "plan fits"); 
-      for (const s of W.steps.concat(V.steps)) for (const x of ["0", "7", "64", "192.168.1.9", "Sales"]) ok(!/undefined|NaN/.test(s.bad(x) + s.why + s.think + s.q), "walkthrough text " + s.q + s.bad(x)); }
-    for (const kind of ["one", "plan"]) { swHome(); swStart(kind); let g = 0; while (SW.i < SW.steps.length && g++ < 99) { const s = SW.steps[SW.i]; if (s.opts) swCheck(s.opts.indexOf(s.a)); else { document.getElementById("swin").value = s.a; swCheck(); } } ok(SW.first === SW.steps.length && S.sw[kind] === 1 && els.app.innerHTML.includes("Your work"), "walkthrough " + kind); }
-    swStart("one"); for (let k = 0; k < 3; k++) { document.getElementById("swin").value = "9"; swCheck(); } ok(SW.i === 1 && SW.first === 0, "3 misses reveal the answer"); labsHub(); ok(els.app.innerHTML.includes("swHome()"), "walkthrough on the labs page");
-    console.log("✔ v41 (cross-out, notes, saved + unseen, paused mock x12, walkthrough x1,500, lab and stats fixes)"); }
+    console.log("✔ v41 (cross-out, notes, saved + unseen, paused mock x12, lab and stats fixes)"); }
   // ---------- save system ----------
   const r = parseBackup(backupCode()); ok(r.xp === S.xp, "backup round-trip");
   await initCloud(); await new Promise(res => setImmediate(res)); ok(cloudDoc && JSON.parse(cloudDoc.s).xp === S.xp, "cloud save");

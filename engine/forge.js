@@ -52,7 +52,8 @@ const isBm=k=>!!(S.bm&&S.bm[k]);
 const markSeen=q=>{if(canBm(q)){S.seen=S.seen||{};S.seen[q.key]=1}};
 const seenCount=()=>WRITTEN.filter(q=>S.seen&&S.seen[q.key]).length;
 const bmCount=()=>WRITTEN.filter(q=>S.bm&&S.bm[q.key]).length;
-function toggleBookmark(key,btnId){if(!/^q\d+$/.test(key||""))return;S.bm=S.bm||{};if(S.bm[key])delete S.bm[key];else S.bm[key]=Date.now();save();const on=isBm(key);const b=document.getElementById(btnId||"bmbtn");if(b){b.textContent=on?"★ Saved":"☆ Save";if(b.classList)b.classList.toggle("on",on)}}
+const bmLabel=on=>on?`★<span class="hl"> Saved</span>`:`☆<span class="hl"> Save</span>`;
+function toggleBookmark(key,btnId){if(!/^q\d+$/.test(key||""))return;S.bm=S.bm||{};if(S.bm[key])delete S.bm[key];else S.bm[key]=Date.now();save();const on=isBm(key);const b=document.getElementById(btnId||"bmbtn");if(b){b.innerHTML=bmLabel(on);if(b.classList)b.classList.toggle("on",on)}}
 function mk(base){const cs=[].concat(base.c),all=shuffle(cs.concat(base.w));const ix=all.map(o=>cs.includes(o)?1:0);
   return Object.assign({},base,{opts:all,cs:all.map((o,i)=>ix[i]?i:-1).filter(i=>i>=0),multi:cs.length>1,d:domOf(base.obj),answered:false,sel:[],strike:[]})}
 function genPort(){const p=pick(EXAM.ports);const rev=Math.random()<.5;const others=sample(EXAM.ports.filter(x=>x!==p&&x[2]!==p[2]&&x[0]!==p[0]),3);
@@ -100,6 +101,7 @@ function examSet(n){/* domain-weighted, no repeats */const out=[],used=new Set()
 
 /* ---------- mock exam auto-save & resume ---------- */
 function serializeMockQ(q){
+  if(q.tk)return nwMockPack(q);
   if(q.pbq&&q.lab&&q.cl){const {L:_omit,...stCopy}=q.st||{};return {t:"cl",lid:q.L.id,st:stCopy,touched:!!q.touched,flag:!!q.flag}}
   if(q.pbq&&q.lab)return {t:"lab",lid:q.L.id,st:q.st,tab:q.tab||0,touched:!!q.touched,flag:!!q.flag};
   if(q.pbq)return {t:"sim",sid:q.s.id,data:q.data,ans:q.ans||[],flag:!!q.flag};
@@ -108,6 +110,7 @@ function serializeMockQ(q){
 }
 function restoreMockQ(item){
   if(!item||typeof item!=="object")return null;
+  if(item.t==="nl")return typeof nwMockUnpack==="function"?nwMockUnpack(item):null;
   if(item.t==="cl"&&typeof CL_LABS!=="undefined"&&typeof mkClPbq==="function"){
     const L=CL_LABS.find(x=>x.id===item.lid);if(!L)return null;
     const q=mkClPbq(L);q.st=Object.assign({},item.st,{L});q.touched=!!item.touched;q.flag=!!item.flag;return q;
@@ -149,7 +152,7 @@ function hasSavedMock(){return !!loadMock()}
 function savedMockSummary(){
   const d=loadMock();if(!d)return null;
   const answered=d.qs.filter(item=>{
-    if(item.t==="lab"||item.t==="cl")return !!item.touched;
+    if(item.t==="lab"||item.t==="cl"||item.t==="nl")return !!item.touched;
     if(item.t==="sim")return item.data&&Array.isArray(item.data.rows)&&item.data.rows.every((_,k)=>item.ans&&item.ans[k]);
     const cs=item.t==="w"?item.cs:(item.q&&item.q.cs)||[];
     const sel=item.t==="w"?item.sel:(item.q&&item.q.sel)||[];
@@ -177,8 +180,8 @@ function toggleStrike(i,ev){
   const sb=document.getElementById("st"+i);if(sb&&sb.classList)sb.classList.toggle("on",on);
   if(R.kind==="mock")saveMock();
 }
-function bmBtnHtml(q){return canBm(q)?`<button type="button" class="bmbtn ${isBm(q.key)?"on":""}" id="bmbtn" onclick="toggleBookmark('${q.key}','bmbtn')" title="Bookmark question">${isBm(q.key)?"★ Saved":"☆ Save"}</button>`:""}
-function scratchpadBtn(){return `<button type="button" class="bmbtn ${R&&R.padOpen?"on":""}" id="padbtn" onclick="toggleScratchpad()" title="Toggle scratchpad">📝 Notes</button>`}
+function bmBtnHtml(q){return canBm(q)?`<button type="button" class="bmbtn ${isBm(q.key)?"on":""}" id="bmbtn" onclick="toggleBookmark('${q.key}','bmbtn')" title="Bookmark question" aria-label="Save this question">${bmLabel(isBm(q.key))}</button>`:""}
+function scratchpadBtn(){return `<button type="button" class="bmbtn ${R&&R.padOpen?"on":""}" id="padbtn" onclick="toggleScratchpad()" title="Toggle scratchpad" aria-label="Notes">📝<span class="hl"> Notes</span></button>`}
 function scratchpadHtml(){return `<div id="scratchpad" class="card scratchpad" style="${R&&R.padOpen?"":"display:none"}"><div class="row" style="margin:0;justify-content:space-between"><b>📝 Scratchpad</b><button type="button" class="bmbtn sm" onclick="clearScratchpad()">Clear</button></div><div class="sub" style="font-size:12px">Subnetting math, CIDR blocks, port notes, or elimination notes…</div><textarea id="padtxt" class="ans" rows="4" placeholder="Type notes here (shortcuts pause while typing)…" oninput="setScratchpad(this.value)">${esc(R&&R.notes||"")}</textarea></div>`}
 function toggleScratchpad(){if(!R)return;R.padOpen=!R.padOpen;const el=document.getElementById("scratchpad");if(el)el.style.display=R.padOpen?"":"none";const b=document.getElementById("padbtn");if(b&&b.classList)b.classList.toggle("on",R.padOpen);if(R.padOpen){const t=document.getElementById("padtxt");if(t&&t.focus)t.focus()}}
 function setScratchpad(v){if(!R)return;R.notes=String(v==null?"":v);if(R.kind==="mock")saveMock()}
@@ -303,7 +306,7 @@ function moreMisses(limit){
 }
 function missedHtml(missed,limit){
   const html=missed.slice(0,limit).map(q=>q.pbq?`<div class="miss"><div class="q"><span class="tag">Obj ${q.obj}</span><span class="tag hardtag">PBQ</span> ${esc(q.s.title)}: ${Math.round((q.credit||0)*100)}% credit</div><table class="cheat">${(q.rowRes||[]).map(r=>`<tr><td>${r.l}</td><td style="color:${r.good?"var(--green)":"var(--red)"}">${r.good?"✔":"✘"} ${esc(r.mine)}</td><td>${r.good?"":"✔ "+esc(r.ans)}</td></tr>`).join("")}</table>${q.lab?labSolHtml(q.L):""}<div class="row"><button class="btn ghost" onclick="${q.lab?`startLab('${q.L.id}')`:`startSim('${q.s.id}')`}">${q.lab?"Practice this lab →":"Practice this sim →"}</button></div></div>`
-    :`<div class="miss"><div class="q"><span class="tag">Obj ${q.obj}</span>${canBm(q)?`<button type="button" class="bmbtn sm ${isBm(q.key)?"on":""}" id="bm_${q.key}" onclick="toggleBookmark('${q.key}','bm_${q.key}')">${isBm(q.key)?"★ Saved":"☆ Save"}</button>`:""} ${q.prompt}</div>${q.exhibit?`<div class="log exhibit" style="margin:6px 0">${q.exhibit}</div>`:""}<div class="a">✔ ${[].concat(q.c).join(" + ")}</div>${q.pick&&q.pick.length?`<div class="sub">You chose: ${q.pick.map(i=>q.opts[i]).join(" + ")}</div>`:`<div class="sub">${R.nav?"Not answered":"Time ran out"}</div>`}<div class="sub" style="margin-top:4px">${q.ex}</div></div>`).join("");
+    :`<div class="miss"><div class="q"><span class="tag">Obj ${q.obj}</span>${canBm(q)?`<button type="button" class="bmbtn sm ${isBm(q.key)?"on":""}" id="bm_${q.key}" onclick="toggleBookmark('${q.key}','bm_${q.key}')">${bmLabel(isBm(q.key))}</button>`:""} ${q.prompt}</div>${q.exhibit?`<div class="log exhibit" style="margin:6px 0">${q.exhibit}</div>`:""}<div class="a">✔ ${[].concat(q.c).join(" + ")}</div>${q.pick&&q.pick.length?`<div class="sub">You chose: ${q.pick.map(i=>q.opts[i]).join(" + ")}</div>`:`<div class="sub">${R.nav?"Not answered":"Time ran out"}</div>`}<div class="sub" style="margin-top:4px">${q.ex}</div></div>`).join("");
   return html+(missed.length>limit?`<button class="btn ghost" onclick="moreMisses(${limit+40})">Show more (${missed.length-limit} left)</button>`:"");
 }
 const scaled=p=>Math.max(100,Math.min(900,Math.round((100+8*p)/10)*10));
@@ -488,7 +491,7 @@ function home(){stopTimer();keyHandler=null;R=null;window.scrollTo(0,0);const r=
    <button class="mode m3" onclick="fcHome()"><span class="ic">🃏 CARDS</span><h3>Flashcards</h3><p>${Object.values(decks()).map(d=>d.t).join(", ")} with spaced repetition.</p></button></div>
   <h2>🎯 Practice</h2><div class="modes">
    <button class="mode" onclick="practiceSetup()"><span class="ic">🎯 PRACTICE</span><h3>Practice Questions</h3><p>${WRITTEN.length} original questions, untimed, with every answer explained. Filter by domain or objective.</p></button>
-   ${(EXAM.labs||[]).length?`<button class="mode" onclick="labList()"><span class="ic">🛠️ LABS</span><h3>Hands-On Labs</h3><p>${EXAM.labs.length} ${EXAM.labsBlurb||"labs where you configure firmware, routers, phones, printers, VMs and RAID like on the job."}</p></button>`:""}
+   ${(EXAM.labs||[]).length?`<button class="mode" onclick="labList()"><span class="ic">🛠️ LABS</span><h3>Hands-On Labs</h3><p>${EXAM.labsBlurb||""}</p></button>`:""}
    ${(EXAM.cases||[]).length?`<button class="mode m3" onclick="caseList()"><span class="ic">🕵️ CASES</span><h3>Troubleshooting Cases</h3><p>${EXAM.cases.length} tickets you work one decision at a time, with feedback on every choice.</p></button>`:""}
    <button class="mode m2" onclick="simList()"><span class="ic">🧪 PBQ</span><h3>Sim Lab</h3><p>${EXAM.sims.length} performance-based matching tasks.</p></button>
    <button class="mode m3" onclick="startRound('review')" ${S.miss.length?"":"disabled"}><span class="ic">🩹 REVIEW</span><h3>Review Mistakes</h3><p>${S.miss.length?`${missDueN()} due · ${S.miss.length} in the pile`:"Nothing yet."} Missed questions come back after 1 day, then 3 days.</p></button></div>

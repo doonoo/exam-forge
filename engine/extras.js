@@ -1,6 +1,6 @@
 /* =====================================================================
    EXTRAS ported from the classic Network+ game, for every exam:
-   - labs everywhere: Config Labs and Network Lab tickets are suggested
+   - labs everywhere: Config Labs and the exam's own tickets are suggested
      after a miss, on results, in Coach and in Practice setup
    - drills: OSI layers (EXAM.osi), IP classes (EXAM.ipclass), and harder
      generated subnetting mixed into Boss and Mock (EXAM.subnet)
@@ -12,7 +12,7 @@
 /* ---------- labs everywhere ---------- */
 function labExtras(){const out=[];
   if(typeof CL_LABS!=="undefined")CL_LABS.forEach(x=>out.push({id:x.id,title:x.title,obj:x.obj,icon:"⌨️",pseudo:"cl"}));
-  if(typeof NL_SCEN!=="undefined")NL_SCEN.forEach((x,i)=>out.push({id:"nl:"+i,title:x.title,obj:x.obj,icon:"🖧",pseudo:"nl"}));
+  if(typeof NL_SCEN!=="undefined")NL_SCEN.forEach((x,i)=>out.push({id:"nl:"+i,title:x.title,obj:x.obj,icon:NW_LAB.ic,pseudo:"nl"}));
   if(typeof TBF_LABS!=="undefined")TBF_LABS.forEach(x=>out.push({id:"tbf:"+x.id,title:x.title,obj:x.obj,icon:x.icon||"🔥",pseudo:"tbf"}));return out}
 {const _lf=labsFor;labsFor=function(o){return _lf(o).concat(labExtras().filter(L=>L.obj===o))};
  const _ld=labsForDom;labsForDom=function(d){return _ld(d).concat(labExtras().filter(L=>String(domOf(L.obj))===String(d)))};

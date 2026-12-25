@@ -2,7 +2,7 @@
 const EXAM={id:"aplus-core2-220-1202",key:"aplus2-220-1202-v1",codePrefix:"APLUS2",title:"A+ Core 2",code:"220-1202",
  tagline:"Unofficial study game for the CompTIA A+ Core 2 (220-1202) exam: operating systems, security, software troubleshooting and operational procedures.",
  pass:700,questions:90,minutes:90,portObj:"1.5",drillDoms:[1],toolsTitle:"Windows, macOS & Linux tools",
- labsBlurb:"labs where you lock down Windows, set NTFS and share permissions, clean up malware, secure phones and browsers, plan backups and fix Linux permissions.",
+ labsBlurb:"You can also lock down Windows, set NTFS and share permissions, clean up malware, plan backups, and work in the Windows and Linux command lines.",
  ranks:["Help Desk Rookie","Ticket Closer","Desktop Support","Security Minded","OS Wrangler","Malware Hunter","Senior Technician","A+ Legend"],
  domains:{1:["Operating Systems",28],2:["Security",28],3:["Software Troubleshooting",23],4:["Operational Procedures",21]},
  objs:[

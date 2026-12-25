@@ -4,13 +4,18 @@ Usage: python3 scripts/build-exam.py content/a-plus-core1-220-1201 [more content
 Content files (*.js) are concatenated in name order; exam.json holds the page header and footer."""
 import json, os, sys, glob, html, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-def r(p): return open(os.path.join(ROOT, p), encoding="utf-8").read()
+def r(p):
+    t = open(os.path.join(ROOT, p), encoding="utf-8").read()
+    # scripts are inlined into the page: these two would end or swallow the <script> block, so write them as <\\/script> and <\\!--
+    if p.endswith(".js") and re.search(r"</script|<!--", t, re.I): raise SystemExit(p + ": contains </script or <!-- (escape it: <\\/script, <\\!--)")
+    return t
 FONTS = "".join(
     f"@font-face{{font-family:'{f}';font-style:normal;font-weight:{w};font-display:swap;src:url(../../assets/fonts/{s}-latin-{w}-normal.woff2) format('woff2')}}\n"
     for f, s, ws in [("Space Grotesk", "space-grotesk", [400, 500, 600, 700]), ("JetBrains Mono", "jetbrains-mono", [400, 600, 700])] for w in ws)
 def build(d):
     cfg = json.load(open(os.path.join(ROOT, d, "exam.json"), encoding="utf-8"))
-    data = "\n".join(open(f, encoding="utf-8").read() for f in sorted(glob.glob(os.path.join(ROOT, d, "*.js"))))
+    data = "\n".join(r(os.path.relpath(f, ROOT)) for f in sorted(glob.glob(os.path.join(ROOT, d, "*.js"))))
+    mods = "\n".join(r(f"engine/{m}.js") for m in cfg.get("modules", []))  # the simulated world behind this exam's ticket lab
     e = html.escape
     page = f"""<!DOCTYPE html>
 <html lang="en">
@@ -28,6 +33,8 @@ def build(d):
 {FONTS}</style>
 <style>
 {r('engine/forge.css')}
+{r('engine/layout.css')}
+{r('engine/ticketlab.css')}
 </style>
 </head>
 <body>
@@ -36,7 +43,7 @@ def build(d):
     <div class="logo"><a class="lhome" href="../../index.html" title="All exams">EXAM<span>·</span>FORGE</a> <span class="lsub" onclick="home()" title="This exam's home screen">{e(cfg['badge'])}</span></div>
     <div class="rank"><div id="rank"></div><div class="xpbar"><i id="xpfill"></i></div></div>
     <button id="sync" class="sync local" onclick="saveScreen()" title="Saved on this device only">💾 Device</button>
-    <button id="calcbtn" class="sync" onclick="openCalc()" title="Standard &amp; Subnetting Calculator" aria-label="Calculator">🧮 Calc</button>
+    <button id="calcbtn" class="sync" onclick="openCalc()" title="Standard &amp; Subnetting Calculator" aria-label="Calculator">🧮<span class="hl"> Calc</span></button>
     <button class="sync snd skip" onclick="muNext()" title="Next track" aria-label="Next track">⏭</button><button id="sndbtn" class="sync snd" onclick="fxPanel()" title="Sound &amp; effects"><span class="eq"><i></i><i></i><i></i><i></i></span>🎵</button>
   </header>
   <main id="app"></main>
@@ -55,7 +62,9 @@ def build(d):
 {r('engine/compat.js')}
 {r('engine/configlab.js')}
 {r('engine/realgear.js')}
-{r('engine/netlab.js')}
+{r('engine/ticketlab.js')}
+{r('engine/labhub.js')}
+{mods}
 {r('engine/subnet.js')}
 {r('engine/sprint.js')}
 {r('engine/cases.js')}
@@ -85,5 +94,21 @@ def stamp(path, pat, rep):
 # keep the version label in step on the hand-made pages too (the classic Network+ game is the source of the Claude artifact)
 stamp(os.path.join(ROOT, "legacy", "netplus-classic", "index.html"), r'Free &amp; open source( · v[0-9.]+)?</div>', 'Free &amp; open source · v' + VER + '</div>')
 stamp(os.path.join(ROOT, "index.html"), r'Fonts: SIL Open Font License\.( · v[0-9.]+)?', 'Fonts: SIL Open Font License. · v' + VER)
+def between(path, blocks):
+    """Refresh the generated blocks of a hand-made page: everything between /* START name */ and /* END name */."""
+    t = n = open(path, encoding="utf-8").read()
+    for name, body in blocks.items():
+        a, z = f"/* START {name} */\n", f"/* END {name} */"
+        assert n.count(a) == 1 and n.count(z) == 1, f"{path}: markers for {name}"
+        i, j = n.index(a) + len(a), n.index(z); n = n[:i] + body.rstrip("\n") + "\n" + n[j:]
+    if n != t: open(path, "w", encoding="utf-8").write(n)
+# the classic Network+ game shares these with the website: the ticket lab (screens, simulator, tickets), the labs page and the phone layout
+tickets = r("content/network-plus-n10-009/07-network-lab.js"); assert tickets.count("EXAM.nlabs=[") == 1
+between(os.path.join(ROOT, "legacy", "netplus-classic", "index.html"), {
+    "shared layout (generated from engine/layout.css)": r("engine/layout.css"),
+    "ticket lab styles (generated from engine/ticketlab.css)": r("engine/ticketlab.css"),
+    "ticket lab (generated from engine/ticketlab.js, engine/netsim.js and content/network-plus-n10-009/07-network-lab.js)":
+        "\n".join([tickets.replace("EXAM.nlabs=[", "const NL_DATA=["), r("engine/ticketlab.js"), r("engine/netsim.js")]),
+    "labs page (generated from engine/labhub.js and engine/walk.js)": r("engine/labhub.js") + r("engine/walk.js")})
 for d in sys.argv[1:] or sorted(os.path.relpath(p, ROOT) for p in glob.glob(os.path.join(ROOT, "content", "*")) if os.path.isdir(p)):
     build(d)

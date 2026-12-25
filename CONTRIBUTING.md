@@ -21,9 +21,13 @@ Append new questions after every existing question in script load order. Saved m
 
 Don't type "(Choose two.)" in the prompt (the game adds it), then run `npm run build:exams && npm test`. The test also checks that the correct answer isn't usually the longest option. It also fails on **giveaways** (`tests/giveaways.js`): a correct option that repeats two or more distinctive words from the prompt that no wrong option uses (so it can be found by word-matching); a number from the prompt that only the correct option repeats ("6 GHz" → "Wi-Fi 6E", "230 V" → "set it to 230 V"); wrong options that rule themselves out ("regardless of", "doesn't matter", "without checking"...); and a correct option that is the only option repeating any distinctive word from the prompt (a "lone" echo), because someone matching words would pick it. A correct option that is the only one repeating a single key word, while the wrong options repeat other prompt words, is allowed up to the exam's `EXAM.maxSingleEcho` cap, which may only go down. Write wrong options as near-misses someone who half-knows the topic would pick, and when the prompt names a number or a key term, let at least one wrong option use it too.
 
+## Adding a troubleshooting ticket
+
+Tickets for the Network Lab, Repair Bench, Help Desk and Incident Desk live in `content/<exam-id>/` as `EXAM.nlabs` entries. Give each ticket at least three causes that explain the same complaint, and give every cause its own evidence, repair and prevention. The tests prove all of that for every cause. [The ticket lab](https://github.com/doonoo/exam-forge/blob/main/docs/DEV_GUIDE.md#the-ticket-lab-engineticketlabjs) in the developer guide explains the fields.
+
 ## The classic CompTIA Network+ game
 
-`legacy/netplus-classic/index.html` is the original hand-built CompTIA Network+ game (new questions go at the end of the `HARD5` array there). It is kept for the Claude artifact build only and is no longer served on the website or in the APK. Content for the website goes in `content/network-plus-n10-009/`. If you change the classic file, run `node tests/netplus.test.js legacy/netplus-classic/index.html`.
+`legacy/netplus-classic/index.html` is the original hand-built CompTIA Network+ game (new questions go at the end of the `HARD5` array there). It is kept for the Claude artifact build only and is no longer served on the website or in the APK. Content for the website goes in `content/network-plus-n10-009/`. Its ticket lab, labs page and phone layout are generated from `engine/` and `content/network-plus-n10-009/`, so change them there. If you change the classic file, run `node tests/netplus.test.js legacy/netplus-classic/index.html`.
 
 ## Adding a new exam
 
