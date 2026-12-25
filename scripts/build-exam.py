@@ -11,6 +11,7 @@ FONTS = "".join(
 def build(d):
     cfg = json.load(open(os.path.join(ROOT, d, "exam.json"), encoding="utf-8"))
     data = "\n".join(open(f, encoding="utf-8").read() for f in sorted(glob.glob(os.path.join(ROOT, d, "*.js"))))
+    mods = "\n".join(r(f"engine/{m}.js") for m in cfg.get("modules", []))  # the simulated world behind this exam's ticket lab
     e = html.escape
     page = f"""<!DOCTYPE html>
 <html lang="en">
@@ -28,6 +29,7 @@ def build(d):
 {FONTS}</style>
 <style>
 {r('engine/forge.css')}
+{r('engine/ticketlab.css')}
 </style>
 </head>
 <body>
@@ -55,7 +57,8 @@ def build(d):
 {r('engine/compat.js')}
 {r('engine/configlab.js')}
 {r('engine/realgear.js')}
-{r('engine/netlab.js')}
+{r('engine/ticketlab.js')}
+{mods}
 {r('engine/subnet.js')}
 {r('engine/sprint.js')}
 {r('engine/cases.js')}
@@ -85,5 +88,19 @@ def stamp(path, pat, rep):
 # keep the version label in step on the hand-made pages too (the classic Network+ game is the source of the Claude artifact)
 stamp(os.path.join(ROOT, "legacy", "netplus-classic", "index.html"), r'Free &amp; open source( · v[0-9.]+)?</div>', 'Free &amp; open source · v' + VER + '</div>')
 stamp(os.path.join(ROOT, "index.html"), r'Fonts: SIL Open Font License\.( · v[0-9.]+)?', 'Fonts: SIL Open Font License. · v' + VER)
+def between(path, blocks):
+    """Refresh the generated blocks of a hand-made page: everything between /* START name */ and /* END name */."""
+    t = n = open(path, encoding="utf-8").read()
+    for name, body in blocks.items():
+        a, z = f"/* START {name} */\n", f"/* END {name} */"
+        assert n.count(a) == 1 and n.count(z) == 1, f"{path}: markers for {name}"
+        i, j = n.index(a) + len(a), n.index(z); n = n[:i] + body.rstrip("\n") + "\n" + n[j:]
+    if n != t: open(path, "w", encoding="utf-8").write(n)
+# the classic Network+ game shares the ticket lab with the website: same screens, same simulator, same tickets
+tickets = r("content/network-plus-n10-009/07-network-lab.js"); assert tickets.count("EXAM.nlabs=[") == 1
+between(os.path.join(ROOT, "legacy", "netplus-classic", "index.html"), {
+    "ticket lab styles (generated from engine/ticketlab.css)": r("engine/ticketlab.css"),
+    "ticket lab (generated from engine/ticketlab.js, engine/netsim.js and content/network-plus-n10-009/07-network-lab.js)":
+        "\n".join([tickets.replace("EXAM.nlabs=[", "const NL_DATA=["), r("engine/ticketlab.js"), r("engine/netsim.js")])})
 for d in sys.argv[1:] or sorted(os.path.relpath(p, ROOT) for p in glob.glob(os.path.join(ROOT, "content", "*")) if os.path.isdir(p)):
     build(d)

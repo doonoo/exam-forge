@@ -100,6 +100,7 @@ function examSet(n){/* domain-weighted, no repeats */const out=[],used=new Set()
 
 /* ---------- mock exam auto-save & resume ---------- */
 function serializeMockQ(q){
+  if(q.tk)return nwMockPack(q);
   if(q.pbq&&q.lab&&q.cl){const {L:_omit,...stCopy}=q.st||{};return {t:"cl",lid:q.L.id,st:stCopy,touched:!!q.touched,flag:!!q.flag}}
   if(q.pbq&&q.lab)return {t:"lab",lid:q.L.id,st:q.st,tab:q.tab||0,touched:!!q.touched,flag:!!q.flag};
   if(q.pbq)return {t:"sim",sid:q.s.id,data:q.data,ans:q.ans||[],flag:!!q.flag};
@@ -108,6 +109,7 @@ function serializeMockQ(q){
 }
 function restoreMockQ(item){
   if(!item||typeof item!=="object")return null;
+  if(item.t==="nl")return typeof nwMockUnpack==="function"?nwMockUnpack(item):null;
   if(item.t==="cl"&&typeof CL_LABS!=="undefined"&&typeof mkClPbq==="function"){
     const L=CL_LABS.find(x=>x.id===item.lid);if(!L)return null;
     const q=mkClPbq(L);q.st=Object.assign({},item.st,{L});q.touched=!!item.touched;q.flag=!!item.flag;return q;
@@ -149,7 +151,7 @@ function hasSavedMock(){return !!loadMock()}
 function savedMockSummary(){
   const d=loadMock();if(!d)return null;
   const answered=d.qs.filter(item=>{
-    if(item.t==="lab"||item.t==="cl")return !!item.touched;
+    if(item.t==="lab"||item.t==="cl"||item.t==="nl")return !!item.touched;
     if(item.t==="sim")return item.data&&Array.isArray(item.data.rows)&&item.data.rows.every((_,k)=>item.ans&&item.ans[k]);
     const cs=item.t==="w"?item.cs:(item.q&&item.q.cs)||[];
     const sel=item.t==="w"?item.sel:(item.q&&item.q.sel)||[];
