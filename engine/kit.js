@@ -75,7 +75,7 @@ document.addEventListener("keydown",e=>{
   if(modalOpen()){if(e.key==="Escape"){emit("escape");closeModal();return}if(typeof calcKey==="function")calcKey(e);return}
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   /* Enter on a focused button already clicks it */
-  if(e.key==="Enter"&&e.target&&/BUTTON|A|SUMMARY/.test(e.target.tagName||""))return;
+  if(e.key==="Enter"&&e.target&&/^(BUTTON|A|SUMMARY)$/.test(e.target.tagName||""))return;
   if(keyHandler)keyHandler(e)});
 
 /* ---------- screens ----------

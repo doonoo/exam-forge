@@ -23,7 +23,8 @@ const CONF=[["guess","Guess"],["unsure","Not sure"],["sure","Sure"]],CONF_N=Obje
 
 function launch(o,qs){
   stopTimer();
-  const round=R=Object.assign({qs,i:0,score:0,xp:0,streak:0,best:0,t0:Date.now(),notes:"",padOpen:false,from:SCREEN,used:new Set(qs.map(q=>q.key))},o);
+  const round=Object.assign({qs,i:0,score:0,xp:0,streak:0,best:0,t0:Date.now(),notes:"",padOpen:false,from:SCREEN[0]==="round"&&R?R.from:SCREEN,used:new Set(qs.map(q=>q.key))},o);
+  R=round;
   emit("round:start",round);
   showQ();
   if(round.deadline&&!round.finished)roundTimerId=setInterval(()=>{if(R===round)tickExam()},500);
@@ -48,6 +49,7 @@ function showQ(){
   if(roundClosed())return;
   if(R.nav)return showNavQ();
   const q=R.qs[R.i];if(!q.t0)q.t0=Date.now();
+  if(R.left!=null&&!q.answered){R.deadline=Date.now()+R.left;R.left=null}
   drawQ();
   const limit=R.rapid?R.limit*(q.multi||q.exhibit?1.6:1):R.qlimit;
   if(limit&&!q.answered)startQuestionTimer(q,limit*1000);
@@ -57,7 +59,7 @@ function drawQ(stay){const q=R.qs[R.i];
   focusView(`${roundHead(q)}${R.hudHtml?R.hudHtml():""}${scratchpadHtml()}
    <div class="qmeta"><span class="qobj">${q.obj} ${esc(OBJ_T[q.obj]||"")}</span>${q.answered?"":`<button class="ib ${R.ruling?"on":""}" id="cutbtn" onclick="ruleOut()" aria-pressed="${!!R.ruling}" aria-label="Rule out answers" title="Rule out answers">${ic("cut")}</button>`}${bmBtnHtml(q)}</div>
    ${promptHtml(q)}${exhibitHtml(q)}
-   <div class="opts">${q.opts.map((_,i)=>optHtml(q,i,"tapOpt")).join("")}</div>
+   ${q.tf?tfHtml(q):`<div class="opts">${q.opts.map((_,i)=>optHtml(q,i,"tapOpt")).join("")}</div>`}
    ${q.answered?afterHtml(q):""}
    ${q.answered?nextBar(q):answerBar(q)}`,{live:true,stay,keys:roundKeys,nav:["round"]});
 }
@@ -76,17 +78,17 @@ function roundHead(q){const n=R.qs.length,long=R.endless||n>40;
    ${R.rapid?`<b class="rh-s num" id="rscore">${(R.points||0).toLocaleString()}</b>`:""}${R.lives!=null&&R.maxLives!==0?`<span class="lives" role="img" aria-label="${plural(Math.max(0,R.lives),"life","lives")} left">${Array.from({length:R.maxLives||3},(_,i)=>`<i class="${i<R.lives?"on":""}">${ic("heart")}</i>`).join("")}</span>`:""}
    ${R.deadline?`<b class="rh-s num" id="clock"></b>`:""}
    <button class="ib wide ${R.padOpen?"on":""}" id="padbtn" onclick="toggleScratchpad()" aria-label="Notes" title="Notes">${ic("note")}</button><button class="ib wide" onclick="openCalc()" aria-label="Calculator" title="Calculator">${ic("calc")}</button>
-   <button class="ib" onclick="roundMenu()" aria-label="Tools and settings">${ic("more")}</button></div>${R.rapid||R.qlimit?`<div class="timer"><i id="tbar"></i></div>`:""}`}
+   <button class="ib" onclick="roundMenu()" aria-label="Tools and settings">${ic("more")}</button></div>${R.limit||R.qlimit||R.span?`<div class="timer"><i id="tbar"></i></div>`:""}`}
 /* before the answer: how sure are you? */
 function answerBar(q){const ready=q.sel.length===q.cs.length,dis=ready?"":"disabled";
-  if(oneTap()&&!q.multi)return `<div class="actbar"><span class="hint">${R.rapid?"Tap an answer to lock it in":"One tap answers"}</span>${skipBtn(true)}</div>`;
+  if(oneTap()&&!q.multi)return q.tf?"":`<div class="actbar"><span class="hint">${R.rapid?"Tap an answer to lock it in":"One tap answers"}</span>${skipBtn()}</div>`;
   const hint=ready?(tagRound()?"How sure are you?":""):q.multi?`${q.sel.length} of ${q.cs.length} chosen`:"Pick an answer";
   return `<div class="actbar"><span class="hint" id="abhint">${hint}</span>${skipBtn()}${tagRound()?CONF.map(([k,l])=>`<button class="btn ${k==="sure"?"":"ghost"} cb" id="sb_${k}" onclick="submitAns('${k}')" ${dis}>${l}</button>`).join(""):`<button class="btn cb" id="sb_go" onclick="submitAns()" ${dis}>Check</button>`}</div>`}
 const canSkip=()=>!!(R&&!R.nav&&!R.rapid&&!R.fight&&(R.endless||R.qs.slice(R.i+1).some(x=>!x.answered)));
 const skipBtn=()=>canSkip()?`<button class="ib" onclick="skipQ()" aria-label="Skip for now" title="Skip for now">${ic("skip")}</button>`:"";
 /* after the answer */
-function verdict(q){if(q.ok)return ["ok","Correct",[R.rapid?`${R.points.toLocaleString()} points`:`+${q.gen?5:10} XP`,R.streak>1?`${R.streak} in a row`:""].filter(Boolean).join(", ")];
-  const a=q.cs.map(i=>LET[i]).join(" and ");return ["no",q.pick&&q.pick.length?"Not quite":"Time's up",`The answer is ${a}`]}
+function verdict(q){if(q.ok)return ["ok","Correct",[q.note||(R.rapid?`${R.points.toLocaleString()} points`:`+${q.gen?5:10} XP`),R.streak>1?`${R.streak} in a row`:""].filter(Boolean).join(", ")];
+  const a=q.tf?"":`The answer is ${q.cs.map(i=>LET[i]).join(" and ")}`;return ["no",q.pick&&q.pick.length?"Not quite":"Time's up",[a,q.note].filter(Boolean).join(". ")]}
 function nextBar(q){const [c,h,t]=verdict(q),last=!R.endless&&R.i>=R.qs.length-1,end=R.over||(R.lives!=null&&R.lives<=0);
   return `<div class="actbar"><div class="vd ${c}" role="status"><b>${h}</b><span>${t}</span></div>${R.endless&&!end?`<button class="btn ghost" onclick="endRound()">End</button>`:""}<button class="btn" id="nextbtn" onclick="nextQ()">${end?R.endLabel||"See results":last?"See results":"Next"}</button></div>`}
 function afterHtml(q){const L=EXAM.lessons[q.obj],lab=q.ok?null:labsFor(q.obj)[0];
@@ -115,9 +117,10 @@ function roundClosed(){
   R.timedOut=true;endRound();return true}
 function tickExam(){
   if(roundClosed())return;
-  const c=document.getElementById("clock");if(!c)return;
-  if(R.deadline==null){c.textContent="No limit";return}
-  const s=Math.max(0,Math.ceil((R.deadline-Date.now())/1000));c.textContent=mmss(s);if(c.classList)c.classList.toggle("low",s<=300)}
+  const c=document.getElementById("clock"),ms=R.deadline!=null?R.deadline-Date.now():R.left;if(!c)return;
+  if(ms==null){c.textContent="No limit";return}
+  const s=Math.max(0,Math.ceil(ms/1000)),low=R.span?10:300;c.textContent=mmss(s);if(c.classList)c.classList.toggle("low",s<=low);
+  if(R.span){const b=document.getElementById("tbar");if(b){b.style.width=clamp(ms/R.span/10,0,100)+"%";if(b.classList)b.classList.toggle("low",s<=low)}}}
 function canAnswer(){
   if(roundClosed()||R.nav)return false;
   const q=R.qs[R.i];
@@ -151,6 +154,7 @@ function ruleOut(){if(roundClosed())return;R.ruling=!R.ruling;redrawQ();if(R.rul
 const redrawQ=()=>R.nav?showNavQ(true):drawQ(true);
 
 function grade(q,picks){if(q.answered)return;stopQuestionTimer();const r=R,conf=tagRound()?(q.conf||"sure"):null;
+  if(r.stopClock&&r.deadline!=null){r.left=Math.max(0,r.deadline-Date.now());r.deadline=null}
   q.answered=true;q.pick=picks.slice().sort((a,b)=>a-b);q.ok=q.pick.join()===q.cs.join();q.secs=q.t0?Math.round((Date.now()-q.t0)/100)/10:0;r.ruling=false;
   record(q.obj,q.ok);markSeen(q);markActive();
   if(q.ok){r.score++;r.streak++;r.best=Math.max(r.best,r.streak);
@@ -187,7 +191,7 @@ function setConf(k){if(!CONF_N[k])return;const q=R&&R.qs[R.i];if(!q||R.finished)
 
 function nextQ(){if(roundClosed())return;
   if(R.over||(R.lives!=null&&R.lives<=0))return endRound();
-  if(R.endless){const q=R.next?R.next():genQ(R.f,R.used);if(!q){toast("You've been through every matching question");return endRound()}R.used.add(q.key);R.qs.push(q);R.i++;return showQ()}
+  if(R.endless){const q=R.next?R.next():genQ(R.f,R.used);if(!q){if(!R.next)toast("You've been through every matching question");return endRound()}R.used.add(q.key);R.qs.push(q);R.i++;return showQ()}
   if(R.i<R.qs.length-1){R.i++;showQ()}else endRound()}
 
 /* ---------- tools ---------- */
