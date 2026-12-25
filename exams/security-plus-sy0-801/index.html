@@ -576,7 +576,7 @@ html.light .calckey.eq{color:#fff}
 }
 
 /* shared by every exam page and by the classic Network+ game: the labs page, the subnet walkthrough and the phone layout */
-.scen .tag{white-space:nowrap}
+.scen .tag,.quest .qx{white-space:nowrap}.scen .d{margin-top:3px}
 .lhero{border-color:var(--accent);background:linear-gradient(135deg,rgba(62,230,196,.12),rgba(90,169,255,.08)),var(--panel);margin:14px 0 18px}
 .lhero h2{margin:0 0 4px;font-size:22px}.lhero .row{margin-top:14px}
 .lhero .bar{height:8px;background:var(--line);border-radius:5px;overflow:hidden;margin:12px 0 6px}.lhero .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
@@ -590,13 +590,13 @@ html.light .calckey.eq{color:#fff}
 .swbar .c0{background:#3ee6c4}.swbar .c1{background:#5aa9ff}.swbar .c2{background:#ffb547}.swbar .c3{background:#c79bff}.swbar .free{color:var(--muted);flex:1}
 .swscroll{overflow-x:auto}.swstep{border-left:3px solid var(--green);padding:4px 0 4px 12px;margin:10px 0;font-size:14px}.swstep.no{border-color:var(--amber)}
 .swthink{border:1px dashed var(--line);border-radius:10px;padding:10px 12px;font-size:14px;margin:0 0 12px}
-#toast:empty{display:none}
+#toast:empty{display:none}.foot{max-width:828px;margin-left:auto;margin-right:auto}
 /* stacked blocks keep their distance */
 #app>.modes+.sub{margin-top:14px}
 #app>.card+.card,#app>.card+.lbscreen,#app>.card+.lbtabs,#app>.chips+.card,#app>.chips+.lbscreen,#app>.card+.chips,#app>.sub+.card{margin-top:14px}
 /* phones: the top bar is one line with a slim rank line under it, home tiles sit side by side, tools are icons, and a prompt gets its own line */
 @media (max-width:560px){
-header.hud{gap:8px 7px;padding:9px 12px 10px;margin-bottom:14px}.hud .hl,.bmbtn .hl,.qt .hl,.hud .skip,.hud .snd .eq{display:none}.hud .playing{border-color:var(--accent)}
+header.hud{container:hud/inline-size;gap:8px 7px;padding:9px 12px 10px;margin-bottom:14px}.hud .hl,.bmbtn .hl,.qt .hl,.hud .skip,.hud .snd .eq{display:none}.hud .playing{border-color:var(--accent)}
 .hud .rank{display:flex;align-items:center;gap:12px;font-size:12px}.hud #rank{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hud .xpbar{flex:1 0 64px;width:auto;margin:0}
 .mission{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.mcard{padding:10px}.mh{font-size:11px;letter-spacing:0;white-space:nowrap}.mbig{font-size:21px;line-height:1.2}.mbig span{font-size:12px}.ms{font-size:12px}.ms .sub{display:none}
 .topline{gap:8px}.topline .bmbtn{padding:5px 9px;font-size:13px}
@@ -604,6 +604,8 @@ header.hud{gap:8px 7px;padding:9px 12px 10px;margin-bottom:14px}.hud .hl,.bmbtn 
 .lbscreen{padding:10px}.lbscreen .nlterm{padding:10px 11px;font-size:11.5px}.nlin .btn{padding:11px 16px}
 .lhdoms .lhdn{display:none}.lhdoms .on .lhdn{display:inline}
 }
+/* no room for the exam code next to three buttons: small phones and large text */
+@container hud (max-width:285px){.hud .lsub{display:none}}
 
 /* ticket lab: the map, the working panel and the debrief. Shared by every simulated world */
 .nwtop{margin:14px 0 6px}
@@ -612,7 +614,7 @@ header.hud{gap:8px 7px;padding:9px 12px 10px;margin-bottom:14px}.hud .hl,.bmbtn 
 .nwa{border-top:1px solid var(--line);margin-top:12px;padding-top:9px;font-size:15px}.nwa div+div{margin-top:5px}
 .nwaq{display:block;color:var(--muted);font-size:13px}
 .nwask{margin-top:12px;gap:7px}.nwask .qt{font:500 14px var(--sans);background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:6px 13px}.nwask .qt:hover,.nwask .qt.on{border-color:var(--accent)}.nwask .qt.on{color:var(--muted)}
-.nwmap{position:relative;margin:18px 0 8px}
+.nwmap{position:relative;margin:4px 0 8px}
 .nwmap>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .nwmap polyline{fill:none;stroke:var(--muted);stroke-width:2;stroke-linejoin:round;vector-effect:non-scaling-stroke;opacity:.6}
 .nwmap polyline.air{stroke-dasharray:3 5}.nwmap polyline.off{stroke:var(--red);stroke-dasharray:2 5;opacity:.9}
@@ -638,11 +640,11 @@ header.hud{gap:8px 7px;padding:9px 12px 10px;margin-bottom:14px}.hud .hl,.bmbtn 
 .nwpk{position:absolute;z-index:3;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px rgba(62,230,196,.28)}.nwpk.no{background:var(--red);box-shadow:0 0 0 4px rgba(255,107,107,.28)}
 .nwnotes{margin:4px 0 14px}.nwnotes summary{font-size:14px}.nwdoc{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}.nwdoc td,.nwdoc th{border-bottom:1px solid var(--line);padding:6px 10px 6px 0;text-align:left;vertical-align:top}.nwdoc th{color:var(--muted);font-weight:500}
 #nwcard:not(:empty){margin-bottom:14px}#nwcard>.fb{margin-top:0}.nwcause .fb{margin-top:12px}
-.nwph{display:flex;align-items:center;gap:12px}.nwph .nwic{width:28px;height:28px;color:var(--accent2)}.nwph b{display:block;font-size:17px;line-height:1.3}.nwph span{display:block;color:var(--muted);font-size:13.5px}
+.nwph{display:flex;align-items:center;gap:12px}.nwph .nwic{width:28px;height:28px;color:var(--accent2)}.nwph>div{flex:1;min-width:0}.nwup{flex:none;align-self:flex-start}.nwph b{display:block;font-size:17px;line-height:1.3}.nwph span{display:block;color:var(--muted);font-size:13.5px}
 .nwtabs{display:flex;gap:20px;border-bottom:1px solid var(--line);margin-top:10px}.nwtabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);padding:8px 0;margin-bottom:-1px;font-size:15px}.nwtabs button.on{color:var(--text);border-color:var(--accent);font-weight:600}
 .nwpane{padding-top:14px}
-.nwterm.nlterm{height:auto;min-height:104px;max-height:340px}.nwterm.wide{white-space:pre;overflow-x:auto}.nwterm .dim{color:#8a98b4;white-space:pre-wrap}
-.nwh{display:block;padding-left:min(var(--h),45%);text-indent:calc(-1*min(var(--h),45%))}.wide .nwh{padding-left:0;text-indent:0}
+.nwterm.nlterm{height:auto;min-height:104px;max-height:340px}.nwterm{container-type:inline-size}.nwterm.wide{overflow-x:auto}.nwterm.wide .tbl{white-space:pre}.nwterm .dim{color:#8a98b4;white-space:pre-wrap}
+.nwh{display:block;padding-left:min(var(--h),45cqw);text-indent:calc(-1*min(var(--h),45cqw))}.wide .tbl .nwh{padding-left:0;text-indent:0}
 .nwin{margin-top:10px}.nwin label{display:block;font-size:13px;color:var(--accent);margin-bottom:4px;overflow-wrap:anywhere}
 .nwinr{display:flex;gap:8px;align-items:flex-end}.nwinr .ans{display:block;flex:1;width:auto;min-width:0;font:400 16px/1.5 var(--mono);background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;resize:none;padding:8px 12px;outline:none}.nwinr .ans:focus{border-color:var(--accent)}.nwinr .ans::placeholder{color:var(--muted);opacity:1}.nwinr .btn{padding:10px 18px}
 .nwchips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.nwchips button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 11px;font-size:13.5px;text-align:left}.nwchips button:hover{border-color:var(--accent2)}.nwchips .cmd{font-family:var(--mono);font-size:12.5px}
@@ -655,20 +657,26 @@ header.hud{gap:8px 7px;padding:9px 12px 10px;margin-bottom:14px}.hud .hl,.bmbtn 
 .nwdo{border-bottom:1px solid var(--line);padding:9px 0}.nwdo:last-child{border-bottom:0}.nwdo>div{display:flex;gap:8px;align-items:center;flex:none;max-width:62%}.nwdo select.ans{min-width:0;flex:1 1 auto;font:400 15px var(--sans);background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 9px}
 .nwpart{font-style:normal;font-size:12px;color:var(--amber);white-space:nowrap}
 .nwview:empty{display:none}.nwview{display:flex;justify-content:center;margin-bottom:12px}
-.nbscr{width:min(100%,360px);aspect-ratio:16/9;border:6px solid #1c2740;border-radius:8px;background:#000;color:#dfe7f5;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13.5px;line-height:1.5;padding:12px;overflow:hidden}.nbscr.desk{background:linear-gradient(160deg,#1d5fa8,#0c2c57)}.nbscr.dim{color:#2b3140;background:#07090d}.nbscr.blue{background:#0a5bb5;text-align:left}.nbscr.txt{font-family:var(--mono);font-size:12px;text-align:left;justify-content:flex-start;align-items:flex-start;white-space:pre-wrap}.nbscr.white{background:#f3f5f9;color:#18202f}.nbscr.ph{width:150px;aspect-ratio:10/17;border-width:7px;border-radius:20px;background:linear-gradient(170deg,#233a66,#0c1730);font-size:15px}.nbscr small{font-size:12px;opacity:.85}
+.nbscr{width:min(100%,360px);aspect-ratio:16/9;border:6px solid #1c2740;border-radius:8px;background:#000;color:#dfe7f5;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13.5px;line-height:1.5;padding:12px;overflow:hidden;overflow-wrap:anywhere}.nbscr.desk{background:linear-gradient(160deg,#1d5fa8,#0c2c57)}.nbscr.dim{color:#2b3140;background:#07090d}.nbscr.blue{background:#0a5bb5;text-align:left}.nbscr.txt{font-family:var(--mono);font-size:12px;text-align:left;justify-content:flex-start;align-items:flex-start;white-space:pre-wrap}.nbscr.white{background:#f3f5f9;color:#18202f}.nbscr.ph{width:150px;aspect-ratio:10/17;border-width:7px;border-radius:20px;background:linear-gradient(170deg,#233a66,#0c1730);font-size:15px}.nbscr small{font-size:12px;opacity:.85}
 .nbpg{width:148px;height:190px;background:#fff;border-radius:2px;box-shadow:0 2px 10px rgba(0,0,0,.45)}
 .nwcab{border-bottom:1px solid var(--line);padding:6px 0 10px}.nwcab .row,.nwsec .row{margin-top:8px;gap:8px}.nwcab .btn,.nwsec .btn{padding:8px 14px;font-size:14px}
 .nwq{margin:8px 0;padding:10px 12px;background:#050810;color:#b9c6de;border-radius:8px;font-size:12.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 .nwx{margin:8px 0}.nwxl+.nwxl{margin-top:12px}.nwxl>b{display:block;font-size:14.5px}.nwxl.ok>b{color:var(--green)}.nwxl.no>b{color:var(--red)}
 .nwxl ol{list-style:none;margin:6px 0 0;padding:0;border-left:2px solid var(--line)}.nwxl li{position:relative;padding:3px 0 3px 14px;margin:0!important;font-size:14px}.nwxl li::before{content:"";position:absolute;left:-5px;top:10px;width:8px;height:8px;border-radius:50%;background:var(--accent2)}.nwxl li.back::before{background:var(--muted)}.nwxl li.bad{color:var(--red)}.nwxl li.bad::before{background:var(--red)}.nwxl li{display:grid;grid-template-columns:92px 1fr;gap:0 10px}.nwxl li span:first-child{color:var(--muted);font-size:13px;line-height:21px;overflow-wrap:anywhere}
-.nwhint ol{margin:8px 0;padding-left:20px}.nwhint>ol>li{margin:8px 0}.nwhint code,.nwcmp code,.nwcause code{font-family:var(--mono);font-size:.9em;color:var(--accent)}
+.nwhint ol{margin:8px 0;padding-left:20px}.nwhint>ol>li{margin:8px 0}.nwhint code,.nwcmp code,.nwcause code,.nwdone~.lesson code{font-family:var(--mono);font-size:.9em;color:var(--accent)}
 .nwdid{font-size:13px;margin-top:3px;overflow-wrap:anywhere}
 .nwrev ul,.nwdone ul{list-style:none;margin:10px 0;padding:0}.nwrev li,.nwdone li{position:relative;padding:4px 0 4px 26px}.nwrev li::before,.nwdone li::before{position:absolute;left:2px;font-weight:700}.nwrev li.ok::before,.nwdone li.ok::before{content:"✔";color:var(--green)}.nwrev li.no::before,.nwdone li.no::before{content:"✘";color:var(--red)}.nwdone li.tip::before{content:"☆";color:var(--amber)}
-.nwdone .big{transform-origin:left center;width:max-content}.nwcause h3{margin:0 0 2px;font-size:18px}.nwcause .opts{margin-top:12px}
+.nwnb{white-space:nowrap}.nwdone>ul{margin-bottom:0}.nwdone~.lesson>p:first-child{margin-top:0}.nwdone~.lesson>p:last-child{margin-bottom:0}
+.nwend{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 24px}.nwend p,.nwend h1{margin:0}.nwend h1{font-size:24px;line-height:1.25}.nwend>div+div{display:flex;align-items:baseline;gap:14px}.nwdone .big{font-size:30px;line-height:1;margin:0;transform-origin:left center;width:max-content}.nwcause h3{margin:0 0 2px;font-size:18px}.nwcause .opts{margin-top:12px}
 .nwcmp{display:grid;gap:10px;margin-top:10px}.nwcmp>div{border-left:3px solid var(--line);padding:2px 0 2px 14px}.nwcmp>div.me{border-color:var(--green)}.nwcmp p{margin:3px 0 0;font-size:14.5px;color:var(--muted)}.nwcmp .me p{color:var(--text)}
 .nwacts{margin:14px 0 24px}.nwacts .sure{border-color:var(--red);color:var(--red)}
 html.light .nwterm .dim{color:#8a98b4}
+#nwmapbox{container:nwmap/inline-size}@container nwmap (max-width:640px){.nwn .nwlg{display:none}.nwn .nwsm{display:inline}}
+/* a wide window shows the ticket and the map next to the device, so nothing has to scroll back and forth */
+@media (min-width:1100px){.wrap:has(#app>.nwlay){max-width:1320px}#app>.nwlay{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 24px;align-items:start}#app>.nwlay .nwright{position:sticky;top:14px}#app>.nwlay .nwup{display:none}#app>.nwlay .nwterm.nlterm{max-height:min(420px,44vh)}}
 @media (max-width:560px){.nwn .nwlg{display:none}.nwn .nwsm{display:inline}.nwdo.pick{flex-direction:column;align-items:stretch;gap:6px}.nwdo.pick>div{max-width:none;justify-content:flex-start}.nwn{padding:0 3px;font-size:12px}.nwn b{gap:3px}.nwn .nwic,.nwsw .nwic{width:15px;height:15px}.nwn span,.nwsw span{font-size:10.5px}.nwj,.nwpl{font-size:9px}.nwf{grid-template-columns:1fr;gap:3px}.nwpan{padding:14px 12px}.nwacts .btn{flex:1 1 44%;padding:11px 10px}.nwacts .btn:first-child{flex-basis:100%}.nwterm.nlterm{font-size:12px;max-height:280px;padding:10px 11px}.nwterm.wide{font-size:11px}.nwxl li{grid-template-columns:1fr}.nwxl li span:first-child{line-height:1.4}}
+/* very small phones: comes last, it has to win over the phone rules above */
+@container nwmap (max-width:345px){.nwn{font-size:11.5px}.nwn b{gap:2px}.nwn span{font-size:9.6px}.nwn .nwic{width:13px;height:13px}}@container nwmap (max-width:300px){.nwn .nwic{display:none}.nwn span{white-space:normal;text-align:center;line-height:1.1}}
 
 </style>
 </head>
@@ -4615,7 +4623,7 @@ const SOC_N={
  scan:{ic:"scan",n:"Scanner",b:"weak spots",d:"Vulnerability scans and planned tests"},
  bak:{ic:"bak",n:"Backups",b:"copies",d:"Where the copies are, and what's in them"},
  ppl:{ic:"ppl",n:"People",b:"phone",d:"Call somebody, or tell them what to do"},
- pay:{ic:"pay",n:"Payments",b:"accounting",d:"Suppliers, bank accounts and what's due"},
+ pay:{ic:"pay",n:"Payments",m:"Money",b:"accounting",d:"Suppliers, bank accounts and what's due"},
  wifi:{ic:"wifi",n:"Wi-Fi",b:"access points",d:"The access points, and what else is on the air"},
  rad:{ic:"key",n:"RADIUS",b:"checks sign-ins",d:"The server that checks every Wi-Fi sign-in (802.1X)"},
  mdm:{ic:"edr",n:"Laptops",b:"MDM profiles",d:"The settings that the company gives to its laptops"},
@@ -6938,7 +6946,7 @@ function nwOpen(){try{const o=JSON.parse(localStorage.getItem(NW_KEY)),t=o&&o.v=
 function nwForget(){/* resetting progress also throws away the open ticket */NL=null;try{localStorage.removeItem(NW_KEY)}catch(e){}}
 
 /* ----- the list of tickets ----- */
-function nwRow(t){const b=S.nlab[t.id],n=nwGot(t);return `<button class="scen" onclick="nlStart(${NL_SCEN.indexOf(t)})"><div><div class="t">${t.title}</div><div class="d"><span class="tag">Obj ${t.obj}</span>${t.tag} · ${n} of ${t.pool.length} fixed</div></div><span class="badge ${b?"done":""}">${b?nwStars(b.stars):"new"}</span></button>`}
+function nwRow(t){const b=S.nlab[t.id],n=nwGot(t);return `<button class="scen" onclick="nlStart(${NL_SCEN.indexOf(t)})"><div><div class="t">${t.title}</div><div class="d"><span class="tag">Obj ${t.obj}</span>${t.tag} · <span class="nwnb">${n} of ${t.pool.length} fixed</span></div></div><span class="badge ${b?"done":""}">${b?nwStars(b.stars):"new"}</span></button>`}
 function nwResumeHtml(){const o=nwOpen(),t=o&&nwTk(o.tid);return t?`<button class="continue" onclick="nlResume()"><span class="cl">Resume</span><span class="cw">${t.title}</span><span class="cy">${nwN(o.n,"step")} so far. Everything is as you left it.</span></button>`:""}
 function nlHome(){stopTimer();keyHandler=null;window.scrollTo(0,0);const L=NW_LAB;
   app.innerHTML=`<div class="topline"><button class="back" onclick="labsHub()">← Labs</button><span class="counter">${nwHave()} of ${nwAll()} causes fixed</span></div><h1>${L.ic} ${L.name}</h1>
@@ -6961,18 +6969,20 @@ function nwOver(){if(!NL.sure){NL.sure=true;nwPut("nwacts",nwActsHtml());return}
 /* ----- the ticket screen ----- */
 const nwClock=()=>`${NL.K.clock(NL.W)} · ${nwN(NL.n,"step")}`;
 function nwShow(){stopTimer();keyHandler=null;window.scrollTo(0,0);const t=NL.t;
-  app.innerHTML=`<div class="topline"><button class="back" onclick="nlHome()">← Tickets</button><span class="tag">Obj ${t.obj}</span><span class="counter" id="nwclock">${nwClock()}</span></div><div id="nwstrip">${nwStripHtml()}</div>${nwHtml()}`;nwDown()}
-function nwHtml(){const K=NL.K,done=NL.stage==="done";return `<div class="ticket" id="nwtk">${nwTkHtml()}</div><div id="nwmapbox">${nwMapHtml()}</div>
-  <details class="plist nwnotes"><summary>📒 ${K.notes}</summary>${K.docs(NL.H,NL.t)}</details>
-  <div id="nwcard" aria-live="polite">${nwCardHtml()}</div><div class="card nwpan" id="nwpan" ${done?"hidden":""}>${done?"":nwPanHtml()}</div><div class="row nwacts" id="nwacts">${nwActsHtml()}</div>`}
+  app.innerHTML=`<div class="topline"><button class="back" onclick="nlHome()">← Tickets</button><span class="tag">Obj ${t.obj}</span><span class="counter" id="nwclock">${nwClock()}</span></div><div id="nwstrip">${nwStripHtml()}</div>${NL.stage==="done"?nwDoneHtml():nwHtml()}`;nwDown()}
+/* people and map come first, then the device you work on. Next to each other when the window is wide enough */
+const nwSeen=()=>`<div class="ticket" id="nwtk">${nwTkHtml()}</div><div id="nwmapbox">${nwMapHtml()}</div>`;
+function nwHtml(){const K=NL.K;return `<div class="nwlay"><div class="nwleft">${nwSeen()}<details class="plist nwnotes"><summary>📒 ${K.notes}</summary>${K.docs(NL.H,NL.t)}</details></div>
+  <div class="nwright"><div id="nwcard" aria-live="polite">${nwCardHtml()}</div><div class="card nwpan" id="nwpan">${nwPanHtml()}</div><div class="row nwacts" id="nwacts">${nwActsHtml()}</div></div></div>`}
 function nwDraw(){/* redraw every part without leaving the screen */if(NL.stage==="done"&&!NL.mock)return nwShow();nwLight();nwPut("nwtk",nwTkHtml());nwPut("nwcard",nwCardHtml());nwPut("nwpan",nwPanHtml());nwDown()}
 function nwLight(){/* the parts that follow the world, without touching what the user is typing in */const c=nwEl("nwclock");if(c)c.textContent=nwClock();nwPut("nwstrip",nwStripHtml());nwPut("nwmapbox",nwMapHtml());nwPut("nwacts",nwActsHtml())}
-const nwGo=id=>{const e=nwEl(id);if(!e||!e.getBoundingClientRect||!e.scrollIntoView)return;const r=e.getBoundingClientRect(),h=window.innerHeight||800;if(r&&(r.top<0||r.top>h*.55))e.scrollIntoView({behavior:nwCalm()?"auto":"smooth",block:"start"})};
+const nwGo=id=>{const e=nwEl(id);if(!e||!e.getBoundingClientRect||!e.scrollIntoView)return;const r=e.getBoundingClientRect(),h=window.innerHeight||800;if(r&&(r.top<0||r.top>h*.55))nwTop(id)};
+const nwTop=id=>{const e=nwEl(id);if(e&&e.scrollIntoView)e.scrollIntoView({behavior:nwCalm()?"auto":"smooth",block:"start"})};
 const nwCalm=()=>!!((document.body&&document.body.classList&&document.body.classList.contains("nofx"))||(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches));
 const nwDown=()=>{const t=nwEl("nwterm");if(t&&t.scrollHeight!=null)t.scrollTop=t.scrollHeight};
 const NW_STEPS=[["Identify the problem","identify the problem"],["Establish a theory","form a theory"],["Test the theory","test it"],["Make a plan","plan the fix"],["Implement it","carry it out"],["Verify everything","verify everything"],["Document it","document the cause"]];
 function nwAt(){/* the steps of the troubleshooting method this ticket is in, 0-based [from, to] */return NL.stage==="done"?[7,7]:NL.stage==="cause"?[6,6]:NL.stage==="review"?[5,5]:NL.changed?[3,4]:NL.n||Object.keys(NL.chat).length?[1,2]:[0,0]}
-function nwStripHtml(){const [a,b]=nwAt();return `<div class="steps nwsteps" aria-hidden="true">${NW_STEPS.map((x,k)=>`<i class="${k<a?"on":k<=b?"cur":""}"></i>`).join("")}</div>${a>6?"":`<p class="sub nwstep">Step ${a+1}${b>a?" and "+(b+1):""} of 7: ${NW_STEPS.slice(a,b+1).map(x=>x[1]).join(" and ")}</p>`}`}
+function nwStripHtml(){const [a,b]=nwAt();return `<div class="steps nwsteps" aria-hidden="true">${NW_STEPS.map((x,k)=>`<i class="${k<a?"on":k<=b?"cur":""}"></i>`).join("")}</div><p class="sub nwstep">${a>6?"All 7 steps done":`Step ${a+1}${b>a?" and "+(b+1):""} of 7: ${NW_STEPS.slice(a,b+1).map(x=>x[1]).join(" and ")}`}</p>`}
 
 const nwWord=(k,d)=>(NL.K.words||{})[k]||d;                 /* a kit can phrase these its own way */
 /* ----- talking to people ----- */
@@ -7008,17 +7018,18 @@ function nwTravel(X){/* follow a trace on the map: the path lights up, and the p
 
 /* ----- the working panel: look at a device, or change something on it ----- */
 const nwCon=id=>NL.con[id]=NL.con[id]||{s:{mode:"priv"},log:[],h:[]};
-function nwSel(id){if(!NL)return;NL.sel=id;NL.tab=null;NL.sec=null;NL.tip="";nwKeep();nwCool();nwPut("nwmapbox",nwMapHtml());nwPut("nwpan",nwPanHtml());nwDown();nwGo("nwpan")}
+function nwSel(id){if(!NL||NL.stage==="done")return;NL.sel=id;NL.tab=null;NL.sec=null;NL.tip="";nwKeep();nwCool();nwPut("nwmapbox",nwMapHtml());nwPut("nwpan",nwPanHtml());nwDown();nwGo("nwpan")}
 function nwTab(k){NL.tab=k;NL.sec=null;nwKeep();nwPut("nwpan",nwPanHtml());nwDown()}
 function nwSec(k){NL.sec=NL.sec===k?null:k;nwPut("nwpan",nwPanHtml());nwDown()}
 function nwPanHtml(){const {K,W,sel}=NL,c=K.face(W,sel),T=K.tabs(W,sel);let tab=NL.tab;if(!T.some(x=>x[0]===tab))tab=NL.tab=T[0][0];
-  return `<div class="nwph">${nwIc(c.ic)}<div><b>${tEsc(c.a)}</b><span>${c.d}</span></div></div>
+  return `<div class="nwph">${nwIc(c.ic)}<div><b>${tEsc(c.a)}</b><span>${c.d}</span></div><button class="toggle nwup" onclick="nwTop('nwmapbox')" aria-label="Back to the map">Map ↑</button></div>
   ${T.length>1?`<div class="nwtabs" role="tablist">${T.map(([k,l])=>`<button role="tab" aria-selected="${k===tab}" class="${k===tab?"on":""}" onclick="nwTab('${k}')">${l}</button>`).join("")}</div>`:""}
   <div class="nwpane">${tab==="con"?nwConHtml():K.pane(W,sel,tab)}</div>`}
 const nwFit=o=>(window.innerWidth||800)<600?String(o).replace(/(?: ?\.){5,} ?:/g," . . :"):String(o);   /* ipconfig's rows of dots push the values off a phone screen */
 /* a line that is too long for the screen wraps under its own text, not under its label */
 const nwHang=l=>{const m=/^ *\S.*?(?: {2,}|\. : )(?=\S)/.exec(l),c=m&&m[0].length<31?m[0].length:/^ */.exec(l)[0].length+2;return `<span class="nwh" style="--h:${c}ch">${tEsc(l)||" "}</span>`};
-const nwLogHtml=x=>`<div class="e">${x.c!=null?`<span class="pr nwh" style="--h:2ch">${tEsc(x.p?x.p+" ":"")}${tEsc(x.c)}</span>`:""}${x.o===""?"":nwFit(x.o).split("\n").map(nwHang).join("")}</div>`;
+const nwTable=o=>String(o).split("\n").filter(l=>/\S(?: {2,}\S+.*){2,}/.test(l)).length>1;
+const nwLogHtml=x=>`<div class="e ${nwTable(x.o)?"tbl":""}">${x.c!=null?`<span class="pr nwh" style="--h:2ch">${tEsc(x.p?x.p+" ":"")}${tEsc(x.c)}</span>`:""}${x.o===""?"":nwFit(x.o).split("\n").map(nwHang).join("")}</div>`;
 function nwConHtml(){const {K,W,sel}=NL,c=nwCon(sel),C=K.con(W,sel);
   return `<div class="nwview" id="nwview">${C.view||""}</div><div class="nlterm nwterm ${K.wide?"wide":""}" id="nwterm" tabindex="0" role="log" aria-label="Output">${c.log.map(nwLogHtml).join("")||`<div class="e dim">${C.hello}</div>`}</div>
   ${C.typed?`<div class="nwin"><label class="mono" id="nwpr" for="nwcmd">${tEsc(K.prompt(W,sel,c.s))}</label><div class="nwinr"><textarea id="nwcmd" class="ans" rows="1" placeholder="${C.ph||"type a command"}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" onkeydown="nwKey(event)" oninput="nwGrow(this)"></textarea><button class="btn" onclick="nwRun()">Run</button></div></div>`:""}
@@ -7097,13 +7108,14 @@ function nwFinish(){const t=NL.t,f=NL.f,first=!NL.wrong.length,helped=NL.hint>=N
   markActive();qev("case");qev("lab");if(NL.end.sum)nwXp(NL.end.sum);if(stars===3)award("netlab");if(nwHave()>=25)award("rootcause");if(NL_SCEN.every(x=>nwGot(x)))award("closedqueue");save();hud();
   sfx(stars===3?"level":"ok");if(stars===3&&typeof confetti==="function")confetti(120);nwKeep();nwShow()}
 function nwDoneHtml(){const t=NL.t,f=NL.f,E=NL.end,K=NL.K,W0=NL.W0,got=(S.nlab[t.id]||{}).f||{},left=t.pool.length-nwGot(t),yes=(ok,a,b)=>`<li class="${ok?"ok":"no"}">${ok?a:b}</li>`,q=x=>{const l=K.tellLine(W0,x.tell);return l?`<pre class="mono nwq">${tEsc(l)}</pre>`:""};
-  return `<div class="card nwdone"><p class="sub">Ticket closed</p><div class="big">${nwStars(E.stars)}</div><p class="mono">${E.sum?`+${E.sum} XP`:"No XP this time"}</p>
+  return `<div class="card nwdone"><div class="nwend"><div><p class="sub">Ticket closed</p><h1>${t.title}</h1></div><div><div class="big" role="img" aria-label="${nwN(E.stars,"star")} out of 3">${nwStars(E.stars)}</div><p class="mono">${E.sum?`+${E.sum} XP`:"No XP this time"}</p></div></div>
   <ul>${yes(!E.helped,"Fixed and proven","Fixed, with the solution shown")}${yes(E.first,"Root cause on the first try","Root cause after "+nwN(NL.wrong.length,"wrong pick"))}${yes(E.clean,"Clean work: no hints, nothing left behind",NL.hint?`Clean work: ${nwN(NL.hint,"hint")} used`:"Clean work: closed with something still wrong")}${yes(NL.found===1,"You saw the proof before you changed anything",NL.found===2?"You saw the proof only after you had changed something":"You never ran the check that proves it")}${E.bonus?`<li class="ok">Bonus: ${f.bonus.txt}</li>`:f.bonus?`<li class="tip">Bonus you could have had: ${f.bonus.txt}</li>`:""}</ul></div>
   <h2>What was wrong</h2><div class="card lesson"><p><b>${f.cause}.</b></p><p>${f.why}</p><p><b>The fix.</b> ${f.fix}</p><p><b>So it doesn't come back.</b> ${f.stop}</p></div>
   <h2>How to tell the causes apart</h2><p class="sub">Same symptom, ${t.pool.length} possible causes. For each one there's a place where it shows.</p>
   <div class="nwcmp">${t.pool.slice().sort((a,b)=>(b===f)-(a===f)).map(x=>{const a=K.tellAt(x.tell,W0);return `<div class="${x===f?"me":""}"><b>${x===f?"This time: ":""}${x.cause}${got[x.id]?` <span class="tag">fixed</span>`:""}</b><p>${a[2][0].toUpperCase()+a[2].slice(1)} shows ${x.tell[3]}.</p>${x===f?q(x):""}</div>`}).join("")}</div>
   <h2>For the exam</h2><div class="card lesson"><p>${t.tip}</p></div>
   <details class="plist"><summary>${K.traceName}: where it stopped</summary>${nwTraceHtml(nwTraceOf(W0))}</details>
+  <details class="plist"><summary>The ticket and the map again</summary>${nwSeen()}</details>
   <div class="row"><button class="btn" onclick="nlStart(${NL.i})">${left?`Another cause (${left} left)`:"Play it again"}</button><button class="btn ghost" onclick="nlRandom()">🎲 Next ticket</button><button class="btn ghost" onclick="nlHome()">All tickets</button></div>
   <div class="row"><button class="btn ghost" onclick="startRound('obj','${t.obj}')">🎯 Questions on ${t.obj}</button><button class="btn ghost" onclick="studyObj('${t.obj}')">📖 Study ${t.obj}</button></div>`}
 function nwTraceOf(W){const K=NL.K,g=K.goals(W,NL.t).find(x=>!x.ok);return g?K.trace(W,g.g):[]}

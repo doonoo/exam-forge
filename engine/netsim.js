@@ -185,13 +185,13 @@ function nlFwd(W,id,p,T){/* carry one packet one way. T collects the story: step
       say(cur,d.kind==="host"?(!nlUp(W,cur,"eth0")?`${nm} has no network link, so nothing leaves it.`:a.auto?`${nm} only has the self-assigned address ${a.ip}. It has no gateway, so it can't send anything off its own cable.`:!a.gw?`${p.dst} is on another network and ${nm} has no default gateway.`:`${nm}'s gateway ${a.gw} isn't inside its own subnet (${a.ip} ${a.mask}), so it can't use it.`):`${nm} has no route to ${p.dst} and no default route, so it drops the packet and says so.`,true);
       return {ok:false,code:d.kind==="host"?"nogw":"noroute",at:cur,ip:inIf?nlIfIp(W,cur,inIf):null}}
     if(!p.src)p.src=r.src;const oi=d.kind==="ios"?d.ifs[r.ifn]:null;
-    if(d.kind==="ios"&&cur!==id){const x=nlAcl(W,cur,r.ifn,"out",p);if(x){say(cur,`${nm}'s access list ${x.n} (outbound on ${r.ifn}) drops ${nlWhat(p)}: ${x.line?`it matches "${x.line}"`:"no line permits it, so the implicit deny at the end applies"}.`,true);return {ok:false,code:"acl",at:cur,ip:nlIfIp(W,cur,inIf)}}
+    if(d.kind==="ios"&&cur!==id){const x=nlAcl(W,cur,r.ifn,"out",p);if(x){say(cur,`${nm}'s access list ${x.n} (outbound on ${r.ifn}) drops ${nlWhat(p)}: ${x.line?`it matches “${x.line}”`:"no line permits it, so the implicit deny at the end applies"}.`,true);return {ok:false,code:"acl",at:cur,ip:nlIfIp(W,cur,inIf)}}
       say(cur,`${nm} looks up ${p.dst}: ${r.r.t==="C"?`it's on the directly connected network, out ${r.ifn}`:`best match ${i2ip(r.r.net)}/${r.r.len} (${r.r.t[0]==="S"?"static":"OSPF"}), next hop ${r.nh} out ${r.ifn}`}.`)}
     else if(d.kind==="host")say(cur,r.nh?`${nm} (${p.src}) sees that ${p.dst} is on another network, so it hands the packet to its gateway ${r.nh}.`:`${nm} (${p.src}) sees that ${p.dst} is on its own network and delivers it directly.`);
     if(oi&&inIf&&oi.nat==="outside"&&d.ifs[inIf].nat==="inside"&&!p.back){const n=d.nat;
       if(n&&d.acls[n.list]&&n.ifn===r.ifn&&clAclEval(d.acls[n.list],{src:p.src,dst:p.dst,proto:"ip",port:null})==="permit"){T.nat={id:cur,priv:p.src,pub:oi.ip};say(cur,`${nm} translates the source ${p.src} to its public address ${oi.ip} (PAT).`);p.src=oi.ip}}
     const nh=r.nh||p.dst,A=nlArp(W,cur,r.ifn,nh);
-    if(!A.length){const y=nlWhyL2(W,cur,r.ifn,nh);T.steps.push({at:y.at||cur,txt:`${nm} asks "who has ${nh}?" and nobody answers. ${y.txt}`,bad:true,back:!!p.back});T.path.push(...y.path);return {ok:false,code:"arp",at:cur,nh,own:cur===id,ip:inIf?nlIfIp(W,cur,inIf):null}}
+    if(!A.length){const y=nlWhyL2(W,cur,r.ifn,nh);T.steps.push({at:y.at||cur,txt:`${nm} asks “who has ${nh}?” and nobody answers. ${y.txt}`,bad:true,back:!!p.back});T.path.push(...y.path);return {ok:false,code:"arp",at:cur,nh,own:cur===id,ip:inIf?nlIfIp(W,cur,inIf):null}}
     if(!NL_Q)nlSeen(W,cur,nh);const s=A[W.flip&&A.length>1?1:0];if(A.length>1)T.q.dupip=nh;
     if(nlStorm(W,cur,r.ifn))T.q.storm=1;
     let giant=null;for(const h of s.path){T.path.push(h);const q=nlLinkQ(W,W.links[h.l]);for(const k of ["mis","crc","flap","cong"])if(q[k])T.q[k]=1;T.q.sp=Math.min(T.q.sp||1e9,q.sp||1e9);T.ms+=W.links[h.l].ms||0;
@@ -200,7 +200,7 @@ function nlFwd(W,id,p,T){/* carry one packet one way. T collects the story: step
     for(const h of s.path){const sw=W.devs[h.to];if(sw.kind==="ios"&&nlIsSw(sw)&&h.to!==s.id){const v=nlIn(W,h.to,h.in,h.tag).v;T.steps.push({at:h.to,txt:`${sw.name} switches the frame in VLAN ${v} (in on ${h.in}).`,back:!!p.back,l2:true})}}
     cur=s.id;inIf=s.ifn;
     if(W.devs[cur].kind==="ios"){const ii=nlIfIp(W,cur,inIf);if(nlRouts(W.devs[cur]))T.hops.push(ii);const x=nlAcl(W,cur,inIf,"in",p);
-      if(x){say(cur,`${W.devs[cur].name}'s access list ${x.n} (inbound on ${inIf}) drops ${nlWhat(p)}: ${x.line?`it matches "${x.line}"`:"no line permits it, so the implicit deny at the end applies"}.`,true);return {ok:false,code:"acl",at:cur,ip:ii}}}
+      if(x){say(cur,`${W.devs[cur].name}'s access list ${x.n} (inbound on ${inIf}) drops ${nlWhat(p)}: ${x.line?`it matches “${x.line}”`:"no line permits it, so the implicit deny at the end applies"}.`,true);return {ok:false,code:"acl",at:cur,ip:ii}}}
     else if(W.devs[cur].kind==="isp")T.hops.push(W.devs[cur].ip)}
   return {ok:false,code:"ttl",at:cur,ip:inIf&&nlIfIp(W,cur,inIf)}}
 function nlWhyL2(W,id,ifn,ip){/* nobody answered ARP: follow the cable towards whoever should own ip and say where the frame dies */
@@ -755,7 +755,7 @@ function nlCabTest(W,k){/* what a cable tester or a light meter shows on one lin
 /* ---------- checking the work: the user's own test, then everybody else, then the locks ---------- */
 const nlCan={/* each check: {ok, say} where say is what the person at that device reports */
  web(W,id,u){const r=nlWeb(W,id,u||"https://www.example.com"),h=r.host;return {ok:r.ok&&!r.slow,r,say:r.ok?(r.loss?`${h} loads in pieces. Some images never arrive.`:r.slow?`${h} opens, but it takes forever.`:`${h} opens right away.`):`${h} doesn't open. The browser says ${r.e[0]}.`}},
- share(W,id,h){const r=nlShare(W,id,h||"fileserver");return {ok:r.ok&&!r.slow,r,say:r.ok?(r.slow?`\\\\${h||"fileserver"} opens after a long wait and keeps dropping.`:`\\\\${h||"fileserver"} opens.`):`\\\\${h||"fileserver"} doesn't open: error ${r.e[0]}, "${r.e[1]}"`}},
+ share(W,id,h){const r=nlShare(W,id,h||"fileserver");return {ok:r.ok&&!r.slow,r,say:r.ok?(r.slow?`\\\\${h||"fileserver"} opens after a long wait and keeps dropping.`:`\\\\${h||"fileserver"} opens.`):`\\\\${h||"fileserver"} doesn't open: error ${r.e[0]}, “${r.e[1]}”`}},
  copy(W,id){const r=nlCopy(W,id,"fileserver");return {ok:r.ok&&r.rate>=90,r,say:!r.ok?`I can't even open \\\\fileserver.`:r.stall?"The big copy starts and then hangs at 0%.":r.rate>=90?`The 4 GB copy finished in ${Math.round(4300/r.rate)} seconds.`:`The 4 GB copy runs at ${r.rate} MB/s. That's about ${4300/r.rate<5400?Math.round(4300/r.rate/60)+" minutes":(4300/r.rate/3600).toFixed(1)+" hours"}.`}},
  addr(W,id,net){const h=W.devs[id],a=nlAddr(h),up=nlUp(W,id,"eth0"),ok=up&&!!a&&!a.auto&&nlSame(a.ip,net,"255.255.255.0");return {ok,say:!up?"It says there's no network cable.":a.auto?`It gave itself ${a.ip}.`:ok?`It has ${a.ip}.`:`It has ${a.ip}, and that isn't one of our addresses for this desk.`}},
  noshare(W,id,ip){const r=nlTcp(W,id,ip,445);return {ok:!r.ok,r,say:r.ok?`From guest Wi-Fi I can still open \\\\${ip}.`:`From guest Wi-Fi \\\\${ip} is out of reach now.`}},
@@ -805,7 +805,7 @@ function nlXray(W0,g){/* [{t, steps:[{at,txt,bad,back,l2}], path:[hops], ok}]: o
   /* 1: is there a link at all? */
   if(!nlUp(W,id,"eth0")){const e=nlLink(W,id,"eth0");return [{t:"The cable",ok:false,path:e?[{id,out:"eth0",to:e.id,in:e.ifn,l:W.links.indexOf(e.l)}]:[],steps:[{at:id,txt:`${nm} has no link, so nothing can leave it.${e?` The other end of its cable is ${nlName(W,e.id)}${/^Gi/.test(e.ifn)?" "+e.ifn:""}.`:""}`,bad:true}]}]}
   /* 2: an address */
-  const dhcp=()=>{const r=nlDhcp(W,id),e=nlLink(W,id,"eth0"),sw=W.devs[e.id],v=nlIsSw(sw)?nlIn(W,e.id,e.ifn,null).v:null,H=nlHear(W,id,"eth0").filter(x=>x.id!==id),s=[{at:id,txt:`${nm} broadcasts a DHCP Discover: "Is there a DHCP server here?"`}],path=[];
+  const dhcp=()=>{const r=nlDhcp(W,id),e=nlLink(W,id,"eth0"),sw=W.devs[e.id],v=nlIsSw(sw)?nlIn(W,e.id,e.ifn,null).v:null,H=nlHear(W,id,"eth0").filter(x=>x.id!==id),s=[{at:id,txt:`${nm} broadcasts a DHCP Discover: “Is there a DHCP server here?”`}],path=[];
     const heard=[...new Set(H.map(x=>nlName(W,x.id)+(/^Gi/.test(x.ifn)?" ("+x.ifn+")":"")))];
     if(v!=null)s.push({at:e.id,txt:`${sw.name} puts it in VLAN ${v}. ${heard.length?`In that VLAN it reaches ${heard.join(", ")}.`:"Nobody else is in that VLAN."}`});
     const to=x=>{const y=H.find(z=>z.id===x);if(y)path.push(...y.path)},rel=x=>s.push({at:x,txt:`${nlName(W,x)} is the DHCP relay for this network. It sends the request on to its helper address.`});
@@ -820,12 +820,12 @@ function nlXray(W0,g){/* [{t, steps:[{at,txt,bad,back,l2}], path:[hops], ok}]: o
   const url=/^(https?):\/\/([^/:]+)/i.exec(kind==="web"?(arg||"https://www.example.com"):""),host=url?url[2]:kind==="print"?"192.168.10.40":arg||"fileserver",tls=!url||url[1]==="https";
   const name=()=>{if(nlIsIp(host))return host;const n=nlFqdn(host),hf=(h.hosts||{})[host]||(h.hosts||{})[n];if(hf){leg("Name to address (DNS)",[{at:id,txt:`${nm} finds ${n} in its own hosts file: ${hf}. It doesn't ask DNS at all.`}],[],true);return hf}
     const a=nlAddr(h);if(!a||!a.dns.length){leg("Name to address (DNS)",[{at:id,txt:`${nm} has no DNS server, so it can't look up ${n}.`,bad:true}],[],false);return null}
-    for(const srv of a.dns){const r=nlRt(W,id,srv,{proto:"udp",port:53}),q=nlAsk(W,id,srv,host),s=[{at:id,txt:`${nm} asks its DNS server ${srv}: "What's the address of ${n}?"`}],path=r.T.path.slice();
+    for(const srv of a.dns){const r=nlRt(W,id,srv,{proto:"udp",port:53}),q=nlAsk(W,id,srv,host),s=[{at:id,txt:`${nm} asks its DNS server ${srv}: “What's the address of ${n}?”`}],path=r.T.path.slice();
       if(!r.ok){leg("Name to address (DNS)",s.concat(end(r,"DNS (UDP 53)")),path,false);continue}
       const sn=who(r);if(q.ip){const f=r.T.steps.slice(0,r.T.turn);s.push(...f,{at:r.at,txt:`${sn} answers: ${n} is ${q.ip}.`});leg("Name to address (DNS)",s,path,true);return q.ip}
       s.push(...r.T.steps.slice(0,r.T.turn));if(q.err==="nx"){s.push({at:r.at,txt:`${sn} answers: there's no such name (NXDOMAIN).`,bad:true});leg("Name to address (DNS)",s,path,false);return null}
       for(const f of W.devs[r.at].fwd||[]){const r2=nlRt(W,r.at,f,{proto:"udp",port:53});s.push({at:r.at,txt:`${sn} doesn't know internet names itself, so it asks its forwarder ${f}.`},...end(r2,"DNS (UDP 53)"));path.push(...r2.T.path)}
-      s.push({at:r.at,txt:`${sn} gets no usable answer and replies "server failed" (SERVFAIL).`,bad:true});leg("Name to address (DNS)",s,path,false);return null}
+      s.push({at:r.at,txt:`${sn} gets no usable answer and replies “server failed” (SERVFAIL).`,bad:true});leg("Name to address (DNS)",s,path,false);return null}
     return null};
   const ip=name();if(!ip)return L;
   /* 4: the connection */
@@ -941,7 +941,7 @@ const NL_LAY={/* rows from top to bottom (n = devices, b = switch). Devices: [co
 function nlFace(W,id){/* {ic, a: name, b: second line, d: what it is} */const d=W.devs[id];
   if(d.kind==="isp")return {ic:"cloud",a:"Internet",b:"provider",d:"The provider's side of circuit 7741, 203.0.113.1"};if(d.kind==="ios"&&d.router)return {ic:"router",a:d.name,b:id==="R2"?"branch router":"router",d:id==="R2"?"Router at the branch. Cisco-style console":"Router and gateway. Cisco-style console"};
   if(d.kind==="ios"){const ip=(Object.values(d.ifs).find(i=>i.ip)||{}).ip||"";return {ic:"sw",a:d.name,b:W.topo==="office"?"switch":W.topo==="sites"?(id==="SW1"?"headquarters switch":"branch switch"):id==="SW1"?"downstairs switch":"upstairs switch",d:`Managed switch${ip?", "+ip:""}. Cisco-style console`}}
-  if(d.kind==="ap")return {ic:"ap",a:d.name,b:"access point",d:"Access point, 192.168.10.30. Guest and Staff Wi-Fi"};if(d.kind==="dumb")return {ic:"box",a:"Desk switch",b:"unmanaged",d:"Small unmanaged switch under desk 3-12. Nothing to configure"};
+  if(d.kind==="ap")return {ic:"ap",a:d.name,b:"access point",d:"Access point, 192.168.10.30. Guest and Staff Wi-Fi"};if(d.kind==="dumb")return {ic:"box",a:"Desk switch",m:"Mini SW",b:"unmanaged",d:"Small unmanaged switch under desk 3-12. Nothing to configure"};
   if(d.role==="homerouter")return {ic:"box",a:d.name,b:"not in the notes",d:"Somebody's own router. It isn't in the network notes"};if(d.role==="printer")return {ic:"prn",a:d.name,b:"printer",d:"Network printer. Address set on its own screen"};
   if(d.os==="linux")return {ic:"srv",a:d.name,b:id==="SRV1"?"DHCP, DNS":"file server",d:id==="SRV1"?"Linux server, 192.168.10.5. DHCP, DNS and time":"Linux server, 192.168.10.20. File shares and intranet"};
   return {ic:d.wifi?"lap":"pc",a:d.user==="Visitor"?"Visitor":d.user,b:d.guest?"guest Wi-Fi":d.name,d:d.guest?"A visitor's Windows laptop on the guest Wi-Fi":`${d.user}'s Windows PC, ${d.name}`}}

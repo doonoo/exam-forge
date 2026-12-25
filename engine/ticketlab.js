@@ -31,7 +31,7 @@ function nwOpen(){try{const o=JSON.parse(localStorage.getItem(NW_KEY)),t=o&&o.v=
 function nwForget(){/* resetting progress also throws away the open ticket */NL=null;try{localStorage.removeItem(NW_KEY)}catch(e){}}
 
 /* ----- the list of tickets ----- */
-function nwRow(t){const b=S.nlab[t.id],n=nwGot(t);return `<button class="scen" onclick="nlStart(${NL_SCEN.indexOf(t)})"><div><div class="t">${t.title}</div><div class="d"><span class="tag">Obj ${t.obj}</span>${t.tag} · ${n} of ${t.pool.length} fixed</div></div><span class="badge ${b?"done":""}">${b?nwStars(b.stars):"new"}</span></button>`}
+function nwRow(t){const b=S.nlab[t.id],n=nwGot(t);return `<button class="scen" onclick="nlStart(${NL_SCEN.indexOf(t)})"><div><div class="t">${t.title}</div><div class="d"><span class="tag">Obj ${t.obj}</span>${t.tag} · <span class="nwnb">${n} of ${t.pool.length} fixed</span></div></div><span class="badge ${b?"done":""}">${b?nwStars(b.stars):"new"}</span></button>`}
 function nwResumeHtml(){const o=nwOpen(),t=o&&nwTk(o.tid);return t?`<button class="continue" onclick="nlResume()"><span class="cl">Resume</span><span class="cw">${t.title}</span><span class="cy">${nwN(o.n,"step")} so far. Everything is as you left it.</span></button>`:""}
 function nlHome(){stopTimer();keyHandler=null;window.scrollTo(0,0);const L=NW_LAB;
   app.innerHTML=`<div class="topline"><button class="back" onclick="labsHub()">← Labs</button><span class="counter">${nwHave()} of ${nwAll()} causes fixed</span></div><h1>${L.ic} ${L.name}</h1>
@@ -54,18 +54,20 @@ function nwOver(){if(!NL.sure){NL.sure=true;nwPut("nwacts",nwActsHtml());return}
 /* ----- the ticket screen ----- */
 const nwClock=()=>`${NL.K.clock(NL.W)} · ${nwN(NL.n,"step")}`;
 function nwShow(){stopTimer();keyHandler=null;window.scrollTo(0,0);const t=NL.t;
-  app.innerHTML=`<div class="topline"><button class="back" onclick="nlHome()">← Tickets</button><span class="tag">Obj ${t.obj}</span><span class="counter" id="nwclock">${nwClock()}</span></div><div id="nwstrip">${nwStripHtml()}</div>${nwHtml()}`;nwDown()}
-function nwHtml(){const K=NL.K,done=NL.stage==="done";return `<div class="ticket" id="nwtk">${nwTkHtml()}</div><div id="nwmapbox">${nwMapHtml()}</div>
-  <details class="plist nwnotes"><summary>📒 ${K.notes}</summary>${K.docs(NL.H,NL.t)}</details>
-  <div id="nwcard" aria-live="polite">${nwCardHtml()}</div><div class="card nwpan" id="nwpan" ${done?"hidden":""}>${done?"":nwPanHtml()}</div><div class="row nwacts" id="nwacts">${nwActsHtml()}</div>`}
+  app.innerHTML=`<div class="topline"><button class="back" onclick="nlHome()">← Tickets</button><span class="tag">Obj ${t.obj}</span><span class="counter" id="nwclock">${nwClock()}</span></div><div id="nwstrip">${nwStripHtml()}</div>${NL.stage==="done"?nwDoneHtml():nwHtml()}`;nwDown()}
+/* people and map come first, then the device you work on. Next to each other when the window is wide enough */
+const nwSeen=()=>`<div class="ticket" id="nwtk">${nwTkHtml()}</div><div id="nwmapbox">${nwMapHtml()}</div>`;
+function nwHtml(){const K=NL.K;return `<div class="nwlay"><div class="nwleft">${nwSeen()}<details class="plist nwnotes"><summary>📒 ${K.notes}</summary>${K.docs(NL.H,NL.t)}</details></div>
+  <div class="nwright"><div id="nwcard" aria-live="polite">${nwCardHtml()}</div><div class="card nwpan" id="nwpan">${nwPanHtml()}</div><div class="row nwacts" id="nwacts">${nwActsHtml()}</div></div></div>`}
 function nwDraw(){/* redraw every part without leaving the screen */if(NL.stage==="done"&&!NL.mock)return nwShow();nwLight();nwPut("nwtk",nwTkHtml());nwPut("nwcard",nwCardHtml());nwPut("nwpan",nwPanHtml());nwDown()}
 function nwLight(){/* the parts that follow the world, without touching what the user is typing in */const c=nwEl("nwclock");if(c)c.textContent=nwClock();nwPut("nwstrip",nwStripHtml());nwPut("nwmapbox",nwMapHtml());nwPut("nwacts",nwActsHtml())}
-const nwGo=id=>{const e=nwEl(id);if(!e||!e.getBoundingClientRect||!e.scrollIntoView)return;const r=e.getBoundingClientRect(),h=window.innerHeight||800;if(r&&(r.top<0||r.top>h*.55))e.scrollIntoView({behavior:nwCalm()?"auto":"smooth",block:"start"})};
+const nwGo=id=>{const e=nwEl(id);if(!e||!e.getBoundingClientRect||!e.scrollIntoView)return;const r=e.getBoundingClientRect(),h=window.innerHeight||800;if(r&&(r.top<0||r.top>h*.55))nwTop(id)};
+const nwTop=id=>{const e=nwEl(id);if(e&&e.scrollIntoView)e.scrollIntoView({behavior:nwCalm()?"auto":"smooth",block:"start"})};
 const nwCalm=()=>!!((document.body&&document.body.classList&&document.body.classList.contains("nofx"))||(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches));
 const nwDown=()=>{const t=nwEl("nwterm");if(t&&t.scrollHeight!=null)t.scrollTop=t.scrollHeight};
 const NW_STEPS=[["Identify the problem","identify the problem"],["Establish a theory","form a theory"],["Test the theory","test it"],["Make a plan","plan the fix"],["Implement it","carry it out"],["Verify everything","verify everything"],["Document it","document the cause"]];
 function nwAt(){/* the steps of the troubleshooting method this ticket is in, 0-based [from, to] */return NL.stage==="done"?[7,7]:NL.stage==="cause"?[6,6]:NL.stage==="review"?[5,5]:NL.changed?[3,4]:NL.n||Object.keys(NL.chat).length?[1,2]:[0,0]}
-function nwStripHtml(){const [a,b]=nwAt();return `<div class="steps nwsteps" aria-hidden="true">${NW_STEPS.map((x,k)=>`<i class="${k<a?"on":k<=b?"cur":""}"></i>`).join("")}</div>${a>6?"":`<p class="sub nwstep">Step ${a+1}${b>a?" and "+(b+1):""} of 7: ${NW_STEPS.slice(a,b+1).map(x=>x[1]).join(" and ")}</p>`}`}
+function nwStripHtml(){const [a,b]=nwAt();return `<div class="steps nwsteps" aria-hidden="true">${NW_STEPS.map((x,k)=>`<i class="${k<a?"on":k<=b?"cur":""}"></i>`).join("")}</div><p class="sub nwstep">${a>6?"All 7 steps done":`Step ${a+1}${b>a?" and "+(b+1):""} of 7: ${NW_STEPS.slice(a,b+1).map(x=>x[1]).join(" and ")}`}</p>`}
 
 const nwWord=(k,d)=>(NL.K.words||{})[k]||d;                 /* a kit can phrase these its own way */
 /* ----- talking to people ----- */
@@ -101,17 +103,18 @@ function nwTravel(X){/* follow a trace on the map: the path lights up, and the p
 
 /* ----- the working panel: look at a device, or change something on it ----- */
 const nwCon=id=>NL.con[id]=NL.con[id]||{s:{mode:"priv"},log:[],h:[]};
-function nwSel(id){if(!NL)return;NL.sel=id;NL.tab=null;NL.sec=null;NL.tip="";nwKeep();nwCool();nwPut("nwmapbox",nwMapHtml());nwPut("nwpan",nwPanHtml());nwDown();nwGo("nwpan")}
+function nwSel(id){if(!NL||NL.stage==="done")return;NL.sel=id;NL.tab=null;NL.sec=null;NL.tip="";nwKeep();nwCool();nwPut("nwmapbox",nwMapHtml());nwPut("nwpan",nwPanHtml());nwDown();nwGo("nwpan")}
 function nwTab(k){NL.tab=k;NL.sec=null;nwKeep();nwPut("nwpan",nwPanHtml());nwDown()}
 function nwSec(k){NL.sec=NL.sec===k?null:k;nwPut("nwpan",nwPanHtml());nwDown()}
 function nwPanHtml(){const {K,W,sel}=NL,c=K.face(W,sel),T=K.tabs(W,sel);let tab=NL.tab;if(!T.some(x=>x[0]===tab))tab=NL.tab=T[0][0];
-  return `<div class="nwph">${nwIc(c.ic)}<div><b>${tEsc(c.a)}</b><span>${c.d}</span></div></div>
+  return `<div class="nwph">${nwIc(c.ic)}<div><b>${tEsc(c.a)}</b><span>${c.d}</span></div><button class="toggle nwup" onclick="nwTop('nwmapbox')" aria-label="Back to the map">Map ↑</button></div>
   ${T.length>1?`<div class="nwtabs" role="tablist">${T.map(([k,l])=>`<button role="tab" aria-selected="${k===tab}" class="${k===tab?"on":""}" onclick="nwTab('${k}')">${l}</button>`).join("")}</div>`:""}
   <div class="nwpane">${tab==="con"?nwConHtml():K.pane(W,sel,tab)}</div>`}
 const nwFit=o=>(window.innerWidth||800)<600?String(o).replace(/(?: ?\.){5,} ?:/g," . . :"):String(o);   /* ipconfig's rows of dots push the values off a phone screen */
 /* a line that is too long for the screen wraps under its own text, not under its label */
 const nwHang=l=>{const m=/^ *\S.*?(?: {2,}|\. : )(?=\S)/.exec(l),c=m&&m[0].length<31?m[0].length:/^ */.exec(l)[0].length+2;return `<span class="nwh" style="--h:${c}ch">${tEsc(l)||" "}</span>`};
-const nwLogHtml=x=>`<div class="e">${x.c!=null?`<span class="pr nwh" style="--h:2ch">${tEsc(x.p?x.p+" ":"")}${tEsc(x.c)}</span>`:""}${x.o===""?"":nwFit(x.o).split("\n").map(nwHang).join("")}</div>`;
+const nwTable=o=>String(o).split("\n").filter(l=>/\S(?: {2,}\S+.*){2,}/.test(l)).length>1;
+const nwLogHtml=x=>`<div class="e ${nwTable(x.o)?"tbl":""}">${x.c!=null?`<span class="pr nwh" style="--h:2ch">${tEsc(x.p?x.p+" ":"")}${tEsc(x.c)}</span>`:""}${x.o===""?"":nwFit(x.o).split("\n").map(nwHang).join("")}</div>`;
 function nwConHtml(){const {K,W,sel}=NL,c=nwCon(sel),C=K.con(W,sel);
   return `<div class="nwview" id="nwview">${C.view||""}</div><div class="nlterm nwterm ${K.wide?"wide":""}" id="nwterm" tabindex="0" role="log" aria-label="Output">${c.log.map(nwLogHtml).join("")||`<div class="e dim">${C.hello}</div>`}</div>
   ${C.typed?`<div class="nwin"><label class="mono" id="nwpr" for="nwcmd">${tEsc(K.prompt(W,sel,c.s))}</label><div class="nwinr"><textarea id="nwcmd" class="ans" rows="1" placeholder="${C.ph||"type a command"}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" onkeydown="nwKey(event)" oninput="nwGrow(this)"></textarea><button class="btn" onclick="nwRun()">Run</button></div></div>`:""}
@@ -190,13 +193,14 @@ function nwFinish(){const t=NL.t,f=NL.f,first=!NL.wrong.length,helped=NL.hint>=N
   markActive();qev("case");qev("lab");if(NL.end.sum)nwXp(NL.end.sum);if(stars===3)award("netlab");if(nwHave()>=25)award("rootcause");if(NL_SCEN.every(x=>nwGot(x)))award("closedqueue");save();hud();
   sfx(stars===3?"level":"ok");if(stars===3&&typeof confetti==="function")confetti(120);nwKeep();nwShow()}
 function nwDoneHtml(){const t=NL.t,f=NL.f,E=NL.end,K=NL.K,W0=NL.W0,got=(S.nlab[t.id]||{}).f||{},left=t.pool.length-nwGot(t),yes=(ok,a,b)=>`<li class="${ok?"ok":"no"}">${ok?a:b}</li>`,q=x=>{const l=K.tellLine(W0,x.tell);return l?`<pre class="mono nwq">${tEsc(l)}</pre>`:""};
-  return `<div class="card nwdone"><p class="sub">Ticket closed</p><div class="big">${nwStars(E.stars)}</div><p class="mono">${E.sum?`+${E.sum} XP`:"No XP this time"}</p>
+  return `<div class="card nwdone"><div class="nwend"><div><p class="sub">Ticket closed</p><h1>${t.title}</h1></div><div><div class="big" role="img" aria-label="${nwN(E.stars,"star")} out of 3">${nwStars(E.stars)}</div><p class="mono">${E.sum?`+${E.sum} XP`:"No XP this time"}</p></div></div>
   <ul>${yes(!E.helped,"Fixed and proven","Fixed, with the solution shown")}${yes(E.first,"Root cause on the first try","Root cause after "+nwN(NL.wrong.length,"wrong pick"))}${yes(E.clean,"Clean work: no hints, nothing left behind",NL.hint?`Clean work: ${nwN(NL.hint,"hint")} used`:"Clean work: closed with something still wrong")}${yes(NL.found===1,"You saw the proof before you changed anything",NL.found===2?"You saw the proof only after you had changed something":"You never ran the check that proves it")}${E.bonus?`<li class="ok">Bonus: ${f.bonus.txt}</li>`:f.bonus?`<li class="tip">Bonus you could have had: ${f.bonus.txt}</li>`:""}</ul></div>
   <h2>What was wrong</h2><div class="card lesson"><p><b>${f.cause}.</b></p><p>${f.why}</p><p><b>The fix.</b> ${f.fix}</p><p><b>So it doesn't come back.</b> ${f.stop}</p></div>
   <h2>How to tell the causes apart</h2><p class="sub">Same symptom, ${t.pool.length} possible causes. For each one there's a place where it shows.</p>
   <div class="nwcmp">${t.pool.slice().sort((a,b)=>(b===f)-(a===f)).map(x=>{const a=K.tellAt(x.tell,W0);return `<div class="${x===f?"me":""}"><b>${x===f?"This time: ":""}${x.cause}${got[x.id]?` <span class="tag">fixed</span>`:""}</b><p>${a[2][0].toUpperCase()+a[2].slice(1)} shows ${x.tell[3]}.</p>${x===f?q(x):""}</div>`}).join("")}</div>
   <h2>For the exam</h2><div class="card lesson"><p>${t.tip}</p></div>
   <details class="plist"><summary>${K.traceName}: where it stopped</summary>${nwTraceHtml(nwTraceOf(W0))}</details>
+  <details class="plist"><summary>The ticket and the map again</summary>${nwSeen()}</details>
   <div class="row"><button class="btn" onclick="nlStart(${NL.i})">${left?`Another cause (${left} left)`:"Play it again"}</button><button class="btn ghost" onclick="nlRandom()">🎲 Next ticket</button><button class="btn ghost" onclick="nlHome()">All tickets</button></div>
   <div class="row"><button class="btn ghost" onclick="startRound('obj','${t.obj}')">🎯 Questions on ${t.obj}</button><button class="btn ghost" onclick="studyObj('${t.obj}')">📖 Study ${t.obj}</button></div>`}
 function nwTraceOf(W){const K=NL.K,g=K.goals(W,NL.t).find(x=>!x.ok);return g?K.trace(W,g.g):[]}

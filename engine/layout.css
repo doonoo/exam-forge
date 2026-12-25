@@ -1,5 +1,5 @@
 /* shared by every exam page and by the classic Network+ game: the labs page, the subnet walkthrough and the phone layout */
-.scen .tag{white-space:nowrap}
+.scen .tag,.quest .qx{white-space:nowrap}.scen .d{margin-top:3px}
 .lhero{border-color:var(--accent);background:linear-gradient(135deg,rgba(62,230,196,.12),rgba(90,169,255,.08)),var(--panel);margin:14px 0 18px}
 .lhero h2{margin:0 0 4px;font-size:22px}.lhero .row{margin-top:14px}
 .lhero .bar{height:8px;background:var(--line);border-radius:5px;overflow:hidden;margin:12px 0 6px}.lhero .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
@@ -13,13 +13,13 @@
 .swbar .c0{background:#3ee6c4}.swbar .c1{background:#5aa9ff}.swbar .c2{background:#ffb547}.swbar .c3{background:#c79bff}.swbar .free{color:var(--muted);flex:1}
 .swscroll{overflow-x:auto}.swstep{border-left:3px solid var(--green);padding:4px 0 4px 12px;margin:10px 0;font-size:14px}.swstep.no{border-color:var(--amber)}
 .swthink{border:1px dashed var(--line);border-radius:10px;padding:10px 12px;font-size:14px;margin:0 0 12px}
-#toast:empty{display:none}
+#toast:empty{display:none}.foot{max-width:828px;margin-left:auto;margin-right:auto}
 /* stacked blocks keep their distance */
 #app>.modes+.sub{margin-top:14px}
 #app>.card+.card,#app>.card+.lbscreen,#app>.card+.lbtabs,#app>.chips+.card,#app>.chips+.lbscreen,#app>.card+.chips,#app>.sub+.card{margin-top:14px}
 /* phones: the top bar is one line with a slim rank line under it, home tiles sit side by side, tools are icons, and a prompt gets its own line */
 @media (max-width:560px){
-header.hud{gap:8px 7px;padding:9px 12px 10px;margin-bottom:14px}.hud .hl,.bmbtn .hl,.qt .hl,.hud .skip,.hud .snd .eq{display:none}.hud .playing{border-color:var(--accent)}
+header.hud{container:hud/inline-size;gap:8px 7px;padding:9px 12px 10px;margin-bottom:14px}.hud .hl,.bmbtn .hl,.qt .hl,.hud .skip,.hud .snd .eq{display:none}.hud .playing{border-color:var(--accent)}
 .hud .rank{display:flex;align-items:center;gap:12px;font-size:12px}.hud #rank{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hud .xpbar{flex:1 0 64px;width:auto;margin:0}
 .mission{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.mcard{padding:10px}.mh{font-size:11px;letter-spacing:0;white-space:nowrap}.mbig{font-size:21px;line-height:1.2}.mbig span{font-size:12px}.ms{font-size:12px}.ms .sub{display:none}
 .topline{gap:8px}.topline .bmbtn{padding:5px 9px;font-size:13px}
@@ -27,3 +27,5 @@ header.hud{gap:8px 7px;padding:9px 12px 10px;margin-bottom:14px}.hud .hl,.bmbtn 
 .lbscreen{padding:10px}.lbscreen .nlterm{padding:10px 11px;font-size:11.5px}.nlin .btn{padding:11px 16px}
 .lhdoms .lhdn{display:none}.lhdoms .on .lhdn{display:inline}
 }
+/* no room for the exam code next to three buttons: small phones and large text */
+@container hud (max-width:285px){.hud .lsub{display:none}}

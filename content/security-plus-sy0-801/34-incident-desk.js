@@ -49,7 +49,7 @@ const SOC_N={
  scan:{ic:"scan",n:"Scanner",b:"weak spots",d:"Vulnerability scans and planned tests"},
  bak:{ic:"bak",n:"Backups",b:"copies",d:"Where the copies are, and what's in them"},
  ppl:{ic:"ppl",n:"People",b:"phone",d:"Call somebody, or tell them what to do"},
- pay:{ic:"pay",n:"Payments",b:"accounting",d:"Suppliers, bank accounts and what's due"},
+ pay:{ic:"pay",n:"Payments",m:"Money",b:"accounting",d:"Suppliers, bank accounts and what's due"},
  wifi:{ic:"wifi",n:"Wi-Fi",b:"access points",d:"The access points, and what else is on the air"},
  rad:{ic:"key",n:"RADIUS",b:"checks sign-ins",d:"The server that checks every Wi-Fi sign-in (802.1X)"},
  mdm:{ic:"edr",n:"Laptops",b:"MDM profiles",d:"The settings that the company gives to its laptops"},
