@@ -41,7 +41,7 @@ const KIND={
 function noMatch(){toast("No questions match. Change the topic or the source.");practiceSetup()}
 function startRound(kind,arg,n){const f=KIND[kind];if(f)return f(arg,n)}
 /* the same round again, with its own settings */
-const again=r=>r.kind==="obj"?`startRound('obj','${r.obj}')`:r.kind==="retry"?"startRound('retry')":r.kind==="custom"?"startRound('custom',CG)":r.kind==="practice"||r.kind==="quick"?`startRound('${r.kind}',R.f)`:r.go||`startRound('${r.kind}')`;
+const again=r=>r.kind==="mock"?"mockHub()":r.kind==="obj"?`startRound('obj','${r.obj}')`:r.kind==="retry"?"startRound('retry')":r.kind==="custom"?"startRound('custom',CG)":r.kind==="practice"||r.kind==="quick"?`startRound('${r.kind}',R.f)`:r.go||`startRound('${r.kind}')`;
 
 /* ---------- drawing a question ---------- */
 function showQ(){
@@ -250,15 +250,21 @@ function showResults(){const r=R,{n,pct}=r.res,miss=missedOf(r),shaky=r.qs.filte
    <section class="res">${top}${n&&n<=60?leds(r.qs.filter(q=>scoredItem(r,q)).map(q=>qLight(q)||"r"),`${r.score} of ${n} right`):""}
     ${r.quiet?"":`<p>${verdictLine(r)}</p>`}${(r.lines||[]).map(x=>`<p>${x}</p>`).join("")}<p class="res-x">+${r.gain} XP${r.best>=3?`, longest run ${r.best}`:""}</p></section>
    ${r.report?r.report():""}
-   ${miss.length?`<h2>What you missed</h2><div class="rvs" id="missedList">${missedHtml(miss,r.show||20)}</div>`:""}
+   ${n?`<div class="h2r"><h2>${miss.length?"What you missed":"Your answers"}</h2><div id="rvseg">${reviewSeg(r)}</div></div><div class="rvs" id="missedList">${reviewList(r)}</div>`:""}
    ${shaky.length?`<h2>Right, but not sure</h2><p class="lead">These come back in Review.</p><div class="rvs">${shaky.map(q=>reviewRow(q)).join("")}</div>`:""}
    ${labs.length?`<h2>Practice it hands-on</h2><div class="rows">${labs.map(L=>rowBtn({icon:"labs",t:esc(plain(L.title)),d:`Objective ${L.obj}`,go:`startLab('${L.id}')`})).join("")}</div>`:""}
    ${objs.length>1||r.kind==="obj"?`<h2>By objective</h2><div class="rows">${objs.map(o=>{const Q=r.qs.filter(q=>q.obj===o&&scoredItem(r,q)),c=Q.reduce((t,q)=>t+credit(q),0);return rowBtn({lead:`<i class="led ${ledOf(c/Q.length)}"></i>`,t:`${o} ${esc(OBJ_T[o])}`,d:`${Math.round(c*10)/10} of ${Q.length} this round, ${acc(o)} overall`,go:`objSheet('${o}')`,cls:"slim"})}).join("")}</div>`:""}
    <div class="actbar"><button class="btn ghost" onclick="${r.kind==="followUp"?"caseList()":again(r)}">${r.kind==="followUp"?"All cases":"Play again"}</button>${nx?`<button class="btn" onclick="${nx[1]}">${nx[0]}</button>`:`<button class="btn" onclick="leaveResults()">Done</button>`}</div>`,{scene:"home"});
   keyHandler=null;emit("results",r)}
 function leaveResults(){const f=R&&R.from;R=null;if(f&&f[0]!=="round")openScreen(f);else home()}
-function missedHtml(miss,limit){return miss.slice(0,limit).map((q,i)=>reviewRow(q,i===0&&miss.length<=6)).join("")+(miss.length>limit?`<button class="btn ghost" onclick="moreMisses(${limit+40})">Show ${miss.length-limit} more</button>`:"")}
-function moreMisses(limit){if(!R||!R.finished)return;R.show=limit;put("missedList",missedHtml(missedOf(R),limit))}
+/* the list under the results: what you missed first, or everything */
+const RV_F={miss:["Missed",q=>!q.ok],all:["All",()=>true],flag:["Flagged",q=>q.flag],chg:["Changed",q=>typeof mockChanged==="function"&&mockChanged(q)]};
+const rvSet=(r,k)=>r.qs.filter(q=>scoredItem(r,q)&&RV_F[k][1](q));
+const rvNow=r=>r.rvf||(missedOf(r).length?"miss":"all");
+const reviewSeg=r=>seg("Show",Object.keys(RV_F).filter(k=>k==="all"||rvSet(r,k).length).map(k=>[k,`${RV_F[k][0]} ${rvSet(r,k).length}`]),rvNow(r),k=>`reviewShow('${k}')`);
+function reviewList(r){const k=rvNow(r),L=rvSet(r,k),limit=r.show||20;return L.slice(0,limit).map((q,i)=>reviewRow(q,i===0&&k==="miss"&&L.length<=6)).join("")+(L.length>limit?`<button class="btn ghost" onclick="moreMisses(${limit+40})">Show ${L.length-limit} more</button>`:"")}
+function reviewShow(k){if(!R||!R.finished)return;R.rvf=k;put("rvseg",reviewSeg(R));put("missedList",reviewList(R))}
+function moreMisses(limit){if(!R||!R.finished)return;R.show=limit;put("missedList",reviewList(R))}
 /* one question with its options and reasons, folded up */
 function reviewRow(q,open){if(q.pbq)return pbqReview(q,open);const none=!(q.pick&&q.pick.length);
   return `<details class="rv" ${open?"open":""}><summary><i class="led ${q.answered?qLight(q):q.pick||R&&R.finished?"r":""}"></i><span class="rv-q">${esc(plain(q.prompt))}</span><span class="rv-o">${q.obj}</span></summary>
