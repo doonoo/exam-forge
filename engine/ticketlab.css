@@ -35,6 +35,7 @@
 .nwtabs{display:flex;gap:20px;border-bottom:1px solid var(--line);margin-top:10px}.nwtabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);padding:8px 0;margin-bottom:-1px;font-size:15px}.nwtabs button.on{color:var(--text);border-color:var(--accent);font-weight:600}
 .nwpane{padding-top:14px}
 .nwterm.nlterm{height:auto;min-height:104px;max-height:340px}.nwterm.wide{white-space:pre;overflow-x:auto}.nwterm .dim{color:#8a98b4;white-space:pre-wrap}
+.nwh{display:block;padding-left:min(var(--h),45%);text-indent:calc(-1*min(var(--h),45%))}.wide .nwh{padding-left:0;text-indent:0}
 .nwin{margin-top:10px}.nwin label{display:block;font-size:13px;color:var(--accent);margin-bottom:4px;overflow-wrap:anywhere}
 .nwinr{display:flex;gap:8px;align-items:flex-end}.nwinr .ans{display:block;flex:1;width:auto;min-width:0;font:400 16px/1.5 var(--mono);background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;resize:none;padding:8px 12px;outline:none}.nwinr .ans:focus{border-color:var(--accent)}.nwinr .ans::placeholder{color:var(--muted);opacity:1}.nwinr .btn{padding:10px 18px}
 .nwchips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.nwchips button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 11px;font-size:13.5px;text-align:left}.nwchips button:hover{border-color:var(--accent2)}.nwchips .cmd{font-family:var(--mono);font-size:12.5px}

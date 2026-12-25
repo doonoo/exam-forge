@@ -30,14 +30,14 @@ function nwKeep(){try{if(!NL||NL.mock)return;if(NL.stage==="done"){localStorage.
 function nwOpen(){try{const o=JSON.parse(localStorage.getItem(NW_KEY)),t=o&&o.v===NW_V&&nwTk(o.tid);return t&&o.W&&typeof o.W==="object"&&t.pool.some(f=>f.id===o.fid)?o:null}catch(e){return null}}
 
 /* ----- the list of tickets ----- */
-function nwRow(t){const b=S.nlab[t.id],n=nwGot(t);return `<button class="scen" onclick="nlStart(${NL_SCEN.indexOf(t)})"><div><div class="t">${t.title} <span class="tag">Obj ${t.obj}</span></div><div class="d">${t.tag} · ${n} of ${t.pool.length} causes fixed</div></div><span class="badge ${b?"done":""}">${b?nwStars(b.stars):"new"}</span></button>`}
+function nwRow(t){const b=S.nlab[t.id],n=nwGot(t);return `<button class="scen" onclick="nlStart(${NL_SCEN.indexOf(t)})"><div><div class="t">${t.title}</div><div class="d"><span class="tag">Obj ${t.obj}</span>${t.tag} · ${n} of ${t.pool.length} fixed</div></div><span class="badge ${b?"done":""}">${b?nwStars(b.stars):"new"}</span></button>`}
 function nwResumeHtml(){const o=nwOpen(),t=o&&nwTk(o.tid);return t?`<button class="continue" onclick="nlResume()"><span class="cl">Resume</span><span class="cw">${t.title}</span><span class="cy">${nwN(o.n,"step")} so far. Everything is as you left it.</span></button>`:""}
 function nlHome(){stopTimer();keyHandler=null;window.scrollTo(0,0);const L=NW_LAB;
   app.innerHTML=`<div class="topline"><button class="back" onclick="labsHub()">← Labs</button><span class="counter">${nwHave()} of ${nwAll()} causes fixed</span></div><h1>${L.ic} ${L.name}</h1>
   <p class="sub">${L.intro} Each symptom has several possible causes, and you get a different one each time, so there's no answer to memorize.</p>
   ${nwResumeHtml()}<div class="row nwtop"><button class="btn" onclick="nlRandom()">🎲 Give me a ticket</button></div>
   <details class="plist"><summary>How a ticket works</summary><div class="lesson"><ol><li><b>Ask.</b> Did anything change, and who else has it? That narrows it down before you touch anything.</li><li><b>Look.</b> ${L.look}</li><li><b>Fix.</b> ${L.fix}</li><li><b>Prove it.</b> ${L.prove}</li><li><b>Name the root cause.</b> Then you get the full comparison: how each possible cause would have looked, and what stops it from coming back.</li></ol><p>Stars: one for a proven fix, one for naming the root cause on the first try, one for clean work (${L.clean}).</p></div></details>
-  ${L.levels.map((h,k)=>{const T=NL_SCEN.filter(t=>t.lvl===k+1);return T.length?`<h2>${h}</h2><div class="slist">${T.map(nwRow).join("")}</div>`:""}).join("")}`}
+  ${L.levels.map((h,k)=>{const T=NL_SCEN.filter(t=>t.lvl===k+1);return T.length?`<h2>${h}</h2><div class="lhgrid">${T.map(nwRow).join("")}</div>`:""}).join("")}`}
 
 /* ----- opening a ticket ----- */
 const NW_LAST={};
@@ -108,7 +108,9 @@ function nwPanHtml(){const {K,W,sel}=NL,c=K.face(W,sel),T=K.tabs(W,sel);let tab=
   ${T.length>1?`<div class="nwtabs" role="tablist">${T.map(([k,l])=>`<button role="tab" aria-selected="${k===tab}" class="${k===tab?"on":""}" onclick="nwTab('${k}')">${l}</button>`).join("")}</div>`:""}
   <div class="nwpane">${tab==="con"?nwConHtml():K.pane(W,sel,tab)}</div>`}
 const nwFit=o=>(window.innerWidth||800)<600?String(o).replace(/(?: ?\.){5,} ?:/g," . . :"):String(o);   /* ipconfig's rows of dots push the values off a phone screen */
-const nwLogHtml=x=>`<div class="e">${x.c!=null?`<span class="pr">${tEsc(x.p?x.p+" ":"")}${tEsc(x.c)}</span>\n`:""}${tEsc(nwFit(x.o))}</div>`;
+/* a line that is too long for the screen wraps under its own text, not under its label */
+const nwHang=l=>{const m=/^ *\S.*?(?: {2,}|\. : )(?=\S)/.exec(l),c=m&&m[0].length<31?m[0].length:/^ */.exec(l)[0].length+2;return `<span class="nwh" style="--h:${c}ch">${tEsc(l)||" "}</span>`};
+const nwLogHtml=x=>`<div class="e">${x.c!=null?`<span class="pr nwh" style="--h:2ch">${tEsc(x.p?x.p+" ":"")}${tEsc(x.c)}</span>`:""}${x.o===""?"":nwFit(x.o).split("\n").map(nwHang).join("")}</div>`;
 function nwConHtml(){const {K,W,sel}=NL,c=nwCon(sel),C=K.con(W,sel);
   return `<div class="nwview" id="nwview">${C.view||""}</div><div class="nlterm nwterm ${K.wide?"wide":""}" id="nwterm" tabindex="0" role="log" aria-label="Output">${c.log.map(nwLogHtml).join("")||`<div class="e dim">${C.hello}</div>`}</div>
   ${C.typed?`<div class="nwin"><label class="mono" id="nwpr" for="nwcmd">${tEsc(K.prompt(W,sel,c.s))}</label><div class="nwinr"><textarea id="nwcmd" class="ans" rows="1" placeholder="${C.ph||"type a command"}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" onkeydown="nwKey(event)" oninput="nwGrow(this)"></textarea><button class="btn" onclick="nwRun()">Run</button></div></div>`:""}
@@ -227,5 +229,5 @@ if(typeof labPbqBody==="function"){const b=labPbqBody,g=labPbqGrade,s=labSolHtml
 else{const b=pbqBody,g=pbqGrade,m=mockPrep;pbqBody=q=>q.tk?nwMockBody(q):b(q);pbqGrade=q=>q.tk?nwMockGrade(q):g(q);mockPrep=qs=>nwMockSwap(m(qs))}
 /* ---------- engine glue: the website only ---------- */
 if(typeof EXAM!=="undefined"){const f=fresh;fresh=function(){return Object.assign(f(),{nlab:{}})};if(!S.nlab)S.nlab={};
-  if(NL_SCEN.length){ACH.push(["netlab",NW_LAB.badge||"Packet Detective",`Close a ${NW_LAB.name} ticket with 3 stars`]);
+  if(NL_SCEN.length){ACH.push(["netlab",NW_LAB.badge||"Packet Detective",`Close ${/^[AEIOU]/.test(NW_LAB.name)?"an":"a"} ${NW_LAB.name} ticket with 3 stars`]);
     const so=studyObj;studyObj=function(o){so(o);const l=NL_SCEN.map((t,i)=>[t,i]).filter(([t])=>t.obj===o);if(l.length)app.innerHTML+=`<h2>${NW_LAB.ic} ${NW_LAB.name} tickets for ${o}</h2><div class="row">${l.map(([t,i])=>`<button class="btn ghost" onclick="nlStart(${i})">${esc(t.title)}${S.nlab[t.id]?" "+nwStars(S.nlab[t.id].stars):""}</button>`).join("")}</div>`}}}

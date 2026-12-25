@@ -40,7 +40,7 @@ const SOC_N={
  siem:{ic:"siem",n:"SIEM",b:"all logs",d:"The logs of every system in one place. Pick a saved search, or type a word"},
  mail:{ic:"mail",n:"Mail gateway",m:"Mail",b:"filter, trace",d:"Every mail that came in, with its headers and links"},
  idp:{ic:"idp",n:"Identity",b:"sign-ins, MFA",d:"Accounts, sign-ins, MFA and groups"},
- edr:{ic:"edr",n:"Endpoints",m:"EDR",b:"EDR",d:"Endpoint detection and response: what runs on every computer"},
+ edr:{ic:"edr",n:"Endpoints",m:"EDR",b:"every PC",d:"Endpoint detection and response: what runs on every computer"},
  fw:{ic:"fw",n:"Firewall",b:"traffic, rules",d:"Firewall, web filter and VPN"},
  dns:{ic:"dns",n:"DNS",b:"names",d:"Who asked for which name, and the company's own records"},
  web:{ic:"shop",n:"Web shop",m:"Shop",b:"SHOP01",d:"The shop's server, its logs and its code"},

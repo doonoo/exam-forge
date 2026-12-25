@@ -530,7 +530,7 @@ function calcRenderSubnetOut() {
 
 /* ---------- Modal, tabs & keyboard ---------- */
 function calcBtnHtml() {
-  return `<button type="button" class="bmbtn" onclick="openCalc()" title="Open calculator (Standard &amp; Subnetting)">🧮 Calc</button>`;
+  return `<button type="button" class="bmbtn" onclick="openCalc()" title="Open calculator (Standard &amp; Subnetting)" aria-label="Calculator">🧮<span class="hl"> Calc</span></button>`;
 }
 
 function openCalc(tab) {

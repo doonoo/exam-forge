@@ -365,18 +365,44 @@ body.mlock{overflow:hidden}
 /* v41: question tools, cross-out, paused mock, subnet walkthrough */
 .prompt,.opt>span:last-child,.fb,.why,.miss .q{overflow-wrap:anywhere}
 .qtools{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
-.qt{font-size:12px;background:none;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:5px 11px}.qt:hover,.qt.on{color:var(--text);border-color:var(--accent)}
+.qtools .qt{font-size:12px;background:none;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:5px 11px}.qtools .qt:hover,.qtools .qt.on{color:var(--text);border-color:var(--accent)}
 .optw{display:flex;gap:6px;align-items:stretch;min-width:0}.optw .opt{flex:1;min-width:0}
 .xo{flex:none;width:36px;background:none;border:1px solid var(--line);border-radius:10px;color:var(--muted);font-size:13px}.xo:hover,.xo.on{color:var(--red);border-color:var(--red)}
 .opt.struck{opacity:.45;text-decoration:line-through}
 .notes{width:100%;min-height:92px;box-sizing:border-box;margin:0 0 12px;padding:10px 12px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;font-family:var(--mono);font-size:14px;resize:vertical}.notes:focus{outline:none;border-color:var(--accent)}
 .paused{border-color:var(--amber);margin-bottom:14px}
+@media (max-width:560px){.xo{width:32px}#app .scen{min-width:0}#app .scen>div{min-width:0}.fcrow{flex-wrap:wrap}}
+/* START shared layout (generated from engine/layout.css) */
+/* shared by every exam page and by the classic Network+ game: the labs page, the subnet walkthrough and the phone layout */
+.scen .tag{white-space:nowrap}
+.lhero{border-color:var(--accent);background:linear-gradient(135deg,rgba(62,230,196,.12),rgba(90,169,255,.08)),var(--panel);margin:14px 0 18px}
+.lhero h2{margin:0 0 4px;font-size:22px}.lhero .row{margin-top:14px}
+.lhero .bar{height:8px;background:var(--line);border-radius:5px;overflow:hidden;margin:12px 0 6px}.lhero .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.lhnum{font-size:13px;margin:0 0 8px;color:var(--muted)}
+.lhgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:10px;margin-top:10px}.lhgrid .scen{width:100%}.lhgrid .scen>div{min-width:0}
+/* a long list fades in at once instead of row by row */
+#app.anim .lhgrid .scen{animation-delay:calc(min(var(--i,0),12)*22ms + .05s)}@media (prefers-reduced-motion:reduce){#app.anim .scen{animation:none}}
+/* subnet walkthrough */
 .swbar{display:flex;height:34px;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:10px 0 4px;background:var(--panel2)}
 .swbar>div{display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:11px;color:#06121f;overflow:hidden;white-space:nowrap}
 .swbar .c0{background:#3ee6c4}.swbar .c1{background:#5aa9ff}.swbar .c2{background:#ffb547}.swbar .c3{background:#c79bff}.swbar .free{color:var(--muted);flex:1}
 .swscroll{overflow-x:auto}.swstep{border-left:3px solid var(--green);padding:4px 0 4px 12px;margin:10px 0;font-size:14px}.swstep.no{border-color:var(--amber)}
 .swthink{border:1px dashed var(--line);border-radius:10px;padding:10px 12px;font-size:14px;margin:0 0 12px}
-@media (max-width:560px){.xo{width:32px}#app .scen{min-width:0}#app .scen>div{min-width:0}.fcrow{flex-wrap:wrap}}
+#toast:empty{display:none}
+/* stacked blocks keep their distance */
+#app>.modes+.sub{margin-top:14px}
+#app>.card+.card,#app>.card+.lbscreen,#app>.card+.lbtabs,#app>.chips+.card,#app>.chips+.lbscreen,#app>.card+.chips,#app>.sub+.card{margin-top:14px}
+/* phones: the top bar is one line with a slim rank line under it, home tiles sit side by side, tools are icons, and a prompt gets its own line */
+@media (max-width:560px){
+header.hud{gap:8px 7px;padding:9px 12px 10px;margin-bottom:14px}.hud .hl,.bmbtn .hl,.qt .hl,.hud .skip,.hud .snd .eq{display:none}.hud .playing{border-color:var(--accent)}
+.hud .rank{display:flex;align-items:center;gap:12px;font-size:12px}.hud #rank{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hud .xpbar{flex:1 0 64px;width:auto;margin:0}
+.mission{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.mcard{padding:10px}.mh{font-size:11px;letter-spacing:0;white-space:nowrap}.mbig{font-size:21px;line-height:1.2}.mbig span{font-size:12px}.ms{font-size:12px}.ms .sub{display:none}
+.topline{gap:8px}.topline .bmbtn{padding:5px 9px;font-size:13px}
+.clin #tprompt{flex-basis:100%;font-size:12px;color:var(--accent);overflow-wrap:anywhere}
+.lbscreen{padding:10px}.lbscreen .nlterm{padding:10px 11px;font-size:11.5px}.nlin .btn{padding:11px 16px}
+.lhdoms .lhdn{display:none}.lhdoms .on .lhdn{display:inline}
+}
+/* END shared layout (generated from engine/layout.css) */
 /* START ticket lab styles (generated from engine/ticketlab.css) */
 /* ticket lab: the map, the working panel and the debrief. Shared by every simulated world */
 .nwtop{margin:14px 0 6px}
@@ -415,6 +441,7 @@ body.mlock{overflow:hidden}
 .nwtabs{display:flex;gap:20px;border-bottom:1px solid var(--line);margin-top:10px}.nwtabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);padding:8px 0;margin-bottom:-1px;font-size:15px}.nwtabs button.on{color:var(--text);border-color:var(--accent);font-weight:600}
 .nwpane{padding-top:14px}
 .nwterm.nlterm{height:auto;min-height:104px;max-height:340px}.nwterm.wide{white-space:pre;overflow-x:auto}.nwterm .dim{color:#8a98b4;white-space:pre-wrap}
+.nwh{display:block;padding-left:min(var(--h),45%);text-indent:calc(-1*min(var(--h),45%))}.wide .nwh{padding-left:0;text-indent:0}
 .nwin{margin-top:10px}.nwin label{display:block;font-size:13px;color:var(--accent);margin-bottom:4px;overflow-wrap:anywhere}
 .nwinr{display:flex;gap:8px;align-items:flex-end}.nwinr .ans{display:block;flex:1;width:auto;min-width:0;font:400 16px/1.5 var(--mono);background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;resize:none;padding:8px 12px;outline:none}.nwinr .ans:focus{border-color:var(--accent)}.nwinr .ans::placeholder{color:var(--muted);opacity:1}.nwinr .btn{padding:10px 18px}
 .nwchips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.nwchips button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 11px;font-size:13.5px;text-align:left}.nwchips button:hover{border-color:var(--accent2)}.nwchips .cmd{font-family:var(--mono);font-size:12.5px}
@@ -5686,17 +5713,17 @@ function navGradeAll(){
 function scaledEst(pct){return Math.round((100+8*pct)/10)*10}
 
 /* ================= LABS HUB (v13) ================= */
-function labsHub(){
-  stopTimer();keyHandler=null;window.scrollTo(0,0);const done=SCEN.filter(s=>S.ts[s.id]!=null).length;
-  app.innerHTML=`<div class="topline"><button class="back" onclick="home()">← Home</button></div>
-  <h1>🧪 Hands-On Labs</h1><p class="sub">The exam opens with performance-based questions (PBQs) where you configure, match or troubleshoot instead of picking A–D. These labs train that.</p>
-  <div class="modes" style="margin-top:14px">
-   <button class="mode m10" onclick="simList()"><span class="ic">🧪 SIM LAB</span><h3>Sim Lab</h3><p>${SIMS.length} PBQ-style exercises: VLSM planning, port matching, troubleshooting order, cabling, attack defenses, commands and DNS records.</p></button>
-   <button class="mode m3" onclick="scenList()"><span class="ic">🛠️ CASES</span><h3>Troubleshooting Cases</h3><p>Work real tickets through CompTIA's 7-step method.<br><span class="mono">${done}/${SCEN.length} solved</span></p></button>
-   <button class="mode m2" onclick="startSubnet()"><span class="ic">🧮 SUBNET</span><h3>Subnetting</h3><p>Unlimited generated problems: network IDs, broadcasts, host counts, masks and sizing.${S.snBest?`<br><span class="mono">Best streak: ${S.snBest}</span>`:""}</p></button>
-   <button class="mode m5" onclick="sprintIntro()"><span class="ic">⏱️ SPRINT</span><h3>Subnet Sprint</h3><p>90 seconds against the clock: block sizes, masks, network and broadcast IDs, and VLSM sizing and placement. Misses show the magic-number method.${S.spBest?`<br><span class="mono">Best: ${S.spBest}</span>`:""}</p></button>
-  </div>`;
-}
+/* the labs page is drawn by engine/labhub.js, like in every other exam */
+function labsHub(){const done=SCEN.filter(s=>S.ts[s.id]!=null).length,w=S.sw||{},ic={"1.3":"☁️","1.8":"🔢","2.1":"🧭","2.2":"🔀","2.3":"📶","3.2":"📈","3.4":"📇","3.5":"🔑","4.1":"🔑","4.3":"🛡️"};
+  labHub({doms:Object.keys(DOMAINS).map(d=>[d,DOMAINS[d].n]),items:[
+    ...CL_LABS.map(x=>({k:"cli",ic:ic[x.obj]||"⌨️",t:x.title,obj:x.obj,sub:x.tag,go:`clStart('${x.id}')`,n:S.clab[x.id]?S.clab[x.id].stars:0})),
+    {k:"sub",ic:"🪜",t:"Subnet Walkthrough",obj:"1.7",sub:"One small decision at a time, with the reason for each. Start here if subnetting feels confusing.",go:"swHome()",m:`${(w.one||0)+(w.plan||0)} finished`},
+    {k:"sub",ic:"🧮",t:"Subnetting Trainer",obj:"1.7",sub:"Endless problems: network IDs, broadcasts, host counts, masks and sizing, with worked explanations.",go:"startSubnet()",m:`streak ${S.snBest||0}`},
+    {k:"sub",ic:"🗺️",t:"VLSM Subnet Planner",obj:"1.7",sub:"Carve a /24 into subnets for real departments: pick each prefix and type each network ID.",go:"startSim('vlsm')",m:S.simBest.vlsm!=null?`best ${S.simBest.vlsm}%`:"new"},
+    {k:"sub",ic:"⏱️",t:"Subnet Sprint",obj:"1.7",sub:"90 seconds against the clock. Every miss shows the magic-number method.",go:"sprintIntro()",m:`best ${S.spBest||0}`},
+    {k:"pbq",ic:"🧪",t:"Sim Lab",sub:`${SIMS.length} exercises: port matching, troubleshooting order, cabling, attack defenses, commands and DNS records.`,go:"simList()",m:`${Object.keys(S.simBest).length}/${SIMS.length} played`},
+    {k:"pbq",ic:"🛠️",t:"Troubleshooting Cases",sub:"Work real tickets through CompTIA's 7-step method.",go:"scenList()",m:`${done}/${SCEN.length} solved`}],
+   note:{cli:`<p class="sub">Switches and routers take Cisco-style commands, and short forms like <code>conf t</code> work. The wireless, cloud and DNS consoles use simple vendor-neutral commands. Type <code>?</code> any time.</p>`}})}
 /* ================= INTERACTIVE TUTOR (v17) =================
    Teaches an objective one concept at a time (the DEEP sections are the lesson plan) and checks understanding
    before moving on. AI mode uses the `sample` capability: Claude teaches, asks why/predict/apply questions,
@@ -7885,10 +7912,6 @@ home=function(){_home23();if(!app.innerHTML||!app.innerHTML.replace)return;const
     <button class="mode m6" onclick="startRound('review')"`)
    .replace(`<h2>Domain readiness</h2>`,`<h2>Domain readiness <button class="toggle" style="margin-left:8px" onclick="progressScreen()">📈 Full progress report</button></h2>`)
    .replace(`${SIMS.length} Sim Lab exercises, ${SCEN.length} troubleshooting cases`,`${SIMS.length} Sim Lab exercises, ${NL_SCEN.length} Network Lab tickets, ${SCEN.length} troubleshooting cases`)};
-const _labs23=labsHub;
-labsHub=function(){_labs23();
-  app.innerHTML=app.innerHTML.replace(`<button class="mode m3" onclick="scenList()">`,`<button class="mode mN" onclick="nlHome()"><span class="ic">🖧 NETWORK LAB</span><h3>Network Lab</h3><p>A simulated network with one thing wrong. Question the user, work on PCs, servers, switches and routers, repair the fault and prove it. ${NL_SCEN.length} tickets, ${nwAll()} possible causes.<br><span class="mono">${nwHave()}/${nwAll()} causes fixed</span></p></button>
-   <button class="mode m3" onclick="scenList()">`)};
 const _nextStep23=nextStep;
 nextStep=function(){const n=_nextStep23();if(n&&/^Tutor: /.test(n.l)&&n.w==="Your weakest objective"&&S.coach.last!==dayKey())return {l:"Coach round",w:"12 questions on your 3 weakest objectives",a:"coachHome()"};return n};
 const _readiness23=readiness;
@@ -8755,7 +8778,7 @@ function clStart(id){const L=CL_LABS.find(x=>x.id===id);const devs=L.init();devs
 function clSetDev(i,silent){CL.dev=i;const d=CL.devs[i];CL.mode=d.kind==="ios"?(d.startMode||"exec"):"top";CL.ctx=null;if(!silent)clShow()}
 function clChecks(){return CL.L.tasks.map(([t,f])=>{let ok=false;try{ok=!!f(CL.devs)}catch(e){ok=false}return [t,ok]})}
 function clShow(){window.scrollTo(0,0);const L=CL.L,ch=clChecks();
-  app.innerHTML=`<div class="topline"><button class="back" onclick="clHome()">← Config Lab</button><span class="tag">Obj ${L.obj}</span><span class="tag">${L.tag}</span><span class="counter" id="clcount">${ch.filter(x=>x[1]).length}/${ch.length} done</span></div>
+  app.innerHTML=`<div class="topline"><button class="back" onclick="labsHub()">← Labs</button><span class="tag">Obj ${L.obj}</span><span class="tag">${L.tag}</span><span class="counter" id="clcount">${ch.filter(x=>x[1]).length}/${ch.length} done</span></div>
   <div class="ticket"><div class="h">TASK · ${L.title.toUpperCase()}</div>${L.brief}</div>
   ${CL.devs.length>1?`<div class="row" style="margin:0 0 6px">${CL.devs.map((d,i)=>`<button class="cldev ${i===CL.dev?"on":""}" onclick="clSetDev(${i})">${d.kind==="ios"?"🖥️":d.kind==="wlc"?"📶":d.kind==="cloud"?"☁️":"🗂️"} ${d.name}</button>`).join("")}</div>`:""}
   <div class="nlterm" id="clterm">${(CL.log[CL.dev]||[]).map(x=>`<div class="e">${x}</div>`).join("")}</div>
@@ -8780,10 +8803,7 @@ function clFinish(){CL.done=true;const L=CL.L,stars=CL.sol?1:CL.hint>=0?2:3,prev
    <p>${stars===3?"Lab complete with no hints and no solution. Mix in practice questions on this objective to lock it in.":stars===2?"Done with a hint. Replay it without one for 3 stars.":"Done with the solution shown. Replay it from memory for 3 stars."}</p><p class="mono">+${xp} XP · ${CL.cmds} commands</p>
    <div class="lesson" style="text-align:left">${L.wrap}</div>
    <div class="row" style="justify-content:center"><button class="btn" onclick="clHome()">More config labs</button><button class="btn ghost" onclick="clStart('${L.id}')">Replay</button></div></div>`}
-function clHome(){stopTimer();keyHandler=null;window.scrollTo(0,0);const groups=[["Routing & switching",["2.1","2.2"]],["Security",["4.1","4.2","4.3"]],["Wireless",["2.3"]],["Services & cloud",["1.3","1.8","3.4"]],["Management & monitoring",["3.2","3.5"]]];
-  app.innerHTML=`<div class="topline"><button class="back" onclick="labsHub()">← Labs</button></div><h1>⌨️ Config Lab</h1>
-  <p class="sub">Type real commands to build or fix a configuration. The task list ticks off live as each requirement is met. Switches and routers use Cisco IOS-style commands (abbreviations like <code>conf t</code> and <code>int gi0/3</code> work). The wireless, cloud and DNS consoles use simple vendor-neutral commands. Type <code>?</code> any time.</p>
-  ${groups.map(([g,objs])=>{const l=CL_LABS.filter(x=>objs.includes(x.obj));return `<h2>${g}</h2><div class="slist">${l.map(x=>{const b=S.clab[x.id];return `<button class="scen" onclick="clStart('${x.id}')"><div><div class="t">${x.title} <span class="tag">Obj ${x.obj}</span></div><div class="d">${x.tag}</div></div><span class="badge ${b?"done":""}">${b?"★".repeat(b.stars)+"☆".repeat(3-b.stars):"new"}</span></button>`}).join("")}</div>`}).join("")}`}
+function clHome(){labsHub();nwGo("lh_cli")}   /* the Config Labs are a section of the labs page */
 
 /* ---------- Config Lab content ---------- */
 const clI=(d,n)=>d.ifs[n]||{};
@@ -8996,12 +9016,6 @@ function labsForDomain(d){return OBJS.filter(([o])=>o[0]===String(d)).flatMap(([
 function labBtns(list,max){return list.slice(0,max||99).map(x=>`<button class="labchip ${x.done?"done":""}" onclick="${x.go}">${x.ic} ${x.t}${x.o?` <span class="mono">${x.o}</span>`:""}${x.done?" ✔":""}</button>`).join("")}
 const LAB_KIND={cl:"Config Lab",nl:"Network Lab",case:"Case",sim:"PBQ sim",sub:"Trainer"};
 
-/* Labs hub: Config Lab card first */
-const _labs33=labsHub;
-labsHub=function(){_labs33();const d=CL_LABS.filter(x=>S.clab[x.id]).length;
-  app.innerHTML=app.innerHTML.replace(`<div class="modes" style="margin-top:14px">`,`<div class="modes" style="margin-top:14px">
-   <button class="mode mL" onclick="clHome()"><span class="ic">⌨️ CONFIG LAB</span><h3>Config Lab</h3><p>Type real commands to build VLANs, trunks, routes, OSPF, ACLs, port security, Wi-Fi, cloud and DNS.<br><span class="mono">${d}/${CL_LABS.length} done</span></p></button>`)};
-
 /* Study Guide: hands-on labs for this objective */
 const _study33=studyObj;
 studyObj=function(o){_study33(o);const L=labsFor(o),D=L.length?L:labsForDomain(o[0]).slice(0,6);
@@ -9193,67 +9207,6 @@ const _home41=home;
 home=function(){_home41();const b=mockBanner();if(b&&app.innerHTML&&app.innerHTML.replace)app.innerHTML=app.innerHTML.replace('<div id="homeMark"></div>','<div id="homeMark"></div>'+b)};
 if(typeof document!=="undefined"&&document.addEventListener)document.addEventListener("visibilitychange",()=>{if(document.hidden)mockSave();cloudVisible()});
 
-/* ---------- SUBNET WALKTHROUGH: one small decision at a time, with the reason for each ---------- */
-let SW=null;
-const swIp=(b,o)=>i2ip(((ip2i(b)+o)>>>0)),swBlk=p=>Math.pow(2,32-p);
-function swIsIp(s){return /^\d{1,3}(\.\d{1,3}){3}$/.test(s)&&s.split(".").every(x=>+x<=255)}
-function swOne(){const ip=randIp(),p=pick([18,19,20,21,22,23,25,26,27,28,29]),c=calc(ip2i(ip),p),third=p<24,o=third?2:3,mv=(c.m>>>(third?8:0))&255,bl=256-mv,v=ip[o],lo=Math.floor(v/bl)*bl,A=ip.join("."),nth=third?"3rd":"4th";
-  const mults=[];for(let i=0;i<256&&mults.length<18;i+=bl)mults.push(i);const list=mults.join(", ")+(256/bl>18?", …":"");
-  return {kind:"one",title:`Find the subnet of ${A}/${p}`,intro:`A host is configured as <b>${A}/${p}</b>. Work out which subnet it lives in.`,rows:null,steps:[
-   {q:`Which octet does the /${p} boundary fall in? (1, 2, 3 or 4)`,a:String(o+1),ph:"1–4",think:"Each octet is 8 bits: /8 ends the 1st, /16 the 2nd, /24 the 3rd, /32 the 4th. The octet where the prefix stops partway through is the interesting one.",why:`/${p} is past /${third?16:24} but not up to /${third?24:32}, so the split happens inside the ${nth} octet.`,bad:()=>`/${third?16:24} fills the first ${third?2:3} octets. /${p} runs ${p-(third?16:24)} bits into the next one.`},
-   {q:`What is the mask value in the ${nth} octet?`,a:String(mv),ph:"e.g. 240",think:`Count how many prefix bits land in that octet, then add their values from the left: 128, 64, 32, 16, 8, 4, 2, 1.`,why:`${p-(third?16:24)} bits land in this octet, which gives ${mv}. The full mask is ${i2ip(c.m)}.`,bad:x=>+x===bl?"That's the block size. The mask value comes first: add the bit values from the left.":`${p} − ${third?16:24} = ${p-(third?16:24)} bits. Add that many values, starting from 128.`},
-   {q:"What is the block size (the magic number)?",a:String(bl),ph:"number",think:"Block size = 256 − the mask value. Subnets start at every multiple of it.",why:`256 − ${mv} = ${bl}. In the ${nth} octet, subnets start at ${list}.`,bad:()=>`Subtract the mask value from 256: 256 − ${mv}.`},
-   {q:"What is the network ID of this host's subnet?",a:i2ip(c.net),ip:1,ph:"e.g. 10.0.0.0",think:`Find the biggest multiple of ${bl} that isn't larger than ${v}. ${third?"Then set the 4th octet to 0.":"Keep the first three octets."}`,why:`The largest multiple of ${bl} that fits in ${v} is ${lo}, so the network ID is ${i2ip(c.net)}.`,bad:x=>x===i2ip(c.net+swBlk(p))?`That's where the NEXT subnet starts. ${v} hasn't reached it yet.`:x===A?"That's the host itself. Round its octet down to a multiple of the block size.":`Count up by ${bl}: ${list}. Stop at the last one that is ${v} or less.`},
-   {q:"Where does the next subnet start?",a:i2ip(c.net+swBlk(p)),ip:1,ph:"network ID",think:`Add one block (${bl}) to the ${nth} octet of the network ID.${lo+bl===256?" If the octet reaches 256, it rolls over to 0 and the octet to its left goes up by 1.":""}`,why:`${lo} + ${bl} = ${lo+bl}${lo+bl===256?", which rolls over into the octet to the left":""}, so the next subnet starts at ${i2ip(c.net+swBlk(p))}.`,bad:()=>`Take ${i2ip(c.net)} and add ${bl} in the ${nth} octet.`},
-   {q:"What is the broadcast address?",a:i2ip(c.bc),ip:1,ph:"IP address",think:"The broadcast is the last address in the block: one below the next subnet.",why:`One below ${i2ip(c.net+swBlk(p))} is ${i2ip(c.bc)}. Usable hosts run from ${i2ip(c.first)} to ${i2ip(c.last)}.`,bad:x=>x===i2ip(c.last)?"That's the last usable host. The broadcast is one higher.":`Subtract one address from ${i2ip(c.net+swBlk(p))}.${third?" Going below .0 gives .255 in the octet to the left.":""}`},
-   {q:"How many usable hosts does it hold?",a:String(c.hosts),ph:"number",think:`Host bits = 32 − ${p}. Usable hosts = 2 to that power, minus 2.`,why:`32 − ${p} = ${32-p} host bits. 2^${32-p} − 2 = ${c.hosts.toLocaleString()}.`,bad:x=>+x===c.hosts+2?"That's every address. Take away the network ID and the broadcast.":`2^${32-p} = ${swBlk(p).toLocaleString()} addresses. Two of them can't be hosts.`}]}}
-function swPlan(){const base=pick([[192,168,ri(1,250),0],[10,ri(0,250),ri(1,250),0],[172,ri(16,31),ri(1,250),0]]);
-  const ps=pick([[25,26,27,30],[25,26,28,30],[26,27,28,30],[26,27,29,30],[25,27,28,30]]),names=sample(["Engineering","Sales","Warehouse","Guest Wi-Fi","Accounting","Cameras","Voice phones","Support"],3);let off=0;
-  const rows=ps.map((p,i)=>{const n=i===3?2:ri(swBlk(p+1)-1,swBlk(p)-2),r={l:i===3?"WAN link":names[i],n,p,net:off};off+=swBlk(p);return r});const steps=[];
-  steps.push({row:0,q:"Which subnet do you place first?",opts:shuffle(rows.map(r=>r.l)),a:rows[0].l,think:"VLSM packs a block with subnets of different sizes. Always place the one that needs the most hosts first.",why:`${rows[0].l} needs the most hosts (${rows[0].n}). Going largest first keeps every subnet on a clean multiple of its own size.`,bad:x=>`${x} isn't the biggest. Compare the host counts and start with the largest.`});
-  rows.forEach((r,i)=>{const b=swBlk(r.p),start=swIp(base,r.net),next=swIp(base,r.net+b),end=swIp(base,r.net+b-1);
-   steps.push({row:i,q:`<b>${r.l}</b> needs ${r.n} hosts. What block size (total addresses) fits it?`,a:String(b),ph:"number",think:"Add 2 to the host count (network ID and broadcast), then round up to a power of 2: 4, 8, 16, 32, 64, 128.",why:`${r.n} + 2 = ${r.n+2}, and the smallest power of 2 that holds it is ${b}.`,bad:x=>Math.log2(+x)%1!==0?"Block sizes are always powers of 2: 4, 8, 16, 32, 64, 128.":+x<b?`${x} addresses leave only ${Math.max(0,+x-2)} usable hosts, and ${r.l} needs ${r.n}.`:`${x} works but wastes space. A smaller power of 2 still fits ${r.n+2} addresses.`},
-    {row:i,q:`Which prefix has blocks of ${b}?`,a:String(r.p),ph:"e.g. /26",think:"Prefix = 32 − host bits. Host bits is how many times you double 1 to reach the block size.",why:`2^${32-r.p} = ${b}, so there are ${32-r.p} host bits, and 32 − ${32-r.p} = /${r.p}.`,bad:x=>+x===32-r.p?`${32-r.p} is the number of host bits. Subtract it from 32.`:`Anchor on /24 = 256 addresses. Each +1 on the prefix halves it: /25 = 128, /26 = 64, and so on.`},
-    {row:i,q:`What network ID does <b>${r.l}</b> get?`,a:start,ip:1,ph:"network ID",think:i?"Start right after the previous subnet's broadcast address. No gaps.":"The first subnet starts at the beginning of the block you were given.",why:i?`The previous subnet ended at ${swIp(base,r.net-1)}, so ${r.l} starts at ${start}. ${r.net} is a multiple of ${b}, so the boundary is valid.`:`The first subnet takes the start of the block: ${start}.`,bad:()=>i?`Add 1 to the previous broadcast address, ${swIp(base,r.net-1)}.`:`You were given ${base.join(".")}/24. Start at its first address.`},
-    {row:i,done:1,q:`What is the broadcast address of ${start}/${r.p}?`,a:end,ip:1,ph:"IP address",think:"Add the block size to the network ID to find the next subnet, then go back one address.",why:`${start} + ${b} lands on ${next}. One below is ${end}, so usable hosts run ${swIp(base,r.net+1)}–${swIp(base,r.net+b-2)}.`,bad:x=>x===next?"That's where the next subnet starts. The broadcast is one below it.":x===swIp(base,r.net+b-2)?"That's the last usable host. The broadcast is one higher.":`${r.net} + ${b} = ${r.net+b}. Go back one.`})});
-  return {kind:"plan",title:`Split ${base.join(".")}/24`,intro:`You've been given <b>${base.join(".")}/24</b>. Give each group the smallest subnet that fits: ${shuffle(rows).map(r=>`${r.l} (${r.n} hosts)`).join(", ")}.`,base,rows,steps}}
-function swHome(){stopTimer();keyHandler=null;window.scrollTo(0,0);const w=S.sw||{one:0,plan:0};
-  app.innerHTML=`<div class="topline"><button class="back" onclick="labsHub()">← Labs</button></div><h1>🪜 Subnet Walkthrough</h1><p class="sub">Work through a problem one small decision at a time. Each step tells you how to think about it, and a wrong answer tells you what went wrong. There's no timer.</p>
-  <div class="modes" style="margin-top:14px"><button class="mode m2" onclick="swStart('one')"><span class="ic">1 · START HERE</span><h3>Find the subnet</h3><p>Given a host and a prefix, find its network ID, broadcast and usable hosts in 7 steps.<br><span class="mono">${w.one||0} finished</span></p></button>
-  <button class="mode m5" onclick="swStart('plan')"><span class="ic">2 · THEN THIS</span><h3>Build a VLSM plan</h3><p>Split a /24 into four subnets of different sizes and watch the block fill up as you go.<br><span class="mono">${w.plan||0} finished</span></p></button></div>
-  <p class="sub" style="font-size:13px">Comfortable with both? Try the <a href="#" onclick="startSim('vlsm');return false">VLSM Subnet Planner</a> without help, then <a href="#" onclick="sprintIntro();return false">Subnet Sprint</a> against the clock.</p>`}
-function swStart(k){SW=Object.assign(k==="plan"?swPlan():swOne(),{i:0,first:0,xp:0,tries:0,log:[],tip:true});swShow()}
-function swTable(){if(!SW.rows)return "";const at=SW.i,done=SW.rows.map((r,i)=>{const e=SW.steps.findIndex(s=>s.row===i&&s.done);return at>e});let used=0;
-  const bar=SW.rows.map((r,i)=>{if(!done[i])return "";used+=swBlk(r.p);return `<div class="c${i}" style="width:${swBlk(r.p)/2.56}%">${swBlk(r.p)>=32?"/"+r.p:""}</div>`}).join("");
-  return `<div class="swbar" aria-hidden="true">${bar}<div class="free">${256-used} free</div></div><div class="swscroll"><table class="cheat"><tr><th>Subnet</th><th>Hosts</th><th>Network</th><th>Broadcast</th></tr>${SW.rows.map((r,i)=>`<tr><td>${at>0?r.l:"?"}</td><td>${at>0?r.n:"?"}</td><td>${done[i]?swIp(SW.base,r.net)+"/"+r.p:"—"}</td><td>${done[i]?swIp(SW.base,r.net+swBlk(r.p)-1):"—"}</td></tr>`).join("")}</table></div>`}
-function swShow(){window.scrollTo(0,0);const s=SW.steps[SW.i],last=SW.log[SW.log.length-1];
-  app.innerHTML=`<div class="topline"><button class="back" onclick="swHome()">← Walkthrough</button><span class="tag">Obj 1.7</span><span class="counter">Step ${SW.i+1}/${SW.steps.length}</span></div>
-  <h1 style="font-size:24px">${SW.title}</h1><p class="sub">${SW.intro}</p>${swTable()}
-  ${last?`<div class="swstep ${last.ok?"":"no"}"><b>${last.ok?"✔":"→"} ${last.a}</b><br>${last.why}</div>`:""}
-  <div class="card" style="margin-top:14px"><div class="prompt" style="font-size:19px;margin-bottom:10px">${s.q}</div>
-   ${SW.tip?`<div class="swthink">💡 ${s.think}</div>`:""}
-   ${s.opts?`<div class="opts">${s.opts.map((o,i)=>`<button class="opt" onclick="swCheck(${i})"><span class="k">${i+1}</span><span>${o}</span></button>`).join("")}</div>`:`<div class="row" style="margin-top:0"><input class="ans" id="swin" placeholder="${s.ph||""}" autocomplete="off" spellcheck="false" inputmode="decimal"><button class="btn" onclick="swCheck()">Check</button></div>`}
-   <div id="swfb"></div><div class="row" style="margin-top:10px"><button class="toggle" onclick="SW.tip=!SW.tip;swShow()">${SW.tip?"Hide the method":"💡 How do I think about this?"}</button></div></div>
-  ${SW.log.length>1?`<details style="margin-top:12px"><summary class="sub">Your work so far</summary>${SW.log.slice(0,-1).map(l=>`<div class="swstep ${l.ok?"":"no"}"><b>${l.q}</b><br>${l.a} · ${l.why}</div>`).join("")}</details>`:""}`;
-  const el=document.getElementById("swin");if(!s.opts&&el&&el.focus)el.focus();
-  keyHandler=e=>{if(s.opts){const k=+e.key;if(k>=1&&k<=s.opts.length)swCheck(k-1)}else if(e.key==="Enter"){if(e.preventDefault)e.preventDefault();swCheck()}}}
-function swCheck(k){if(!SW||SW.i>=SW.steps.length)return;const s=SW.steps[SW.i];let v;
-  if(s.opts)v=s.opts[k];else{const el=document.getElementById("swin");v=norm(String(el&&el.value||""));if(!v)return;if(swIsIp(v))v=v.split(".").map(Number).join(".")}
-  const fb=document.getElementById("swfb");
-  if(v===s.a)return swNext(SW.tries===0);
-  if(!s.opts&&(s.ip?!swIsIp(v):!/^\d+$/.test(v))){if(fb)fb.innerHTML=`<div class="fb no">${s.ip?"Type a full IPv4 address, like 192.168.1.64.":"Type a whole number."}</div>`;return}
-  SW.tries++;sfx("wrong");if(SW.tries>=3)return swNext(false);
-  if(fb)fb.innerHTML=`<div class="fb no"><b class="v">Not yet.</b>${s.bad(v)} <button class="toggle" onclick="swNext(false)">Show me the answer</button></div>`}
-function swNext(ok){const s=SW.steps[SW.i];SW.log.push({q:s.q,a:(s.a.length<3&&/prefix/i.test(s.q)?"/":"")+s.a,why:s.why,ok});record(1,ok,ok?5:0,"1.7");if(ok){SW.first++;SW.xp+=5;sfx("correct")}
-  SW.tries=0;SW.i++;if(SW.i<SW.steps.length)return swShow();
-  S.sw=S.sw||{one:0,plan:0};S.sw[SW.kind]=(S.sw[SW.kind]||0)+1;qev("subnet");save();hud();const n=SW.steps.length,clean=SW.first===n;if(clean){sfx("perfect");confetti(120)}window.scrollTo(0,0);
-  app.innerHTML=`<div class="topline"><button class="back" onclick="swHome()">← Walkthrough</button><span class="tag">Obj 1.7</span></div><div class="card" style="text-align:center"><p class="sub">${SW.title}</p><div class="big">${SW.first}/${n}</div><p>steps right on the first try</p><p class="mono">+${SW.xp} XP</p>
-  <div class="row" style="justify-content:center"><button class="btn" onclick="swStart('${SW.kind}')">Another one</button><button class="btn ghost" onclick="${SW.kind==="one"?"swStart('plan')":"startSim('vlsm')"}">${SW.kind==="one"?"Try a VLSM plan":"Try one without help"}</button></div></div>
-  ${swTable()}<h2>Your work</h2><div class="card">${SW.log.map(l=>`<div class="swstep ${l.ok?"":"no"}"><b>${l.q}</b><br>${l.ok?"✔":"→"} ${l.a} · ${l.why}</div>`).join("")}</div>`;
-  keyHandler=null}
-const _labs41=labsHub;
-labsHub=function(){_labs41();const w=S.sw||{};app.innerHTML=app.innerHTML.replace(`<button class="mode m2" onclick="startSubnet()">`,`<button class="mode m2" onclick="swHome()"><span class="ic">🪜 WALKTHROUGH</span><h3>Subnet Walkthrough</h3><p>Learn subnetting and VLSM one step at a time, with the reason behind each step. Start here if it feels confusing.<br><span class="mono">${(w.one||0)+(w.plan||0)} finished</span></p></button>
-   <button class="mode m2" onclick="startSubnet()">`)};
 /* START ticket lab (generated from engine/ticketlab.js, engine/netsim.js and content/network-plus-n10-009/07-network-lab.js) */
 /* ----- NETWORK LAB TICKETS. Used by engine/netsim.js (the simulated network) and engine/ticketlab.js (the screens) ----- */
 /* ---------- the tickets. Each is a symptom with several possible causes; one is picked when you open it ----------
@@ -10087,14 +10040,14 @@ function nwKeep(){try{if(!NL||NL.mock)return;if(NL.stage==="done"){localStorage.
 function nwOpen(){try{const o=JSON.parse(localStorage.getItem(NW_KEY)),t=o&&o.v===NW_V&&nwTk(o.tid);return t&&o.W&&typeof o.W==="object"&&t.pool.some(f=>f.id===o.fid)?o:null}catch(e){return null}}
 
 /* ----- the list of tickets ----- */
-function nwRow(t){const b=S.nlab[t.id],n=nwGot(t);return `<button class="scen" onclick="nlStart(${NL_SCEN.indexOf(t)})"><div><div class="t">${t.title} <span class="tag">Obj ${t.obj}</span></div><div class="d">${t.tag} · ${n} of ${t.pool.length} causes fixed</div></div><span class="badge ${b?"done":""}">${b?nwStars(b.stars):"new"}</span></button>`}
+function nwRow(t){const b=S.nlab[t.id],n=nwGot(t);return `<button class="scen" onclick="nlStart(${NL_SCEN.indexOf(t)})"><div><div class="t">${t.title}</div><div class="d"><span class="tag">Obj ${t.obj}</span>${t.tag} · ${n} of ${t.pool.length} fixed</div></div><span class="badge ${b?"done":""}">${b?nwStars(b.stars):"new"}</span></button>`}
 function nwResumeHtml(){const o=nwOpen(),t=o&&nwTk(o.tid);return t?`<button class="continue" onclick="nlResume()"><span class="cl">Resume</span><span class="cw">${t.title}</span><span class="cy">${nwN(o.n,"step")} so far. Everything is as you left it.</span></button>`:""}
 function nlHome(){stopTimer();keyHandler=null;window.scrollTo(0,0);const L=NW_LAB;
   app.innerHTML=`<div class="topline"><button class="back" onclick="labsHub()">← Labs</button><span class="counter">${nwHave()} of ${nwAll()} causes fixed</span></div><h1>${L.ic} ${L.name}</h1>
   <p class="sub">${L.intro} Each symptom has several possible causes, and you get a different one each time, so there's no answer to memorize.</p>
   ${nwResumeHtml()}<div class="row nwtop"><button class="btn" onclick="nlRandom()">🎲 Give me a ticket</button></div>
   <details class="plist"><summary>How a ticket works</summary><div class="lesson"><ol><li><b>Ask.</b> Did anything change, and who else has it? That narrows it down before you touch anything.</li><li><b>Look.</b> ${L.look}</li><li><b>Fix.</b> ${L.fix}</li><li><b>Prove it.</b> ${L.prove}</li><li><b>Name the root cause.</b> Then you get the full comparison: how each possible cause would have looked, and what stops it from coming back.</li></ol><p>Stars: one for a proven fix, one for naming the root cause on the first try, one for clean work (${L.clean}).</p></div></details>
-  ${L.levels.map((h,k)=>{const T=NL_SCEN.filter(t=>t.lvl===k+1);return T.length?`<h2>${h}</h2><div class="slist">${T.map(nwRow).join("")}</div>`:""}).join("")}`}
+  ${L.levels.map((h,k)=>{const T=NL_SCEN.filter(t=>t.lvl===k+1);return T.length?`<h2>${h}</h2><div class="lhgrid">${T.map(nwRow).join("")}</div>`:""}).join("")}`}
 
 /* ----- opening a ticket ----- */
 const NW_LAST={};
@@ -10165,7 +10118,9 @@ function nwPanHtml(){const {K,W,sel}=NL,c=K.face(W,sel),T=K.tabs(W,sel);let tab=
   ${T.length>1?`<div class="nwtabs" role="tablist">${T.map(([k,l])=>`<button role="tab" aria-selected="${k===tab}" class="${k===tab?"on":""}" onclick="nwTab('${k}')">${l}</button>`).join("")}</div>`:""}
   <div class="nwpane">${tab==="con"?nwConHtml():K.pane(W,sel,tab)}</div>`}
 const nwFit=o=>(window.innerWidth||800)<600?String(o).replace(/(?: ?\.){5,} ?:/g," . . :"):String(o);   /* ipconfig's rows of dots push the values off a phone screen */
-const nwLogHtml=x=>`<div class="e">${x.c!=null?`<span class="pr">${tEsc(x.p?x.p+" ":"")}${tEsc(x.c)}</span>\n`:""}${tEsc(nwFit(x.o))}</div>`;
+/* a line that is too long for the screen wraps under its own text, not under its label */
+const nwHang=l=>{const m=/^ *\S.*?(?: {2,}|\. : )(?=\S)/.exec(l),c=m&&m[0].length<31?m[0].length:/^ */.exec(l)[0].length+2;return `<span class="nwh" style="--h:${c}ch">${tEsc(l)||" "}</span>`};
+const nwLogHtml=x=>`<div class="e">${x.c!=null?`<span class="pr nwh" style="--h:2ch">${tEsc(x.p?x.p+" ":"")}${tEsc(x.c)}</span>`:""}${x.o===""?"":nwFit(x.o).split("\n").map(nwHang).join("")}</div>`;
 function nwConHtml(){const {K,W,sel}=NL,c=nwCon(sel),C=K.con(W,sel);
   return `<div class="nwview" id="nwview">${C.view||""}</div><div class="nlterm nwterm ${K.wide?"wide":""}" id="nwterm" tabindex="0" role="log" aria-label="Output">${c.log.map(nwLogHtml).join("")||`<div class="e dim">${C.hello}</div>`}</div>
   ${C.typed?`<div class="nwin"><label class="mono" id="nwpr" for="nwcmd">${tEsc(K.prompt(W,sel,c.s))}</label><div class="nwinr"><textarea id="nwcmd" class="ans" rows="1" placeholder="${C.ph||"type a command"}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" onkeydown="nwKey(event)" oninput="nwGrow(this)"></textarea><button class="btn" onclick="nwRun()">Run</button></div></div>`:""}
@@ -10284,7 +10239,7 @@ if(typeof labPbqBody==="function"){const b=labPbqBody,g=labPbqGrade,s=labSolHtml
 else{const b=pbqBody,g=pbqGrade,m=mockPrep;pbqBody=q=>q.tk?nwMockBody(q):b(q);pbqGrade=q=>q.tk?nwMockGrade(q):g(q);mockPrep=qs=>nwMockSwap(m(qs))}
 /* ---------- engine glue: the website only ---------- */
 if(typeof EXAM!=="undefined"){const f=fresh;fresh=function(){return Object.assign(f(),{nlab:{}})};if(!S.nlab)S.nlab={};
-  if(NL_SCEN.length){ACH.push(["netlab",NW_LAB.badge||"Packet Detective",`Close a ${NW_LAB.name} ticket with 3 stars`]);
+  if(NL_SCEN.length){ACH.push(["netlab",NW_LAB.badge||"Packet Detective",`Close ${/^[AEIOU]/.test(NW_LAB.name)?"an":"a"} ${NW_LAB.name} ticket with 3 stars`]);
     const so=studyObj;studyObj=function(o){so(o);const l=NL_SCEN.map((t,i)=>[t,i]).filter(([t])=>t.obj===o);if(l.length)app.innerHTML+=`<h2>${NW_LAB.ic} ${NW_LAB.name} tickets for ${o}</h2><div class="row">${l.map(([t,i])=>`<button class="btn ghost" onclick="nlStart(${i})">${esc(t.title)}${S.nlab[t.id]?" "+nwStars(S.nlab[t.id].stars):""}</button>`).join("")}</div>`}}}
 
 /* =====================================================================
@@ -11315,6 +11270,105 @@ NW_KITS.net={wide:true,notes:"Network notes: how it's supposed to be",mapName:"N
  stepName(s,W){if(s[0][0]!=="@")return `${s[0]}: ${s.slice(1).filter(x=>!/^(configure terminal|end|exit)$/.test(x)).join(" / ")}`;const k=s[0].slice(1),nm=x=>W.devs[x]?nlFace(W,x).a:String(x).replace(/:eth0$/,"").replace(/^(\w+):/,(m,d)=>(W.devs[d]?nlFace(W,d).a:d)+" ");
   return `${nm(s[1])}: ${({nic:"network settings corrected",plug:s[2]?"cable plugged in":"cable unplugged",cable:{replace:"new cable",clean:"connectors cleaned",swap:"fiber strands swapped",optic:"optic replaced"}[s[2]],mid:"desk switch taken out",scope:`DHCP scope ${s[2]} corrected`,purge:`old leases in ${s[2]} deleted`,rec:s[3]==null?`DNS record ${s[2]} deleted`:`DNS record ${s[2]} → ${s[3]}`,fwd:`forwarder set to ${s[2]}`,svc:`${s[2]} ${s[3]?"started":"stopped"}`,time:"time settings corrected",sync:"clock synchronized",hosts:`${s[2]} removed from the hosts file`,fw:"firewall rule corrected",job:s[2]?"program started":"program stopped",ssid:`SSID ${s[2]} corrected`,inj:s[2]?"PoE injector fitted":"PoE injector removed",isp:"provider called"})[k]||k}`}};
 /* END ticket lab (generated from engine/ticketlab.js, engine/netsim.js and content/network-plus-n10-009/07-network-lab.js) */
+/* START labs page (generated from engine/labhub.js and engine/walk.js) */
+/* =====================================================================
+   HANDS-ON LABS PAGE — the same page in every exam and in the classic Network+ game.
+   The ticket lab comes first, then every other lab as one kind of row, grouped by
+   how you work in it, with a filter for one domain.
+   labHub({items, doms, note}):
+     items  {k, t, sub, go, obj?, ic?, n | m, real?}   k = a key of LH_KINDS, go = what a tap runs,
+            n = stars earned (0 = new), or m = a text of its own ("best 12"), real = cleared with real-gear rules
+     doms   [["1","Networking Concepts"], …]
+     note   {kind: html shown under that section's intro}
+   ===================================================================== */
+const LH_KINDS=[
+ ["fix","🔥 Break/Fix","Something that used to work is broken. You get the symptom and a console, nothing else: find the fault before you change anything, fix only that, then explain the root cause in your own words. Each run picks a random fault."],
+ ["cli","⌨️ Command line","Type real commands until every requirement is met."],
+ ["set","🎛️ Settings and planning","Set up a device, a policy or a plan, then check it against the requirements."],
+ ["sub","🧮 Subnetting","From one step at a time to a race against the clock."],
+ ["pbq","🧩 Matching and method","Tasks like the exam's performance-based questions, and tickets worked through CompTIA's 7 steps."]];
+let LH={dom:"",y:0};
+const lhDom=x=>x.obj?String(x.obj).split(".")[0]:"";
+const lhObj=x=>{const [a,b]=String(x.obj||"99.99").split(".");return +a*100+ +b};
+const lhRow=x=>`<button class="scen" onclick="LH.y=window.scrollY||0;${x.go}"><div><div class="t">${x.ic?x.ic+" ":""}${x.t}</div><div class="d">${x.obj?`<span class="tag">Obj ${x.obj}</span>`:""}${x.sub}</div></div><span class="badge ${x.n?"done":""}">${x.m!=null?x.m:x.n?nwStars(x.n)+(x.real?" ⚙":""):"new"}</span></button>`;
+function lhBody(){return LH_KINDS.map(([k,h,p])=>{const L=LH.items.filter(x=>x.k===k&&(!LH.dom||lhDom(x)===LH.dom)).sort((a,b)=>lhObj(a)-lhObj(b)),S3=L.filter(x=>x.n!=null);
+  return L.length?`<h2 id="lh_${k}">${h}${S3.length?` <span class="tag">${S3.filter(x=>x.n).length} of ${S3.length} done</span>`:""}</h2><p class="sub">${p}</p>${(LH.note||{})[k]||""}<div class="lhgrid">${L.map(lhRow).join("")}</div>`:""}).join("")}
+const lhChips=()=>[["","All"],...LH.doms.filter(([d])=>LH.items.some(x=>lhDom(x)===d))].map(([d,n])=>`<button class="chipt ${LH.dom===d?"on":""}" aria-pressed="${LH.dom===d}" onclick="lhPick('${d}')" title="${n}">${d?`${d}.0<span class="lhdn"> ${n}</span>`:n}</button>`).join("");
+function lhPick(d){LH.dom=d;nwPut("lhdoms",lhChips());nwPut("lhbody",lhBody())}
+/* the ticket lab's card: what it is, how far you are, and one button to start */
+function lhHero(){if(!NL_SCEN.length)return "";const L=NW_LAB,a=nwAll(),h=nwHave(),t=NL_SCEN.filter(x=>S.nlab[x.id]).length;
+  return `${nwResumeHtml()}<div class="card lhero"><h2>${L.ic} ${L.name}</h2><p class="sub">${L.intro}</p><div class="bar"><i style="width:${Math.round(h/a*100)}%"></i></div>
+  <p class="mono lhnum">${t} of ${NL_SCEN.length} tickets closed · ${h} of ${a} causes fixed</p><div class="row"><button class="btn" onclick="nlRandom()">🎲 Give me a ticket</button><button class="btn ghost" onclick="nlHome()">All tickets</button></div></div>`}
+function labHub(o){stopTimer();keyHandler=null;const y=LH.y;LH=Object.assign({dom:LH.dom,y:0},o);if(!LH.items.some(x=>lhDom(x)===LH.dom))LH.dom="";const A=LH.items.filter(x=>x.n!=null);
+  app.innerHTML=`<div class="topline"><button class="back" onclick="home()">← Home</button>${A.length?`<span class="counter">${A.filter(x=>x.n).length} of ${A.length} labs done</span>`:""}</div><h1>🧪 Hands-On Labs</h1>
+  <p class="sub">Practice on simulated equipment, the way you would on the job. Three stars mean you did it without help, two that you used a hint, one that you looked at the solution.${NL_SCEN.length?" Every mock exam includes one of these tasks.":""}</p>
+  ${lhHero()}<div class="chips lhdoms" id="lhdoms" role="group" aria-label="Show the labs of one domain">${lhChips()}</div><div id="lhbody">${lhBody()}</div>`;window.scrollTo(0,y)}
+/* =====================================================================
+   SUBNET WALKTHROUGH — subnetting and VLSM one small decision at a time, with
+   the reason for each step and what went wrong after a wrong answer. No timer.
+   Shared by the website and the Claude edition. Needs the subnet code, and SPX from sprint.js.
+   ===================================================================== */
+{const f=fresh;fresh=function(){return Object.assign(f(),{sw:{one:0,plan:0}})}}
+if(!S.sw)S.sw={one:0,plan:0};
+const SW_PLAN=typeof vlsmStart==="function"?"vlsmStart()":"startSim('vlsm')",swR=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+let SW=null;
+const swIp=(b,o)=>i2ip(((ip2i(b)+o)>>>0)),swBlk=p=>Math.pow(2,32-p);
+function swIsIp(s){return /^\d{1,3}(\.\d{1,3}){3}$/.test(s)&&s.split(".").every(x=>+x<=255)}
+function swOne(){const ip=randIp(),p=pick([18,19,20,21,22,23,25,26,27,28,29]),c=calc(ip2i(ip),p),third=p<24,o=third?2:3,mv=(c.m>>>(third?8:0))&255,bl=256-mv,v=ip[o],lo=Math.floor(v/bl)*bl,A=ip.join("."),nth=third?"3rd":"4th";
+  const mults=[];for(let i=0;i<256&&mults.length<18;i+=bl)mults.push(i);const list=mults.join(", ")+(256/bl>18?", …":"");
+  return {kind:"one",title:`Find the subnet of ${A}/${p}`,intro:`A host is configured as <b>${A}/${p}</b>. Work out which subnet it lives in.`,rows:null,steps:[
+   {q:`Which octet does the /${p} boundary fall in? (1, 2, 3 or 4)`,a:String(o+1),ph:"1–4",think:"Each octet is 8 bits: /8 ends the 1st, /16 the 2nd, /24 the 3rd, /32 the 4th. The octet where the prefix stops partway through is the interesting one.",why:`/${p} is past /${third?16:24} but not up to /${third?24:32}, so the split happens inside the ${nth} octet.`,bad:()=>`/${third?16:24} fills the first ${third?2:3} octets. /${p} runs ${p-(third?16:24)} bits into the next one.`},
+   {q:`What is the mask value in the ${nth} octet?`,a:String(mv),ph:"e.g. 240",think:`Count how many prefix bits land in that octet, then add their values from the left: 128, 64, 32, 16, 8, 4, 2, 1.`,why:`${p-(third?16:24)} bits land in this octet, which gives ${mv}. The full mask is ${i2ip(c.m)}.`,bad:x=>+x===bl?"That's the block size. The mask value comes first: add the bit values from the left.":`${p} − ${third?16:24} = ${p-(third?16:24)} bits. Add that many values, starting from 128.`},
+   {q:"What is the block size (the magic number)?",a:String(bl),ph:"number",think:"Block size = 256 − the mask value. Subnets start at every multiple of it.",why:`256 − ${mv} = ${bl}. In the ${nth} octet, subnets start at ${list}.`,bad:()=>`Subtract the mask value from 256: 256 − ${mv}.`},
+   {q:"What is the network ID of this host's subnet?",a:i2ip(c.net),ip:1,ph:"e.g. 10.0.0.0",think:`Find the biggest multiple of ${bl} that isn't larger than ${v}. ${third?"Then set the 4th octet to 0.":"Keep the first three octets."}`,why:`The largest multiple of ${bl} that fits in ${v} is ${lo}, so the network ID is ${i2ip(c.net)}.`,bad:x=>x===i2ip(c.net+swBlk(p))?`That's where the NEXT subnet starts. ${v} hasn't reached it yet.`:x===A?"That's the host itself. Round its octet down to a multiple of the block size.":`Count up by ${bl}: ${list}. Stop at the last one that is ${v} or less.`},
+   {q:"Where does the next subnet start?",a:i2ip(c.net+swBlk(p)),ip:1,ph:"network ID",think:`Add one block (${bl}) to the ${nth} octet of the network ID.${lo+bl===256?" If the octet reaches 256, it rolls over to 0 and the octet to its left goes up by 1.":""}`,why:`${lo} + ${bl} = ${lo+bl}${lo+bl===256?", which rolls over into the octet to the left":""}, so the next subnet starts at ${i2ip(c.net+swBlk(p))}.`,bad:()=>`Take ${i2ip(c.net)} and add ${bl} in the ${nth} octet.`},
+   {q:"What is the broadcast address?",a:i2ip(c.bc),ip:1,ph:"IP address",think:"The broadcast is the last address in the block: one below the next subnet.",why:`One below ${i2ip(c.net+swBlk(p))} is ${i2ip(c.bc)}. Usable hosts run from ${i2ip(c.first)} to ${i2ip(c.last)}.`,bad:x=>x===i2ip(c.last)?"That's the last usable host. The broadcast is one higher.":`Subtract one address from ${i2ip(c.net+swBlk(p))}.${third?" Going below .0 gives .255 in the octet to the left.":""}`},
+   {q:"How many usable hosts does it hold?",a:String(c.hosts),ph:"number",think:`Host bits = 32 − ${p}. Usable hosts = 2 to that power, minus 2.`,why:`32 − ${p} = ${32-p} host bits. 2^${32-p} − 2 = ${c.hosts.toLocaleString()}.`,bad:x=>+x===c.hosts+2?"That's every address. Take away the network ID and the broadcast.":`2^${32-p} = ${swBlk(p).toLocaleString()} addresses. Two of them can't be hosts.`}]}}
+function swPlan(){const base=pick([[192,168,swR(1,250),0],[10,swR(0,250),swR(1,250),0],[172,swR(16,31),swR(1,250),0]]);
+  const ps=pick([[25,26,27,30],[25,26,28,30],[26,27,28,30],[26,27,29,30],[25,27,28,30]]),names=sample(["Engineering","Sales","Warehouse","Guest Wi-Fi","Accounting","Cameras","Voice phones","Support"],3);let off=0;
+  const rows=ps.map((p,i)=>{const n=i===3?2:swR(swBlk(p+1)-1,swBlk(p)-2),r={l:i===3?"WAN link":names[i],n,p,net:off};off+=swBlk(p);return r});const steps=[];
+  steps.push({row:0,q:"Which subnet do you place first?",opts:shuffle(rows.map(r=>r.l)),a:rows[0].l,think:"VLSM packs a block with subnets of different sizes. Always place the one that needs the most hosts first.",why:`${rows[0].l} needs the most hosts (${rows[0].n}). Going largest first keeps every subnet on a clean multiple of its own size.`,bad:x=>`${x} isn't the biggest. Compare the host counts and start with the largest.`});
+  rows.forEach((r,i)=>{const b=swBlk(r.p),start=swIp(base,r.net),next=swIp(base,r.net+b),end=swIp(base,r.net+b-1);
+   steps.push({row:i,q:`<b>${r.l}</b> needs ${r.n} hosts. What block size (total addresses) fits it?`,a:String(b),ph:"number",think:"Add 2 to the host count (network ID and broadcast), then round up to a power of 2: 4, 8, 16, 32, 64, 128.",why:`${r.n} + 2 = ${r.n+2}, and the smallest power of 2 that holds it is ${b}.`,bad:x=>Math.log2(+x)%1!==0?"Block sizes are always powers of 2: 4, 8, 16, 32, 64, 128.":+x<b?`${x} addresses leave only ${Math.max(0,+x-2)} usable hosts, and ${r.l} needs ${r.n}.`:`${x} works but wastes space. A smaller power of 2 still fits ${r.n+2} addresses.`},
+    {row:i,q:`Which prefix has blocks of ${b}?`,a:String(r.p),ph:"e.g. /26",think:"Prefix = 32 − host bits. Host bits is how many times you double 1 to reach the block size.",why:`2^${32-r.p} = ${b}, so there are ${32-r.p} host bits, and 32 − ${32-r.p} = /${r.p}.`,bad:x=>+x===32-r.p?`${32-r.p} is the number of host bits. Subtract it from 32.`:`Anchor on /24 = 256 addresses. Each +1 on the prefix halves it: /25 = 128, /26 = 64, and so on.`},
+    {row:i,q:`What network ID does <b>${r.l}</b> get?`,a:start,ip:1,ph:"network ID",think:i?"Start right after the previous subnet's broadcast address. No gaps.":"The first subnet starts at the beginning of the block you were given.",why:i?`The previous subnet ended at ${swIp(base,r.net-1)}, so ${r.l} starts at ${start}. ${r.net} is a multiple of ${b}, so the boundary is valid.`:`The first subnet takes the start of the block: ${start}.`,bad:()=>i?`Add 1 to the previous broadcast address, ${swIp(base,r.net-1)}.`:`You were given ${base.join(".")}/24. Start at its first address.`},
+    {row:i,done:1,q:`What is the broadcast address of ${start}/${r.p}?`,a:end,ip:1,ph:"IP address",think:"Add the block size to the network ID to find the next subnet, then go back one address.",why:`${start} + ${b} lands on ${next}. One below is ${end}, so usable hosts run ${swIp(base,r.net+1)}–${swIp(base,r.net+b-2)}.`,bad:x=>x===next?"That's where the next subnet starts. The broadcast is one below it.":x===swIp(base,r.net+b-2)?"That's the last usable host. The broadcast is one higher.":`${r.net} + ${b} = ${r.net+b}. Go back one.`})});
+  return {kind:"plan",title:`Split ${base.join(".")}/24`,intro:`You've been given <b>${base.join(".")}/24</b>. Give each group the smallest subnet that fits: ${shuffle(rows).map(r=>`${r.l} (${r.n} hosts)`).join(", ")}.`,base,rows,steps}}
+function swHome(){stopTimer();keyHandler=null;window.scrollTo(0,0);const w=S.sw||{one:0,plan:0};
+  app.innerHTML=`<div class="topline"><button class="back" onclick="labsHub()">← Labs</button></div><h1>🪜 Subnet Walkthrough</h1><p class="sub">Work through a problem one small decision at a time. Each step tells you how to think about it, and a wrong answer tells you what went wrong. There's no timer.</p>
+  <div class="modes" style="margin-top:14px"><button class="mode m2" onclick="swStart('one')"><span class="ic">1 · START HERE</span><h3>Find the subnet</h3><p>Given a host and a prefix, find its network ID, broadcast and usable hosts in 7 steps.<br><span class="mono">${w.one||0} finished</span></p></button>
+  <button class="mode m5" onclick="swStart('plan')"><span class="ic">2 · THEN THIS</span><h3>Build a VLSM plan</h3><p>Split a /24 into four subnets of different sizes and watch the block fill up as you go.<br><span class="mono">${w.plan||0} finished</span></p></button></div>
+  <p class="sub" style="font-size:13px">Comfortable with both? Try the <a href="#" onclick="${SW_PLAN};return false">VLSM Subnet Planner</a> without help, then <a href="#" onclick="sprintIntro();return false">Subnet Sprint</a> against the clock.</p>`}
+function swStart(k){SW=Object.assign(k==="plan"?swPlan():swOne(),{i:0,first:0,xp:0,tries:0,log:[],tip:true});swShow()}
+function swTable(){if(!SW.rows)return "";const at=SW.i,done=SW.rows.map((r,i)=>{const e=SW.steps.findIndex(s=>s.row===i&&s.done);return at>e});let used=0;
+  const bar=SW.rows.map((r,i)=>{if(!done[i])return "";used+=swBlk(r.p);return `<div class="c${i}" style="width:${swBlk(r.p)/2.56}%">${swBlk(r.p)>=32?"/"+r.p:""}</div>`}).join("");
+  return `<div class="swbar" aria-hidden="true">${bar}<div class="free">${256-used} free</div></div><div class="swscroll"><table class="cheat"><tr><th>Subnet</th><th>Hosts</th><th>Network</th><th>Broadcast</th></tr>${SW.rows.map((r,i)=>`<tr><td>${at>0?r.l:"?"}</td><td>${at>0?r.n:"?"}</td><td>${done[i]?swIp(SW.base,r.net)+"/"+r.p:"—"}</td><td>${done[i]?swIp(SW.base,r.net+swBlk(r.p)-1):"—"}</td></tr>`).join("")}</table></div>`}
+function swShow(){window.scrollTo(0,0);const s=SW.steps[SW.i],last=SW.log[SW.log.length-1];
+  app.innerHTML=`<div class="topline"><button class="back" onclick="swHome()">← Walkthrough</button><span class="tag">Obj 1.7</span><span class="counter">Step ${SW.i+1}/${SW.steps.length}</span></div>
+  <h1 style="font-size:24px">${SW.title}</h1><p class="sub">${SW.intro}</p>${swTable()}
+  ${last?`<div class="swstep ${last.ok?"":"no"}"><b>${last.ok?"✔":"→"} ${last.a}</b><br>${last.why}</div>`:""}
+  <div class="card" style="margin-top:14px"><div class="prompt" style="font-size:19px;margin-bottom:10px">${s.q}</div>
+   ${SW.tip?`<div class="swthink">💡 ${s.think}</div>`:""}
+   ${s.opts?`<div class="opts">${s.opts.map((o,i)=>`<button class="opt" onclick="swCheck(${i})"><span class="k">${i+1}</span><span>${o}</span></button>`).join("")}</div>`:`<div class="row" style="margin-top:0"><input class="ans" id="swin" placeholder="${s.ph||""}" autocomplete="off" spellcheck="false" inputmode="decimal"><button class="btn" onclick="swCheck()">Check</button></div>`}
+   <div id="swfb"></div><div class="row" style="margin-top:10px"><button class="toggle" onclick="SW.tip=!SW.tip;swShow()">${SW.tip?"Hide the method":"💡 How do I think about this?"}</button></div></div>
+  ${SW.log.length>1?`<details style="margin-top:12px"><summary class="sub">Your work so far</summary>${SW.log.slice(0,-1).map(l=>`<div class="swstep ${l.ok?"":"no"}"><b>${l.q}</b><br>${l.a} · ${l.why}</div>`).join("")}</details>`:""}`;
+  const el=document.getElementById("swin");if(!s.opts&&el&&el.focus)el.focus();
+  keyHandler=e=>{if(s.opts){const k=+e.key;if(k>=1&&k<=s.opts.length)swCheck(k-1)}else if(e.key==="Enter"){if(e.preventDefault)e.preventDefault();swCheck()}}}
+function swCheck(k){if(!SW||SW.i>=SW.steps.length)return;const s=SW.steps[SW.i];let v;
+  if(s.opts)v=s.opts[k];else{const el=document.getElementById("swin");v=norm(String(el&&el.value||""));if(!v)return;if(swIsIp(v))v=v.split(".").map(Number).join(".")}
+  const fb=document.getElementById("swfb");
+  if(v===s.a)return swNext(SW.tries===0);
+  if(!s.opts&&(s.ip?!swIsIp(v):!/^\d+$/.test(v))){if(fb)fb.innerHTML=`<div class="fb no">${s.ip?"Type a full IPv4 address, like 192.168.1.64.":"Type a whole number."}</div>`;return}
+  SW.tries++;SPX.bad();if(SW.tries>=3)return swNext(false);
+  if(fb)fb.innerHTML=`<div class="fb no"><b class="v">Not yet.</b>${s.bad(v)} <button class="toggle" onclick="swNext(false)">Show me the answer</button></div>`}
+function swNext(ok){const s=SW.steps[SW.i];SW.log.push({q:s.q,a:(s.a.length<3&&/prefix/i.test(s.q)?"/":"")+s.a,why:s.why,ok});SPX.score(ok);if(ok){SW.first++;SW.xp+=5;SPX.good()}
+  SW.tries=0;SW.i++;if(SW.i<SW.steps.length)return swShow();
+  S.sw=S.sw||{one:0,plan:0};S.sw[SW.kind]=(S.sw[SW.kind]||0)+1;qev(typeof addXp==="function"?"lab":"subnet",1);save();hud();const n=SW.steps.length,clean=SW.first===n;if(clean){sfx("perfect");confetti(120)}window.scrollTo(0,0);
+  app.innerHTML=`<div class="topline"><button class="back" onclick="swHome()">← Walkthrough</button><span class="tag">Obj 1.7</span></div><div class="card" style="text-align:center"><p class="sub">${SW.title}</p><div class="big">${SW.first}/${n}</div><p>steps right on the first try</p><p class="mono">+${SW.xp} XP</p>
+  <div class="row" style="justify-content:center"><button class="btn" onclick="swStart('${SW.kind}')">Another one</button><button class="btn ghost" onclick="${SW.kind==="one"?"swStart('plan')":SW_PLAN}">${SW.kind==="one"?"Try a VLSM plan":"Try one without help"}</button></div></div>
+  ${swTable()}<h2>Your work</h2><div class="card">${SW.log.map(l=>`<div class="swstep ${l.ok?"":"no"}"><b>${l.q}</b><br>${l.ok?"✔":"→"} ${l.a} · ${l.why}</div>`).join("")}</div>`;
+  keyHandler=null}
+/* END labs page (generated from engine/labhub.js and engine/walk.js) */
 /* ================= BOOT ================= */
 {const a=audCfg();if(document.body&&document.body.classList)document.body.classList.toggle("nofx",!a.fx);bgSet(a.bg&&a.fx)}
 if("serviceWorker"in navigator&&/^https?:$/.test(location.protocol)&&!window.Capacitor)navigator.serviceWorker.register("../../sw.js").catch(()=>{});

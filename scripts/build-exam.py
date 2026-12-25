@@ -29,6 +29,7 @@ def build(d):
 {FONTS}</style>
 <style>
 {r('engine/forge.css')}
+{r('engine/layout.css')}
 {r('engine/ticketlab.css')}
 </style>
 </head>
@@ -38,7 +39,7 @@ def build(d):
     <div class="logo"><a class="lhome" href="../../index.html" title="All exams">EXAM<span>·</span>FORGE</a> <span class="lsub" onclick="home()" title="This exam's home screen">{e(cfg['badge'])}</span></div>
     <div class="rank"><div id="rank"></div><div class="xpbar"><i id="xpfill"></i></div></div>
     <button id="sync" class="sync local" onclick="saveScreen()" title="Saved on this device only">💾 Device</button>
-    <button id="calcbtn" class="sync" onclick="openCalc()" title="Standard &amp; Subnetting Calculator" aria-label="Calculator">🧮 Calc</button>
+    <button id="calcbtn" class="sync" onclick="openCalc()" title="Standard &amp; Subnetting Calculator" aria-label="Calculator">🧮<span class="hl"> Calc</span></button>
     <button class="sync snd skip" onclick="muNext()" title="Next track" aria-label="Next track">⏭</button><button id="sndbtn" class="sync snd" onclick="fxPanel()" title="Sound &amp; effects"><span class="eq"><i></i><i></i><i></i><i></i></span>🎵</button>
   </header>
   <main id="app"></main>
@@ -58,6 +59,7 @@ def build(d):
 {r('engine/configlab.js')}
 {r('engine/realgear.js')}
 {r('engine/ticketlab.js')}
+{r('engine/labhub.js')}
 {mods}
 {r('engine/subnet.js')}
 {r('engine/sprint.js')}
@@ -96,11 +98,13 @@ def between(path, blocks):
         assert n.count(a) == 1 and n.count(z) == 1, f"{path}: markers for {name}"
         i, j = n.index(a) + len(a), n.index(z); n = n[:i] + body.rstrip("\n") + "\n" + n[j:]
     if n != t: open(path, "w", encoding="utf-8").write(n)
-# the classic Network+ game shares the ticket lab with the website: same screens, same simulator, same tickets
+# the classic Network+ game shares these with the website: the ticket lab (screens, simulator, tickets), the labs page and the phone layout
 tickets = r("content/network-plus-n10-009/07-network-lab.js"); assert tickets.count("EXAM.nlabs=[") == 1
 between(os.path.join(ROOT, "legacy", "netplus-classic", "index.html"), {
+    "shared layout (generated from engine/layout.css)": r("engine/layout.css"),
     "ticket lab styles (generated from engine/ticketlab.css)": r("engine/ticketlab.css"),
     "ticket lab (generated from engine/ticketlab.js, engine/netsim.js and content/network-plus-n10-009/07-network-lab.js)":
-        "\n".join([tickets.replace("EXAM.nlabs=[", "const NL_DATA=["), r("engine/ticketlab.js"), r("engine/netsim.js")])})
+        "\n".join([tickets.replace("EXAM.nlabs=[", "const NL_DATA=["), r("engine/ticketlab.js"), r("engine/netsim.js")]),
+    "labs page (generated from engine/labhub.js and engine/walk.js)": r("engine/labhub.js") + r("engine/walk.js")})
 for d in sys.argv[1:] or sorted(os.path.relpath(p, ROOT) for p in glob.glob(os.path.join(ROOT, "content", "*")) if os.path.isdir(p)):
     build(d)

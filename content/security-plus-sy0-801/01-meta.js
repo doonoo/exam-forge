@@ -2,7 +2,7 @@
 const EXAM={id:"security-plus-sy0-801",key:"secplus-sy0-801-v1",codePrefix:"SECPLUS",title:"Security+",code:"SY0-801",
  tagline:"Unofficial study game for the CompTIA Security+ (SY0-801 V8) exam: security concepts, threats and attacks, architecture, security operations, and governance, risk and compliance.",
  pass:750,questions:90,minutes:90,portObj:"3.2",drillDoms:[1,3,4],toolsTitle:"Security tools & commands",
- labsBlurb:"labs where you set firewall rules, lock down email with SPF/DKIM/DMARC, build an access policy, harden a server, plan backups and recovery, and triage a phishing report.",
+ labsBlurb:"You can also set firewall rules, stop spoofed email with SPF, DKIM and DMARC, plan recovery, sort alerts, and hunt through logs on a Linux server.",
  ranks:["Security Recruit","Log Watcher","Patch Patrol","Threat Hunter","SOC Analyst","Incident Handler","Security Architect","Security+ Legend"],
  domains:{1:["General Security Concepts",16],2:["Threats, Vulnerabilities, and Attacks",24],3:["Security Architecture",19],4:["Security Operations",27],5:["Security Program Management and Oversight",14]},
  objs:[

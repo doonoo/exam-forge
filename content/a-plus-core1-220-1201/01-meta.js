@@ -2,6 +2,7 @@
 const EXAM={id:"aplus-core1-220-1201",key:"aplus1-220-1201-v1",codePrefix:"APLUS1",title:"A+ Core 1",code:"220-1201",
  tagline:"Unofficial study game for the CompTIA A+ Core 1 (220-1201) exam: mobile devices, networking, hardware, virtualization and cloud, and troubleshooting.",
  pass:675,questions:90,minutes:90,portObj:"2.1",drillDoms:[2],
+ labsBlurb:"You can also set up firmware, RAID, a small-office router, phones, printers and virtual machines, and repair PCs from the command line.",
  ranks:["Help Desk Rookie","Bench Tech","Field Tech","Desktop Support","Hardware Pro","Network Wrangler","Senior Technician","A+ Legend"],
  domains:{1:["Mobile Devices",13],2:["Networking",23],3:["Hardware",25],4:["Virtualization and Cloud Computing",11],5:["Hardware and Network Troubleshooting",28]},
  objs:[

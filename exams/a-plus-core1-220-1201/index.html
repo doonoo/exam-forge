@@ -579,6 +579,36 @@ html.light .calckey.eq{color:#fff}
   .scbin{font-size:10.5px}
 }
 
+/* shared by every exam page and by the classic Network+ game: the labs page, the subnet walkthrough and the phone layout */
+.scen .tag{white-space:nowrap}
+.lhero{border-color:var(--accent);background:linear-gradient(135deg,rgba(62,230,196,.12),rgba(90,169,255,.08)),var(--panel);margin:14px 0 18px}
+.lhero h2{margin:0 0 4px;font-size:22px}.lhero .row{margin-top:14px}
+.lhero .bar{height:8px;background:var(--line);border-radius:5px;overflow:hidden;margin:12px 0 6px}.lhero .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.lhnum{font-size:13px;margin:0 0 8px;color:var(--muted)}
+.lhgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:10px;margin-top:10px}.lhgrid .scen{width:100%}.lhgrid .scen>div{min-width:0}
+/* a long list fades in at once instead of row by row */
+#app.anim .lhgrid .scen{animation-delay:calc(min(var(--i,0),12)*22ms + .05s)}@media (prefers-reduced-motion:reduce){#app.anim .scen{animation:none}}
+/* subnet walkthrough */
+.swbar{display:flex;height:34px;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:10px 0 4px;background:var(--panel2)}
+.swbar>div{display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:11px;color:#06121f;overflow:hidden;white-space:nowrap}
+.swbar .c0{background:#3ee6c4}.swbar .c1{background:#5aa9ff}.swbar .c2{background:#ffb547}.swbar .c3{background:#c79bff}.swbar .free{color:var(--muted);flex:1}
+.swscroll{overflow-x:auto}.swstep{border-left:3px solid var(--green);padding:4px 0 4px 12px;margin:10px 0;font-size:14px}.swstep.no{border-color:var(--amber)}
+.swthink{border:1px dashed var(--line);border-radius:10px;padding:10px 12px;font-size:14px;margin:0 0 12px}
+#toast:empty{display:none}
+/* stacked blocks keep their distance */
+#app>.modes+.sub{margin-top:14px}
+#app>.card+.card,#app>.card+.lbscreen,#app>.card+.lbtabs,#app>.chips+.card,#app>.chips+.lbscreen,#app>.card+.chips,#app>.sub+.card{margin-top:14px}
+/* phones: the top bar is one line with a slim rank line under it, home tiles sit side by side, tools are icons, and a prompt gets its own line */
+@media (max-width:560px){
+header.hud{gap:8px 7px;padding:9px 12px 10px;margin-bottom:14px}.hud .hl,.bmbtn .hl,.qt .hl,.hud .skip,.hud .snd .eq{display:none}.hud .playing{border-color:var(--accent)}
+.hud .rank{display:flex;align-items:center;gap:12px;font-size:12px}.hud #rank{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hud .xpbar{flex:1 0 64px;width:auto;margin:0}
+.mission{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.mcard{padding:10px}.mh{font-size:11px;letter-spacing:0;white-space:nowrap}.mbig{font-size:21px;line-height:1.2}.mbig span{font-size:12px}.ms{font-size:12px}.ms .sub{display:none}
+.topline{gap:8px}.topline .bmbtn{padding:5px 9px;font-size:13px}
+.clin #tprompt{flex-basis:100%;font-size:12px;color:var(--accent);overflow-wrap:anywhere}
+.lbscreen{padding:10px}.lbscreen .nlterm{padding:10px 11px;font-size:11.5px}.nlin .btn{padding:11px 16px}
+.lhdoms .lhdn{display:none}.lhdoms .on .lhdn{display:inline}
+}
+
 /* ticket lab: the map, the working panel and the debrief. Shared by every simulated world */
 .nwtop{margin:14px 0 6px}
 .nwsteps{margin:0 0 6px}.nwstep{margin:0 0 12px;font-size:14px}
@@ -616,6 +646,7 @@ html.light .calckey.eq{color:#fff}
 .nwtabs{display:flex;gap:20px;border-bottom:1px solid var(--line);margin-top:10px}.nwtabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);padding:8px 0;margin-bottom:-1px;font-size:15px}.nwtabs button.on{color:var(--text);border-color:var(--accent);font-weight:600}
 .nwpane{padding-top:14px}
 .nwterm.nlterm{height:auto;min-height:104px;max-height:340px}.nwterm.wide{white-space:pre;overflow-x:auto}.nwterm .dim{color:#8a98b4;white-space:pre-wrap}
+.nwh{display:block;padding-left:min(var(--h),45%);text-indent:calc(-1*min(var(--h),45%))}.wide .nwh{padding-left:0;text-indent:0}
 .nwin{margin-top:10px}.nwin label{display:block;font-size:13px;color:var(--accent);margin-bottom:4px;overflow-wrap:anywhere}
 .nwinr{display:flex;gap:8px;align-items:flex-end}.nwinr .ans{display:block;flex:1;width:auto;min-width:0;font:400 16px/1.5 var(--mono);background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;resize:none;padding:8px 12px;outline:none}.nwinr .ans:focus{border-color:var(--accent)}.nwinr .ans::placeholder{color:var(--muted);opacity:1}.nwinr .btn{padding:10px 18px}
 .nwchips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.nwchips button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 11px;font-size:13.5px;text-align:left}.nwchips button:hover{border-color:var(--accent2)}.nwchips .cmd{font-family:var(--mono);font-size:12.5px}
@@ -651,7 +682,7 @@ html.light .nwterm .dim{color:#8a98b4}
     <div class="logo"><a class="lhome" href="../../index.html" title="All exams">EXAM<span>·</span>FORGE</a> <span class="lsub" onclick="home()" title="This exam's home screen">220-1201</span></div>
     <div class="rank"><div id="rank"></div><div class="xpbar"><i id="xpfill"></i></div></div>
     <button id="sync" class="sync local" onclick="saveScreen()" title="Saved on this device only">💾 Device</button>
-    <button id="calcbtn" class="sync" onclick="openCalc()" title="Standard &amp; Subnetting Calculator" aria-label="Calculator">🧮 Calc</button>
+    <button id="calcbtn" class="sync" onclick="openCalc()" title="Standard &amp; Subnetting Calculator" aria-label="Calculator">🧮<span class="hl"> Calc</span></button>
     <button class="sync snd skip" onclick="muNext()" title="Next track" aria-label="Next track">⏭</button><button id="sndbtn" class="sync snd" onclick="fxPanel()" title="Sound &amp; effects"><span class="eq"><i></i><i></i><i></i><i></i></span>🎵</button>
   </header>
   <main id="app"></main>
@@ -664,6 +695,7 @@ html.light .nwterm .dim{color:#8a98b4}
 const EXAM={id:"aplus-core1-220-1201",key:"aplus1-220-1201-v1",codePrefix:"APLUS1",title:"A+ Core 1",code:"220-1201",
  tagline:"Unofficial study game for the CompTIA A+ Core 1 (220-1201) exam: mobile devices, networking, hardware, virtualization and cloud, and troubleshooting.",
  pass:675,questions:90,minutes:90,portObj:"2.1",drillDoms:[2],
+ labsBlurb:"You can also set up firmware, RAID, a small-office router, phones, printers and virtual machines, and repair PCs from the command line.",
  ranks:["Help Desk Rookie","Bench Tech","Field Tech","Desktop Support","Hardware Pro","Network Wrangler","Senior Technician","A+ Legend"],
  domains:{1:["Mobile Devices",13],2:["Networking",23],3:["Hardware",25],4:["Virtualization and Cloud Computing",11],5:["Hardware and Network Troubleshooting",28]},
  objs:[
@@ -5234,7 +5266,8 @@ const isBm=k=>!!(S.bm&&S.bm[k]);
 const markSeen=q=>{if(canBm(q)){S.seen=S.seen||{};S.seen[q.key]=1}};
 const seenCount=()=>WRITTEN.filter(q=>S.seen&&S.seen[q.key]).length;
 const bmCount=()=>WRITTEN.filter(q=>S.bm&&S.bm[q.key]).length;
-function toggleBookmark(key,btnId){if(!/^q\d+$/.test(key||""))return;S.bm=S.bm||{};if(S.bm[key])delete S.bm[key];else S.bm[key]=Date.now();save();const on=isBm(key);const b=document.getElementById(btnId||"bmbtn");if(b){b.textContent=on?"★ Saved":"☆ Save";if(b.classList)b.classList.toggle("on",on)}}
+const bmLabel=on=>on?`★<span class="hl"> Saved</span>`:`☆<span class="hl"> Save</span>`;
+function toggleBookmark(key,btnId){if(!/^q\d+$/.test(key||""))return;S.bm=S.bm||{};if(S.bm[key])delete S.bm[key];else S.bm[key]=Date.now();save();const on=isBm(key);const b=document.getElementById(btnId||"bmbtn");if(b){b.innerHTML=bmLabel(on);if(b.classList)b.classList.toggle("on",on)}}
 function mk(base){const cs=[].concat(base.c),all=shuffle(cs.concat(base.w));const ix=all.map(o=>cs.includes(o)?1:0);
   return Object.assign({},base,{opts:all,cs:all.map((o,i)=>ix[i]?i:-1).filter(i=>i>=0),multi:cs.length>1,d:domOf(base.obj),answered:false,sel:[],strike:[]})}
 function genPort(){const p=pick(EXAM.ports);const rev=Math.random()<.5;const others=sample(EXAM.ports.filter(x=>x!==p&&x[2]!==p[2]&&x[0]!==p[0]),3);
@@ -5361,8 +5394,8 @@ function toggleStrike(i,ev){
   const sb=document.getElementById("st"+i);if(sb&&sb.classList)sb.classList.toggle("on",on);
   if(R.kind==="mock")saveMock();
 }
-function bmBtnHtml(q){return canBm(q)?`<button type="button" class="bmbtn ${isBm(q.key)?"on":""}" id="bmbtn" onclick="toggleBookmark('${q.key}','bmbtn')" title="Bookmark question">${isBm(q.key)?"★ Saved":"☆ Save"}</button>`:""}
-function scratchpadBtn(){return `<button type="button" class="bmbtn ${R&&R.padOpen?"on":""}" id="padbtn" onclick="toggleScratchpad()" title="Toggle scratchpad">📝 Notes</button>`}
+function bmBtnHtml(q){return canBm(q)?`<button type="button" class="bmbtn ${isBm(q.key)?"on":""}" id="bmbtn" onclick="toggleBookmark('${q.key}','bmbtn')" title="Bookmark question" aria-label="Save this question">${bmLabel(isBm(q.key))}</button>`:""}
+function scratchpadBtn(){return `<button type="button" class="bmbtn ${R&&R.padOpen?"on":""}" id="padbtn" onclick="toggleScratchpad()" title="Toggle scratchpad" aria-label="Notes">📝<span class="hl"> Notes</span></button>`}
 function scratchpadHtml(){return `<div id="scratchpad" class="card scratchpad" style="${R&&R.padOpen?"":"display:none"}"><div class="row" style="margin:0;justify-content:space-between"><b>📝 Scratchpad</b><button type="button" class="bmbtn sm" onclick="clearScratchpad()">Clear</button></div><div class="sub" style="font-size:12px">Subnetting math, CIDR blocks, port notes, or elimination notes…</div><textarea id="padtxt" class="ans" rows="4" placeholder="Type notes here (shortcuts pause while typing)…" oninput="setScratchpad(this.value)">${esc(R&&R.notes||"")}</textarea></div>`}
 function toggleScratchpad(){if(!R)return;R.padOpen=!R.padOpen;const el=document.getElementById("scratchpad");if(el)el.style.display=R.padOpen?"":"none";const b=document.getElementById("padbtn");if(b&&b.classList)b.classList.toggle("on",R.padOpen);if(R.padOpen){const t=document.getElementById("padtxt");if(t&&t.focus)t.focus()}}
 function setScratchpad(v){if(!R)return;R.notes=String(v==null?"":v);if(R.kind==="mock")saveMock()}
@@ -5487,7 +5520,7 @@ function moreMisses(limit){
 }
 function missedHtml(missed,limit){
   const html=missed.slice(0,limit).map(q=>q.pbq?`<div class="miss"><div class="q"><span class="tag">Obj ${q.obj}</span><span class="tag hardtag">PBQ</span> ${esc(q.s.title)}: ${Math.round((q.credit||0)*100)}% credit</div><table class="cheat">${(q.rowRes||[]).map(r=>`<tr><td>${r.l}</td><td style="color:${r.good?"var(--green)":"var(--red)"}">${r.good?"✔":"✘"} ${esc(r.mine)}</td><td>${r.good?"":"✔ "+esc(r.ans)}</td></tr>`).join("")}</table>${q.lab?labSolHtml(q.L):""}<div class="row"><button class="btn ghost" onclick="${q.lab?`startLab('${q.L.id}')`:`startSim('${q.s.id}')`}">${q.lab?"Practice this lab →":"Practice this sim →"}</button></div></div>`
-    :`<div class="miss"><div class="q"><span class="tag">Obj ${q.obj}</span>${canBm(q)?`<button type="button" class="bmbtn sm ${isBm(q.key)?"on":""}" id="bm_${q.key}" onclick="toggleBookmark('${q.key}','bm_${q.key}')">${isBm(q.key)?"★ Saved":"☆ Save"}</button>`:""} ${q.prompt}</div>${q.exhibit?`<div class="log exhibit" style="margin:6px 0">${q.exhibit}</div>`:""}<div class="a">✔ ${[].concat(q.c).join(" + ")}</div>${q.pick&&q.pick.length?`<div class="sub">You chose: ${q.pick.map(i=>q.opts[i]).join(" + ")}</div>`:`<div class="sub">${R.nav?"Not answered":"Time ran out"}</div>`}<div class="sub" style="margin-top:4px">${q.ex}</div></div>`).join("");
+    :`<div class="miss"><div class="q"><span class="tag">Obj ${q.obj}</span>${canBm(q)?`<button type="button" class="bmbtn sm ${isBm(q.key)?"on":""}" id="bm_${q.key}" onclick="toggleBookmark('${q.key}','bm_${q.key}')">${bmLabel(isBm(q.key))}</button>`:""} ${q.prompt}</div>${q.exhibit?`<div class="log exhibit" style="margin:6px 0">${q.exhibit}</div>`:""}<div class="a">✔ ${[].concat(q.c).join(" + ")}</div>${q.pick&&q.pick.length?`<div class="sub">You chose: ${q.pick.map(i=>q.opts[i]).join(" + ")}</div>`:`<div class="sub">${R.nav?"Not answered":"Time ran out"}</div>`}<div class="sub" style="margin-top:4px">${q.ex}</div></div>`).join("");
   return html+(missed.length>limit?`<button class="btn ghost" onclick="moreMisses(${limit+40})">Show more (${missed.length-limit} left)</button>`:"");
 }
 const scaled=p=>Math.max(100,Math.min(900,Math.round((100+8*p)/10)*10));
@@ -5672,7 +5705,7 @@ function home(){stopTimer();keyHandler=null;R=null;window.scrollTo(0,0);const r=
    <button class="mode m3" onclick="fcHome()"><span class="ic">🃏 CARDS</span><h3>Flashcards</h3><p>${Object.values(decks()).map(d=>d.t).join(", ")} with spaced repetition.</p></button></div>
   <h2>🎯 Practice</h2><div class="modes">
    <button class="mode" onclick="practiceSetup()"><span class="ic">🎯 PRACTICE</span><h3>Practice Questions</h3><p>${WRITTEN.length} original questions, untimed, with every answer explained. Filter by domain or objective.</p></button>
-   ${(EXAM.labs||[]).length?`<button class="mode" onclick="labList()"><span class="ic">🛠️ LABS</span><h3>Hands-On Labs</h3><p>${EXAM.labs.length} ${EXAM.labsBlurb||"labs where you configure firmware, routers, phones, printers, VMs and RAID like on the job."}</p></button>`:""}
+   ${(EXAM.labs||[]).length?`<button class="mode" onclick="labList()"><span class="ic">🛠️ LABS</span><h3>Hands-On Labs</h3><p>${EXAM.labsBlurb||""}</p></button>`:""}
    ${(EXAM.cases||[]).length?`<button class="mode m3" onclick="caseList()"><span class="ic">🕵️ CASES</span><h3>Troubleshooting Cases</h3><p>${EXAM.cases.length} tickets you work one decision at a time, with feedback on every choice.</p></button>`:""}
    <button class="mode m2" onclick="simList()"><span class="ic">🧪 PBQ</span><h3>Sim Lab</h3><p>${EXAM.sims.length} performance-based matching tasks.</p></button>
    <button class="mode m3" onclick="startRound('review')" ${S.miss.length?"":"disabled"}><span class="ic">🩹 REVIEW</span><h3>Review Mistakes</h3><p>${S.miss.length?`${missDueN()} due · ${S.miss.length} in the pile`:"Nothing yet."} Missed questions come back after 1 day, then 3 days.</p></button></div>
@@ -5982,21 +6015,24 @@ function labRender(){if(LCTX&&LCTX.mock)showNavQ();else labScreen()}
 function labStars(n){return "★".repeat(n)+"☆".repeat(3-n)}
 function labSolHtml(L){if(L.term)return `<div class="card lesson" style="margin-top:8px"><b>🔑 Solution</b><pre class="mono" style="white-space:pre-wrap;margin:8px 0">${L.solution.map(x=>x==="@elevate"?"(open an elevated prompt: Run as administrator)":esc(x)).join("\n")}</pre>${L.wrap?`<p class="sub">${L.wrap}</p>`:""}</div>`;const F=labFields(L);return `<div class="card lesson" style="margin-top:8px"><b>🔑 Solution</b><ul>${L.solution.map(([id,v])=>{const f=F.find(x=>x.id===id)||{label:id,panel:""};const shown=f.type==="toggle"?(v?(f.on||"Enabled"):(f.off||"Disabled")):(optL((f.opts||[]).find(o=>optV(o)===v)||v)||v);return `<li>${esc(f.panel)} › ${f.label}: <b class="mono">${esc(shown)}</b></li>`}).join("")}</ul>${L.wrap?`<p class="sub">${L.wrap}</p>`:""}</div>`}
 
-/* ---------- lab hub + standalone runner ---------- */
-/* lab types that other modules add (Config Lab, Network Lab, subnetting, VLSM) */
-function labToolList(){const T=[];const n=k=>typeof window[k]!=="undefined";
-  if(typeof CL_LABS!=="undefined"&&CL_LABS.length)T.push({ic:"⌨️ CONFIG LAB",t:"Config Lab",d:`${CL_LABS.length} labs where you type real switch, router, wireless, cloud and DNS commands.`,go:"clHome()",m:`${CL_LABS.filter(l=>S.clab[l.id]).length}/${CL_LABS.length} cleared`});
-  if(typeof NL_SCEN!=="undefined"&&NL_SCEN.length)T.push({ic:"🖧 NETWORK LAB",t:"Network Lab",d:`${NL_SCEN.length} tickets: click devices, run commands, find the fault and pick the fix.`,go:"nlHome()",m:`${NL_SCEN.filter(s=>S.nlab[s.id]).length}/${NL_SCEN.length} solved`});
-  if(EXAM.subnet){T.push({ic:"🧮 SUBNETTING",t:"Subnetting Trainer",d:"Typed-answer IPv4 problems: network, broadcast, host ranges, masks and prefixes, with worked explanations.",go:"startSubnet()",m:`Best streak ${S.snBest||0}`});
-    T.push({ic:"🗺️ VLSM",t:"VLSM Subnet Planner",d:"Carve a /24 into subnets for real departments: pick each prefix and type each network ID.",go:"vlsmStart()",m:`Best ${S.vlsmBest||0}/4`});
-    T.push({ic:"⏱️ SPRINT",t:"Subnet Sprint",d:"90 seconds against the clock: block sizes, masks, network and broadcast IDs, and VLSM sizing and placement, with the magic-number method shown on every miss.",go:"sprintIntro()",m:`Best ${S.spBest||0}`})}return T}
-function labTools(){const T=labToolList();return T.length?`<div class="modes">${T.map(x=>`<button class="mode" onclick="${x.go}"><span class="ic">${x.ic}</span><h3>${x.t}</h3><p>${x.d}<br><span class="mono">${x.m}</span></p></button>`).join("")}</div>`:""}
-function labList(){stopTimer();keyHandler=null;LCTX=null;window.scrollTo(0,0);const done=LABS.filter(L=>S.labs[L.id]).length;
-  const tbfList=typeof TBF_LABS!=="undefined"?TBF_LABS:[];
-  const tbfHtml=tbfList.length?`<h2>🔥 Break/Fix tickets</h2><p class="sub">Something that used to work is broken. You get only the symptom and a terminal: diagnose the fault before changing anything, fix only that, then explain the root cause in your own words and name it to close the ticket. Each run picks a random fault.</p>${S.bfWhy&&S.bfWhy.n?`<p class="mono" style="font-size:13px">📝 ${S.bfWhy.n} explanation${S.bfWhy.n===1?"":"s"} written · ${Math.round(100*S.bfWhy.hit/Math.max(1,S.bfWhy.tot))}% of key points · ${S.bfWhy.full} complete · self-check ✅${S.bfWhy.self.y} 🟡${S.bfWhy.self.p} ❌${S.bfWhy.self.n}</p>`:""}<div class="slist">${tbfList.map(x=>{const b=(S.tbf||{})[x.id],rg=(S.tbfReal||{})[x.id];return `<button class="scen" onclick="tbfStart('${x.id}')"><div><div class="t">${x.icon||"🔥"} ${esc(x.title)} <span class="tag">Obj ${x.obj}</span></div><div class="d">${esc(x.tag)} · ${x.faults.length} possible faults</div></div><span class="badge ${b?"done":""}">${b?labStars(b.stars):"new"}${rg?" ⚙":""}</span></button>`}).join("")}</div>`:"";
-  app.innerHTML=`<div class="topline"><button class="back" onclick="home()">← Home</button>${LABS.length?`<span class="counter">${done}/${LABS.length} finished</span>`:""}</div><h1>🛠️ Hands-On Labs</h1>
-  <p class="sub">Hands-on practice like you would do on the job. Each lab is checked against its requirements. ★★★ = solved without hints, ★★ = used a hint, ★ = looked at the solution. ${LABS.length?" One lab also appears as a PBQ in every mock exam.":""}</p>
-  ${tbfHtml}${labTools()}${Object.keys(DOMS).map(d=>{const ls=LABS.filter(L=>String(domOf(L.obj))===d);return ls.length?`<h2>${d}.0 ${DOMS[d][0]}</h2><div class="modes">${ls.map(L=>`<button class="mode" onclick="startLab('${L.id}')"><span class="ic">${L.icon||"🛠️"} OBJ ${L.obj}</span><h3>${esc(L.title)}</h3><p>${S.labs[L.id]?`<span style="color:var(--amber)">${labStars(S.labs[L.id].stars)}</span> · `:""}${L.tasks.length} requirements</p></button>`).join("")}</div>`:""}).join("")}`}
+/* ---------- the labs page (engine/labhub.js draws it) + standalone runner ---------- */
+const LAB_ICONS={"1.3":"☁️","1.8":"🔢","2.1":"🧭","2.2":"🔀","2.3":"📶","3.2":"📈","3.4":"📇","3.5":"🔑","4.1":"🔑","4.3":"🛡️"};   /* Config Labs have no icon of their own */
+function labItems(){/* every lab except the ticket lab, as rows for the labs page */
+  const I=[],stars=b=>b?b.stars:0,bare=t=>esc(t).replace(/^(Command Line|Linux Terminal|Terminal|PBQ): /,""),faults=x=>`${x.tag.replace(/^Break\/Fix · (.)/,(m,c)=>c.toUpperCase())} · ${x.faults.length} possible faults`;
+  if(typeof TBF_LABS!=="undefined")TBF_LABS.forEach(x=>I.push({k:"fix",ic:x.icon||"🔥",t:esc(x.title),obj:x.obj,sub:esc(faults(x)),go:`tbfStart('${x.id}')`,n:stars(S.tbf[x.id]),real:S.tbfReal[x.id]}));
+  if(typeof CL_LABS!=="undefined")CL_LABS.forEach(x=>I.push({k:x.bf?"fix":"cli",ic:x.bf?"🔥":LAB_ICONS[x.obj]||"⌨️",t:x.title,obj:x.obj,sub:x.bf?faults(x):x.tag,go:`clStart('${x.id}')`,n:stars(S.clab[x.id]),real:S.clabReal[x.id]}));
+  LABS.forEach(L=>I.push({k:L.term?"cli":"set",ic:L.icon||"🛠️",t:bare(L.title),obj:L.obj,sub:`${L.term?(L.term==="win"?"Command Prompt":"Linux terminal")+" · ":""}${L.tasks.length} requirements`,go:`startLab('${L.id}')`,n:stars(S.labs[L.id])}));
+  if(EXAM.subnet)I.push(
+    {k:"sub",ic:"🪜",t:"Subnet Walkthrough",obj:"1.7",sub:"One small decision at a time, with the reason for each. Start here if subnetting feels confusing.",go:"swHome()",m:`${S.sw.one+S.sw.plan} finished`},
+    {k:"sub",ic:"🧮",t:"Subnetting Trainer",obj:"1.7",sub:"Endless problems: network, broadcast, host ranges, masks and prefixes, with worked explanations.",go:"startSubnet()",m:`streak ${S.snBest||0}`},
+    {k:"sub",ic:"🗺️",t:"VLSM Subnet Planner",obj:"1.7",sub:"Carve a /24 into subnets for real departments: pick each prefix and type each network ID.",go:"vlsmStart()",m:`best ${S.vlsmBest||0}/4`},
+    {k:"sub",ic:"⏱️",t:"Subnet Sprint",obj:"1.7",sub:"90 seconds against the clock. Every miss shows the magic-number method.",go:"sprintIntro()",m:`best ${S.spBest||0}`});
+  return I}
+function labNotes(){const w=S.bfWhy||{},N={};
+  if(w.n)N.fix=`<p class="mono lhnum">📝 ${w.n} explanation${w.n===1?"":"s"} written · ${Math.round(100*w.hit/Math.max(1,w.tot))}% of key points · ${w.full} complete · self-check ✅${w.self.y} 🟡${w.self.p} ❌${w.self.n}</p>`;
+  if(typeof CL_LABS!=="undefined"&&CL_LABS.length)N.cli=`<p class="sub">Switches and routers take Cisco-style commands, and short forms like <code>conf t</code> work. Type <code>?</code> any time. <b>⚙&nbsp;Real-gear mode is ${S.clReal?"on":"off"}:</b> ${S.clReal?"no live checkmarks, and you submit when you think you're done.":"turn it on to work without live checkmarks, like on a real console."} <button class="toggle" onclick="clToggleReal()">${S.clReal?"Turn off":"Turn on"}</button></p>`;
+  return N}
+function labList(){LCTX=null;labHub({items:labItems(),doms:Object.keys(DOMS).map(d=>[d,DOMS[d][0]]),note:labNotes()})}
 function startLab(id){const L=labById(id);if(!L)return labList();stopTimer();LB={L,st:labState(L),tab:0,used:0,hint:0,checked:false,msg:""};LCTX=LB;window.scrollTo(0,0);labScreen()}
 function labScreen(){const c=LB;if(!c)return labList();const L=c.L,res=c.checked?labChecks(L,c.st):null;
   app.innerHTML=`<div class="topline"><button class="back" onclick="labList()">← Labs</button><span class="tag">Obj ${L.obj}</span>${S.labs[L.id]?`<span class="tag" style="color:var(--amber)">${labStars(S.labs[L.id].stars)}</span>`:""}</div>
@@ -6041,7 +6077,7 @@ const _endRoundLab=finishRound;finishRound=function(){_endRoundLab();if(!R)retur
 function termHtml(c){const L=c.L,st=c.st;return `<div class="lbscreen"><div class="lbdev">${L.device}</div>
   ${L.term==="win"&&L.elev?`<div class="row" style="margin:0 0 8px"><button class="btn ghost" onclick="termElevate()">${st.admin?"🛡️ Elevated (Administrator) · open a normal prompt":"🛡️ Open an elevated prompt (Run as administrator)"}</button></div>`:""}
   <div class="nlterm" id="tterm">${(st.log||[]).map(x=>`<div class="e">${x}</div>`).join("")||`<div class="e sub">Type a command and press Enter. Type ${L.term==="win"?"help, or a command followed by /?":"help or man &lt;command&gt;"} for help.</div>`}</div>
-  <div class="nlin clin"><span class="mono" id="tprompt">${esc(termPrompt(st))}</span><input id="tcmd" class="ans" placeholder="type a command" autocomplete="off" autocapitalize="off" spellcheck="false" onkeydown="termKey(event)"></div></div>`}
+  <div class="nlin clin"><span class="mono" id="tprompt">${esc(termPrompt(st))}</span><input id="tcmd" class="ans" placeholder="type a command" autocomplete="off" autocapitalize="off" spellcheck="false" onkeydown="termKey(event)"><button class="btn" onclick="termRun()">Run</button></div></div>`}
 function termLog(st,line,out,prompt){if(/^(cls|clear)$/i.test(line.trim()))return;st.log=st.log||[];st.log.push(`<span class="pr">${esc(prompt)} ${esc(line)}</span>${out?"\n"+esc(out):""}`);if(st.log.length>80)st.log=st.log.slice(-80)}
 function termElevate(){const c=LCTX;if(!c||(c.mock&&roundClosed()))return;const st=c.st;st.admin=!st.admin;if(st.admin){st.cwd="C:\\Windows\\system32";st.log=[`<span class="sub">— Administrator: Command Prompt (elevated) —</span>`]}else{st.cwd=st.home||"C:\\Users\\"+String(st.user).split("\\").pop();st.log=[`<span class="sub">— Command Prompt (standard user) —</span>`]}
   if(c.mock){c.touched=true;if(typeof saveMock==="function")saveMock()}labRender();termFocus()}
@@ -6328,7 +6364,7 @@ function clStart(id){const L=CL_LABS.find(x=>x.id===id);const devs=L.init();devs
 function clSetDev(i,silent){CL.dev=i;const d=CL.devs[i];CL.mode=d.kind==="ios"?(d.startMode||"exec"):"top";CL.ctx=null;if(!silent)clShow()}
 function clChecks(){return CL.L.tasks.map(([t,f])=>{let ok=false;try{ok=!!f(CL.devs)}catch(e){ok=false}return [t,ok]})}
 function clShow(){window.scrollTo(0,0);const L=CL.L,ch=clChecks();
-  app.innerHTML=`<div class="topline"><button class="back" onclick="clHome()">← Config Lab</button><span class="tag">Obj ${L.obj}</span><span class="tag">${L.tag}</span><span class="counter" id="clcount">${ch.filter(x=>x[1]).length}/${ch.length} done</span></div>
+  app.innerHTML=`<div class="topline"><button class="back" onclick="labsHub()">← Labs</button><span class="tag">Obj ${L.obj}</span><span class="tag">${L.tag}</span><span class="counter" id="clcount">${ch.filter(x=>x[1]).length}/${ch.length} done</span></div>
   <div class="ticket"><div class="h">TASK · ${L.title.toUpperCase()}</div>${L.brief}</div>
   ${CL.devs.length>1?`<div class="row" style="margin:0 0 6px">${CL.devs.map((d,i)=>`<button class="cldev ${i===CL.dev?"on":""}" onclick="clSetDev(${i})">${d.kind==="ios"?"🖥️":d.kind==="wlc"?"📶":d.kind==="cloud"?"☁️":"🗂️"} ${d.name}</button>`).join("")}</div>`:""}
   <div class="nlterm" id="clterm">${(CL.log[CL.dev]||[]).map(x=>`<div class="e">${x}</div>`).join("")}</div>
@@ -6353,10 +6389,7 @@ function clFinish(){CL.done=true;const L=CL.L,stars=CL.sol?1:CL.hint>=0?2:3,prev
    <p>${stars===3?"Lab complete with no hints and no solution. Mix in practice questions on this objective to lock it in.":stars===2?"Done with a hint. Replay it without one for 3 stars.":"Done with the solution shown. Replay it from memory for 3 stars."}</p><p class="mono">+${xp} XP · ${CL.cmds} commands</p>
    <div class="lesson" style="text-align:left">${L.wrap}</div>
    <div class="row" style="justify-content:center"><button class="btn" onclick="clHome()">More config labs</button><button class="btn ghost" onclick="clStart('${L.id}')">Replay</button></div></div>`}
-function clHome(){stopTimer();keyHandler=null;window.scrollTo(0,0);const groups=[["Routing & switching",["2.1","2.2"]],["Security",["4.1","4.2","4.3"]],["Wireless",["2.3"]],["Services & cloud",["1.3","1.8","3.4"]],["Management & monitoring",["3.2","3.5"]]];
-  app.innerHTML=`<div class="topline"><button class="back" onclick="labsHub()">← Labs</button></div><h1>⌨️ Config Lab</h1>
-  <p class="sub">Type real commands to build or fix a configuration. The task list ticks off live as each requirement is met. Switches and routers use Cisco IOS-style commands (abbreviations like <code>conf t</code> and <code>int gi0/3</code> work). The wireless, cloud and DNS consoles use simple vendor-neutral commands. Type <code>?</code> any time.</p>
-  ${groups.map(([g,objs])=>{const l=CL_LABS.filter(x=>objs.includes(x.obj));return `<h2>${g}</h2><div class="slist">${l.map(x=>{const b=S.clab[x.id];return `<button class="scen" onclick="clStart('${x.id}')"><div><div class="t">${x.title} <span class="tag">Obj ${x.obj}</span></div><div class="d">${x.tag}</div></div><span class="badge ${b?"done":""}">${b?"★".repeat(b.stars)+"☆".repeat(3-b.stars):"new"}</span></button>`}).join("")}</div>`}).join("")}`}
+function clHome(){labsHub();nwGo("lh_cli")}   /* the Config Labs are a section of the labs page */
 
 
 /* ---------- extensions: MORE CONFIG LABS (NAT/PAT, STP root, router-on-a-stick, FHRP) =================
@@ -6572,7 +6605,7 @@ function rgHelp(d,pre){const words=pre.trim()?pre.trim().split(/\s+/):[];const t
 
 /* ---------- screens ---------- */
 clShow=function(){window.scrollTo(0,0);const L=CL.L;if(CL.real==null)CL.real=!!(S.clReal||L.bf);const real=CL.real,ch=clChecks();
-  app.innerHTML=`<div class="topline"><button class="back" onclick="clHome()">← Config Lab</button><span class="tag">Obj ${L.obj}</span><span class="tag">${L.tag}</span>${real?`<span class="tag" style="color:var(--amber)">⚙ REAL GEAR</span>`:`<span class="counter" id="clcount">${ch.filter(x=>x[1]).length}/${ch.length} done</span>`}</div>
+  app.innerHTML=`<div class="topline"><button class="back" onclick="labsHub()">← Labs</button><span class="tag">Obj ${L.obj}</span><span class="tag">${L.tag}</span>${real?`<span class="tag" style="color:var(--amber)">⚙ REAL GEAR</span>`:`<span class="counter" id="clcount">${ch.filter(x=>x[1]).length}/${ch.length} done</span>`}</div>
   <div class="ticket"><div class="h">${L.bf?"TICKET":"TASK"} · ${L.title.toUpperCase()}</div>${L.brief}</div>
   ${real?`<p class="sub" style="font-size:12px">Real-gear rules: no checkmarks while you work, IOS-style errors, and <code>?</code> works like on a real switch (try <code>show ?</code> or <code>interface gi0/1 ?</code>). Prove your fix with show commands, then press <b>${L.bf?"Close ticket":"Submit"}</b>.${L.bf?" Look before you touch: run the show command that proves the fault <i>before</i> you change config, and be ready to explain the root cause in your own words when you close.":""}</p>`:""}
   ${CL.devs.length>1?`<div class="row" style="margin:0 0 6px">${CL.devs.map((d,i)=>`<button class="cldev ${i===CL.dev?"on":""}" onclick="clSetDev(${i})">${d.kind==="ios"?"🖥️":d.kind==="wlc"?"📶":d.kind==="cloud"?"☁️":"🗂️"} ${d.name}</button>`).join("")}</div>`:""}
@@ -6599,16 +6632,7 @@ function clReveal(){if(!CL)return;CL.reveal=true;CL.hint=Math.max(CL.hint,0);con
   let extra="";if(clean){const first=!S.clabReal[L.id];S.clabReal[L.id]=Date.now();if(first){addXp(20);extra=" · +20 XP real-gear bonus"}
     if(Object.keys(S.clabReal).length>=5)award("baremetal");if(CL_BF.length&&CL_BF.every(x=>S.clabReal[x.id]))award("breakfix");save();hud()}
   const e=document.getElementById("cldone");if(e)e.innerHTML=`${bfMsg}<p class="mono" style="text-align:center;margin:10px 0 0">⚙ ${clean?"Real-gear clear":L.bf?"Closed, but not clean (a clean clear needs no help, the right root cause, and a show command that proves it before you change anything)":"Closed with help (real-gear clears need no hints, no solution and no reveal)"} · ${CL.ver} ${CL.ver===1?"try":"tries"}${extra}</p>`+e.innerHTML}}
-function clToggleReal(){S.clReal=!S.clReal;save();clHome()}
-clHome=function(){stopTimer();keyHandler=null;window.scrollTo(0,0);const groups=[["Routing & switching",["2.1","2.2"]],["Security",["4.1","4.2","4.3"]],["Wireless",["2.3"]],["Services & cloud",["1.3","1.8","3.4"]],["Management & monitoring",["3.2","3.5"]]];
-  const card=x=>{const b=S.clab[x.id],rg=S.clabReal[x.id];return `<button class="scen" onclick="clStart('${x.id}')"><div><div class="t">${x.title} <span class="tag">Obj ${x.obj}</span></div><div class="d">${x.tag}${x.bf?` · ${x.faults.length} possible faults`:""}</div></div><span class="badge ${b?"done":""}">${b?"★".repeat(b.stars)+"☆".repeat(3-b.stars):"new"}${rg?" ⚙":""}</span></button>`};
-  const reg=CL_LABS.filter(x=>!x.bf),nReal=Object.keys(S.clabReal).length;
-  app.innerHTML=`<div class="topline"><button class="back" onclick="labsHub()">← Labs</button>${nReal?`<span class="counter">⚙ ${nReal} real-gear clears</span>`:""}</div><h1>⌨️ Config Lab</h1>
-  <p class="sub">Type real commands to build or fix a configuration. Switches and routers use Cisco IOS-style commands (abbreviations like <code>conf t</code> and <code>int gi0/3</code> work). The wireless, cloud and DNS consoles use simple vendor-neutral commands. Type <code>?</code> any time.</p>
-  <div class="card"><div class="row" style="margin:0;align-items:center;justify-content:space-between"><div><b>⚙ Real-gear mode: ${S.clReal?"ON":"OFF"}</b><div class="sub" style="font-size:13px">No live checkmarks, IOS-style errors and <code>?</code> help, and you submit when you think you're done. Closer to a real console. Clearing a lab this way with no hints earns ⚙.</div></div><button class="btn ${S.clReal?"":"ghost"}" onclick="clToggleReal()">${S.clReal?"Turn off":"Turn on"}</button></div></div>
-  ${CL_BF.length?`<h2>🔥 Break/Fix tickets</h2><p class="sub">Something that used to work is broken. You get the symptom, a console and nothing else: find the fault with show commands, fix it without breaking anything else, then explain the root cause in your own words and name it to close the ticket. Changing config before you've looked doesn't count as a clean clear. Each run picks a random fault. Always played with real-gear rules.</p>${S.bfWhy.n?`<p class="mono" style="font-size:13px">📝 ${S.bfWhy.n} explanation${S.bfWhy.n===1?"":"s"} written · ${Math.round(100*S.bfWhy.hit/Math.max(1,S.bfWhy.tot))}% of key points · ${S.bfWhy.full} complete · self-check ✅${S.bfWhy.self.y} 🟡${S.bfWhy.self.p} ❌${S.bfWhy.self.n}</p>`:""}<div class="slist">${CL_BF.map(card).join("")}</div>`:""}
-  ${groups.map(([g,objs])=>{const l=reg.filter(x=>objs.includes(x.obj));return l.length?`<h2>${g}</h2><div class="slist">${l.map(card).join("")}</div>`:""}).join("")}
-  ${(()=>{const known=groups.flatMap(g=>g[1]);const l=reg.filter(x=>!known.includes(x.obj));return l.length?`<h2>More labs</h2><div class="slist">${l.map(card).join("")}</div>`:""})()}`};
+function clToggleReal(){S.clReal=!S.clReal;save();LH.note=labNotes();nwPut("lhbody",lhBody())}
 /* ---------- Terminal Break/Fix tickets (Security+, A+ Core 1 & Core 2) ---------- */
 const TBF_LABS=EXAM.tbf||[];
 let TBF=null;
@@ -6828,14 +6852,14 @@ function nwKeep(){try{if(!NL||NL.mock)return;if(NL.stage==="done"){localStorage.
 function nwOpen(){try{const o=JSON.parse(localStorage.getItem(NW_KEY)),t=o&&o.v===NW_V&&nwTk(o.tid);return t&&o.W&&typeof o.W==="object"&&t.pool.some(f=>f.id===o.fid)?o:null}catch(e){return null}}
 
 /* ----- the list of tickets ----- */
-function nwRow(t){const b=S.nlab[t.id],n=nwGot(t);return `<button class="scen" onclick="nlStart(${NL_SCEN.indexOf(t)})"><div><div class="t">${t.title} <span class="tag">Obj ${t.obj}</span></div><div class="d">${t.tag} · ${n} of ${t.pool.length} causes fixed</div></div><span class="badge ${b?"done":""}">${b?nwStars(b.stars):"new"}</span></button>`}
+function nwRow(t){const b=S.nlab[t.id],n=nwGot(t);return `<button class="scen" onclick="nlStart(${NL_SCEN.indexOf(t)})"><div><div class="t">${t.title}</div><div class="d"><span class="tag">Obj ${t.obj}</span>${t.tag} · ${n} of ${t.pool.length} fixed</div></div><span class="badge ${b?"done":""}">${b?nwStars(b.stars):"new"}</span></button>`}
 function nwResumeHtml(){const o=nwOpen(),t=o&&nwTk(o.tid);return t?`<button class="continue" onclick="nlResume()"><span class="cl">Resume</span><span class="cw">${t.title}</span><span class="cy">${nwN(o.n,"step")} so far. Everything is as you left it.</span></button>`:""}
 function nlHome(){stopTimer();keyHandler=null;window.scrollTo(0,0);const L=NW_LAB;
   app.innerHTML=`<div class="topline"><button class="back" onclick="labsHub()">← Labs</button><span class="counter">${nwHave()} of ${nwAll()} causes fixed</span></div><h1>${L.ic} ${L.name}</h1>
   <p class="sub">${L.intro} Each symptom has several possible causes, and you get a different one each time, so there's no answer to memorize.</p>
   ${nwResumeHtml()}<div class="row nwtop"><button class="btn" onclick="nlRandom()">🎲 Give me a ticket</button></div>
   <details class="plist"><summary>How a ticket works</summary><div class="lesson"><ol><li><b>Ask.</b> Did anything change, and who else has it? That narrows it down before you touch anything.</li><li><b>Look.</b> ${L.look}</li><li><b>Fix.</b> ${L.fix}</li><li><b>Prove it.</b> ${L.prove}</li><li><b>Name the root cause.</b> Then you get the full comparison: how each possible cause would have looked, and what stops it from coming back.</li></ol><p>Stars: one for a proven fix, one for naming the root cause on the first try, one for clean work (${L.clean}).</p></div></details>
-  ${L.levels.map((h,k)=>{const T=NL_SCEN.filter(t=>t.lvl===k+1);return T.length?`<h2>${h}</h2><div class="slist">${T.map(nwRow).join("")}</div>`:""}).join("")}`}
+  ${L.levels.map((h,k)=>{const T=NL_SCEN.filter(t=>t.lvl===k+1);return T.length?`<h2>${h}</h2><div class="lhgrid">${T.map(nwRow).join("")}</div>`:""}).join("")}`}
 
 /* ----- opening a ticket ----- */
 const NW_LAST={};
@@ -6906,7 +6930,9 @@ function nwPanHtml(){const {K,W,sel}=NL,c=K.face(W,sel),T=K.tabs(W,sel);let tab=
   ${T.length>1?`<div class="nwtabs" role="tablist">${T.map(([k,l])=>`<button role="tab" aria-selected="${k===tab}" class="${k===tab?"on":""}" onclick="nwTab('${k}')">${l}</button>`).join("")}</div>`:""}
   <div class="nwpane">${tab==="con"?nwConHtml():K.pane(W,sel,tab)}</div>`}
 const nwFit=o=>(window.innerWidth||800)<600?String(o).replace(/(?: ?\.){5,} ?:/g," . . :"):String(o);   /* ipconfig's rows of dots push the values off a phone screen */
-const nwLogHtml=x=>`<div class="e">${x.c!=null?`<span class="pr">${tEsc(x.p?x.p+" ":"")}${tEsc(x.c)}</span>\n`:""}${tEsc(nwFit(x.o))}</div>`;
+/* a line that is too long for the screen wraps under its own text, not under its label */
+const nwHang=l=>{const m=/^ *\S.*?(?: {2,}|\. : )(?=\S)/.exec(l),c=m&&m[0].length<31?m[0].length:/^ */.exec(l)[0].length+2;return `<span class="nwh" style="--h:${c}ch">${tEsc(l)||" "}</span>`};
+const nwLogHtml=x=>`<div class="e">${x.c!=null?`<span class="pr nwh" style="--h:2ch">${tEsc(x.p?x.p+" ":"")}${tEsc(x.c)}</span>`:""}${x.o===""?"":nwFit(x.o).split("\n").map(nwHang).join("")}</div>`;
 function nwConHtml(){const {K,W,sel}=NL,c=nwCon(sel),C=K.con(W,sel);
   return `<div class="nwview" id="nwview">${C.view||""}</div><div class="nlterm nwterm ${K.wide?"wide":""}" id="nwterm" tabindex="0" role="log" aria-label="Output">${c.log.map(nwLogHtml).join("")||`<div class="e dim">${C.hello}</div>`}</div>
   ${C.typed?`<div class="nwin"><label class="mono" id="nwpr" for="nwcmd">${tEsc(K.prompt(W,sel,c.s))}</label><div class="nwinr"><textarea id="nwcmd" class="ans" rows="1" placeholder="${C.ph||"type a command"}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" onkeydown="nwKey(event)" oninput="nwGrow(this)"></textarea><button class="btn" onclick="nwRun()">Run</button></div></div>`:""}
@@ -7025,8 +7051,41 @@ if(typeof labPbqBody==="function"){const b=labPbqBody,g=labPbqGrade,s=labSolHtml
 else{const b=pbqBody,g=pbqGrade,m=mockPrep;pbqBody=q=>q.tk?nwMockBody(q):b(q);pbqGrade=q=>q.tk?nwMockGrade(q):g(q);mockPrep=qs=>nwMockSwap(m(qs))}
 /* ---------- engine glue: the website only ---------- */
 if(typeof EXAM!=="undefined"){const f=fresh;fresh=function(){return Object.assign(f(),{nlab:{}})};if(!S.nlab)S.nlab={};
-  if(NL_SCEN.length){ACH.push(["netlab",NW_LAB.badge||"Packet Detective",`Close a ${NW_LAB.name} ticket with 3 stars`]);
+  if(NL_SCEN.length){ACH.push(["netlab",NW_LAB.badge||"Packet Detective",`Close ${/^[AEIOU]/.test(NW_LAB.name)?"an":"a"} ${NW_LAB.name} ticket with 3 stars`]);
     const so=studyObj;studyObj=function(o){so(o);const l=NL_SCEN.map((t,i)=>[t,i]).filter(([t])=>t.obj===o);if(l.length)app.innerHTML+=`<h2>${NW_LAB.ic} ${NW_LAB.name} tickets for ${o}</h2><div class="row">${l.map(([t,i])=>`<button class="btn ghost" onclick="nlStart(${i})">${esc(t.title)}${S.nlab[t.id]?" "+nwStars(S.nlab[t.id].stars):""}</button>`).join("")}</div>`}}}
+
+/* =====================================================================
+   HANDS-ON LABS PAGE — the same page in every exam and in the classic Network+ game.
+   The ticket lab comes first, then every other lab as one kind of row, grouped by
+   how you work in it, with a filter for one domain.
+   labHub({items, doms, note}):
+     items  {k, t, sub, go, obj?, ic?, n | m, real?}   k = a key of LH_KINDS, go = what a tap runs,
+            n = stars earned (0 = new), or m = a text of its own ("best 12"), real = cleared with real-gear rules
+     doms   [["1","Networking Concepts"], …]
+     note   {kind: html shown under that section's intro}
+   ===================================================================== */
+const LH_KINDS=[
+ ["fix","🔥 Break/Fix","Something that used to work is broken. You get the symptom and a console, nothing else: find the fault before you change anything, fix only that, then explain the root cause in your own words. Each run picks a random fault."],
+ ["cli","⌨️ Command line","Type real commands until every requirement is met."],
+ ["set","🎛️ Settings and planning","Set up a device, a policy or a plan, then check it against the requirements."],
+ ["sub","🧮 Subnetting","From one step at a time to a race against the clock."],
+ ["pbq","🧩 Matching and method","Tasks like the exam's performance-based questions, and tickets worked through CompTIA's 7 steps."]];
+let LH={dom:"",y:0};
+const lhDom=x=>x.obj?String(x.obj).split(".")[0]:"";
+const lhObj=x=>{const [a,b]=String(x.obj||"99.99").split(".");return +a*100+ +b};
+const lhRow=x=>`<button class="scen" onclick="LH.y=window.scrollY||0;${x.go}"><div><div class="t">${x.ic?x.ic+" ":""}${x.t}</div><div class="d">${x.obj?`<span class="tag">Obj ${x.obj}</span>`:""}${x.sub}</div></div><span class="badge ${x.n?"done":""}">${x.m!=null?x.m:x.n?nwStars(x.n)+(x.real?" ⚙":""):"new"}</span></button>`;
+function lhBody(){return LH_KINDS.map(([k,h,p])=>{const L=LH.items.filter(x=>x.k===k&&(!LH.dom||lhDom(x)===LH.dom)).sort((a,b)=>lhObj(a)-lhObj(b)),S3=L.filter(x=>x.n!=null);
+  return L.length?`<h2 id="lh_${k}">${h}${S3.length?` <span class="tag">${S3.filter(x=>x.n).length} of ${S3.length} done</span>`:""}</h2><p class="sub">${p}</p>${(LH.note||{})[k]||""}<div class="lhgrid">${L.map(lhRow).join("")}</div>`:""}).join("")}
+const lhChips=()=>[["","All"],...LH.doms.filter(([d])=>LH.items.some(x=>lhDom(x)===d))].map(([d,n])=>`<button class="chipt ${LH.dom===d?"on":""}" aria-pressed="${LH.dom===d}" onclick="lhPick('${d}')" title="${n}">${d?`${d}.0<span class="lhdn"> ${n}</span>`:n}</button>`).join("");
+function lhPick(d){LH.dom=d;nwPut("lhdoms",lhChips());nwPut("lhbody",lhBody())}
+/* the ticket lab's card: what it is, how far you are, and one button to start */
+function lhHero(){if(!NL_SCEN.length)return "";const L=NW_LAB,a=nwAll(),h=nwHave(),t=NL_SCEN.filter(x=>S.nlab[x.id]).length;
+  return `${nwResumeHtml()}<div class="card lhero"><h2>${L.ic} ${L.name}</h2><p class="sub">${L.intro}</p><div class="bar"><i style="width:${Math.round(h/a*100)}%"></i></div>
+  <p class="mono lhnum">${t} of ${NL_SCEN.length} tickets closed · ${h} of ${a} causes fixed</p><div class="row"><button class="btn" onclick="nlRandom()">🎲 Give me a ticket</button><button class="btn ghost" onclick="nlHome()">All tickets</button></div></div>`}
+function labHub(o){stopTimer();keyHandler=null;const y=LH.y;LH=Object.assign({dom:LH.dom,y:0},o);if(!LH.items.some(x=>lhDom(x)===LH.dom))LH.dom="";const A=LH.items.filter(x=>x.n!=null);
+  app.innerHTML=`<div class="topline"><button class="back" onclick="home()">← Home</button>${A.length?`<span class="counter">${A.filter(x=>x.n).length} of ${A.length} labs done</span>`:""}</div><h1>🧪 Hands-On Labs</h1>
+  <p class="sub">Practice on simulated equipment, the way you would on the job. Three stars mean you did it without help, two that you used a hint, one that you looked at the solution.${NL_SCEN.length?" Every mock exam includes one of these tasks.":""}</p>
+  ${lhHero()}<div class="chips lhdoms" id="lhdoms" role="group" aria-label="Show the labs of one domain">${lhChips()}</div><div id="lhbody">${lhBody()}</div>`;window.scrollTo(0,y)}
 
 /* =====================================================================
    BENCH KITS — small simulated worlds for ticketlab.js, described as data in EXAM.kits:
@@ -8205,11 +8264,11 @@ function confirmReset(){document.getElementById("modal").innerHTML=`<div class="
   <p class="sub">This clears your XP, stats, mistakes pile, achievements, labs and cases for this exam on this device. Download a backup first if you might want it back.</p>
   <div class="row"><button class="btn" style="background:var(--red);color:#2a0606" onclick="resetProgress()">Yes, reset</button><button class="btn ghost" onclick="closeModal()">Cancel</button></div></div></div>`}
 home=function(){stopTimer();keyHandler=null;R=null;window.scrollTo(0,0);muScene("home");
-  const mc=S.miss.length,got=ACH.filter(a=>S.ach[a[0]]).length,labs=EXAM.labs||[],cases=EXAM.cases||[],dd=S.dchal.last===dayKey(),r=readiness(),bestOf=k=>{const v=S.exams.filter(e=>e.k===k).map(e=>e.p);return v.length?Math.max(...v):null};
-  const tbf=typeof TBF_LABS!=="undefined"?TBF_LABS:[],msum=typeof savedMockSummary==="function"?savedMockSummary():null;
+  const mc=S.miss.length,got=ACH.filter(a=>S.ach[a[0]]).length,cases=EXAM.cases||[],dd=S.dchal.last===dayKey(),r=readiness(),bestOf=k=>{const v=S.exams.filter(e=>e.k===k).map(e=>e.p);return v.length?Math.max(...v):null};
+  const LI=labItems().filter(x=>x.n!=null),msum=typeof savedMockSummary==="function"?savedMockSummary():null;
   const resumeBanner=msum?`<div class="card resumebar"><div class="row" style="margin:0;justify-content:space-between;align-items:center"><div><b>📝 Mock Exam in progress</b><div class="sub" style="font-size:13px;margin:2px 0 0">${msum.answered}/${msum.total} answered${msum.rem!=null?` · ${Math.floor(Math.ceil(msum.rem/1000)/60)}:${String(Math.ceil(msum.rem/1000)%60).padStart(2,"0")} left`:""}</div></div><div class="row" style="margin:0"><button class="btn" onclick="resumeMock()">▶ Resume exam</button><button class="btn ghost" onclick="discardMock()">Discard</button></div></div></div>`:"";
   const doms=Object.entries(DOMS).map(([k,v])=>{const s=S.dom[k]||{c:0,a:0},p=s.a?Math.round(s.c/s.a*100):0;return `<div class="dom"><div>${k}.0 ${esc(v[0])} <span class="tag">${v[1]}% of exam</span></div><div class="meta">${s.a?p+"% · "+s.c+"/"+s.a:"—"}</div><div class="bar"><i style="width:${p}%"></i></div></div>`}).join("");
-  const counts=[`${WRITTEN.length} written questions`,(EXAM.tools||[]).length?`${EXAM.tools.length} tools`:"",`${EXAM.acr.length} acronyms`,labs.length?`${labs.length} labs`:"",tbf.length?`${tbf.length} break/fix tickets`:"",typeof CL_LABS!=="undefined"&&CL_LABS.length?`${CL_LABS.length} config labs`:"",typeof NL_SCEN!=="undefined"&&NL_SCEN.length?`${NL_SCEN.length} network lab tickets`:"",cases.length?`${cases.length} cases`:"",`${EXAM.sims.length} sims`].filter(Boolean).join(" · ");
+  const counts=[`${WRITTEN.length} written questions`,(EXAM.tools||[]).length?`${EXAM.tools.length} tools`:"",`${EXAM.acr.length} acronyms`,NL_SCEN.length?`${NL_SCEN.length} ${NW_LAB.name} tickets`:"",LI.length?`${LI.length} other labs`:"",cases.length?`${cases.length} cases`:"",`${EXAM.sims.length} sims`].filter(Boolean).join(" · ");
   const bb=bestOf("boss"),mb=bestOf("mock"),sc=seenCount(),bmc=bmCount();
   app.innerHTML=`<div id="homeMark"></div><h1>${EXAM.code} Training Grounds</h1>
   <p class="sub">Pick a mode. Every question is mapped to an official ${EXAM.code} objective, and every answer earns XP and counts toward your stats.<br><span class="mono">${counts}</span></p>
@@ -8225,7 +8284,7 @@ home=function(){stopTimer();keyHandler=null;R=null;window.scrollTo(0,0);muScene(
   <h2>🎯 Practice <span class="tag">untimed, answers shown</span></h2><div class="modes">
    <button class="mode mP" onclick="practiceSetup()"><span class="ic">🎯 PRACTICE</span><h3>Practice Questions</h3><p>Your everyday mode. Pick a domain, objective, unseen or bookmarked filter, then go endless or quick 10.<br><span class="mono">${sc}/${WRITTEN.length} seen${bmc?` · ★ ${bmc} saved`:""}</span></p></button>
    <button class="mode mL" onclick="coachHome()"><span class="ic">🧭 COACH</span><h3>Coach</h3><p>Finds your 3 weakest objectives and builds a 12-question round from them.</p></button>
-   ${labs.length||tbf.length||labToolList().length?`<button class="mode m3" onclick="labList()"><span class="ic">🧪 LABS</span><h3>Hands-On Labs</h3><p>${labs.length?labs.length+" ":""}${esc(EXAM.labsBlurb||"labs where you configure settings like on the job.")}${tbf.length?` Plus ${tbf.length} Break/Fix terminal tickets.`:""}<br><span class="mono">${labs.length?labs.filter(l=>S.labs[l.id]).length+"/"+labs.length+" cleared":labToolList().map(x=>x.t).join(" · ")}${tbf.length?` · ${tbf.filter(x=>(S.tbf||{})[x.id]).length}/${tbf.length} break/fix`:""}</span></p></button>`:""}
+   ${NL_SCEN.length||LI.length?`<button class="mode m3" onclick="labList()"><span class="ic">🧪 LABS</span><h3>Hands-On Labs</h3><p>${NL_SCEN.length?`${NW_LAB.ic} ${NW_LAB.name}: ${NL_SCEN.length} tickets with ${nwAll()} possible causes. `:""}${esc(EXAM.labsBlurb||"")}<br><span class="mono">${nwHave()}/${nwAll()} causes fixed · ${LI.filter(x=>x.n).length}/${LI.length} labs done</span></p></button>`:""}
    ${cases.length?`<button class="mode m8" onclick="caseList()"><span class="ic">🕵️ CASES</span><h3>Troubleshooting Cases</h3><p>${cases.length} tickets${ON_CALL.length?`, including ${ON_CALL.length} On Call cases with follow-up questions`:""}.<br><span class="mono">${cases.filter(c=>S.cases[c.id]).length}/${cases.length} solved</span></p></button>`:""}
    <button class="mode mC" onclick="simList()"><span class="ic">🧩 PBQ</span><h3>Sim Lab</h3><p>${EXAM.sims.length} performance-based matching tasks like the exam's PBQs.</p></button>
    <button class="mode m6" onclick="startRound('review')" ${mc?"":"disabled"}><span class="ic">🩹 REVIEW</span><h3>Review Mistakes</h3><p>${mc?`<span class="mono">${missDueN()} due now · ${mc} in the pile</span> `:"Nothing here yet. "}Missed questions come back after 1 day, then 3 days.</p></button></div>
@@ -8776,7 +8835,7 @@ function calcRenderSubnetOut() {
 
 /* ---------- Modal, tabs & keyboard ---------- */
 function calcBtnHtml() {
-  return `<button type="button" class="bmbtn" onclick="openCalc()" title="Open calculator (Standard &amp; Subnetting)">🧮 Calc</button>`;
+  return `<button type="button" class="bmbtn" onclick="openCalc()" title="Open calculator (Standard &amp; Subnetting)" aria-label="Calculator">🧮<span class="hl"> Calc</span></button>`;
 }
 
 function openCalc(tab) {
