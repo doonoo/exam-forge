@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exam Forge — free offline IT certification study games</title>
+<meta name="description" content="Free, open-source, offline study games for IT certification exams. Unofficial; not affiliated with any exam vendor.">
+<meta name="theme-color" content="#0a0f1d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icons/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<style>
+@font-face{font-family:'Space Grotesk';font-weight:400;font-display:swap;src:url(assets/fonts/space-grotesk-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Space Grotesk';font-weight:600;font-display:swap;src:url(assets/fonts/space-grotesk-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Space Grotesk';font-weight:700;font-display:swap;src:url(assets/fonts/space-grotesk-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'JetBrains Mono';font-weight:700;font-display:swap;src:url(assets/fonts/jetbrains-mono-latin-700-normal.woff2) format('woff2')}
+:root{--bg:#0a0f1d;--panel:#111a2e;--line:#25334f;--text:#e7ecf5;--muted:#8a98b4;--accent:#3ee6c4;--accent2:#5aa9ff;--amber:#ffb547;
+  --mono:'JetBrains Mono',ui-monospace,monospace;--sans:'Space Grotesk',system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);line-height:1.5}
+body{background:radial-gradient(1200px 600px at 20% -10%,#14244a 0,transparent 60%),radial-gradient(900px 500px at 110% 10%,#0e3a3a 0,transparent 55%),var(--bg);min-height:100vh}
+.wrap{max-width:860px;margin:0 auto;padding:28px 18px 40px}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header img{width:52px;height:52px;border-radius:12px}
+.logo{font-family:var(--mono);font-weight:700;font-size:22px;letter-spacing:.5px}.logo span{color:var(--accent)}
+.tag{color:var(--muted);font-size:15px;margin:2px 0 0}
+.pills{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.pill{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:5px 11px;color:var(--muted);background:var(--panel)}
+.pill.ok{color:var(--accent);border-color:#1f5c53}
+button.pill{cursor:pointer;color:var(--text);border-color:var(--accent);font-family:inherit}
+h2{font-size:15px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin:34px 0 12px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+a.card{display:block;text-decoration:none;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;transition:transform .15s,border-color .15s}
+a.card:hover{transform:translateY(-2px);border-color:var(--accent)}
+.card .code{font-family:var(--mono);font-size:12px;color:var(--bg);background:var(--accent);border-radius:6px;padding:2px 8px;font-weight:700}
+.card .st{float:right;font-size:12px;color:var(--muted)}
+.card h3{margin:12px 0 6px;font-size:20px}
+.card p{margin:0;color:var(--muted);font-size:14.5px}
+.card .prog{margin-top:12px;font-family:var(--mono);font-size:12.5px;color:var(--amber)}
+.card.planned{opacity:.55;pointer-events:none}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px;color:var(--muted);font-size:14.5px}
+.box b{color:var(--text)}
+.box ul{margin:6px 0 0;padding-left:20px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.btn{background:var(--accent);color:#06241e;border:none;border-radius:10px;padding:9px 16px;font-weight:700;font-family:inherit;font-size:14px;cursor:pointer}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:none;color:var(--text);border:1px solid var(--line);font-weight:500}
+.btn.ghost:hover{border-color:var(--accent2)}
+textarea.paste{width:100%;min-height:80px;margin-top:8px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;font-family:var(--mono);font-size:12px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:20px;z-index:20}
+.modal .mcard{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;max-width:460px;width:100%;color:var(--text)}
+.modal .mcard h3{margin:0 0 8px}
+.modal table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:13px;margin:10px 0}
+.modal td,.modal th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left}
+.modal th{color:var(--muted)}
+.msg{margin-top:8px;font-size:13px;color:var(--accent)}
+.msg.err{color:#ff6b6b}
+footer{margin-top:36px;color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);padding-top:14px}
+footer a,.box a{color:var(--accent2)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="assets/icons/icon-192.png" alt="">
+    <div><div class="logo">EXAM<span>·</span>FORGE</div><p class="tag">Free, offline study games for IT certification exams.</p></div>
+    <div class="pills"><span class="pill" id="net">…</span><button class="pill" id="install" hidden>⬇ Install app</button></div>
+  </header>
+
+  <h2>Pick an exam</h2>
+  <div class="grid" id="exams"></div>
+
+  <h2>Backup &amp; restore all exams</h2>
+  <div class="box">
+    <b>All-in-one backup:</b> export or restore progress for all four exams in a single JSON file. Single-exam backup files from inside a game are also accepted.
+    <div class="row">
+      <button class="btn" id="expAll" type="button">⬇ Export all exams (.json)</button>
+      <button class="btn ghost" id="impAll" type="button">⬆ Import backup file</button>
+      <input type="file" id="allfile" accept=".json,application/json" hidden>
+      <button class="btn ghost" id="undoAll" type="button" hidden>↩ Undo last restore</button>
+    </div>
+    <details style="margin-top:10px">
+      <summary style="cursor:pointer;color:var(--text);font-size:13.5px">Or paste backup JSON</summary>
+      <textarea id="allpaste" class="paste" placeholder="Paste an exam-forge-all or single exam-forge backup JSON here"></textarea>
+      <div class="row"><button class="btn ghost" id="impPaste" type="button">Restore from text</button></div>
+    </details>
+    <div id="allmsg" class="msg" role="status"></div>
+  </div>
+
+  <div id="getapp" hidden>
+  <h2>Get the app</h2>
+  <div class="box"><b>Android:</b> <a href="downloads/exam-forge.apk" download>⬇ Download Exam Forge for Android (APK)</a>. Open the file on your phone and allow "install unknown apps" for your browser when asked. It works fully offline.<br>
+  <b>iPhone / computer:</b> open this site and use <b>Install app</b> or <b>Add to Home Screen</b>.</div>
+  </div>
+
+  <h2>Good to know</h2>
+  <div class="box">
+    <ul>
+      <li><b>Works offline.</b> After your first visit everything is stored on your device. Use <b>Install app</b> (or your browser's "Add to Home Screen") to get an app icon.</li>
+      <li><b>Your progress stays on this device</b>, in this browser. Nothing is sent anywhere. Use <b>Backup &amp; restore all exams</b> above or <b>Save &amp; Backup</b> inside each game to move to another device.</li>
+      <li><b>Original content.</b> Every question is written for this project and mapped to the exam vendor's public objectives. No real exam questions and no copied practice-test material.</li>
+    </ul>
+  </div>
+
+  <footer>
+    Exam Forge is an unofficial, non-commercial study aid. It is not affiliated with, sponsored by or endorsed by CompTIA or any other certification body.
+    CompTIA, Network+ and other certification names are trademarks of their respective owners and are used here only to describe which exam the material helps you prepare for.
+    Code: MIT License · Study content: CC BY-SA 4.0 · Fonts: SIL Open Font License. · v1.25.0
+  </footer>
+</div>
+<div id="pickerModal"></div>
+<script src="exams.js"></script>
+<script>
+(function(){
+  const DAY = 864e5;
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const dayKey = t => { const d = new Date(t || Date.now()); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  const isObj = x => x !== null && typeof x === "object" && !Array.isArray(x);
+  const isCnt = x => Number.isSafeInteger(x) && x >= 0;
+  const hasBadKey = obj => {
+    if (!isObj(obj)) return false;
+    for (const k of Object.keys(obj)) {
+      if (k === "__proto__" || k === "constructor" || k === "prototype") return true;
+      if (isObj(obj[k]) && hasBadKey(obj[k])) return true;
+    }
+    return false;
+  };
+  const validSave = s => {
+    if (!isObj(s) || hasBadKey(s) || s.v !== 1 || !isCnt(s.xp)) return false;
+    if (!isObj(s.daily) || !isCnt(s.daily.streak || 0) || !isCnt(s.daily.best || 0)) return false;
+    if (!isObj(s.dom) || !isObj(s.obj) || !Array.isArray(s.miss) || !Array.isArray(s.exams)) return false;
+    for (const grp of [s.dom, s.obj]) {
+      for (const v of Object.values(grp)) {
+        if (!isObj(v) || !isCnt(v.a) || !isCnt(v.c) || v.c > v.a) return false;
+      }
+    }
+    return true;
+  };
+  const readinessOf = (s, weights) => {
+    if (!weights || !s || !isObj(s.dom)) return null;
+    let w = 0, sum = 0;
+    for (const [d, wt] of Object.entries(weights)) {
+      const x = s.dom[d];
+      if (x && x.a >= 10) { w += wt; sum += (x.c / x.a) * wt; }
+    }
+    if (!w) return null;
+    let pct = Math.round(sum / w * 100);
+    const totA = Object.values(s.dom).reduce((t, x) => t + (x.a || 0), 0);
+    if (totA && s.luck > 0) pct = Math.max(0, pct - Math.round(s.luck / totA * 100));
+    return pct;
+  };
+  const daysLeftOf = dateStr => {
+    const m = String(dateStr || "").match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (!m) return null;
+    const t = new Date(+m[1], +m[2] - 1, +m[3]).getTime();
+    const now = new Date(); now.setHours(0, 0, 0, 0);
+    return Math.round((t - now.getTime()) / DAY);
+  };
+  const hasPausedMock = key => {
+    try {
+      const raw = localStorage.getItem(key + ":mock");
+      if (!raw) return false;
+      const d = JSON.parse(raw);
+      return !!(d && d.v === 1 && Array.isArray(d.qs) && d.qs.length && (d.rem == null || d.rem > 0));
+    } catch (e) { return false; }
+  };
+  const prog = x => {
+    if (!x || !x.saveKey) return "";
+    try {
+      const s = JSON.parse(localStorage.getItem(x.saveKey) || "null");
+      if (!s) return hasPausedMock(x.saveKey) ? "📝 Mock paused" : "";
+      const n = Object.values(s.dom || {}).reduce((t, d) => t + (d.a || 0), 0);
+      const parts = [`▶ Continue`, `${(s.xp || 0).toLocaleString()} XP`, `${n.toLocaleString()} answered`];
+      const rp = readinessOf(s, x.weights);
+      if (rp != null) parts.push(`🎯 ${rp}% ready`);
+      const st = s.daily && (s.daily.last === dayKey() || s.daily.last === dayKey(Date.now() - DAY)) ? s.daily.streak : 0;
+      if (st > 0) parts.push(`🔥 ${st}d`);
+      const dl = daysLeftOf(s.examDate);
+      if (dl != null && dl >= 0) parts.push(`📅 ${dl === 0 ? "Exam day" : dl + "d left"}`);
+      if (hasPausedMock(x.saveKey)) parts.push(`📝 Mock paused`);
+      return parts.join(" · ");
+    } catch (e) { return ""; }
+  };
+  const examsList = () => (window.EXAMS || []).filter(x => x && x.id && x.saveKey);
+  const anyUndo = () => examsList().some(x => { try { return localStorage.getItem(x.saveKey + ":before-restore") != null; } catch (e) { return false; } });
+  const setMsg = (txt, isErr) => {
+    const el = document.getElementById("allmsg");
+    if (!el) return;
+    el.textContent = txt || "";
+    el.className = "msg" + (isErr ? " err" : "");
+  };
+  const renderExams = () => {
+    const box = document.getElementById("exams");
+    if (box) box.innerHTML = (window.EXAMS || []).map(x => {
+      const p = prog(x);
+      return `<a class="card ${x.status === "planned" ? "planned" : ""}" href="${esc(x.path)}">
+         <span class="code">${esc(x.code)}</span><span class="st">${x.status === "ready" ? "" : esc(x.status)}</span>
+         <h3>${esc(x.title)}</h3><p>${esc(x.blurb)}</p>
+         ${p ? `<div class="prog">${esc(p)}</div>` : ""}</a>`;
+    }).join("");
+    const undoBtn = document.getElementById("undoAll");
+    if (undoBtn) undoBtn.hidden = !anyUndo();
+  };
+  const buildAllBackup = () => {
+    const exams = {};
+    for (const x of examsList()) {
+      try {
+        const raw = localStorage.getItem(x.saveKey);
+        if (raw) exams[x.id] = JSON.parse(raw);
+      } catch (e) {}
+    }
+    return { format: "exam-forge-all", version: 1, exportedAt: Date.now(), exams };
+  };
+  const parseAllBackup = input => {
+    const data = JSON.parse(String(input || "").trim());
+    if (!isObj(data)) throw new Error("Backup must be a JSON object.");
+    const byId = {};
+    for (const x of examsList()) { byId[x.id] = x; if (x.examId) byId[x.examId] = x; }
+    if (data.format === "exam-forge-all") {
+      if (data.version !== 1 || !isObj(data.exams)) throw new Error("Unsupported all-exam backup format or version.");
+      const out = {};
+      for (const [id, saveObj] of Object.entries(data.exams)) {
+        const ex = byId[id];
+        if (!ex) throw new Error("Unknown exam ID: " + id);
+        if (!validSave(saveObj)) throw new Error("Invalid progress data for " + ex.title + ".");
+        out[ex.id] = saveObj;
+      }
+      if (!Object.keys(out).length) throw new Error("Backup contains no exam saves.");
+      return out;
+    }
+    if (data.format === "exam-forge") {
+      const ex = byId[data.examId];
+      if (data.version !== 1 || !ex) throw new Error("Unsupported or unknown single-exam backup.");
+      if (!validSave(data.progress)) throw new Error("Invalid progress data for " + ex.title + ".");
+      return { [ex.id]: data.progress };
+    }
+    throw new Error("Not a recognized Exam Forge backup file.");
+  };
+  let pendingBundle = null;
+  const closePickerModal = () => {
+    pendingBundle = null;
+    const m = document.getElementById("pickerModal");
+    if (m) m.innerHTML = "";
+  };
+  const openRestoreModal = bundle => {
+    pendingBundle = bundle;
+    const m = document.getElementById("pickerModal");
+    if (!m) return;
+    const byId = Object.fromEntries(examsList().map(x => [x.id, x]));
+    const rows = Object.entries(bundle).map(([id, next]) => {
+      const ex = byId[id];
+      let curXp = "—";
+      try { const cur = JSON.parse(localStorage.getItem(ex.saveKey) || "null"); if (cur && isCnt(cur.xp)) curXp = cur.xp.toLocaleString() + " XP"; } catch (e) {}
+      return `<tr><td>${esc(ex.title)}</td><td>${esc(curXp)}</td><td><b>${next.xp.toLocaleString()} XP</b></td></tr>`;
+    }).join("");
+    m.innerHTML = `<div class="modal"><div class="mcard"><h3>Restore ${Object.keys(bundle).length} exam${Object.keys(bundle).length === 1 ? "" : "s"}?</h3>
+      <p style="font-size:13.5px;color:var(--muted);margin:0 0 8px">A snapshot of each replaced save will be kept on this device for Undo.</p>
+      <table><tr><th>Exam</th><th>Current</th><th>Backup</th></tr>${rows}</table>
+      <div class="row"><button class="btn" id="confirmAllBtn" type="button">Restore</button><button class="btn ghost" id="cancelAllBtn" type="button">Cancel</button></div></div></div>`;
+    const okB = document.getElementById("confirmAllBtn");
+    const caB = document.getElementById("cancelAllBtn");
+    if (okB) okB.onclick = confirmAllRestore;
+    if (caB) caB.onclick = closePickerModal;
+  };
+  const confirmAllRestore = () => {
+    if (!pendingBundle) return false;
+    const byId = Object.fromEntries(examsList().map(x => [x.id, x]));
+    const entries = Object.entries(pendingBundle);
+    const prevSnaps = [];
+    const written = [];
+    try {
+      for (const [id, next] of entries) {
+        const key = byId[id].saveKey;
+        const prev = localStorage.getItem(key);
+        const snapKey = key + ":before-restore";
+        prevSnaps.push([key, prev, localStorage.getItem(snapKey)]);
+        if (prev != null) {
+          localStorage.setItem(snapKey, prev);
+          if (localStorage.getItem(snapKey) !== prev) throw new Error("Snapshot failed");
+        } else {
+          localStorage.setItem(snapKey, "");
+        }
+        const ser = JSON.stringify(next);
+        localStorage.setItem(key, ser);
+        written.push(key);
+        if (localStorage.getItem(key) !== ser) throw new Error("Write verification failed");
+        try { localStorage.removeItem(key + ":mock"); } catch (e) {}
+      }
+    } catch (e) {
+      for (const [key, prev, oldSnap] of prevSnaps) {
+        try {
+          if (prev == null) localStorage.removeItem(key);
+          else localStorage.setItem(key, prev);
+          if (oldSnap == null) localStorage.removeItem(key + ":before-restore");
+          else localStorage.setItem(key + ":before-restore", oldSnap);
+        } catch (_) {}
+      }
+      closePickerModal();
+      setMsg("Restore failed due to a storage error. Existing saves are unchanged.", true);
+      return false;
+    }
+    closePickerModal();
+    renderExams();
+    setMsg(`✔ Restored ${entries.length} exam${entries.length === 1 ? "" : "s"}.`);
+    return true;
+  };
+  const undoAllRestore = () => {
+    let n = 0;
+    for (const x of examsList()) {
+      try {
+        const snapKey = x.saveKey + ":before-restore";
+        const snap = localStorage.getItem(snapKey);
+        if (snap == null) continue;
+        if (snap === "") localStorage.removeItem(x.saveKey);
+        else localStorage.setItem(x.saveKey, snap);
+        localStorage.removeItem(snapKey);
+        try { localStorage.removeItem(x.saveKey + ":mock"); } catch (e) {}
+        n++;
+      } catch (e) {}
+    }
+    renderExams();
+    setMsg(n ? `↩ Undid last restore (${n} exam${n === 1 ? "" : "s"}).` : "No restore snapshot found.", !n);
+    return n;
+  };
+  const exportAll = async () => {
+    const bundle = buildAllBackup();
+    const count = Object.keys(bundle.exams).length;
+    if (!count) { setMsg("No saved exam progress to export yet.", true); return; }
+    const name = `exam-forge-all-backup-${dayKey()}.json`, data = JSON.stringify(bundle, null, 2);
+    try {
+      const dl = window.claude && window.claude.use ? await window.claude.use("downloads").catch(() => null) : null;
+      if (dl) { await dl.save({ filename: name, data }); setMsg(`✔ Exported ${count} exam${count === 1 ? "" : "s"}.`); return; }
+      const CP = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.Plugins;
+      if (CP && CP.Filesystem) {
+        const w = await CP.Filesystem.writeFile({ path: name, data, directory: "DOCUMENTS", encoding: "utf8", recursive: true }).catch(() => CP.Filesystem.writeFile({ path: name, data, directory: "CACHE", encoding: "utf8" }));
+        setMsg(`✔ Exported ${name} (${count} exam${count === 1 ? "" : "s"}).`);
+        if (CP.Share && w && w.uri) CP.Share.share({ title: "Exam Forge all-exam backup", files: [w.uri] }).catch(() => {});
+        return;
+      }
+      if (typeof URL !== "undefined" && typeof Blob !== "undefined" && document.createElement) {
+        const url = URL.createObjectURL(new Blob([data], { type: "application/json" }));
+        const a = document.createElement("a"); a.href = url; a.download = name;
+        if (document.body && document.body.appendChild) document.body.appendChild(a);
+        if (a.click) a.click();
+        if (a.remove) a.remove();
+        setTimeout(() => URL.revokeObjectURL && URL.revokeObjectURL(url), 4000);
+        setMsg(`✔ Downloaded ${name} (${count} exam${count === 1 ? "" : "s"}).`);
+      }
+    } catch (e) { setMsg("Couldn't export backup file here.", true); }
+  };
+  const handleImportText = txt => {
+    try { openRestoreModal(parseAllBackup(txt)); setMsg(""); }
+    catch (e) { setMsg(e instanceof SyntaxError ? "That is not valid JSON." : e.message, true); }
+  };
+
+  window._efPicker = { buildAllBackup, parseAllBackup, openRestoreModal, confirmAllRestore, undoAllRestore, renderExams, closePickerModal };
+
+  renderExams();
+  const expAll = document.getElementById("expAll"); if (expAll) expAll.onclick = exportAll;
+  const impAll = document.getElementById("impAll");
+  const allfile = document.getElementById("allfile");
+  if (impAll && allfile) {
+    impAll.onclick = () => { if (allfile.click) allfile.click(); };
+    allfile.onchange = () => {
+      const f = allfile.files && allfile.files[0]; if (!f || typeof FileReader === "undefined") return;
+      const r = new FileReader(); r.onload = () => handleImportText(r.result); r.readAsText(f); allfile.value = "";
+    };
+  }
+  const impPaste = document.getElementById("impPaste");
+  if (impPaste) impPaste.onclick = () => { const t = document.getElementById("allpaste"); handleImportText(t ? t.value : ""); };
+  const undoAll = document.getElementById("undoAll");
+  if (undoAll) undoAll.onclick = undoAllRestore;
+  if (document.addEventListener) document.addEventListener("keydown", e => { if (e && e.key === "Escape" && pendingBundle) closePickerModal(); });
+
+  const getapp = document.getElementById("getapp");
+  if (!window.Capacitor && getapp) getapp.hidden = false;
+  const net = document.getElementById("net");
+  const showNet = () => { if (!net) return; net.textContent = navigator.onLine ? "● Online" : "● Offline: still works"; net.className = "pill" + (navigator.onLine ? "" : " ok"); };
+  if (typeof addEventListener === "function") { addEventListener("online", showNet); addEventListener("offline", showNet); }
+  showNet();
+
+  if ("serviceWorker" in navigator && typeof location !== "undefined" && /^https?:$/.test(location.protocol) && !window.Capacitor) {
+    navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(() => {
+      if (navigator.onLine && net) { net.textContent = "✔ Ready for offline use"; net.className = "pill ok"; }
+    }).catch(() => {});
+  }
+  let deferred = null; const btn = document.getElementById("install");
+  if (typeof addEventListener === "function") {
+    addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; if (btn) btn.hidden = false; });
+    addEventListener("appinstalled", () => { if (btn) btn.hidden = true; });
+  }
+  if (btn) btn.onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice.catch(() => {}); deferred = null; btn.hidden = true; };
+})();
+</script>
+</body>
+</html>
