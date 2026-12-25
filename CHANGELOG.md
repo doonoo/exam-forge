@@ -1,8 +1,24 @@
 # Changelog
 
-## Unreleased — Claude edition v41
+## 1.25.0 (2026-12-25) — A ticket lab in every exam
 
-Changes `legacy/netplus-classic/index.html` (the Claude artifact build). The website and Android app only get one reworded WPA3 explanation.
+- **Troubleshoot like it's your job.** Every exam has a ticket lab, at the top of **Hands-On Labs**. You get a complaint, not a diagnosis: question the user, check the equipment, fix the cause, have the user try again, then name the root cause. **67 tickets with 325 possible causes.** Each run picks one cause at random, preferring causes you haven't fixed yet. A debrief explains the evidence, the fix, how to prevent it, and how to tell the causes apart.
+- **Network+: Network Lab, rebuilt from scratch** (20 tickets, 95 causes). The 15 old tickets with canned outputs are gone. Now it's a simulated office network: type commands on any switch, router, server or PC, and your repair really changes what the network does. VLANs, trunks, spanning tree, port security, PoE, OSPF, ACLs, NAT, DHCP relay and snooping, DNS, NTP, firewalls and Wi-Fi. **Follow the packet** shows where the traffic stops.
+- **A+ Core 1: Repair Bench** (18 tickets, 88 causes) with a desktop PC, a laser printer, a laptop, a projector, a small-office network and a server's storage.
+- **A+ Core 2: Help Desk** (15 tickets, 71 causes) with a simulated Windows 11 PC and a company phone.
+- **Security+: Incident Desk** (14 incidents, 71 causes): read the logs, preserve the evidence and contain the attack without shutting down the business. From a stolen session and password spraying to ransomware, prompt injection and a copied door badge.
+- **One Hands-On Labs page.** Every lab of an exam on one page, with a domain filter, your stars and what to do next.
+- **Subnet Walkthrough** is now in the website's and the app's Network+ exam: solve a subnetting problem step by step, with the reason for each step.
+- **Mock exams** include one ticket as a performance-based question, with partial credit for solving the problem, leaving nothing else broken, and naming the root cause.
+- **Phones:** one-line top bar, compact home tiles, a command box as wide as the screen, and nothing sticks out sideways on small phones or with extra large text. **Computers:** the ticket and the map stay next to the device you're working on.
+- **Your progress stays.** Stars from the old Network Lab carry over, and an open ticket survives closing the app.
+- **Claude edition v42** has the same Network Lab, labs page and phone layout.
+- **Tests:** all 325 causes are checked for evidence, uniqueness, a working fix and side effects, and every ticket is played through on all five pages.
+- **Android build 38** with rebuilt exam pages.
+
+## Claude edition v41 (2026-12-23)
+
+Changed `legacy/netplus-classic/index.html` (the Claude artifact build). The website and Android app only got one reworded WPA3 explanation.
 
 - **Cloud save fix:** opening the game on a new device or a new day could overwrite better cloud progress. Saves are now compared by progress, and the replaced copy can be restored from Save & Backup.
 - **Other fixes:** results score stuck at 0, keyboard shortcuts answering questions behind dialogs or with Ctrl/Cmd/Alt, early exits and untouched PBQs counted as wrong, Network Lab and Config Lab errors, late tutor replies replacing the current screen, flashcard boxes, and phone overflow.

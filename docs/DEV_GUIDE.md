@@ -46,8 +46,19 @@ Keep wrong options as long and specific as the right one. The test fails if the 
 - `PORTS`: `{p:"443", n:"HTTPS", t:"TCP", x:"note"}` plus `PORT_INFO[p]`.
 - `ACR`: `[acronym, expansion, domain]` plus `ACR_DESC[acronym]`.
 - `SCEN` (troubleshooting cases): steps with exactly one correct option each.
-- `NL_SCEN` (Network Lab tickets): flags drive the simulated command output. Add expected outputs in the test.
+- Network Lab tickets: written in `content/network-plus-n10-009/07-network-lab.js`, see [The ticket lab](#the-ticket-lab-engineticketlabjs).
 - `DEEP[obj]`: lesson sections `s`, scenarios `sc`, traps `tr`. Content is template literals, so don't use `${` inside.
+
+**Parts of the classic page are generated.** The text between a `/* START … */` and its `/* END … */` marker comes from the files below, so the Claude edition and the website share it. Edit the source and run `npm run build:exams`: an edit between the markers is overwritten by the next build.
+
+| Block | Source |
+|---|---|
+| shared layout | `engine/layout.css` |
+| ticket lab styles | `engine/ticketlab.css` |
+| ticket lab | `content/network-plus-n10-009/07-network-lab.js`, `engine/ticketlab.js`, `engine/netsim.js` |
+| labs page | `engine/labhub.js`, `engine/walk.js` |
+
+The classic page has no `EXAM` object. Shared code tests for it with `typeof EXAM!=="undefined"`.
 
 ## Offline/hosting notes
 
@@ -62,6 +73,8 @@ npm test
 ```
 
 The test validates all content (alignment, duplicates, answer-length balance, objective coverage), renders every screen and plays every mode headlessly. Run it a few times before publishing, because some sections are randomized. Fix failures in the game, not by weakening the test.
+
+`tests/ticketlab.page.js` holds the checks for everything the pages share (tickets, labs page, walkthrough). Both test files add it to the page's own script and call `sharedChecks(ok)`.
 
 **Giveaways** (`tests/giveaways.js`, used by both test files): no correct option may echo 2+ distinctive prompt words that no wrong option uses, repeat a number from the prompt that no wrong option uses, be the only option that repeats any distinctive prompt word (a "lone" echo), or sit next to a wrong option that rules itself out. Plurals fold, including acronym plurals (VLANs = VLAN). Single-word echoes, where the wrong options repeat other prompt words, are capped per exam by `EXAM.maxSingleEcho` in `content/<exam>/01-meta.js` (the classic Network+ test reads the Network+ cap from there): lower the cap when you fix some, never raise it. Fix a flagged question by giving it near-miss wrong options, not by rewording the correct option until the test stops noticing.
 
@@ -95,21 +108,51 @@ A lab with `term:"win"` or `term:"linux"` (and `elev:true` to show the Run as ad
 
 Optional quality bars an exam can set (see `content/security-plus-sy0-801/28-quality.js`), all enforced by the tests: `EXAM.minExplWords` (minimum words per explanation), `EXAM.minMulti` (minimum Choose-two questions), `EXAM.minExhibits`, and `EXAM.requireChk` (every lesson needs `chk:[[title, description], ...]` with at least 5 items — the official objective checklist). Explanation overrides can live in separate files, e.g. `[[index, "text"], ...].forEach(([i,t]) => { EXAM.qs[i][5] = t });`.
 
-### Network+ modules (engine/compat.js, configlab.js, netlab.js, subnet.js, music.js)
+### Network+ modules (engine/compat.js, configlab.js, subnet.js, music.js)
 
 Loaded after `labs.js` (music after `fx.js`). Each one stays inert unless the exam's content turns it on, so any exam can use them.
 
 - **compat.js:** `tEsc`, `rr(a,b)` (random int, inclusive), `confetti()`, `labsHub()` for code moved from the Network+ game. Note the engine's own `ri(n)` takes one argument.
 - **configlab.js:** the IOS/WLC/cloud/DNS command simulator. Labs go in `EXAM.clabs=[{id,obj,title,tag,brief,init()→[devices],tasks:[[text,D=>bool]],hints,solution:[[devIdx,[cmds]]],wrap}]` (device builders `clSw`, `clRouter`, `clWlc`, `clCloud`, `clDns`). Add commands by pushing `[mode, "keywords N W IP REST", handler(dev,args,neg)]` onto `CL_IOS`. State `S.clab`. In the mock, one sim PBQ is swapped for a same-domain Config Lab (`mkClPbq`, `mockClRun`), graded on submit by `labPbqGrade`.
-- **realgear.js** (right after configlab.js): real-gear mode (`S.clReal`, clears in `S.clabReal`) replaces `clShow`, `clTasksHtml` and `clHome`, wraps `clFinish` (only `clVerify()` can finish a real-gear lab) and `clExec` (IOS-style `^` errors and context help via `rgHelp`/`rgInvalid`). **Break/Fix tickets** are `EXAM.clabs` entries with `base:()=>[devices]` and `faults:[{cause, proof, t, apply(D), fix:[[dev,[cmds]]], hint, note}]` and a ticket-level `decoy`; realgear.js turns them into labs whose `init` applies one random fault (set `L.force=i` to pick one) and whose `solution`, last hint and `wrap` follow the chosen fault. Write tasks so the working `base()` meets every task except the save, and add a collateral-damage task. Before a ticket closes, `rcShow()` asks for the root cause (options: every fault's `cause` plus `decoy`), and `rgLooked()` checks the command trace (`CL.trace`) for a `proof` command (or `show running-config`) before the first config change. A clean clear needs both. Start each `fix` with its proving show command. **Explain it (1.19.0):** before the multiple-choice root cause, `whyShow()` asks the learner to type the cause in their own words; `whySubmit(skip)` scores it with `whyScore(text,f)` against the fault's key points (`f.kw`, attached from `EXAM.bfWhy[ticketId][faultIndex]` = `[[label, regex]...]`) plus an automatic evidence point built from `proof` by `whyProofRe` (abbreviations like `sh int trunk` count). Text goes through `whyNorm` first (lowercase; `GigabitEthernet 0/5`, `Gi 0/5`, `g0/5` → `gi0/5`). The finish screen shows the score, the model answer and a self-check (`whySelf('y'|'p'|'n')`). It's scored separately (`S.bfWhy`: n, hit, tot, full, self, last) and never changes the clean clear; 5 full-marks explanations award `explainer`. A new fault needs 2–3 forgiving key points in `12-breakfix-why.js`; the tests require that the fault's own text + note + proof hits every point and that each other fault's text does not. Network+ tickets live in `content/network-plus-n10-009/11-breakfix.js`.
-- **netlab.js:** troubleshooting tickets with a clickable topology (PC, SW1, R1, SRV1, ISP) and a simulated Windows terminal. Tickets go in `EXAM.nlabs=[{id,obj,title,tag,ticket,st:{flags},fault:[[text,ok,fb]×4],fix:[...]}]`; output comes from the flags in `nlRun`/`nlDevOut`. State `S.nlab`.
+- **realgear.js** (right after configlab.js): real-gear mode (`S.clReal`, clears in `S.clabReal`) replaces `clShow` and `clTasksHtml`, wraps `clFinish` (only `clVerify()` can finish a real-gear lab) and `clExec` (IOS-style `^` errors and context help via `rgHelp`/`rgInvalid`). **Break/Fix tickets** are `EXAM.clabs` entries with `base:()=>[devices]` and `faults:[{cause, proof, t, apply(D), fix:[[dev,[cmds]]], hint, note}]` and a ticket-level `decoy`; realgear.js turns them into labs whose `init` applies one random fault (set `L.force=i` to pick one) and whose `solution`, last hint and `wrap` follow the chosen fault. Write tasks so the working `base()` meets every task except the save, and add a collateral-damage task. Before a ticket closes, `rcShow()` asks for the root cause (options: every fault's `cause` plus `decoy`), and `rgLooked()` checks the command trace (`CL.trace`) for a `proof` command (or `show running-config`) before the first config change. A clean clear needs both. Start each `fix` with its proving show command. **Explain it (1.19.0):** before the multiple-choice root cause, `whyShow()` asks the learner to type the cause in their own words; `whySubmit(skip)` scores it with `whyScore(text,f)` against the fault's key points (`f.kw`, attached from `EXAM.bfWhy[ticketId][faultIndex]` = `[[label, regex]...]`) plus an automatic evidence point built from `proof` by `whyProofRe` (abbreviations like `sh int trunk` count). Text goes through `whyNorm` first (lowercase; `GigabitEthernet 0/5`, `Gi 0/5`, `g0/5` → `gi0/5`). The finish screen shows the score, the model answer and a self-check (`whySelf('y'|'p'|'n')`). It's scored separately (`S.bfWhy`: n, hit, tot, full, self, last) and never changes the clean clear; 5 full-marks explanations award `explainer`. A new fault needs 2–3 forgiving key points in `12-breakfix-why.js`; the tests require that the fault's own text + note + proof hits every point and that each other fault's text does not. Network+ tickets live in `content/network-plus-n10-009/11-breakfix.js`.
 - **subnet.js:** with `EXAM.subnet=true`: typed-answer trainer (`startSubnet`, best streak `S.snBest`), VLSM planner (`vlsmStart`, `S.vlsmBest`), the IPv4 helpers (`ip2i`, `i2ip`, `maskOf`, `calc`, `explainBlock`), and generated multiple-choice subnet drills mixed into `genDrill`.
 - **gamefx.js** (loaded after music.js): the Network+ arcade layer for every exam — `gfxHit` (pops, flashes, particle burst via `gfxBurst`, combo callouts `GCALLS`), Boss arena (`gfxBossInit/gfxArena/gfxBossHit`, enrage + `GTAUNTS`), `gfxResults` (stars, rank stamp, count-up), `gfxLevelUp`, trophy toasts. Wraps `showQ`, `grade`, `endRound`, `casePick`, `addXp`, `sfx`, `toast`, `award`; skips `R.nav`/`R.noFb` rounds. `GFX.log` records effect names for the tests. fx.js keeps only music, the panel and the background.
 - **musicplus.js** (after music.js, before gamefx.js): the full music player and sound effects. New `S.audio` fields `fav`, `off`, `rot` (minutes between tracks), `announce`, `intense`. `muPool(mode)` builds the pool (modes auto, mix, all, chill, hype, rock, hiphop, fav, track; `SCENE_MIX` holds the Auto: Mix pools), `muChoose` uses a no-repeat queue per mode, `muTick` rotates by time and applies `muTempo()` (Fever 1.08×, boss at ≤35% HP 1.06×). `muPrev`, `muFav`, `muOff`; `fxPanel` is replaced. `sfx(k)` is a richer synth (own AudioContext `SFXC`): click, ok/correct (pitch rises with `R.streak`), bad/wrong, timeout (a grade with no picks), tick, flip, level, achieve, perfect, gameover.
-- **extras.js** (after gamefx.js): `labExtras()` adds Config Lab and Network Lab entries (`pseudo:"cl"|"nl"`, Network Lab ids `nl:<index>`) to `labsFor`/`labsForDom`, so they show after misses, on results, in Coach and Practice (the study row filters them out because studyObj has its own sections). `genOsi` (needs `EXAM.osi`), `genIpClass` (`EXAM.ipclass` + `EXAM.subnet`), `genSubHard` (valid host / smallest subnet; ~3% of domain-1 questions in `examSet` when `EXAM.subnet`). `EXAM.portInfo` (`{port:{what,sec,tip}}`) enriches port drills and adds "Port reference (full)" to Reference. Also `xpFloat`, the packet background (`fxApplyBg` replaced), `chkAll`, and the extra achievements (checked in a `save` wrapper and on `endRound`).
+- **extras.js** (after gamefx.js): `labExtras()` adds Config Lab and ticket lab entries (`pseudo:"cl"|"nl"`, ticket ids `nl:<index>`) to `labsFor`/`labsForDom`, so they show after misses, on results, in Coach and Practice (the study row filters them out because studyObj has its own sections). `genOsi` (needs `EXAM.osi`), `genIpClass` (`EXAM.ipclass` + `EXAM.subnet`), `genSubHard` (valid host / smallest subnet; ~3% of domain-1 questions in `examSet` when `EXAM.subnet`). `EXAM.portInfo` (`{port:{what,sec,tip}}`) enriches port drills and adds "Port reference (full)" to Reference. Also `xpFloat`, the packet background (`fxApplyBg` replaced), `chkAll`, and the extra achievements (checked in a `save` wrapper and on `endRound`).
 - **music.js:** the 16 hand-written tracks from the Network+ game, each with `play(step, time, stepDuration)`; it replaces the engine's generated tracks for every exam (the `muStep` wrapper calls `play`).
 - **Sims with `build()`:** an `EXAM.sims` entry may supply `build()` returning `{inst, rows:[{l,a}], choices}` instead of static `pairs`.
-- **Labs hub:** `labToolList()` in labs.js adds Config Lab, Network Lab, Subnetting and VLSM cards to the Labs screen and home card when present.
+
+### The ticket lab (engine/ticketlab.js)
+
+One troubleshooting lab with the same screens in every exam: Network Lab, Repair Bench, Help Desk and Incident Desk. A ticket is one complaint with a pool of possible causes. Opening it picks one, preferring causes that aren't fixed yet. The flow is ask, look, repair, prove, name the root cause, debrief.
+
+**Nothing is canned.** A cause only changes the simulated world. Every check, every console and the final proof read that same world, so the evidence can't disagree with the behavior, and any repair that would work on the real thing works here.
+
+| File | What it holds |
+|---|---|
+| `engine/ticketlab.js`, `ticketlab.css` | The screens, scoring, saved ticket and mock exam question. A world plugs in as a **kit** in `NW_KITS`. |
+| `engine/netsim.js` | Kit `net`: the simulated network. Only pages that list it under `modules` in `exam.json` load it (Network+). |
+| `engine/bench.js` | Kits described as data in `EXAM.kits`. The other three exams list this module. The comment at its top documents every field. |
+| `content/<exam>/…` | `EXAM.nlabs` (tickets), `EXAM.kits` (worlds) and `EXAM.ticketLab={name, ic, intro, look, fix, prove, …}` (the lab's name and texts; Network Lab is the default). Network+: `07-network-lab.js`. Core 1: `21-repair-bench.js` to `24-bench-storage.js`. Core 2: `22-help-desk.js` and `23-help-desk-phone.js`. Security+: `34-incident-desk.js` to `36-incident-desk-last.js`. |
+
+**Ticket:** `{id, obj, lvl:1-3, kit, title, tag, ticket, goal, tip, pool:[…]}`. `goal` is what the user must be able to do again. Never change an `id`: stars are saved under it.
+
+**Cause** (an entry of `pool`):
+
+- `do(W)` (network) or `set(s,W)` (other kits) breaks the world.
+- `chg` is what the user says changed. `cause`, `fix`, `why` and `stop` (prevention) are for the debrief.
+- `tell:[device, check, pattern, "what you'd see", line]` is the evidence. It must match with this cause and with no other cause of the ticket. `see` lists other patterns that count as evidence too.
+- `sol` is one correct repair. The tests run it.
+
+**To add a cause:** break the world, open the checks and write `tell` from what they really show, then write `sol`. `npm test` proves that the user notices the fault, that the evidence is there and points to one cause, that the repair works and leaves nothing broken or unsaved, and that the repair for another cause doesn't close the ticket. The few pairs where one repair honestly cures both are listed in `TK_SAME_CURE` in `tests/ticketlab.page.js`.
+
+**State:** `S.nlab[ticketId]={stars, probes, f:{causeId:stars}}`. The open ticket is stored beside the save under `<key>:ticket`, on this device only. In a mock exam `nwMockSwap` turns one PBQ into a ticket of the same domain (`q.tk`), graded in three parts by `nwMockGrade`. `nwMockPack` and `nwMockUnpack` carry it through a paused exam.
+
+**Layout:** from 1100 px the ticket and the map sit beside the device. Consoles wrap long lines, only tables scroll sideways. Look at every new screen at 320, 390 and 1280 px, also with extra large text.
+
+### The labs page (engine/labhub.js, walk.js)
+
+`labHub({items, doms, note})` draws the Hands-On Labs page for every exam: the ticket lab first, then all other labs as rows, grouped by `LH_KINDS` and filtered by domain. `labItems()` in `labs.js` makes the rows, and a new kind of lab only has to add its rows there. `walk.js` is the Subnet Walkthrough (`swOne()` and `swPlan()` return the steps, each with a reason and feedback for wrong answers). `engine/layout.css` holds the styles that the exam pages and the classic page share: the labs page, the walkthrough and the phone layout.
 
 ### Troubleshooting cases (engine/cases.js)
 
