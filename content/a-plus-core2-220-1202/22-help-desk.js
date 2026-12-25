@@ -26,8 +26,7 @@ EXAM.kits={};
 
 const HD_OFF="Windows isn't running, so this tool isn't available. Use the recovery environment.";
 const hdStop=s=>!s.ram?["MEMORY_MANAGEMENT","0x0000001a",""]:s.drv.gfx?["DRIVER_IRQL_NOT_LESS_OR_EQUAL","0x000000d1","gfxkm64.sys"]:s.upd.bad?["SYSTEM_SERVICE_EXCEPTION","0x0000003b","win32kfull.sys"]:!s.files?["CRITICAL_PROCESS_DIED","0x000000ef",""]:s.av.two?["KMODE_EXCEPTION_NOT_HANDLED","0x0000001e","ogfilter.sys"]:null;
-const hdWalk=()=>{const X=[];return {X,go:(at,t)=>{X.push([at,t])},no:(at,t,say,scr)=>{X.push([at,t,1]);return {X,ok:false,say,scr}},ok:say=>({X,ok:true,say})}};
-const hdBoot=s=>{const w=hdWalk(),{go,no}=w;
+const hdBoot=s=>{const w=nbWalk(),{go,no}=w;
   if(s.boot.stick)return no("re","The PC starts from the USB stick in its port, and there's no Windows on it.","It's a black screen, and it says “No operating system found”.",["txt","No operating system found.\nPress Ctrl+Alt+Del to restart"]);
   go("re","The firmware starts Windows Boot Manager from the internal drive.");
   if(!s.boot.bcd)return no("re","Boot Manager can't read its list of what to start (the BCD).","It's a blue screen: my PC needs to be repaired. With a code, 0xc000000f.",["blue","<b>Recovery</b><br>Your PC needs to be repaired.<br>The Boot Configuration Data is missing or contains errors.<br>0xc000000f"]);
@@ -38,10 +37,10 @@ const hdBoot=s=>{const w=hdWalk(),{go,no}=w;
   if(s.upd.loop)return no("wu","An update is only half installed. Windows tries to finish it, fails, takes it back and starts over.","It says “Undoing changes”, restarts, gets to 35 percent, and says “Undoing changes” again.",["blue","We couldn't complete the updates.<br>Undoing changes. Don't turn off your computer."]);
   go("svc","The services start.");go("desk","The sign-in screen appears.");return w.ok("The sign-in screen is there, and all my files are where they were.")};
 const hdUp=s=>hdBoot(s).ok;
-const hdStable=s=>{const c=hdStop(s),w=hdWalk();w.go("desk","Windows runs, and the user works.");if(!c)return w.ok("It ran the whole afternoon without a crash.");
+const hdStable=s=>{const c=hdStop(s),w=nbWalk();w.go("desk","Windows runs, and the user works.");if(!c)return w.ok("It ran the whole afternoon without a crash.");
   const at=!s.ram?["desk","Windows reads something from memory, and it isn't what it wrote there."]:s.drv.gfx?["dm","The graphics driver reaches into memory that isn't its own."]:s.upd.bad?["wu","A Windows file from the newest update makes a mistake in the kernel."]:!s.files?["cmd","A process Windows can't live without stops, because its file is damaged."]:["sec","Two virus scanners hook into the same file access and trip over each other."];
   return w.no(at[0],at[1]+" Windows stops everything to protect the data.",`After an hour there it was again: a blue screen, ${c[0]}.`,["blue",`Your device ran into a problem and needs to restart.<br><br>Stop code: ${c[0]}${c[2]?`<br>What failed: ${c[2]}`:""}`])};
-const hdSign=s=>{const w=hdWalk(),{go,no}=w;go("desk","The user types the password.");
+const hdSign=s=>{const w=nbWalk(),{go,no}=w;go("desk","The user types the password.");
   if(s.net.dns==="8.8.8.8")return no("net","The PC asks 8.8.8.8 where the company's domain controller is. A public DNS server doesn't know, so Windows waits until it gives up and uses the stored password.","Nine minutes. It sat there with “Welcome” and the little dots.",["blue","Welcome"]);
   go("net","DNS tells the PC where the domain controller is.");go("srv","The domain controller accepts the password and sends policies and the logon script.");
   if(s.script)return no("srv","The logon script tries to connect a drive from FS-OLD. That server is gone, so it waits for four minutes.","Six minutes, and it hung at “Please wait”.",["blue","Please wait for the Group Policy Client"]);
@@ -49,7 +48,7 @@ const hdSign=s=>{const w=hdWalk(),{go,no}=w;go("desk","The user types the passwo
   go("disk",`The profile is copied: ${s.prof} GB.`);
   if(s.start>10)return no("tm",`${s.start} programs start at the same time and fight over the drive.`,"I'm in after a few seconds, but then I can't click on anything for eight minutes.",["desk","⌛"]);
   go("tm","A handful of programs start with Windows.");return w.ok("Twenty seconds, and I can work.")};
-const hdApp=s=>{const w=hdWalk(),{go,no}=w,A=s.app;go("desk","The user double-clicks ShiftPlan.");
+const hdApp=s=>{const w=nbWalk(),{go,no}=w,A=s.app;go("desk","The user double-clicks ShiftPlan.");
   if(A.q)return no("sec","The virus scanner has moved ShiftPlan.exe to quarantine, so the shortcut points to nothing.","It says the item ShiftPlan.exe has been changed or moved.",["desk","Problem with Shortcut<br>The item “ShiftPlan.exe” has been changed or moved."]);
   go("sec","The virus scanner has nothing against it.");
   if(!A.rt)return no("apps","ShiftPlan needs a file from the Visual C++ runtime, and that's no longer installed.","It says VCRUNTIME140.dll was not found.",["desk","ShiftPlan.exe - System Error<br>The code execution cannot proceed because VCRUNTIME140.dll was not found."]);
@@ -60,11 +59,11 @@ const hdApp=s=>{const w=hdWalk(),{go,no}=w,A=s.app;go("desk","The user double-cl
   if(A.cfg)return no("disk","ShiftPlan reads the user's settings file and finds nothing in it.","The logo shows up, and then it says “Unexpected end of file”.",["desk","ShiftPlan<br>Unexpected end of file"]);
   go("disk","It reads the user's settings.");return w.ok("It's open, and the shifts for next week are there.")};
 const hdLblErr=s=>{const L=s.lbl;return L.type==="Disabled"?["Error 1058: The service cannot be started, either because it is disabled or because it has no enabled devices associated with it.","svc","Windows may not start the service: its startup type is Disabled."]:!L.dep?["Error 1068: The dependency service or group failed to start.","svc","Label Service needs the Print Spooler, and that one doesn't run."]:!L.pw?["Error 1069: The service did not start due to a logon failure.","srv","The domain refuses the service account: wrong password."]:!L.acl?["Error 5: Access is denied.","disk","The service account isn't allowed into its own data folder, C:\\LabelData."]:L.port?["The Label Service service started and then stopped.","net","The service wants to listen on port 9100, and another program is already using it."]:null};
-const hdLbl=s=>{const w=hdWalk(),e=hdLblErr(s);if(e){if(e[1]!=="svc")w.go("svc","Windows is allowed to start the service.");return w.no(e[1],e[2],"Nothing comes out. The label screen says “Service not available”.",["desk","Labels<br>Service not available"])}
+const hdLbl=s=>{const w=nbWalk(),e=hdLblErr(s);if(e){if(e[1]!=="svc")w.go("svc","Windows is allowed to start the service.");return w.no(e[1],e[2],"Nothing comes out. The label screen says “Service not available”.",["desk","Labels<br>Service not available"])}
   w.go("svc","The startup type allows it, and the Print Spooler is running.");w.go("srv","The service account signs in.");w.go("disk","It opens its data folder.");w.go("net","It listens on port 9100.");
   if(!s.lbl.run)return w.no("svc","Everything is in place now, but nobody has started the service yet.","Still “Service not available”.",["desk","Labels<br>Service not available"]);w.go("desk","The first label comes out of the printer.");return w.ok("The labels are printing again!")};
 const hdOff=s=>s.time.off;
-const hdTime=s=>{const w=hdWalk(),{go,no}=w,T=s.time,say="It says there's a time difference between the client and the server, and it won't let me in.",scr=["desk","There is a time and/or date difference between the client and server."];
+const hdTime=s=>{const w=nbWalk(),{go,no}=w,T=s.time,say="It says there's a time difference between the client and the server, and it won't let me in.",scr=["desk","There is a time and/or date difference between the client and server."];
   if(!T.off){go("svc","The time service runs.");go("net","It gets the time from the domain controller.");go("srv","Clocks agree within a second, so the file server accepts the sign-in.");return w.ok("The share opens.")}
   if(!T.svc)return no("svc","The Windows Time service doesn't run, so nobody corrects the clock.",say,scr);go("svc","The time service runs.");
   if(T.zone)return no("desk","The time zone is London. The clock was set by hand to look right, so underneath, in UTC, it's five hours off.",say,scr);
@@ -72,13 +71,13 @@ const hdTime=s=>{const w=hdWalk(),{go,no}=w,T=s.time,say="It says there's a time
   if(!T.fw)return no("sec","The question for the time leaves on UDP port 123, and the firewall on this PC drops it.",say,scr);
   return no("svc","The way to the time server is free now, but the clock hasn't been corrected yet.",say,scr)};
 const hdUpdErr=s=>s.disk<8?"0x80070070":!s.upd.svc?"0x80070422":s.upd.wsus?"0x80072EE2":s.net.hosts?"0x80072EFD":!s.upd.store?"0x80073712":"";
-const hdUpd=s=>{const w=hdWalk(),{go,no}=w,e=hdUpdErr(s),say=`Failed again. It shows the code ${e}.`,scr=["desk",`Windows Update<br>Install error - ${e}`];
+const hdUpd=s=>{const w=nbWalk(),{go,no}=w,e=hdUpdErr(s),say=`Failed again. It shows the code ${e}.`,scr=["desk",`Windows Update<br>Install error - ${e}`];
   if(!s.upd.svc)return no("svc","The Windows Update service is disabled, so nothing can start.",say,scr);go("svc","The Windows Update service starts.");
   if(s.upd.wsus)return no("srv","A policy sends the PC to WSUS-OLD for its updates, and that server doesn't answer.",say,scr);
   if(s.net.hosts)return no("net","The hosts file sends the names of the update servers back to the PC itself.",say,scr);go("net","It reaches the update server.");
   if(s.disk<8)return no("disk",`The update needs about 20 GB while it installs, and ${s.disk} GB are free.`,say,scr);go("disk","There's enough room to unpack it.");
   if(!s.upd.store)return no("cmd","Windows compares the new files with its component store, and the store is damaged.",say,scr);go("wu","The update installs, and the PC restarts once.");return w.ok("It installed, it restarted, and now it says “You're up to date”.")};
-const hdPop=s=>{const w=hdWalk(),{go,no}=w,say="Another one: “Your PC is infected with 5 viruses! Call support now!”";
+const hdPop=s=>{const w=nbWalk(),{go,no}=w,say="Another one: “Your PC is infected with 5 viruses! Call support now!”";
   if(s.av.real)return no("sec","This warning is real: Windows Security has found a trojan that's still running.","Windows Security says: threat found, action needed. That one looks different from the usual pop-ups.",["desk","<b>Windows Security</b><br>Threat found: action needed"]);
   go("sec","The virus scanner has found nothing.");
   if(s.web.pup)return no("apps","A program called PC Speed Doctor invents problems and wants money to solve them.",say,["desk","<b>PC Speed Doctor</b><br>5 viruses found!<br>Buy the full version now"]);
@@ -88,14 +87,14 @@ const hdPop=s=>{const w=hdWalk(),{go,no}=w,say="Another one: “Your PC is infec
   if(s.web.notif)return no("web","A website is allowed to send notifications, and it sends fake virus warnings.",say,["desk","<b>5 viruses found!</b><br>Click here to clean your PC<br><small>news-flash-daily.example via browser</small>"]);
   go("web","Websites only show their own content.");return w.ok("An hour of work, and not a single pop-up.")};
 const hdYear=s=>s.time.year;
-const hdHttps=s=>{const w=hdWalk(),{go,no}=w,N=s.net,say="The same warning on every site: “Your connection is not private”.",scr=c=>["white",`<b>Your connection is not private</b><br>${c}`];
+const hdHttps=s=>{const w=nbWalk(),{go,no}=w,N=s.net,say="The same warning on every site: “Your connection is not private”.",scr=c=>["white",`<b>Your connection is not private</b><br>${c}`];
   if(s.time.year!==2026)return no("desk",`For this PC it's ${s.time.year}, so every certificate starts in the future.`,say,scr("NET::ERR_CERT_DATE_INVALID"));go("desk","The date is right.");
   if(N.portal)return no("net","The hotel's Wi-Fi catches every page and answers with its own sign-in page, so the name on the certificate is wrong.",say,scr("NET::ERR_CERT_COMMON_NAME_INVALID"));
   if(N.dns==="45.9.148.7")return no("net","A foreign DNS server sends every name to the same machine, and that one has no valid certificate for any of them.",say,scr("NET::ERR_CERT_COMMON_NAME_INVALID"));
   if(N.proxy)return no("net","A program on the PC opens every encrypted page, reads it and encrypts it again with its own certificate.",say,scr("NET::ERR_CERT_AUTHORITY_INVALID"));
   go("net","Traffic goes straight to the website.");go("web","The browser checks the certificate and is happy with it.");return w.ok("Everything opens normally, with the lock.")};
 const hdMay=s=>{const F=s.sh;return F.token&&F.grp?"rw":"none"};
-const hdShare=s=>{const w=hdWalk(),{go,no}=w,F=s.sh,say="I can open it and read everything, but when I save, it says access is denied.",scr=["desk","Save As<br>Access is denied."];
+const hdShare=s=>{const w=nbWalk(),{go,no}=w,F=s.sh,say="I can open it and read everything, but when I save, it says access is denied.",scr=["desk","Save As<br>Access is denied."];
   if(!F.grp&&!F.every)return no("srv","The account isn't in the group Projects-RW, so only the rule for all employees applies: Read.",say,scr);
   if(!F.token&&!F.every)return no("desk","The account is in the right group since this morning, but the PC still works with the list of groups from the last sign-in.",say,scr);go("desk","The PC shows the server the user's groups.");
   if(F.share==="Read")return no("srv","At the door of the share, only Read is allowed. What the folder itself allows doesn't matter any more.",say,scr);go("srv","The share allows Change.");
