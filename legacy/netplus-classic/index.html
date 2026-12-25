@@ -317,13 +317,9 @@ body.nofx *,body.nofx *::before,body.nofx *::after{animation:none!important;tran
 body.fever .wrap{box-shadow:0 0 0 2px rgba(255,140,60,.5),0 0 60px rgba(255,120,60,.25);border-radius:18px}
 body.fever .timer i{background:linear-gradient(90deg,#ff6b6b,#ffb547)!important}
 .fevtag{color:#ffb547;animation:lowpulse .7s infinite}
-.nltopo{width:100%;height:auto;margin:4px 0 10px}.nltopo line{stroke:var(--line);stroke-width:3}
-.nln{cursor:pointer}.nln rect{fill:var(--panel2);stroke:var(--line);stroke-width:1.5;transition:stroke .15s}.nln:hover rect,.nln:focus rect{stroke:var(--accent)}
-.nln text{text-anchor:middle;fill:var(--text)}.nln .nic{font-size:18px}.nln .nll{font-size:12px;font-weight:700}.nln .nlip{font-size:10px;fill:var(--muted);font-family:var(--mono)}
-.nlport{font-size:10px;fill:var(--muted);font-family:var(--mono);text-anchor:middle}
 .nlterm{font-family:var(--mono);font-size:12.5px;background:#050810;color:#b9c6de;border:1px solid var(--line);border-radius:10px;padding:12px 14px;height:290px;overflow-y:auto;white-space:pre-wrap}
 .nlterm .e{margin-bottom:10px}.nlterm .pr{color:#3ee6c4;font-weight:700}
-.nlin{display:flex;gap:8px;align-items:center;margin:8px 0}.nlin input{flex:1;margin:0}.nlquick{display:flex;flex-wrap:wrap;gap:6px 12px;margin-bottom:6px}.nlquick .toggle{font-family:var(--mono);font-size:12px}
+.nlin{display:flex;gap:8px;align-items:center;margin:8px 0}.nlin input{flex:1;margin:0}
 .coachrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px dashed var(--line)}
 .heat{display:flex;flex-direction:column;gap:6px}.hrow{display:flex;gap:6px;align-items:stretch}.hd{width:34px;flex:none;font-family:var(--mono);font-size:12px;color:var(--muted);align-self:center}
 .hc{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:6px 2px;background:var(--panel2);color:var(--text);display:flex;flex-direction:column;align-items:center;font-size:12px}
@@ -5326,7 +5322,7 @@ function confirmReset(){
   <button class="btn ghost" onclick="closeModal()">Cancel</button></div></div></div>`;
 }
 function closeModal(){document.getElementById("modal").innerHTML=""}
-function doReset(){stashSave(S);S=fresh();S.epoch=Date.now();mockClear();save();hud();closeModal();home()}
+function doReset(){stashSave(S);S=fresh();S.epoch=Date.now();mockClear();nwForget();save();hud();closeModal();home()}
 
 const OBJ_GEN={"1.1":()=>G.osi(),"1.4":()=>Math.random()<.5?G.portName():G.portNum(),"1.7":()=>Math.random()<.6?G.subnet():G.ipclass()};
 function objPool(o){const p=[];CONCEPT_OBJ.forEach((x,i)=>{if(x===o)p.push(()=>G.conceptAt(i))});HARD_OBJ.forEach((x,i)=>{if(x===o)p.push(()=>G.hardAt(i))});return p}
@@ -5637,7 +5633,7 @@ function examResults(timeUp){
 function mockPrep(qs){
   const keys=new Set(qs.map(q=>q.key)),ex=shuffle(HARD.map((x,i)=>i).filter(i=>HARD[i][2]&&!keys.has("hq"+i)));let put=0;
   for(const i of ex){if(put>=5)break;const nq=G.hardAt(i);const j=qs.findIndex(q=>q.d===nq.d&&!q.exhibit);if(j<0)continue;qs[j]=nq;put++}
-  const pb=sample(SIMS,3).map(mkPbq);for(const p of pb){const j=qs.findIndex(q=>q.d===p.d&&!q.exhibit&&!q.pbq);if(j>=0)qs[j]=p}
+  const one=pick(SIMS.filter(s=>NL_SCEN.some(t=>t.lvl<3&&t.obj[0]===s.obj[0]))),pb=[one,...sample(SIMS.filter(s=>s!==one),2)].map(mkPbq);/* one from a domain that has tickets: it becomes the ticket */for(const p of pb){const j=qs.findIndex(q=>q.d===p.d&&!q.exhibit&&!q.pbq);if(j>=0)qs[j]=p}
   return qs.filter(q=>q.pbq).concat(qs.filter(q=>q.exhibit&&!q.pbq),qs.filter(q=>!q.exhibit&&!q.pbq));
 }
 function qDone(q){if(q.pbq){const a=q.ans;return q.data.rows.every((r,i)=>a.p[i]&&(!q.s.vlsm||(a.n[i]||"").trim()))}return !!(q.sel&&q.sel.length===q.cs.length)}
@@ -6900,7 +6896,7 @@ function sceneKey(){const H=app.innerHTML||"";
   if(H.includes('id="topinfo"')&&R){if(R.rapid)return "rapid";if(R.kind==="speed")return "speed";if(R.kind==="boss")return "boss";if(R.kind==="mock")return "mock";
     if(R.kind==="custom"&&(R.limit||R.deadline))return "timed";if(R.kind==="daily")return "daily";if(R.kind==="coach")return "coach";return "practice"}
   if(H.includes("tutlog"))return "tutor";
-  if(/nltopo|class="(simtab|ticket)/.test(H))return "labs";
+  if(/nwmap|nlterm|lbscreen|lhgrid|class="(simtab|ticket)/.test(H))return "labs";
   if(/class="(flash|gloss)|card lesson/.test(H))return "study";
   return "menu"}
 const SCENE_LABEL={home:"Home",practice:"Practice",rapid:"Rapid Fire",speed:"Sprint",boss:"Boss Battle",mock:"Mock Exam",timed:"Timed Custom",daily:"Daily Challenge",coach:"Coach",tutor:"Tutor",labs:"Labs",study:"Study"};
@@ -9490,7 +9486,7 @@ const NL_DATA=[
   chg:"Just the printer. Oh, and Nadia couldn't reach it, so Nadia's PC got a fixed address too.",
   tell:["PC1","Get-WinEvent",/address conflict[\s\S]*3C-52-82-1A-7B-41/,"an address conflict with 3C-52-82-1A-7B-41, which SW1 sees on Gi0/6",/The system detected[\s\S]*?(?=Network operations)/],
   sol:[["@nic","PC2",{dhcp:true,dns:[]}]],
-  fix:"Set Nadia's PC back to DHCP.",
+  fix:"Set Nadia's PC back to DHCP, so the server hands out an address nobody else has.",
   why:"Both PCs use one address, so the router's ARP entry flips between them and each knocks the other offline. The event log gives you the other MAC address, 3C-52-82-1A-7B-41. On SW1, <code>show mac address-table address 3c52.821a.7b41</code> puts it on Gi0/6: Nadia's desk, not the printer everyone blames.",
   stop:"Follow the MAC address before you accuse a device. Leave PCs on DHCP."},
  {id:"flap",cause:"The PC's cable doesn't hold in the jack and the link flaps",do(W){nlCab(W,"PC1:eth0").cable="loose";for(const m of [19,12,4]){nlLog(W,"SW1","%LINK-3-UPDOWN: Interface GigabitEthernet0/5, changed state to down",m);nlLog(W,"SW1","%LINK-3-UPDOWN: Interface GigabitEthernet0/5, changed state to up",m-.05)}},
@@ -10038,6 +10034,7 @@ const nwAll=()=>NL_SCEN.reduce((a,t)=>a+t.pool.length,0),nwHave=()=>NL_SCEN.redu
 const nwN=(n,w)=>`${n} ${w}${n===1?"":"s"}`;
 function nwKeep(){try{if(!NL||NL.mock)return;if(NL.stage==="done"){localStorage.removeItem(NW_KEY);return}const o={};for(const k of NW_KEEP)o[k]=NL[k];localStorage.setItem(NW_KEY,JSON.stringify(o))}catch(e){}}
 function nwOpen(){try{const o=JSON.parse(localStorage.getItem(NW_KEY)),t=o&&o.v===NW_V&&nwTk(o.tid);return t&&o.W&&typeof o.W==="object"&&t.pool.some(f=>f.id===o.fid)?o:null}catch(e){return null}}
+function nwForget(){/* resetting progress also throws away the open ticket */NL=null;try{localStorage.removeItem(NW_KEY)}catch(e){}}
 
 /* ----- the list of tickets ----- */
 function nwRow(t){const b=S.nlab[t.id],n=nwGot(t);return `<button class="scen" onclick="nlStart(${NL_SCEN.indexOf(t)})"><div><div class="t">${t.title}</div><div class="d"><span class="tag">Obj ${t.obj}</span>${t.tag} · ${n} of ${t.pool.length} fixed</div></div><span class="badge ${b?"done":""}">${b?nwStars(b.stars):"new"}</span></button>`}
@@ -10196,7 +10193,7 @@ function nwFinish(){const t=NL.t,f=NL.f,first=!NL.wrong.length,helped=NL.hint>=N
   NL.end={stars,first,clean,helped,again,bonus,X,sum:X.reduce((a,x)=>a+x[0],0)};NL.stage="done";
   nwScore(t.obj,NL.hint<3);nwScore(t.obj,first);
   const F=Object.assign({},oldF);F[f.id]=Math.max(F[f.id]||0,stars);S.nlab[t.id]={stars:Math.max(old?old.stars:0,stars),probes:old&&old.probes!=null?Math.min(old.probes,NL.n):NL.n,f:F};
-  markActive();qev("case");if(NL.end.sum)nwXp(NL.end.sum);if(stars===3)award("netlab");if(nwHave()>=25)award("rootcause");if(NL_SCEN.every(x=>nwGot(x)))award("closedqueue");save();hud();
+  markActive();qev("case");qev("lab");if(NL.end.sum)nwXp(NL.end.sum);if(stars===3)award("netlab");if(nwHave()>=25)award("rootcause");if(NL_SCEN.every(x=>nwGot(x)))award("closedqueue");save();hud();
   sfx(stars===3?"level":"ok");if(stars===3&&typeof confetti==="function")confetti(120);nwKeep();nwShow()}
 function nwDoneHtml(){const t=NL.t,f=NL.f,E=NL.end,K=NL.K,W0=NL.W0,got=(S.nlab[t.id]||{}).f||{},left=t.pool.length-nwGot(t),yes=(ok,a,b)=>`<li class="${ok?"ok":"no"}">${ok?a:b}</li>`,q=x=>{const l=K.tellLine(W0,x.tell);return l?`<pre class="mono nwq">${tEsc(l)}</pre>`:""};
   return `<div class="card nwdone"><p class="sub">Ticket closed</p><div class="big">${nwStars(E.stars)}</div><p class="mono">${E.sum?`+${E.sum} XP`:"No XP this time"}</p>
@@ -10223,14 +10220,14 @@ function nwMockRc(v){const q=NL&&NL.mock;if(!q||nwShut())return;q.rc=v;nwTouched
 function nwMockGrade(q){const N=q.nl,K=N.K,W=N.W,tried=q.touched;let r=[false,false,false];
   if(tried)try{K.wait(W);const ok=K.goals(W,q.T).every(g=>g.ok),v=K.review(W,N.H,q.T);r=[ok,ok&&!v.rest.some(x=>!x.ok)&&!v.flags.length,q.rc===q.fid]}catch(e){}
   q.rowRes=NW_ROWS.map((l,k)=>{if(tried)nwScore(q.obj,r[k]);return {l,good:r[k],mine:!tried?"Not attempted":r[k]?"done":k===2?(q.rc?q.T.pool.find(f=>f.id===q.rc).cause:"not named"):"not met",ans:k===2?q.T.pool.find(f=>f.id===q.fid).cause:"see the solution below"}});
-  q.credit=r.filter(Boolean).length/3;q.ok=q.credit===1;q.answered=tried;q.pick=[];if(R)R.xp+=r.filter(Boolean).length*5;return q.credit}
+  q.credit=r.filter(Boolean).length/3;q.ok=q.credit===1;q.answered=tried||typeof EXAM==="undefined";/* the Claude version counts whatever is left unanswered as a miss */q.pick=[];if(R)R.xp+=r.filter(Boolean).length*5;return q.credit}
 const nwMockSol=(t,fid)=>{const f=t.pool.find(x=>x.id===fid);return `<div class="sub" style="margin-top:6px"><b>What was wrong:</b> ${f.cause}. ${f.why}<br><b>The fix:</b> ${f.fix}</div>`};
 function nwMockPack(q){const o={};for(const k of NW_KEEP)o[k]=q.nl[k];return {t:"nl",id:q.T.id,fid:q.fid,nl:o,rc:q.rc,co:q.co,touched:!!q.touched,flag:!!q.flag}}
 function nwMockUnpack(x){const t=nwTk(x.id);if(!t||!x.nl||!t.pool.some(f=>f.id===x.fid))return null;const q=mkTkPbq(t,x.fid,x.nl);q.rc=x.rc||"";if(Array.isArray(x.co)&&x.co.length===q.co.length&&x.co.every(id=>q.co.includes(id)))q.co=x.co;q.touched=!!x.touched;q.flag=!!x.flag;return q}
-function nwMockSwap(qs){/* one of the simulations becomes a ticket, from the same domain where there is one */
-  const T=NL_SCEN.filter(t=>t.lvl<3);if(!T.length)return qs;const of=t=>typeof domOf==="function"?domOf(t.obj):+t.obj[0],sims=shuffle(qs.filter(q=>q.pbq&&!q.lab&&!q.cl));if(!sims.length)return qs;
-  const p=sims.find(s=>T.some(t=>of(t)===s.d))||sims[0],same=T.filter(t=>of(t)===p.d);qs[qs.indexOf(p)]=mkTkPbq(nwOne(same.length?same:T));return qs}
-nwShut=()=>!!(NL&&NL.mock&&typeof roundClosed==="function"&&roundClosed());
+function nwMockSwap(qs){/* one of the simulations becomes a ticket from the same domain, so the exam keeps its domain weights */
+  const T=NL_SCEN.filter(t=>t.lvl<3);if(!T.length)return qs;const of=t=>typeof domOf==="function"?domOf(t.obj):+t.obj[0],fits=s=>T.some(t=>of(t)===s.d),sims=shuffle(qs.filter(q=>q.pbq&&!q.lab&&!q.cl));
+  const p=sims.find(fits)||(typeof EXAM==="undefined"&&qs.find(q=>q.cl&&fits(q)))||sims[0];if(!p)return qs;const same=T.filter(t=>of(t)===p.d);qs[qs.indexOf(p)]=mkTkPbq(nwOne(same.length?same:T));return qs}
+nwShut=()=>!!(NL&&NL.mock&&(NL.mock.rowRes||(typeof roundClosed==="function"&&roundClosed())));   /* graded, or out of time */
 nwTouched=()=>{const q=NL&&NL.mock;if(!q)return;q.touched=q.touched||NL.n>0||!!q.rc;const el=nwEl("topinfo");if(el){el.innerHTML=navTop();tickExam()}if(typeof saveMock==="function")saveMock();else if(typeof mockSave==="function")mockSave()};
 /* hook into the exam. The website has separate functions for lab questions, the Claude version has one set for all */
 {const done=qDone;qDone=function(q){return q&&q.tk?!!q.touched:done(q)}}
@@ -10345,7 +10342,7 @@ function nlHear(W,id,ifn){/* everyone who hears a broadcast sent from this layer
     if(nlIsSw(p)&&!(p.kind==="ios"&&p.ifs[e.ifn].routed)){const r=nlIn(W,e.id,e.ifn,f.tag);if(r.v!=null)enter(e.id,e.ifn,r.v,path)}
     else{const s=nlStation(W,e.id,e.ifn,f.tag);if(s)out.push({id:e.id,ifn:s,path})}}
   return out}
-function nlStp(W,v){/* spanning tree for one VLAN: {root,cost,role,blk,storm}. Unmanaged switches count as a shared cable */
+function nlStp(W,v){/* spanning tree for one VLAN: {root,rootOf,cost,role,blk,storm}. Unmanaged switches count as a shared cable */
   const sw=Object.keys(W.devs).filter(k=>W.devs[k].kind==="ios"&&!W.devs[k].router&&W.devs[k].vlans[v]);
   const runs=(k,p)=>!(W.devs[k].nostp||[]).includes(v)&&!W.devs[k].ifs[p].bpdufilter;
   const seg={},segs=[];const find=x=>{while(seg[x]!==x)x=seg[x];return x};
@@ -10354,17 +10351,17 @@ function nlStp(W,v){/* spanning tree for one VLAN: {root,cost,role,blk,storm}. U
   live.forEach(({l,n})=>{seg["#"+n]="#"+n;for(const e of [l.a,l.b]){const id=e.split(":")[0];if(W.devs[id].kind==="dumb")seg[find("#"+n)]=find(id)}});
   const ports=[];live.forEach(({l,n})=>{for(const e of [l.a,l.b]){const [id,p]=e.split(/:(.*)/);if(sw.includes(id)&&nlCarries(W.devs[id].ifs[p],v))ports.push({k:id+":"+p,id,p,s:find("#"+n)})}});
   const bid=k=>[clStp(W.devs[k],v)+v,W.devs[k].mac],lt=(a,b)=>a[0]-b[0]||(a[1]<b[1]?-1:a[1]>b[1]?1:0);
-  const run=sw.filter(k=>!(W.devs[k].nostp||[]).includes(v)),root=run.slice().sort((a,b)=>lt(bid(a),bid(b)))[0]||null;
-  const cost={},rp={};if(root)cost[root]=0;const pn=p=>+p.split("/")[1];
-  for(let r=0;r<sw.length;r++)for(const a of ports)if(runs(a.id,a.p)&&cost[a.id]!=null)for(const b of ports)if(b.s===a.s&&b.id!==a.id&&runs(b.id,b.p)){const c=cost[a.id]+4;
-    const better=cost[b.id]==null||c<cost[b.id]||(c===cost[b.id]&&rp[b.id]&&(lt(bid(a.id),bid(rp[b.id].from))||pn(b.p)-pn(rp[b.id].p))<0);if(b.id!==root&&better){cost[b.id]=c;rp[b.id]={p:b.p,from:a.id}}}
+  const run=sw.filter(k=>!(W.devs[k].nostp||[]).includes(v)).sort((a,b)=>lt(bid(a),bid(b))),cost={},rp={},rootOf={},pn=p=>+p.split("/")[1];
+  for(const top of run){if(cost[top]!=null)continue;cost[top]=0;rootOf[top]=top;   /* the lowest bridge ID wins. Switches it can't reach in this VLAN elect a root of their own */
+    for(let r=0;r<sw.length;r++)for(const a of ports)if(rootOf[a.id]===top&&runs(a.id,a.p))for(const b of ports)if(b.s===a.s&&b.id!==a.id&&runs(b.id,b.p)){const c=cost[a.id]+4;
+      if(cost[b.id]==null||c<cost[b.id]||(c===cost[b.id]&&rp[b.id]&&(lt(bid(a.id),bid(rp[b.id].from))||pn(b.p)-pn(rp[b.id].p))<0)){cost[b.id]=c;rp[b.id]={p:b.p,from:a.id};rootOf[b.id]=top}}}
   const role={},blk={};
   for(const a of ports){if(!runs(a.id,a.p)){role[a.k]="Desg";continue}
     const best=ports.filter(b=>b.s===a.s&&runs(b.id,b.p)).sort((x,y)=>(cost[x.id]-cost[y.id])||lt(bid(x.id),bid(y.id))||pn(x.p)-pn(y.p))[0];
     if(best.k===a.k)role[a.k]="Desg";else if(rp[a.id]&&rp[a.id].p===a.p)role[a.k]="Root";else{role[a.k]=best.id===a.id?"Back":"Altn";blk[a.k]=1}}
   const u={},uf=x=>{if(u[x]==null)u[x]=x;while(u[x]!==x)x=u[x];return x};let storm=false;
   for(const a of ports)if(!blk[a.k]){const x=uf(a.id),y=uf(a.s);if(x===y)storm=true;else u[x]=y}
-  return {root,cost,role,blk,storm,ports:ports.map(p=>p.k)}}
+  return {root:run[0]||null,rootOf,cost,role,blk,storm,ports:ports.map(p=>p.k)}}
 function nlStorm(W,id,ifn){/* is the broadcast domain behind this interface looping? */if(!W.ring)return false;const d=W.devs[id];let v=null;
   if(/^Vlan/.test(ifn))v=+ifn.slice(4);else{const e=nlLink(W,id,ifn);if(!e)return false;const p=W.devs[e.id];if(p.kind==="ios"&&!p.router){const r=nlIn(W,e.id,e.ifn,d.kind==="ios"&&d.ifs[ifn].encap||null);v=r.v}else if(p.kind==="dumb")v=10}
   return v!=null&&nlStp(W,v).storm}
@@ -10628,9 +10625,9 @@ function nlShowStatus(W,id){const d=W.devs[id];return "Port      Name           
 function nlShowRoute(W,id){const d=W.devs[id];if(!nlRouts(d))return d.dgw?`Default gateway is ${d.dgw}\n\nHost               Gateway           Last Use    Total Uses  Interface\nICMP redirect cache is empty`:"Default gateway is not set";
   const T=nlTable(W,id).slice().sort((a,b)=>a.net-b.net||a.len-b.len),def=T.find(r=>r.len===0),L=["Codes: L - local, C - connected, S - static, O - OSPF, E2 - OSPF external type 2","       * - candidate default","",def?`Gateway of last resort is ${def.nh} to network 0.0.0.0`:"Gateway of last resort is not set",""];
   for(const r of T){const c=r.t==="C";L.push(`${(r.t==="S"&&r.len===0?"S*":r.t).padEnd(6)}${i2ip(r.net)}/${r.len} ${c?`is directly connected, ${nlLong(r.ifn)}`:`[${r.ad}/${r.m}] via ${r.nh}${r.t[0]==="O"?`, 00:41:07, ${nlLong(r.ifn)}`:""}`}`);if(c)L.push(`L     ${nlIfIp(W,id,r.ifn)}/32 is directly connected, ${nlLong(r.ifn)}`)}return L.join("\n")}
-function nlShowStp(W,id,v){const d=W.devs[id];if(!d.vlans[v]||(d.nostp||[]).includes(v))return `Spanning tree instance(s) for vlan ${v} does not exist.`;const t=nlStp(W,v),R=W.devs[t.root],me=clStp(d,v)+v;
+function nlShowStp(W,id,v){const d=W.devs[id];if(!d.vlans[v]||(d.nostp||[]).includes(v))return `Spanning tree instance(s) for vlan ${v} does not exist.`;const t=nlStp(W,v),top=t.rootOf[id],R=W.devs[top],me=clStp(d,v)+v;
   const P=t.ports.filter(k=>k.split(":")[0]===id).map(k=>{const n=k.split(/:(.*)/)[1];return `${n.padEnd(20)}${(t.role[k]||"Desg").padEnd(5)}${t.blk[k]?"BLK":"FWD"} 4         128.${n.split("/")[1].padEnd(5)}P2p${d.ifs[n].portfast?" Edge":""}${d.ifs[n].bpdufilter?" (BPDU filter)":""}`});
-  return `VLAN${String(v).padStart(4,"0")}\n  Spanning tree enabled protocol rstp\n  Root ID    Priority    ${clStp(R,v)+v}\n             Address     ${nlMacC(R.mac)}\n             ${t.root===id?"This bridge is the root":`Cost        ${t.cost[id]}`}\n\n  Bridge ID  Priority    ${me}  (priority ${me-v} sys-id-ext ${v})\n             Address     ${nlMacC(d.mac)}\n\nInterface           Role Sts Cost      Prio.Nbr Type\n------------------- ---- --- --------- -------- ----------------\n${P.join("\n")}`}
+  return `VLAN${String(v).padStart(4,"0")}\n  Spanning tree enabled protocol rstp\n  Root ID    Priority    ${clStp(R,v)+v}\n             Address     ${nlMacC(R.mac)}\n             ${top===id?"This bridge is the root":`Cost        ${t.cost[id]}`}\n\n  Bridge ID  Priority    ${me}  (priority ${me-v} sys-id-ext ${v})\n             Address     ${nlMacC(d.mac)}\n\nInterface           Role Sts Cost      Prio.Nbr Type\n------------------- ---- --- --------- -------- ----------------\n${P.join("\n")}`}
 function nlShowPoe(W,id){const d=W.devs[id];if(d.router||!d.poeBudget)return "% This device doesn't supply PoE.";const P=Object.keys(d.ifs).filter(n=>/^Gi/.test(n)).map(n=>{const i=d.ifs[n],e=nlLink(W,id,n),x=e&&W.devs[e.id];const on=x&&x.watts&&i.poeW;
     return `${n.padEnd(10)}${(i.poe||"auto").padEnd(7)}${(i.poe==="never"?"off":on?"on":x&&x.watts&&(i.poeWhy==="budget"||i.poeWhy==="class")?"power-deny":"off").padEnd(11)}${(on?i.poeW.toFixed(1):"0.0").padEnd(8)}${(x&&x.watts&&i.poe!=="never"&&i.poeWhy!=="nolink"?x.model||x.name:"n/a").padEnd(20)}${(x&&x.watts&&i.poe!=="never"&&i.poeWhy!=="nolink"?x.at?"4":"3":"n/a").padEnd(6)}${d.poeAt?"30.0":"15.4"}`});
   return `Module   Available     Used     Remaining\n          (Watts)     (Watts)    (Watts)\n------   ---------   --------   ---------\n1           ${d.poeBudget.toFixed(1)}      ${(d.poeDraw||0).toFixed(1)}       ${(d.poeBudget-(d.poeDraw||0)).toFixed(1)}\nInterface Admin  Oper       Power   Device              Class Max\n                            (Watts)\n--------- ------ ---------- ------- ------------------- ----- ----\n${P.join("\n")}`}

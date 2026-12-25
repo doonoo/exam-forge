@@ -28,6 +28,7 @@ const nwAll=()=>NL_SCEN.reduce((a,t)=>a+t.pool.length,0),nwHave=()=>NL_SCEN.redu
 const nwN=(n,w)=>`${n} ${w}${n===1?"":"s"}`;
 function nwKeep(){try{if(!NL||NL.mock)return;if(NL.stage==="done"){localStorage.removeItem(NW_KEY);return}const o={};for(const k of NW_KEEP)o[k]=NL[k];localStorage.setItem(NW_KEY,JSON.stringify(o))}catch(e){}}
 function nwOpen(){try{const o=JSON.parse(localStorage.getItem(NW_KEY)),t=o&&o.v===NW_V&&nwTk(o.tid);return t&&o.W&&typeof o.W==="object"&&t.pool.some(f=>f.id===o.fid)?o:null}catch(e){return null}}
+function nwForget(){/* resetting progress also throws away the open ticket */NL=null;try{localStorage.removeItem(NW_KEY)}catch(e){}}
 
 /* ----- the list of tickets ----- */
 function nwRow(t){const b=S.nlab[t.id],n=nwGot(t);return `<button class="scen" onclick="nlStart(${NL_SCEN.indexOf(t)})"><div><div class="t">${t.title}</div><div class="d"><span class="tag">Obj ${t.obj}</span>${t.tag} · ${n} of ${t.pool.length} fixed</div></div><span class="badge ${b?"done":""}">${b?nwStars(b.stars):"new"}</span></button>`}
@@ -186,7 +187,7 @@ function nwFinish(){const t=NL.t,f=NL.f,first=!NL.wrong.length,helped=NL.hint>=N
   NL.end={stars,first,clean,helped,again,bonus,X,sum:X.reduce((a,x)=>a+x[0],0)};NL.stage="done";
   nwScore(t.obj,NL.hint<3);nwScore(t.obj,first);
   const F=Object.assign({},oldF);F[f.id]=Math.max(F[f.id]||0,stars);S.nlab[t.id]={stars:Math.max(old?old.stars:0,stars),probes:old&&old.probes!=null?Math.min(old.probes,NL.n):NL.n,f:F};
-  markActive();qev("case");if(NL.end.sum)nwXp(NL.end.sum);if(stars===3)award("netlab");if(nwHave()>=25)award("rootcause");if(NL_SCEN.every(x=>nwGot(x)))award("closedqueue");save();hud();
+  markActive();qev("case");qev("lab");if(NL.end.sum)nwXp(NL.end.sum);if(stars===3)award("netlab");if(nwHave()>=25)award("rootcause");if(NL_SCEN.every(x=>nwGot(x)))award("closedqueue");save();hud();
   sfx(stars===3?"level":"ok");if(stars===3&&typeof confetti==="function")confetti(120);nwKeep();nwShow()}
 function nwDoneHtml(){const t=NL.t,f=NL.f,E=NL.end,K=NL.K,W0=NL.W0,got=(S.nlab[t.id]||{}).f||{},left=t.pool.length-nwGot(t),yes=(ok,a,b)=>`<li class="${ok?"ok":"no"}">${ok?a:b}</li>`,q=x=>{const l=K.tellLine(W0,x.tell);return l?`<pre class="mono nwq">${tEsc(l)}</pre>`:""};
   return `<div class="card nwdone"><p class="sub">Ticket closed</p><div class="big">${nwStars(E.stars)}</div><p class="mono">${E.sum?`+${E.sum} XP`:"No XP this time"}</p>
@@ -213,14 +214,14 @@ function nwMockRc(v){const q=NL&&NL.mock;if(!q||nwShut())return;q.rc=v;nwTouched
 function nwMockGrade(q){const N=q.nl,K=N.K,W=N.W,tried=q.touched;let r=[false,false,false];
   if(tried)try{K.wait(W);const ok=K.goals(W,q.T).every(g=>g.ok),v=K.review(W,N.H,q.T);r=[ok,ok&&!v.rest.some(x=>!x.ok)&&!v.flags.length,q.rc===q.fid]}catch(e){}
   q.rowRes=NW_ROWS.map((l,k)=>{if(tried)nwScore(q.obj,r[k]);return {l,good:r[k],mine:!tried?"Not attempted":r[k]?"done":k===2?(q.rc?q.T.pool.find(f=>f.id===q.rc).cause:"not named"):"not met",ans:k===2?q.T.pool.find(f=>f.id===q.fid).cause:"see the solution below"}});
-  q.credit=r.filter(Boolean).length/3;q.ok=q.credit===1;q.answered=tried;q.pick=[];if(R)R.xp+=r.filter(Boolean).length*5;return q.credit}
+  q.credit=r.filter(Boolean).length/3;q.ok=q.credit===1;q.answered=tried||typeof EXAM==="undefined";/* the Claude version counts whatever is left unanswered as a miss */q.pick=[];if(R)R.xp+=r.filter(Boolean).length*5;return q.credit}
 const nwMockSol=(t,fid)=>{const f=t.pool.find(x=>x.id===fid);return `<div class="sub" style="margin-top:6px"><b>What was wrong:</b> ${f.cause}. ${f.why}<br><b>The fix:</b> ${f.fix}</div>`};
 function nwMockPack(q){const o={};for(const k of NW_KEEP)o[k]=q.nl[k];return {t:"nl",id:q.T.id,fid:q.fid,nl:o,rc:q.rc,co:q.co,touched:!!q.touched,flag:!!q.flag}}
 function nwMockUnpack(x){const t=nwTk(x.id);if(!t||!x.nl||!t.pool.some(f=>f.id===x.fid))return null;const q=mkTkPbq(t,x.fid,x.nl);q.rc=x.rc||"";if(Array.isArray(x.co)&&x.co.length===q.co.length&&x.co.every(id=>q.co.includes(id)))q.co=x.co;q.touched=!!x.touched;q.flag=!!x.flag;return q}
-function nwMockSwap(qs){/* one of the simulations becomes a ticket, from the same domain where there is one */
-  const T=NL_SCEN.filter(t=>t.lvl<3);if(!T.length)return qs;const of=t=>typeof domOf==="function"?domOf(t.obj):+t.obj[0],sims=shuffle(qs.filter(q=>q.pbq&&!q.lab&&!q.cl));if(!sims.length)return qs;
-  const p=sims.find(s=>T.some(t=>of(t)===s.d))||sims[0],same=T.filter(t=>of(t)===p.d);qs[qs.indexOf(p)]=mkTkPbq(nwOne(same.length?same:T));return qs}
-nwShut=()=>!!(NL&&NL.mock&&typeof roundClosed==="function"&&roundClosed());
+function nwMockSwap(qs){/* one of the simulations becomes a ticket from the same domain, so the exam keeps its domain weights */
+  const T=NL_SCEN.filter(t=>t.lvl<3);if(!T.length)return qs;const of=t=>typeof domOf==="function"?domOf(t.obj):+t.obj[0],fits=s=>T.some(t=>of(t)===s.d),sims=shuffle(qs.filter(q=>q.pbq&&!q.lab&&!q.cl));
+  const p=sims.find(fits)||(typeof EXAM==="undefined"&&qs.find(q=>q.cl&&fits(q)))||sims[0];if(!p)return qs;const same=T.filter(t=>of(t)===p.d);qs[qs.indexOf(p)]=mkTkPbq(nwOne(same.length?same:T));return qs}
+nwShut=()=>!!(NL&&NL.mock&&(NL.mock.rowRes||(typeof roundClosed==="function"&&roundClosed())));   /* graded, or out of time */
 nwTouched=()=>{const q=NL&&NL.mock;if(!q)return;q.touched=q.touched||NL.n>0||!!q.rc;const el=nwEl("topinfo");if(el){el.innerHTML=navTop();tickExam()}if(typeof saveMock==="function")saveMock();else if(typeof mockSave==="function")mockSave()};
 /* hook into the exam. The website has separate functions for lab questions, the Claude version has one set for all */
 {const done=qDone;qDone=function(q){return q&&q.tk?!!q.touched:done(q)}}

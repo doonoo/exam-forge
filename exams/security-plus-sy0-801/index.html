@@ -321,13 +321,9 @@ body.nofx *,body.nofx *::before,body.nofx *::after{animation:none!important;tran
 body.fever .wrap{box-shadow:0 0 0 2px rgba(255,140,60,.5),0 0 60px rgba(255,120,60,.25);border-radius:18px}
 body.fever .timer i{background:linear-gradient(90deg,#ff6b6b,#ffb547)!important}
 .fevtag{color:#ffb547;animation:lowpulse .7s infinite}
-.nltopo{width:100%;height:auto;margin:4px 0 10px}.nltopo line{stroke:var(--line);stroke-width:3}
-.nln{cursor:pointer}.nln rect{fill:var(--panel2);stroke:var(--line);stroke-width:1.5;transition:stroke .15s}.nln:hover rect,.nln:focus rect{stroke:var(--accent)}
-.nln text{text-anchor:middle;fill:var(--text)}.nln .nic{font-size:18px}.nln .nll{font-size:12px;font-weight:700}.nln .nlip{font-size:10px;fill:var(--muted);font-family:var(--mono)}
-.nlport{font-size:10px;fill:var(--muted);font-family:var(--mono);text-anchor:middle}
 .nlterm{font-family:var(--mono);font-size:12.5px;background:#050810;color:#b9c6de;border:1px solid var(--line);border-radius:10px;padding:12px 14px;height:290px;overflow-y:auto;white-space:pre-wrap}
 .nlterm .e{margin-bottom:10px}.nlterm .pr{color:#3ee6c4;font-weight:700}
-.nlin{display:flex;gap:8px;align-items:center;margin:8px 0}.nlin input{flex:1;margin:0}.nlquick{display:flex;flex-wrap:wrap;gap:6px 12px;margin-bottom:6px}.nlquick .toggle{font-family:var(--mono);font-size:12px}
+.nlin{display:flex;gap:8px;align-items:center;margin:8px 0}.nlin input{flex:1;margin:0}
 .coachrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px dashed var(--line)}
 .heat{display:flex;flex-direction:column;gap:6px}.hrow{display:flex;gap:6px;align-items:stretch}.hd{width:34px;flex:none;font-family:var(--mono);font-size:12px;color:var(--muted);align-self:center}
 .hc{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:6px 2px;background:var(--panel2);color:var(--text);display:flex;flex-direction:column;align-items:center;font-size:12px}
@@ -6473,7 +6469,7 @@ function clCmd(c){const el=document.getElementById("clcmd");if(c==null){c=(el&&e
 function clHint(){const H=CL.L.hints;CL.hint=Math.min(H.length-1,CL.hint+1);const e=document.getElementById("clhint");if(e)e.innerHTML=`<div class="fb"><b class="v">Hint ${CL.hint+1}/${H.length}</b>${H.slice(0,CL.hint+1).map(h=>`<div>• ${h}</div>`).join("")}</div>`}
 function clSolution(){CL.sol=true;const e=document.getElementById("clhint");if(e)e.innerHTML=`<div class="fb"><b class="v">One working solution</b>${CL.L.solution.map(([dev,cmds])=>`<div class="sub" style="margin:6px 0 2px">On ${CL.devs[dev].name}:</div><pre class="mono" style="white-space:pre-wrap;margin:0">${cmds.map(tEsc).join("\n")}</pre>`).join("")}<p class="sub" style="font-size:12px">Type it yourself; reading isn't the same as doing. Other correct answers count too.</p></div>`}
 function clFinish(){CL.done=true;const L=CL.L,stars=CL.sol?1:CL.hint>=0?2:3,prev=S.clab[L.id],first=!prev;const xp=first?40:10;markActive();addXp(xp);record(L.obj,true);
-  if(!prev||stars>prev.stars)S.clab[L.id]={stars,cmds:CL.cmds};qev("case");if(stars===3&&Object.values(S.clab).filter(x=>x.stars===3).length>=5)award("cfgpro");save();hud();if(stars===3){sfx("level");confetti(120)}else sfx("ok");
+  if(!prev||stars>prev.stars)S.clab[L.id]={stars,cmds:CL.cmds};qev("case");qev("lab");if(stars===3&&Object.values(S.clab).filter(x=>x.stars===3).length>=5)award("cfgpro");save();hud();if(stars===3){sfx("level");confetti(120)}else sfx("ok");
   const e=document.getElementById("cldone");if(e)e.innerHTML=`<div class="card" style="text-align:center;margin-top:14px"><p class="sub">Lab complete · ${L.title}</p><div class="big">${"★".repeat(stars)}${"☆".repeat(3-stars)}</div>
    <p>${stars===3?"Lab complete with no hints and no solution. Mix in practice questions on this objective to lock it in.":stars===2?"Done with a hint. Replay it without one for 3 stars.":"Done with the solution shown. Replay it from memory for 3 stars."}</p><p class="mono">+${xp} XP · ${CL.cmds} commands</p>
    <div class="lesson" style="text-align:left">${L.wrap}</div>
@@ -6939,6 +6935,7 @@ const nwAll=()=>NL_SCEN.reduce((a,t)=>a+t.pool.length,0),nwHave=()=>NL_SCEN.redu
 const nwN=(n,w)=>`${n} ${w}${n===1?"":"s"}`;
 function nwKeep(){try{if(!NL||NL.mock)return;if(NL.stage==="done"){localStorage.removeItem(NW_KEY);return}const o={};for(const k of NW_KEEP)o[k]=NL[k];localStorage.setItem(NW_KEY,JSON.stringify(o))}catch(e){}}
 function nwOpen(){try{const o=JSON.parse(localStorage.getItem(NW_KEY)),t=o&&o.v===NW_V&&nwTk(o.tid);return t&&o.W&&typeof o.W==="object"&&t.pool.some(f=>f.id===o.fid)?o:null}catch(e){return null}}
+function nwForget(){/* resetting progress also throws away the open ticket */NL=null;try{localStorage.removeItem(NW_KEY)}catch(e){}}
 
 /* ----- the list of tickets ----- */
 function nwRow(t){const b=S.nlab[t.id],n=nwGot(t);return `<button class="scen" onclick="nlStart(${NL_SCEN.indexOf(t)})"><div><div class="t">${t.title}</div><div class="d"><span class="tag">Obj ${t.obj}</span>${t.tag} · ${n} of ${t.pool.length} fixed</div></div><span class="badge ${b?"done":""}">${b?nwStars(b.stars):"new"}</span></button>`}
@@ -7097,7 +7094,7 @@ function nwFinish(){const t=NL.t,f=NL.f,first=!NL.wrong.length,helped=NL.hint>=N
   NL.end={stars,first,clean,helped,again,bonus,X,sum:X.reduce((a,x)=>a+x[0],0)};NL.stage="done";
   nwScore(t.obj,NL.hint<3);nwScore(t.obj,first);
   const F=Object.assign({},oldF);F[f.id]=Math.max(F[f.id]||0,stars);S.nlab[t.id]={stars:Math.max(old?old.stars:0,stars),probes:old&&old.probes!=null?Math.min(old.probes,NL.n):NL.n,f:F};
-  markActive();qev("case");if(NL.end.sum)nwXp(NL.end.sum);if(stars===3)award("netlab");if(nwHave()>=25)award("rootcause");if(NL_SCEN.every(x=>nwGot(x)))award("closedqueue");save();hud();
+  markActive();qev("case");qev("lab");if(NL.end.sum)nwXp(NL.end.sum);if(stars===3)award("netlab");if(nwHave()>=25)award("rootcause");if(NL_SCEN.every(x=>nwGot(x)))award("closedqueue");save();hud();
   sfx(stars===3?"level":"ok");if(stars===3&&typeof confetti==="function")confetti(120);nwKeep();nwShow()}
 function nwDoneHtml(){const t=NL.t,f=NL.f,E=NL.end,K=NL.K,W0=NL.W0,got=(S.nlab[t.id]||{}).f||{},left=t.pool.length-nwGot(t),yes=(ok,a,b)=>`<li class="${ok?"ok":"no"}">${ok?a:b}</li>`,q=x=>{const l=K.tellLine(W0,x.tell);return l?`<pre class="mono nwq">${tEsc(l)}</pre>`:""};
   return `<div class="card nwdone"><p class="sub">Ticket closed</p><div class="big">${nwStars(E.stars)}</div><p class="mono">${E.sum?`+${E.sum} XP`:"No XP this time"}</p>
@@ -7124,14 +7121,14 @@ function nwMockRc(v){const q=NL&&NL.mock;if(!q||nwShut())return;q.rc=v;nwTouched
 function nwMockGrade(q){const N=q.nl,K=N.K,W=N.W,tried=q.touched;let r=[false,false,false];
   if(tried)try{K.wait(W);const ok=K.goals(W,q.T).every(g=>g.ok),v=K.review(W,N.H,q.T);r=[ok,ok&&!v.rest.some(x=>!x.ok)&&!v.flags.length,q.rc===q.fid]}catch(e){}
   q.rowRes=NW_ROWS.map((l,k)=>{if(tried)nwScore(q.obj,r[k]);return {l,good:r[k],mine:!tried?"Not attempted":r[k]?"done":k===2?(q.rc?q.T.pool.find(f=>f.id===q.rc).cause:"not named"):"not met",ans:k===2?q.T.pool.find(f=>f.id===q.fid).cause:"see the solution below"}});
-  q.credit=r.filter(Boolean).length/3;q.ok=q.credit===1;q.answered=tried;q.pick=[];if(R)R.xp+=r.filter(Boolean).length*5;return q.credit}
+  q.credit=r.filter(Boolean).length/3;q.ok=q.credit===1;q.answered=tried||typeof EXAM==="undefined";/* the Claude version counts whatever is left unanswered as a miss */q.pick=[];if(R)R.xp+=r.filter(Boolean).length*5;return q.credit}
 const nwMockSol=(t,fid)=>{const f=t.pool.find(x=>x.id===fid);return `<div class="sub" style="margin-top:6px"><b>What was wrong:</b> ${f.cause}. ${f.why}<br><b>The fix:</b> ${f.fix}</div>`};
 function nwMockPack(q){const o={};for(const k of NW_KEEP)o[k]=q.nl[k];return {t:"nl",id:q.T.id,fid:q.fid,nl:o,rc:q.rc,co:q.co,touched:!!q.touched,flag:!!q.flag}}
 function nwMockUnpack(x){const t=nwTk(x.id);if(!t||!x.nl||!t.pool.some(f=>f.id===x.fid))return null;const q=mkTkPbq(t,x.fid,x.nl);q.rc=x.rc||"";if(Array.isArray(x.co)&&x.co.length===q.co.length&&x.co.every(id=>q.co.includes(id)))q.co=x.co;q.touched=!!x.touched;q.flag=!!x.flag;return q}
-function nwMockSwap(qs){/* one of the simulations becomes a ticket, from the same domain where there is one */
-  const T=NL_SCEN.filter(t=>t.lvl<3);if(!T.length)return qs;const of=t=>typeof domOf==="function"?domOf(t.obj):+t.obj[0],sims=shuffle(qs.filter(q=>q.pbq&&!q.lab&&!q.cl));if(!sims.length)return qs;
-  const p=sims.find(s=>T.some(t=>of(t)===s.d))||sims[0],same=T.filter(t=>of(t)===p.d);qs[qs.indexOf(p)]=mkTkPbq(nwOne(same.length?same:T));return qs}
-nwShut=()=>!!(NL&&NL.mock&&typeof roundClosed==="function"&&roundClosed());
+function nwMockSwap(qs){/* one of the simulations becomes a ticket from the same domain, so the exam keeps its domain weights */
+  const T=NL_SCEN.filter(t=>t.lvl<3);if(!T.length)return qs;const of=t=>typeof domOf==="function"?domOf(t.obj):+t.obj[0],fits=s=>T.some(t=>of(t)===s.d),sims=shuffle(qs.filter(q=>q.pbq&&!q.lab&&!q.cl));
+  const p=sims.find(fits)||(typeof EXAM==="undefined"&&qs.find(q=>q.cl&&fits(q)))||sims[0];if(!p)return qs;const same=T.filter(t=>of(t)===p.d);qs[qs.indexOf(p)]=mkTkPbq(nwOne(same.length?same:T));return qs}
+nwShut=()=>!!(NL&&NL.mock&&(NL.mock.rowRes||(typeof roundClosed==="function"&&roundClosed())));   /* graded, or out of time */
 nwTouched=()=>{const q=NL&&NL.mock;if(!q)return;q.touched=q.touched||NL.n>0||!!q.rc;const el=nwEl("topinfo");if(el){el.innerHTML=navTop();tickExam()}if(typeof saveMock==="function")saveMock();else if(typeof mockSave==="function")mockSave()};
 /* hook into the exam. The website has separate functions for lab questions, the Claude version has one set for all */
 {const done=qDone;qDone=function(q){return q&&q.tk?!!q.touched:done(q)}}
@@ -7761,7 +7758,7 @@ function tutorPick(i){const q=TU.steps[TU.i].q;if(q.answered)return;if(q.multi){
 const _studyObjTutor=studyObj;studyObj=function(o){_studyObjTutor(o);app.innerHTML=app.innerHTML.replace(/(<h1[^>]*>[\s\S]*?<\/h1>)/,`$1<div class="row"><button class="btn" onclick="tutorStart('${o}')">🧑‍🏫 Learn it step by step${S.tut[o]?" ✔":""}</button></div>`)};
 
 /* ---------------- daily quests, chests, freezes, weekly goal ---------------- */
-const QUESTS=[["ans",20,"Answer 20 questions",0],["ok",15,"Get 15 answers right",0],["streak",5,"Get 5 right in a row",1],["review",5,"Clear 5 questions from Review",1],["boss80",1,"Score 80%+ in a Boss Battle",1],["rapid",3000,"Score 3,000+ points in Rapid Fire",1],["daily",1,"Finish today's Daily Challenge",0],["lab",1,"Finish a hands-on lab",2],["case",1,"Solve a troubleshooting case",2],["fc",20,"Rate 20 flashcards",2],["sim",1,"Score 80%+ on a PBQ sim",2],["study",2,"Mark 2 objectives studied",2],["coach",1,"Finish a Coach round",2],["custom",20,"Answer 20 in a Custom Game",1]].filter(q=>(q[0]!=="lab"||(EXAM.labs||[]).length)&&(q[0]!=="case"||(EXAM.cases||[]).length));
+const QUESTS=[["ans",20,"Answer 20 questions",0],["ok",15,"Get 15 answers right",0],["streak",5,"Get 5 right in a row",1],["review",5,"Clear 5 questions from Review",1],["boss80",1,"Score 80%+ in a Boss Battle",1],["rapid",3000,"Score 3,000+ points in Rapid Fire",1],["daily",1,"Finish today's Daily Challenge",0],["lab",1,"Finish a hands-on lab",2],["case",1,"Solve a troubleshooting case",2],["fc",20,"Rate 20 flashcards",2],["sim",1,"Score 80%+ on a PBQ sim",2],["study",2,"Mark 2 objectives studied",2],["coach",1,"Finish a Coach round",2],["custom",20,"Answer 20 in a Custom Game",1]].filter(q=>(q[0]!=="lab"||(EXAM.labs||[]).length||(EXAM.nlabs||[]).length)&&(q[0]!=="case"||(EXAM.cases||[]).length));
 function questsToday(){const d=dayKey();if(S.q.d!==d){const rnd=seeded(EXAM.id+"q"+d);const pickT=t=>sShuffle(QUESTS.filter(q=>q[3]===t),rnd)[0];S.q={d,list:[pickT(0),pickT(1),pickT(2)].filter(Boolean).map(q=>({id:q[0],g:q[1],t:q[2],n:0})),claimed:false};save()}let fx=false;(S.q.list||[]).forEach(q=>{if(!isFinite(q.n)){q.n=0;fx=true}});if(fx)save();return S.q}
 function qev(ev,n,isMax){n=n==null?1:Number(n);if(!isFinite(n))n=0;const Q=questsToday();let ch=false;Q.list.forEach(q=>{if(q.id!==ev||q.n>=q.g)return;q.n=isMax?Math.max(q.n,n):q.n+n;if(q.n>=q.g){q.n=q.g;ch=true;toast(`✅ Quest complete: ${q.t}`)}});if(ch&&Q.list.every(q=>q.n>=q.g)){award("quest");toast("🎁 All quests done: open your chest on the home screen!")}}
 function openChest(){const Q=questsToday();if(Q.claimed||!Q.list.every(q=>q.n>=q.g))return;Q.claimed=true;S.chests=(S.chests||0)+1;if(S.chests>=5)award("chest");const xp=75+ri(126);let extra="";
@@ -8228,7 +8225,7 @@ function confetti(n,x,y){gfxBurst(n||90,x,y)}
 
 /* =====================================================================
    EXTRAS ported from the classic Network+ game, for every exam:
-   - labs everywhere: Config Labs and Network Lab tickets are suggested
+   - labs everywhere: Config Labs and the exam's own tickets are suggested
      after a miss, on results, in Coach and in Practice setup
    - drills: OSI layers (EXAM.osi), IP classes (EXAM.ipclass), and harder
      generated subnetting mixed into Boss and Mock (EXAM.subnet)
@@ -8240,7 +8237,7 @@ function confetti(n,x,y){gfxBurst(n||90,x,y)}
 /* ---------- labs everywhere ---------- */
 function labExtras(){const out=[];
   if(typeof CL_LABS!=="undefined")CL_LABS.forEach(x=>out.push({id:x.id,title:x.title,obj:x.obj,icon:"⌨️",pseudo:"cl"}));
-  if(typeof NL_SCEN!=="undefined")NL_SCEN.forEach((x,i)=>out.push({id:"nl:"+i,title:x.title,obj:x.obj,icon:"🖧",pseudo:"nl"}));
+  if(typeof NL_SCEN!=="undefined")NL_SCEN.forEach((x,i)=>out.push({id:"nl:"+i,title:x.title,obj:x.obj,icon:NW_LAB.ic,pseudo:"nl"}));
   if(typeof TBF_LABS!=="undefined")TBF_LABS.forEach(x=>out.push({id:"tbf:"+x.id,title:x.title,obj:x.obj,icon:x.icon||"🔥",pseudo:"tbf"}));return out}
 {const _lf=labsFor;labsFor=function(o){return _lf(o).concat(labExtras().filter(L=>L.obj===o))};
  const _ld=labsForDom;labsForDom=function(d){return _ld(d).concat(labExtras().filter(L=>String(domOf(L.obj))===String(d)))};
@@ -9189,7 +9186,7 @@ function loadProgress(){
       "Device storage unavailable. Download a backup before leaving.");
   }
 }
-function resetProgress(){unreadableSave=false;pendingRestore=null;S=fresh();R=null;if(typeof clearMock==="function")clearMock();save();closeModal();hud();home()}
+function resetProgress(){unreadableSave=false;pendingRestore=null;S=fresh();R=null;if(typeof clearMock==="function")clearMock();if(typeof nwForget==="function")nwForget();save();closeModal();hud();home()}
 loadProgress();
 try{fxApplyBg()}catch{}
 

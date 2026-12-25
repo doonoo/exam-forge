@@ -146,6 +146,6 @@ function loadProgress(){
       "Device storage unavailable. Download a backup before leaving.");
   }
 }
-function resetProgress(){unreadableSave=false;pendingRestore=null;S=fresh();R=null;if(typeof clearMock==="function")clearMock();save();closeModal();hud();home()}
+function resetProgress(){unreadableSave=false;pendingRestore=null;S=fresh();R=null;if(typeof clearMock==="function")clearMock();if(typeof nwForget==="function")nwForget();save();closeModal();hud();home()}
 loadProgress();
 try{fxApplyBg()}catch{}

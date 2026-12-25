@@ -101,7 +101,7 @@ function nlHear(W,id,ifn){/* everyone who hears a broadcast sent from this layer
     if(nlIsSw(p)&&!(p.kind==="ios"&&p.ifs[e.ifn].routed)){const r=nlIn(W,e.id,e.ifn,f.tag);if(r.v!=null)enter(e.id,e.ifn,r.v,path)}
     else{const s=nlStation(W,e.id,e.ifn,f.tag);if(s)out.push({id:e.id,ifn:s,path})}}
   return out}
-function nlStp(W,v){/* spanning tree for one VLAN: {root,cost,role,blk,storm}. Unmanaged switches count as a shared cable */
+function nlStp(W,v){/* spanning tree for one VLAN: {root,rootOf,cost,role,blk,storm}. Unmanaged switches count as a shared cable */
   const sw=Object.keys(W.devs).filter(k=>W.devs[k].kind==="ios"&&!W.devs[k].router&&W.devs[k].vlans[v]);
   const runs=(k,p)=>!(W.devs[k].nostp||[]).includes(v)&&!W.devs[k].ifs[p].bpdufilter;
   const seg={},segs=[];const find=x=>{while(seg[x]!==x)x=seg[x];return x};
@@ -110,17 +110,17 @@ function nlStp(W,v){/* spanning tree for one VLAN: {root,cost,role,blk,storm}. U
   live.forEach(({l,n})=>{seg["#"+n]="#"+n;for(const e of [l.a,l.b]){const id=e.split(":")[0];if(W.devs[id].kind==="dumb")seg[find("#"+n)]=find(id)}});
   const ports=[];live.forEach(({l,n})=>{for(const e of [l.a,l.b]){const [id,p]=e.split(/:(.*)/);if(sw.includes(id)&&nlCarries(W.devs[id].ifs[p],v))ports.push({k:id+":"+p,id,p,s:find("#"+n)})}});
   const bid=k=>[clStp(W.devs[k],v)+v,W.devs[k].mac],lt=(a,b)=>a[0]-b[0]||(a[1]<b[1]?-1:a[1]>b[1]?1:0);
-  const run=sw.filter(k=>!(W.devs[k].nostp||[]).includes(v)),root=run.slice().sort((a,b)=>lt(bid(a),bid(b)))[0]||null;
-  const cost={},rp={};if(root)cost[root]=0;const pn=p=>+p.split("/")[1];
-  for(let r=0;r<sw.length;r++)for(const a of ports)if(runs(a.id,a.p)&&cost[a.id]!=null)for(const b of ports)if(b.s===a.s&&b.id!==a.id&&runs(b.id,b.p)){const c=cost[a.id]+4;
-    const better=cost[b.id]==null||c<cost[b.id]||(c===cost[b.id]&&rp[b.id]&&(lt(bid(a.id),bid(rp[b.id].from))||pn(b.p)-pn(rp[b.id].p))<0);if(b.id!==root&&better){cost[b.id]=c;rp[b.id]={p:b.p,from:a.id}}}
+  const run=sw.filter(k=>!(W.devs[k].nostp||[]).includes(v)).sort((a,b)=>lt(bid(a),bid(b))),cost={},rp={},rootOf={},pn=p=>+p.split("/")[1];
+  for(const top of run){if(cost[top]!=null)continue;cost[top]=0;rootOf[top]=top;   /* the lowest bridge ID wins. Switches it can't reach in this VLAN elect a root of their own */
+    for(let r=0;r<sw.length;r++)for(const a of ports)if(rootOf[a.id]===top&&runs(a.id,a.p))for(const b of ports)if(b.s===a.s&&b.id!==a.id&&runs(b.id,b.p)){const c=cost[a.id]+4;
+      if(cost[b.id]==null||c<cost[b.id]||(c===cost[b.id]&&rp[b.id]&&(lt(bid(a.id),bid(rp[b.id].from))||pn(b.p)-pn(rp[b.id].p))<0)){cost[b.id]=c;rp[b.id]={p:b.p,from:a.id};rootOf[b.id]=top}}}
   const role={},blk={};
   for(const a of ports){if(!runs(a.id,a.p)){role[a.k]="Desg";continue}
     const best=ports.filter(b=>b.s===a.s&&runs(b.id,b.p)).sort((x,y)=>(cost[x.id]-cost[y.id])||lt(bid(x.id),bid(y.id))||pn(x.p)-pn(y.p))[0];
     if(best.k===a.k)role[a.k]="Desg";else if(rp[a.id]&&rp[a.id].p===a.p)role[a.k]="Root";else{role[a.k]=best.id===a.id?"Back":"Altn";blk[a.k]=1}}
   const u={},uf=x=>{if(u[x]==null)u[x]=x;while(u[x]!==x)x=u[x];return x};let storm=false;
   for(const a of ports)if(!blk[a.k]){const x=uf(a.id),y=uf(a.s);if(x===y)storm=true;else u[x]=y}
-  return {root,cost,role,blk,storm,ports:ports.map(p=>p.k)}}
+  return {root:run[0]||null,rootOf,cost,role,blk,storm,ports:ports.map(p=>p.k)}}
 function nlStorm(W,id,ifn){/* is the broadcast domain behind this interface looping? */if(!W.ring)return false;const d=W.devs[id];let v=null;
   if(/^Vlan/.test(ifn))v=+ifn.slice(4);else{const e=nlLink(W,id,ifn);if(!e)return false;const p=W.devs[e.id];if(p.kind==="ios"&&!p.router){const r=nlIn(W,e.id,e.ifn,d.kind==="ios"&&d.ifs[ifn].encap||null);v=r.v}else if(p.kind==="dumb")v=10}
   return v!=null&&nlStp(W,v).storm}
@@ -384,9 +384,9 @@ function nlShowStatus(W,id){const d=W.devs[id];return "Port      Name           
 function nlShowRoute(W,id){const d=W.devs[id];if(!nlRouts(d))return d.dgw?`Default gateway is ${d.dgw}\n\nHost               Gateway           Last Use    Total Uses  Interface\nICMP redirect cache is empty`:"Default gateway is not set";
   const T=nlTable(W,id).slice().sort((a,b)=>a.net-b.net||a.len-b.len),def=T.find(r=>r.len===0),L=["Codes: L - local, C - connected, S - static, O - OSPF, E2 - OSPF external type 2","       * - candidate default","",def?`Gateway of last resort is ${def.nh} to network 0.0.0.0`:"Gateway of last resort is not set",""];
   for(const r of T){const c=r.t==="C";L.push(`${(r.t==="S"&&r.len===0?"S*":r.t).padEnd(6)}${i2ip(r.net)}/${r.len} ${c?`is directly connected, ${nlLong(r.ifn)}`:`[${r.ad}/${r.m}] via ${r.nh}${r.t[0]==="O"?`, 00:41:07, ${nlLong(r.ifn)}`:""}`}`);if(c)L.push(`L     ${nlIfIp(W,id,r.ifn)}/32 is directly connected, ${nlLong(r.ifn)}`)}return L.join("\n")}
-function nlShowStp(W,id,v){const d=W.devs[id];if(!d.vlans[v]||(d.nostp||[]).includes(v))return `Spanning tree instance(s) for vlan ${v} does not exist.`;const t=nlStp(W,v),R=W.devs[t.root],me=clStp(d,v)+v;
+function nlShowStp(W,id,v){const d=W.devs[id];if(!d.vlans[v]||(d.nostp||[]).includes(v))return `Spanning tree instance(s) for vlan ${v} does not exist.`;const t=nlStp(W,v),top=t.rootOf[id],R=W.devs[top],me=clStp(d,v)+v;
   const P=t.ports.filter(k=>k.split(":")[0]===id).map(k=>{const n=k.split(/:(.*)/)[1];return `${n.padEnd(20)}${(t.role[k]||"Desg").padEnd(5)}${t.blk[k]?"BLK":"FWD"} 4         128.${n.split("/")[1].padEnd(5)}P2p${d.ifs[n].portfast?" Edge":""}${d.ifs[n].bpdufilter?" (BPDU filter)":""}`});
-  return `VLAN${String(v).padStart(4,"0")}\n  Spanning tree enabled protocol rstp\n  Root ID    Priority    ${clStp(R,v)+v}\n             Address     ${nlMacC(R.mac)}\n             ${t.root===id?"This bridge is the root":`Cost        ${t.cost[id]}`}\n\n  Bridge ID  Priority    ${me}  (priority ${me-v} sys-id-ext ${v})\n             Address     ${nlMacC(d.mac)}\n\nInterface           Role Sts Cost      Prio.Nbr Type\n------------------- ---- --- --------- -------- ----------------\n${P.join("\n")}`}
+  return `VLAN${String(v).padStart(4,"0")}\n  Spanning tree enabled protocol rstp\n  Root ID    Priority    ${clStp(R,v)+v}\n             Address     ${nlMacC(R.mac)}\n             ${top===id?"This bridge is the root":`Cost        ${t.cost[id]}`}\n\n  Bridge ID  Priority    ${me}  (priority ${me-v} sys-id-ext ${v})\n             Address     ${nlMacC(d.mac)}\n\nInterface           Role Sts Cost      Prio.Nbr Type\n------------------- ---- --- --------- -------- ----------------\n${P.join("\n")}`}
 function nlShowPoe(W,id){const d=W.devs[id];if(d.router||!d.poeBudget)return "% This device doesn't supply PoE.";const P=Object.keys(d.ifs).filter(n=>/^Gi/.test(n)).map(n=>{const i=d.ifs[n],e=nlLink(W,id,n),x=e&&W.devs[e.id];const on=x&&x.watts&&i.poeW;
     return `${n.padEnd(10)}${(i.poe||"auto").padEnd(7)}${(i.poe==="never"?"off":on?"on":x&&x.watts&&(i.poeWhy==="budget"||i.poeWhy==="class")?"power-deny":"off").padEnd(11)}${(on?i.poeW.toFixed(1):"0.0").padEnd(8)}${(x&&x.watts&&i.poe!=="never"&&i.poeWhy!=="nolink"?x.model||x.name:"n/a").padEnd(20)}${(x&&x.watts&&i.poe!=="never"&&i.poeWhy!=="nolink"?x.at?"4":"3":"n/a").padEnd(6)}${d.poeAt?"30.0":"15.4"}`});
   return `Module   Available     Used     Remaining\n          (Watts)     (Watts)    (Watts)\n------   ---------   --------   ---------\n1           ${d.poeBudget.toFixed(1)}      ${(d.poeDraw||0).toFixed(1)}       ${(d.poeBudget-(d.poeDraw||0)).toFixed(1)}\nInterface Admin  Oper       Power   Device              Class Max\n                            (Watts)\n--------- ------ ---------- ------- ------------------- ----- ----\n${P.join("\n")}`}

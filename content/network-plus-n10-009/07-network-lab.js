@@ -280,7 +280,7 @@ EXAM.nlabs=[
   chg:"Just the printer. Oh, and Nadia couldn't reach it, so Nadia's PC got a fixed address too.",
   tell:["PC1","Get-WinEvent",/address conflict[\s\S]*3C-52-82-1A-7B-41/,"an address conflict with 3C-52-82-1A-7B-41, which SW1 sees on Gi0/6",/The system detected[\s\S]*?(?=Network operations)/],
   sol:[["@nic","PC2",{dhcp:true,dns:[]}]],
-  fix:"Set Nadia's PC back to DHCP.",
+  fix:"Set Nadia's PC back to DHCP, so the server hands out an address nobody else has.",
   why:"Both PCs use one address, so the router's ARP entry flips between them and each knocks the other offline. The event log gives you the other MAC address, 3C-52-82-1A-7B-41. On SW1, <code>show mac address-table address 3c52.821a.7b41</code> puts it on Gi0/6: Nadia's desk, not the printer everyone blames.",
   stop:"Follow the MAC address before you accuse a device. Leave PCs on DHCP."},
  {id:"flap",cause:"The PC's cable doesn't hold in the jack and the link flaps",do(W){nlCab(W,"PC1:eth0").cable="loose";for(const m of [19,12,4]){nlLog(W,"SW1","%LINK-3-UPDOWN: Interface GigabitEthernet0/5, changed state to down",m);nlLog(W,"SW1","%LINK-3-UPDOWN: Interface GigabitEthernet0/5, changed state to up",m-.05)}},

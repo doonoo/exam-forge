@@ -4,13 +4,17 @@ Usage: python3 scripts/build-exam.py content/a-plus-core1-220-1201 [more content
 Content files (*.js) are concatenated in name order; exam.json holds the page header and footer."""
 import json, os, sys, glob, html, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-def r(p): return open(os.path.join(ROOT, p), encoding="utf-8").read()
+def r(p):
+    t = open(os.path.join(ROOT, p), encoding="utf-8").read()
+    # scripts are inlined into the page: these two would end or swallow the <script> block, so write them as <\\/script> and <\\!--
+    if p.endswith(".js") and re.search(r"</script|<!--", t, re.I): raise SystemExit(p + ": contains </script or <!-- (escape it: <\\/script, <\\!--)")
+    return t
 FONTS = "".join(
     f"@font-face{{font-family:'{f}';font-style:normal;font-weight:{w};font-display:swap;src:url(../../assets/fonts/{s}-latin-{w}-normal.woff2) format('woff2')}}\n"
     for f, s, ws in [("Space Grotesk", "space-grotesk", [400, 500, 600, 700]), ("JetBrains Mono", "jetbrains-mono", [400, 600, 700])] for w in ws)
 def build(d):
     cfg = json.load(open(os.path.join(ROOT, d, "exam.json"), encoding="utf-8"))
-    data = "\n".join(open(f, encoding="utf-8").read() for f in sorted(glob.glob(os.path.join(ROOT, d, "*.js"))))
+    data = "\n".join(r(os.path.relpath(f, ROOT)) for f in sorted(glob.glob(os.path.join(ROOT, d, "*.js"))))
     mods = "\n".join(r(f"engine/{m}.js") for m in cfg.get("modules", []))  # the simulated world behind this exam's ticket lab
     e = html.escape
     page = f"""<!DOCTYPE html>
