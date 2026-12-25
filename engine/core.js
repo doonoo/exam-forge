@@ -67,12 +67,14 @@ const DEFAULTS={v:1,xp:0,dom:{},obj:{},miss:[],ach:{},fc:{},studied:{},simBest:{
   clab:{},nlab:{},tbf:{},clReal:false,clabReal:{},tbfReal:{},bfWhy:{n:0,hit:0,tot:0,full:0,self:{y:0,p:0,n:0},last:{}},
   snBest:0,vlsmBest:0,spBest:0,sw:{one:0,plan:0},
   /* 2.0: what you did each day, best scores, bosses beaten, daily results, saved custom games, lesson parts read, one-tap answers */
-  log:{},best:{},bosses:{},dlog:{},presets:[],read:{},tap1:false};
+  log:{},best:{},bosses:{},dlog:{},presets:[],read:{},tap1:false,
+  /* flashcards: how you answer and new cards a day */
+  fcm:"flip",fcNew:10,fcCount:0,chests:0};
 function fresh(){return copyOf(DEFAULTS)}
 /* progress.js loads the save once every module is ready */
 let S=fresh();
 function save(){emit("saving");return persistProgress()}
-/* one line per day: a answers, c correct, x XP, r reviews cleared, f flashcards, l labs and cases, s lessons, e exams */
+/* one line per day: a answers, c correct, x XP, r reviews cleared, f flashcards rated, n new cards, l labs and cases, s lessons, e exams */
 const LOG_DAYS=200;
 function logDay(k,n){const d=dayKey(),L=S.log[d]=S.log[d]||{};L[k]=(L[k]||0)+(n==null?1:n);const days=Object.keys(S.log);if(days.length>LOG_DAYS)days.sort().slice(0,days.length-LOG_DAYS).forEach(x=>delete S.log[x])}
 const today=()=>S.log[dayKey()]||{};
