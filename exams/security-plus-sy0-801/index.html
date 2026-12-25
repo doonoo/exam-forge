@@ -7128,7 +7128,7 @@ function nwMockBind(q){NL.mock=q;q.nl=NL}
 function nwMockBody(q){NL=q.nl;NL.mock=q;setTimeout(nwDown,0);
   return `<div class="prompt nwmp"><b>Troubleshooting task.</b> Work on the ticket below: find the fault, repair it without breaking anything else, and name the root cause.</div>${nwHtml()}
   <label class="nwf nwrc"><span><b>Root cause</b></span><select class="ans" id="nwrc" onchange="nwMockRc(this.value)"><option value="">Choose…</option>${q.co.map(id=>`<option value="${id}" ${q.rc===id?"selected":""}>${q.T.pool.find(f=>f.id===id).cause}</option>`).join("")}</select></label>
-  <p class="sub nwmn">Graded when you submit: ${NW_ROWS.map(x=>x.toLowerCase()).join("; ")}. Ask "${nwAsks().see}" to check your repair.</p>`}
+  <p class="sub nwmn">Graded when you submit: ${NW_ROWS.map(x=>x.toLowerCase()).join("; ")}. Ask “${nwAsks().see}” to check your repair.</p>`}
 function nwMockRc(v){const q=NL&&NL.mock;if(!q||nwShut())return;q.rc=v;nwTouched()}
 function nwMockGrade(q){const N=q.nl,K=N.K,W=N.W,tried=q.touched;let r=[false,false,false];
   if(tried)try{K.wait(W);const ok=K.goals(W,q.T).every(g=>g.ok),v=K.review(W,N.H,q.T);r=[ok,ok&&!v.rest.some(x=>!x.ok)&&!v.flags.length,q.rc===q.fid]}catch(e){}
