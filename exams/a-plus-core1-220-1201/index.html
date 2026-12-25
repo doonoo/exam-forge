@@ -7043,6 +7043,8 @@ const nbPart=(W,good,name)=>{if(good&&!W.waste.includes(name))W.waste.push(name)
 const nbPad=(a,n)=>String(a).padEnd(n);
 const nbTime=(m,sec)=>{const h=Math.floor(m/60)%24;return `${String(h).padStart(2,"0")}:${String(Math.floor(m%60)).padStart(2,"0")}${sec==null?"":":"+String(sec).padStart(2,"0")}`};
 const nbWhere=(K,id)=>{const n=K.nodes[id].n;return n};
+/* tells the story behind a goal: go(node,text) = this step works, no(node,text,say) = it stops here, ok(say) = it works to the end */
+const nbWalk=()=>{const X=[];return {X,go:(at,t)=>{X.push([at,t])},no:(at,t,say,scr)=>{X.push([at,t,1]);return {X,ok:false,say,scr}},ok:say=>({X,ok:true,say})}};
 /* a little picture of a screen, for nodes that show one */
 const nbScreen=(kind,html)=>`<div class="nbscr ${kind||""}"><div>${html}</div></div>`;
 function nbKit(id,K){
