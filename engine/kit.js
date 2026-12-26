@@ -87,10 +87,11 @@ function screenAt(o){
   if(o.nav){const same=SCREEN.join()===o.nav.join();SCREEN=o.nav;
     if(!navBack)try{if(typeof history!=="undefined"&&history.pushState)history[same?"replaceState":"pushState"]({ef:o.nav},"")}catch(e){}}
   navBack=false}
-function view(html,o){o=o||{};if(!o.live)stopTimer();keyHandler=o.keys||null;bodyClass("focus",false);
+let shown=0;                                             /* the panel lights up only on the first screen */
+function view(html,o){o=o||{};if(!o.live)stopTimer();if(shown++)bodyClass("boot",false);keyHandler=o.keys||null;bodyClass("focus",false);
   if(o.tab&&o.tab!==TAB)TAB=o.tab;drawTabs();app.innerHTML=html;screenAt(o);
   if(!o.stay)window.scrollTo(0,0);emit("screen",{tab:TAB,scene:o.scene||"home"})}
-function focusView(html,o){o=o||{};if(!o.live)stopTimer();keyHandler=o.keys||null;bodyClass("focus",true);app.innerHTML=html;screenAt(o);
+function focusView(html,o){o=o||{};if(!o.live)stopTimer();shown++;bodyClass("boot",false);keyHandler=o.keys||null;bodyClass("focus",true);app.innerHTML=html;screenAt(o);
   if(!o.stay)window.scrollTo(0,0);if(o.scene)emit("screen",{tab:TAB,scene:o.scene})}
 /* names the Back button can return to; every entry is a screen without unsaved work */
 const SCREENS={home:()=>home(),studyHome:q=>studyHome(q),studyObj:(o,t)=>studyObj(o,t),tutorHome:()=>tutorHome(),fcHome:()=>fcHome(),refHome:t=>refHome(t),objMap:()=>objMap(),cramSheet:()=>cramSheet(),

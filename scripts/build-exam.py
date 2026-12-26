@@ -40,7 +40,7 @@ def build(d):
 {r('engine/ticketlab.css')}
 </style>
 </head>
-<body>
+<body class="boot">
 <div class="top"><header id="top" class="hud"></header><nav id="tabs" class="tabs" aria-label="Sections"></nav></div>
 <div class="wrap">
   <main id="app"></main>
