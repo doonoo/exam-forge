@@ -1,7 +1,7 @@
 /* =====================================================================
-   CALCULATORS — Standard expression calculator & IPv4 Subnetting calculator.
-   Available globally from the HUD bar, active round toolbars, and Reference.
-   Pure offline, zero eval/Function usage.
+   CALCULATOR — a standard one and an IPv4 subnet calculator, in a sheet that opens
+   from the header, from any round and from Reference. The expression parser is written
+   by hand, so nothing typed here is ever run as code.
    ===================================================================== */
 const CALC = {
   open: false,
@@ -164,21 +164,12 @@ function calcNumMeta(val) {
 }
 
 function calcUpdateStdDom() {
-  const exEl = document.getElementById("calcexpr");
-  const valEl = document.getElementById("calcval");
-  const metaEl = document.getElementById("calcmeta");
-  const hEl = document.getElementById("calchist");
-  if (exEl) exEl.textContent = CALC.expr || " ";
-  if (valEl) valEl.textContent = CALC.disp;
-  if (metaEl) {
-    const num = CALC.disp === "Error" ? NaN : Number(CALC.disp);
-    metaEl.textContent = Number.isFinite(num) && /^-?\d+$/.test(CALC.disp) ? calcNumMeta(num) : "";
-  }
-  if (hEl) {
-    hEl.innerHTML = CALC.hist.length
-      ? CALC.hist.map((h, i) => `<button type="button" class="chipt" onclick="calcUseHist(${i})" title="Reuse result">${esc(h.e)} = <b>${esc(h.r)}</b></button>`).join("")
-      : "";
-  }
+  const set = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
+  const num = CALC.disp === "Error" ? NaN : Number(CALC.disp);
+  set("calcexpr", CALC.expr && CALC.expr !== CALC.disp ? CALC.expr : " ");
+  set("calcval", CALC.disp);
+  set("calcmeta", Number.isFinite(num) && /^-?\d+$/.test(CALC.disp) ? calcNumMeta(num) : "");
+  put("calchist", CALC.hist.map((h, i) => `<button type="button" class="chipt" onclick="calcUseHist(${i})" title="Use this result">${esc(h.e)} = <b>${esc(h.r)}</b></button>`).join(""));
 }
 
 function calcPress(tok) {
@@ -275,22 +266,23 @@ function calcCopy(text) {
   if (!s) return;
   try {
     if (navigator && navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(s).then(() => toast("📋 Copied to clipboard"), () => toast("Couldn't copy here"));
+      navigator.clipboard.writeText(s).then(() => toast("Copied"), () => toast("This browser doesn't allow copying"));
       return;
     }
   } catch (e) {}
-  toast("Copied: " + esc(s));
+  toast(esc(s));
 }
 
+/* one more line in the notes of the running round */
+const calcInRound = () => !!(R && !R.finished);
 function calcToNotes(text) {
-  if (!R || R.finished || typeof setScratchpad !== "function") return;
   const line = String(text == null ? "" : text).trim();
-  if (!line) return;
+  if (!calcInRound() || !line) return;
   const next = R.notes ? R.notes + "\n" + line : line;
   setScratchpad(next);
   const t = document.getElementById("padtxt");
   if (t) t.value = next;
-  toast("📝 Added to scratchpad");
+  toast("Added to your notes");
 }
 
 /* ---------- IPv4 Subnetting Calculator ---------- */
@@ -332,37 +324,21 @@ function ipScope(a) {
   return { cls, scope };
 }
 
-function toBin32(n) {
-  const s = (n >>> 0).toString(2).padStart(32, "0");
-  return s.slice(0, 8) + "." + s.slice(8, 16) + "." + s.slice(16, 24) + "." + s.slice(24, 32);
-}
-
-function binSplitHtml(n, p) {
-  const raw = (n >>> 0).toString(2).padStart(32, "0");
-  let net = "", host = "";
-  for (let i = 0; i < 32; i++) {
-    const ch = (i > 0 && i % 8 === 0 ? "." : "") + raw[i];
-    if (i < p) net += ch;
-    else host += ch;
-  }
-  return `<span class="scbnet">${net}</span><span class="scbhost">${host}</span>`;
-}
-
 function subnetCalcInfo(ipInput, maskOrPrefix) {
   let rawIp = String(ipInput || "").trim();
   let p = null;
   if (rawIp.includes("/")) {
     const parts = rawIp.split("/");
-    if (parts.length !== 2) return { ok: false, err: "Enter a valid IPv4 address (e.g. 192.168.10.45/26)." };
+    if (parts.length !== 2) return { ok: false, err: "Type an address like 192.168.10.45/26." };
     rawIp = parts[0].trim();
     p = maskToPrefix(parts[1]);
-    if (p == null) return { ok: false, err: "Prefix must be between /0 and /32." };
+    if (p == null) return { ok: false, err: "A prefix is a number from 0 to 32." };
   }
   const a = parseIpv4(rawIp);
-  if (!a) return { ok: false, err: "Enter a valid IPv4 address (four octets 0–255)." };
+  if (!a) return { ok: false, err: "An IPv4 address has four numbers from 0 to 255." };
   if (p == null) {
     p = maskToPrefix(maskOrPrefix);
-    if (p == null) return { ok: false, err: "Enter a valid contiguous subnet mask or prefix (/0–/32)." };
+    if (p == null) return { ok: false, err: "That isn't a valid mask. In binary a mask is all ones, then all zeros." };
   }
   const ipI = ip2i(a);
   const m = maskOf(p);
@@ -373,28 +349,26 @@ function subnetCalcInfo(ipInput, maskOrPrefix) {
   const bc = i2ip(bcI);
   const total = Math.pow(2, 32 - p);
   const usable = p === 32 ? 1 : p === 31 ? 2 : Math.max(0, total - 2);
-  const usableNote = p === 32 ? "1 (host route)" : p === 31 ? "2 (RFC 3021 P2P)" : usable.toLocaleString();
+  const usableNote = p === 32 ? "1, a single host" : p === 31 ? "2, for a point-to-point link" : usable.toLocaleString();
   const first = p === 32 ? net : p === 31 ? net : i2ip((netI + 1) >>> 0);
   const last = p === 32 ? net : p === 31 ? bc : i2ip((bcI - 1) >>> 0);
   const nextNet = (p === 0 || bcI === 0xFFFFFFFF) ? null : i2ip((bcI + 1) >>> 0);
   const { cls, scope } = ipScope(a);
-  const magic = p >= 1 && p <= 30 && typeof explainBlock === "function" ? explainBlock(ipI, p) : "";
+  const magic = p >= 1 && p <= 30 ? explainBlock(ipI, p) : "";
   return {
     ok: true, ip: a.join("."), ipI, p, m,
     mask: i2ip(m), wildcard: i2ip(wc),
     netI, net, bcI, bc,
     first, last, nextNet,
     total, usable, usableNote,
-    cls, scope,
-    binIp: toBin32(ipI), binMask: toBin32(m),
-    magic
+    cls, scope, magic
   };
 }
 
 function hostsToSubnet(n) {
   const num = Number(String(n == null ? "" : n).trim());
   if (!Number.isSafeInteger(num) || num < 1 || num > 4294967294) {
-    return { ok: false, err: "Enter a whole number from 1 to 4,294,967,294." };
+    return { ok: false, err: "Type a whole number from 1 to 4,294,967,294." };
   }
   let p = 30;
   while (p > 0 && Math.pow(2, 32 - p) - 2 < num) p--;
@@ -406,7 +380,7 @@ function sameSubnetCheck(ipA, ipB, p) {
   const a = parseIpv4(ipA);
   const b = parseIpv4(ipB);
   if (!a || !b || !Number.isInteger(p) || p < 0 || p > 32) {
-    return { ok: false, err: "Enter two valid IPv4 addresses." };
+    return { ok: false, err: "Type a second full IPv4 address." };
   }
   const m = maskOf(p);
   const netA = (ip2i(a) & m) >>> 0;
@@ -416,7 +390,7 @@ function sameSubnetCheck(ipA, ipB, p) {
 
 function subnetSummaryLine(info) {
   if (!info || !info.ok) return "";
-  return `${info.ip}/${info.p} (${info.mask}) | Net ${info.net} | Range ${info.first}–${info.last} | BC ${info.bc} | Usable ${info.usable}`;
+  return `${info.ip}/${info.p} (${info.mask}) | Network ${info.net} | Hosts ${info.first} to ${info.last} | Broadcast ${info.bc} | Usable ${info.usable}`;
 }
 
 function calcSubnetUpdate(from) {
@@ -481,168 +455,65 @@ function calcApplyPrefix(p) {
 }
 
 function calcRenderSubnetOut() {
-  const out = document.getElementById("sc_out");
-  const hOut = document.getElementById("sc_hout");
-  const cOut = document.getElementById("sc_cout");
-  const info = subnetCalcInfo(CALC.ip, CALC.maskTxt);
-  if (out) {
-    if (!info.ok) {
-      out.innerHTML = `<div class="fb no" style="margin-top:8px">${esc(info.err)}</div>`;
-    } else {
-      const sum = subnetSummaryLine(info);
-      const inRound = !!(R && !R.finished);
-      const safeSum = esc(sum).replace(/'/g, "\\'");
-      out.innerHTML = `<table class="cheat scgrid">
-        <tr><td>Network ID</td><td class="mono">${info.net}/${info.p}</td></tr>
-        <tr><td>Subnet mask</td><td class="mono">${info.mask}</td></tr>
-        <tr><td>Wildcard mask</td><td class="mono">${info.wildcard}</td></tr>
-        <tr><td>Usable range</td><td class="mono">${info.first} – ${info.last}</td></tr>
-        <tr><td>Broadcast</td><td class="mono">${info.bc}</td></tr>
-        <tr><td>Addresses</td><td class="mono">${info.total.toLocaleString()} total · <b>${info.usableNote}</b> usable</td></tr>
-        <tr><td>Next subnet</td><td class="mono">${info.nextNet || "— (end of IPv4)"}</td></tr>
-        <tr><td>Class &amp; scope</td><td>${esc(info.cls)} · ${esc(info.scope)}</td></tr>
-      </table>
-      <div class="scbin"><div><span class="sub">IP:  </span>${binSplitHtml(info.ipI, info.p)}</div><div><span class="sub">Mask:</span>${binSplitHtml(info.m, info.p)}</div><div class="sub" style="font-size:11px;margin-top:2px"><span class="scbnet">network (${info.p} bits)</span> · <span class="scbhost">host (${32 - info.p} bits)</span></div></div>
-      ${info.magic ? `<div class="sub" style="font-size:12.5px;margin-top:6px">${info.magic}</div>` : ""}
-      <div class="row" style="margin-top:8px"><button type="button" class="bmbtn" onclick="calcCopy('${safeSum}')">📋 Copy summary</button>${inRound ? `<button type="button" class="bmbtn" onclick="calcToNotes('${safeSum}')">→ Notes</button>` : ""}</div>`;
-    }
+  const info = subnetCalcInfo(CALC.ip, CALC.maskTxt), err = t => `<p class="note bad">${esc(t)}</p>`;
+  if (!info.ok) put("sc_out", err(info.err));
+  else {
+    const sum = esc(JSON.stringify(subnetSummaryLine(info))), row = (k, v, m) => `<div><dt>${k}</dt><dd class="${m ? "" : "mono"}">${v}</dd></div>`;
+    put("sc_out", `<dl class="facts scgrid">${row("Network", `${info.net}/${info.p}`)}${row("Usable hosts", `${info.first} to ${info.last}`)}${row("Broadcast", info.bc)}${row("Next subnet", info.nextNet || "none, this is the end of IPv4")}${row("Subnet mask", info.mask)}${row("Wildcard mask", info.wildcard)}${row("Addresses", `${info.total.toLocaleString()} in total, usable: ${info.usableNote}`, 1)}${row("Kind", `${esc(info.cls)}, ${esc(info.scope)}`, 1)}</dl>
+      ${bitsHtml(info.ipI, info.p)}${info.magic ? `${blocksHtml(info.ipI, info.p)}<p class="note">${info.magic}</p>` : ""}
+      <div class="row"><button type="button" class="btn ghost sm" onclick="calcCopy(${sum})">Copy</button>${calcInRound() ? `<button type="button" class="btn ghost sm" onclick="calcToNotes(${sum})">${ic("note")}Add to notes</button>` : ""}</div>`);
   }
-  if (hOut) {
-    if (!String(CALC.needHosts || "").trim()) hOut.innerHTML = "";
-    else {
-      const h = hostsToSubnet(CALC.needHosts);
-      hOut.innerHTML = h.ok
-        ? `<div class="row" style="margin-top:6px;font-size:13px"><span>Smallest: <b class="mono">/${h.p}</b> (${h.mask}) · ${h.usable.toLocaleString()} usable</span><button type="button" class="bmbtn sm" onclick="calcApplyPrefix(${h.p})">Apply /${h.p}</button></div>`
-        : `<div class="sub" style="color:var(--red);font-size:12px;margin-top:4px">${esc(h.err)}</div>`;
-    }
+  if (!String(CALC.needHosts || "").trim()) put("sc_hout", "");
+  else {
+    const h = hostsToSubnet(CALC.needHosts);
+    put("sc_hout", h.ok ? `<p class="note"><b class="mono">/${h.p}</b> (${h.mask}) has ${h.usable.toLocaleString()} usable hosts. <button type="button" class="lk" onclick="calcApplyPrefix(${h.p})">Use /${h.p} above</button></p>` : err(h.err));
   }
-  if (cOut) {
-    if (!String(CALC.cmpIp || "").trim()) cOut.innerHTML = "";
-    else if (!info.ok) cOut.innerHTML = "";
-    else {
-      const c = sameSubnetCheck(info.ip, CALC.cmpIp, info.p);
-      cOut.innerHTML = c.ok
-        ? `<div style="margin-top:6px;font-size:13px;color:${c.same ? "var(--green)" : "var(--red)"}">${c.same ? "✔ Same subnet" : "✘ Different subnets"} <span class="mono sub">(${c.netA} vs ${c.netB} /${c.p})</span></div>`
-        : `<div class="sub" style="color:var(--red);font-size:12px;margin-top:4px">${esc(c.err)}</div>`;
-    }
+  if (!info.ok || !String(CALC.cmpIp || "").trim()) put("sc_cout", "");
+  else {
+    const c = sameSubnetCheck(info.ip, CALC.cmpIp, info.p);
+    put("sc_cout", c.ok ? `<p class="note ${c.same ? "good" : "bad"}">${ic(c.same ? "check" : "x")} <b>${c.same ? "Same subnet." : "Different subnets."}</b> ${c.same ? `Both are in <span class="mono">${c.netA}/${c.p}</span>, so they talk directly.` : `One is in <span class="mono">${c.netA}/${c.p}</span>, the other in <span class="mono">${c.netB}/${c.p}</span>, so traffic goes through the gateway.`}</p>` : err(c.err));
   }
 }
 
-/* ---------- Modal, tabs & keyboard ---------- */
-function calcBtnHtml() {
-  return `<button type="button" class="bmbtn" onclick="openCalc()" title="Open calculator (Standard &amp; Subnetting)" aria-label="Calculator">🧮<span class="hl"> Calc</span></button>`;
-}
-
+/* ---------- the sheet and its keys ---------- */
 function openCalc(tab) {
   if (tab === "std" || tab === "subnet") CALC.tab = tab;
   CALC.open = true;
   calcRender();
 }
-
-function closeCalc() {
-  CALC.open = false;
-  const m = document.getElementById("modal");
-  if (m) m.innerHTML = "";
-}
-
-{
-  const _cm = closeModal;
-  closeModal = function () {
-    CALC.open = false;
-    return _cm.apply(this, arguments);
-  };
-}
+const closeCalc = () => closeModal();
+on("closed", () => { CALC.open = false; });
 
 function calcSetTab(tab) {
   CALC.tab = tab === "subnet" ? "subnet" : "std";
   calcRender();
 }
 
+const CALC_KEYS = [["(", "("], [")", ")"], ["^", "x<sup>y</sup>"], ["2X", "2<sup>x</sup>"], ["SQRT", "√"],
+  ["C", "C", "clr"], ["BKSP", "⌫"], ["%", "%"], ["/", "÷"], ["7", "7", "n"], ["8", "8", "n"], ["9", "9", "n"], ["*", "×"],
+  ["4", "4", "n"], ["5", "5", "n"], ["6", "6", "n"], ["-", "−"], ["1", "1", "n"], ["2", "2", "n"], ["3", "3", "n"], ["+", "+"], ["NEG", "±"], ["0", "0", "n"], [".", ".", "n"], ["=", "=", "eq"]];
+const CALC_SAY = { "^": "to the power of", "2X": "2 to the power of", SQRT: "square root", C: "clear", BKSP: "delete", "/": "divided by", "*": "times", "-": "minus", "+": "plus", NEG: "plus or minus", "=": "equals" };
+
 function calcRender() {
-  const m = document.getElementById("modal");
-  if (!m) return;
-  const inRound = !!(R && !R.finished);
-  const stdActive = CALC.tab === "std";
-  const prefixOpts = [];
-  for (let p = 0; p <= 32; p++) prefixOpts.push(`<option value="${p}" ${CALC.p === p ? "selected" : ""}>/${p}</option>`);
-  const stdBody = `
-    <div class="calcdisp">
-      <div class="calcexpr mono" id="calcexpr">${esc(CALC.expr || " ")}</div>
-      <div class="calcval mono" id="calcval">${esc(CALC.disp)}</div>
-      <div class="calcmeta mono" id="calcmeta"></div>
-    </div>
-    <div class="row" style="margin:6px 0 8px">
-      <button type="button" class="bmbtn" onclick="calcCopy(CALC.disp)">📋 Copy</button>
-      ${inRound ? `<button type="button" class="bmbtn" onclick="calcToNotes((CALC.expr&&CALC.expr!==CALC.disp?CALC.expr+' = ':'')+CALC.disp)">→ Notes</button>` : ""}
-    </div>
-    <div class="calckeys fn">
-      <button type="button" class="calckey op" onclick="calcPress('(')">(</button>
-      <button type="button" class="calckey op" onclick="calcPress(')')">)</button>
-      <button type="button" class="calckey op" onclick="calcPress('^')">xʸ</button>
-      <button type="button" class="calckey op" onclick="calcPress('2X')">2ˣ</button>
-      <button type="button" class="calckey op" onclick="calcPress('SQRT')">√</button>
-    </div>
-    <div class="calckeys">
-      <button type="button" class="calckey clr" onclick="calcPress('C')">C</button>
-      <button type="button" class="calckey op" onclick="calcPress('BKSP')">⌫</button>
-      <button type="button" class="calckey op" onclick="calcPress('%')">%</button>
-      <button type="button" class="calckey op" onclick="calcPress('/')">÷</button>
-      <button type="button" class="calckey" onclick="calcPress('7')">7</button>
-      <button type="button" class="calckey" onclick="calcPress('8')">8</button>
-      <button type="button" class="calckey" onclick="calcPress('9')">9</button>
-      <button type="button" class="calckey op" onclick="calcPress('*')">×</button>
-      <button type="button" class="calckey" onclick="calcPress('4')">4</button>
-      <button type="button" class="calckey" onclick="calcPress('5')">5</button>
-      <button type="button" class="calckey" onclick="calcPress('6')">6</button>
-      <button type="button" class="calckey op" onclick="calcPress('-')">−</button>
-      <button type="button" class="calckey" onclick="calcPress('1')">1</button>
-      <button type="button" class="calckey" onclick="calcPress('2')">2</button>
-      <button type="button" class="calckey" onclick="calcPress('3')">3</button>
-      <button type="button" class="calckey op" onclick="calcPress('+')">+</button>
-      <button type="button" class="calckey op" onclick="calcPress('NEG')">±</button>
-      <button type="button" class="calckey" onclick="calcPress('0')">0</button>
-      <button type="button" class="calckey" onclick="calcPress('.')">.</button>
-      <button type="button" class="calckey eq" onclick="calcPress('=')">=</button>
-    </div>
-    <div class="calchist" id="calchist"></div>`;
-  const subBody = `
-    <div class="scinputs">
-      <div class="lbf"><label class="lbl" for="sc_ip">IPv4 / CIDR</label><input id="sc_ip" class="ans sm" value="${esc(CALC.ip)}" placeholder="192.168.10.45 or /26" autocomplete="off" spellcheck="false" oninput="calcSubnetUpdate('ip')"></div>
-      <div class="row" style="margin:6px 0 0">
-        <select id="sc_pre" class="pfsel" style="width:auto;min-width:86px" onchange="calcSubnetUpdate('pre')">${prefixOpts.join("")}</select>
-        <input id="sc_mask" class="ans sm" value="${esc(CALC.maskTxt)}" placeholder="255.255.255.192" autocomplete="off" spellcheck="false" oninput="calcSubnetUpdate('mask')">
-      </div>
-    </div>
-    <div id="sc_out"></div>
-    <div class="schelpers">
-      <div class="lbf"><label class="lbl" for="sc_hosts">Hosts needed → smallest subnet</label><input id="sc_hosts" class="ans sm" type="number" min="1" value="${esc(CALC.needHosts)}" placeholder="e.g. 50" oninput="calcSubnetUpdate('hosts')"></div>
-      <div id="sc_hout"></div>
-      <div class="lbf" style="margin-top:8px"><label class="lbl" for="sc_cmp">Same-subnet check (2nd IP)</label><input id="sc_cmp" class="ans sm" value="${esc(CALC.cmpIp)}" placeholder="e.g. 192.168.10.70" autocomplete="off" spellcheck="false" oninput="calcSubnetUpdate('cmp')"></div>
-      <div id="sc_cout"></div>
-    </div>`;
-  m.innerHTML = `<div class="modal" onclick="if(event.target===this)closeCalc()"><div class="card calcbox" role="dialog" aria-label="Calculator">
-    <div class="calchead">
-      <div class="calctabs">
-        <button type="button" class="chipt ${stdActive ? "on" : ""}" onclick="calcSetTab('std')">🧮 Standard</button>
-        <button type="button" class="chipt ${!stdActive ? "on" : ""}" onclick="calcSetTab('subnet')">🌐 Subnetting</button>
-      </div>
-      <button type="button" class="bmbtn sm" onclick="closeCalc()" aria-label="Close calculator">✕</button>
-    </div>
-    ${stdActive ? stdBody : subBody}
-  </div></div>`;
-  if (stdActive) calcUpdateStdDom();
-  else calcRenderSubnetOut();
+  const key = ([k, l, c]) => `<button type="button" class="calckey ${c || "op"}" onclick="calcPress('${k}')" aria-label="${CALC_SAY[k] || k}">${l}</button>`;
+  const std = `<div class="calcdisp" aria-live="polite"><div class="calcexpr mono" id="calcexpr"></div><div class="calcval mono" id="calcval"></div><div class="calcmeta mono" id="calcmeta"></div></div>
+    <div class="calckeys fn">${CALC_KEYS.slice(0, 5).map(key).join("")}</div><div class="calckeys">${CALC_KEYS.slice(5).map(key).join("")}</div>
+    <div class="row"><button type="button" class="btn ghost sm" onclick="calcCopy(CALC.disp)">Copy</button>${calcInRound() ? `<button type="button" class="btn ghost sm" onclick="calcToNotes((CALC.hist.length&&CALC.justEval?CALC.hist[0].e+' = ':'')+CALC.disp)">${ic("note")}Add to notes</button>` : ""}</div>
+    <div class="chips calchist" id="calchist"></div>`;
+  const fld = (id, l, inp) => `<div class="lbf"><label class="lbl" for="${id}">${l}</label>${inp}</div>`, ed = (id, v, ph, on, x) => `<input id="${id}" class="ans" value="${esc(v)}" placeholder="${ph}" autocomplete="off" autocapitalize="off" spellcheck="false" ${x || 'inputmode="decimal"'} oninput="calcSubnetUpdate('${on}')">`;
+  const sub = `<div class="scin">${fld("sc_ip", "Address", ed("sc_ip", CALC.ip, "192.168.10.45/26", "ip", 'inputmode="text"'))}${fld("sc_pre", "Prefix", `<select id="sc_pre" class="ans" onchange="calcSubnetUpdate('pre')">${Array.from({ length: 33 }, (_, p) => `<option value="${p}" ${CALC.p === p ? "selected" : ""}>/${p}</option>`).join("")}</select>`)}${fld("sc_mask", "Mask", ed("sc_mask", CALC.maskTxt, "255.255.255.192", "mask"))}</div>
+    <div id="sc_out" aria-live="polite"></div>
+    <h3>How big does it have to be?</h3>${fld("sc_hosts", "Hosts needed", ed("sc_hosts", CALC.needHosts, "50", "hosts", 'inputmode="numeric"'))}<div id="sc_hout" aria-live="polite"></div>
+    <h3>Is this one in the same subnet?</h3>${fld("sc_cmp", "Second address", ed("sc_cmp", CALC.cmpIp, "192.168.10.70", "cmp"))}<div id="sc_cout" aria-live="polite"></div>`;
+  sheet("Calculator", `${seg("Kind of calculator", [["std", "Standard"], ["subnet", "Subnet"]], CALC.tab, v => `calcSetTab('${v}')`)}${CALC.tab === "std" ? std : sub}`, "", "calcbox");
+  if (CALC.tab === "std") calcUpdateStdDom(); else calcRenderSubnetOut();
 }
 
+/* the keyboard works the standard calculator while it's open, never the round behind it */
 function calcKey(e) {
-  if (!CALC.open) return false;
-  if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName || "")) return true;
-  if (CALC.tab === "std") {
-    const k = e.key;
-    if (/^[0-9.()+\-*/^%]$/.test(k)) { e.preventDefault && e.preventDefault(); calcPress(k); return true; }
-    if (k === "Enter" || k === "=") { e.preventDefault && e.preventDefault(); calcPress("="); return true; }
-    if (k === "Backspace") { e.preventDefault && e.preventDefault(); calcPress("BKSP"); return true; }
-    if (k === "Delete" || k === "c" || k === "C") { e.preventDefault && e.preventDefault(); calcPress("C"); return true; }
-  }
-  return true;
+  if (!CALC.open || (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName || "")) || CALC.tab !== "std") return;
+  const k = e.key, tok = /^[0-9.()+\-*/^%]$/.test(k) ? k : k === "Enter" || k === "=" ? "=" : k === "Backspace" ? "BKSP" : /^(Delete|c)$/i.test(k) ? "C" : "";
+  if (!tok) return;
+  if (e.preventDefault) e.preventDefault();
+  calcPress(tok);
 }

@@ -68,7 +68,7 @@ function sheet(title,body,foot,cls){try{sheetBack=document.activeElement}catch(e
   bodyClass("held",true)}
 /* a question before something that can't be undone */
 function askFirst(title,text,yes,onYes,danger){sheet(title,`<p>${text}</p>`,`<button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn${danger?" danger":""}" onclick="${onYes}">${yes}</button>`,"ask")}
-function closeModal(){put("modal","");bodyClass("held",false);try{if(sheetBack&&sheetBack.focus&&sheetBack.isConnected)sheetBack.focus()}catch(e){}sheetBack=null}
+function closeModal(){put("modal","");bodyClass("held",false);emit("closed");try{if(sheetBack&&sheetBack.focus&&sheetBack.isConnected)sheetBack.focus()}catch(e){}sheetBack=null}
 const modalOpen=()=>{const m=document.getElementById("modal");return !!(m&&m.innerHTML)};
 
 document.addEventListener("keydown",e=>{
@@ -96,7 +96,7 @@ function focusView(html,o){o=o||{};if(!o.live)stopTimer();keyHandler=o.keys||nul
 /* names the Back button can return to; every entry is a screen without unsaved work */
 const SCREENS={home:()=>home(),studyHome:q=>studyHome(q),studyObj:(o,t)=>studyObj(o,t),tutorHome:()=>tutorHome(),fcHome:()=>fcHome(),refHome:t=>refHome(t),objMap:()=>objMap(),cramSheet:()=>cramSheet(),
   playHub:()=>playHub(),practiceSetup:()=>practiceSetup(),customSetup:()=>customSetup(),coachHome:()=>coachHome(),reviewHub:()=>reviewHub(),dailyHub:()=>dailyHub(),rapidHub:()=>rapidHub(),bossHub:()=>bossHub(),mockHub:()=>mockHub(),
-  labList:()=>labList(),simList:()=>simList(),caseList:()=>caseList(),nlHome:()=>nlHome(),progressScreen:()=>progressScreen(),trophies:()=>trophies(),settingsScreen:()=>settingsScreen(),saveScreen:()=>saveScreen()};
+  labList:()=>labList(),swHome:()=>EXAM.subnet?swHome():labList(),simList:()=>simList(),caseList:()=>caseList(),nlHome:()=>nlHome(),progressScreen:()=>progressScreen(),trophies:()=>trophies(),settingsScreen:()=>settingsScreen(),saveScreen:()=>saveScreen()};
 function openScreen(nav){const [n,...a]=nav||["home"];(SCREENS[n]||SCREENS.home)(...a)}
 try{if(window.addEventListener)window.addEventListener("popstate",e=>{
   if(modalOpen()){closeModal();try{history.pushState({ef:SCREEN},"")}catch(x){}return}
