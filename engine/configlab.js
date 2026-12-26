@@ -238,7 +238,7 @@ const CL_DNS=[
 ];
 
 /* ---------- lab runner ---------- */
-let CL=null;
+let CL=null;   /* the open lab: L the lab, devs its devices, dev the one you're on, mode and ctx where you are on it */
 function clPats(d){return d.kind==="ios"?CL_IOS:d.kind==="wlc"?CL_WLC:d.kind==="cloud"?CL_CLOUD:CL_DNS}
 function clPrompt(){const d=CL.devs[CL.dev];if(d.kind!=="ios")return d.name+({top:">",wlan:"(wlan "+CL.ctx+")>",ap:"(ap "+CL.ctx+")>",sg:"(sg "+CL.ctx+")>",rt:"(rt "+CL.ctx+")>",zone:"(zone "+CL.ctx+")>"}[CL.mode]||">");
   return d.name+({exec:">",priv:"#",config:"(config)#",if:CL.ctx&&CL.ctx.length>1?"(config-if-range)#":"(config-if)#",router:"(config-router)#",acl:"(config-"+(d.acls[CL.ctx]&&d.acls[CL.ctx].type==="std"?"std":"ext")+"-nacl)#",vlan:"(config-vlan)#",line:"(config-line)#"}[CL.mode])}
@@ -258,39 +258,6 @@ function clExec(raw){const d=CL.devs[CL.dev];let c=String(raw||"").trim();if(!c)
   if(m.amb)return `% Ambiguous command: "${c}"`;const r=m.fn(d,m.args,m.neg);return [CL.note,r].filter(Boolean).join("\n")}
 function clHelp(d){const mode=CL.mode;const L=clPats(d).filter(([md])=>md.split("|").includes(mode)||(md==="priv"&&mode!=="exec"&&d.kind==="ios")).map(([,p])=>p.replace(/\bN\b/g,"<number>").replace(/\bW\b/g,"<word>").replace(/\bIP\b/g,"A.B.C.D").replace(/\bREST\b/g,"…"));
   return "Commands in this mode (keywords can be abbreviated, e.g. 'conf t', 'int gi0/3', 'sw mode acc'):\n  "+[...new Set(L)].slice(0,40).join("\n  ")+(d.kind==="ios"?"\n  exit · end · do <show command> · no <command>":"\n  exit · no <command>")}
-function clStart(id){const L=CL_LABS.find(x=>x.id===id);const devs=L.init();devs.forEach(d=>{if(d.ifs)for(const k in d.ifs)d.ifs[k].name=k});CL={L,devs,dev:0,mode:null,ctx:null,log:{},hist:[],hi:0,cmds:0,hint:-1,sol:false,done:false};
-  CL.devs.forEach((d,i)=>{CL.log[i]=[`${d.kind==="ios"?"Connected to "+d.name+" console. Type ? for help.":d.kind==="wlc"?"Wireless controller "+d.name+" (vendor-neutral CLI). Type ? for help.":d.kind==="cloud"?"Cloud network console (vendor-neutral). Type ? for help.":"DNS server console (vendor-neutral). Type ? for help."}`]});clSetDev(0,true);clShow()}
-function clSetDev(i,silent){CL.dev=i;const d=CL.devs[i];CL.mode=d.kind==="ios"?(d.startMode||"exec"):"top";CL.ctx=null;if(!silent)clShow()}
-function clChecks(){return CL.L.tasks.map(([t,f])=>{let ok=false;try{ok=!!f(CL.devs)}catch(e){ok=false}return [t,ok]})}
-function clShow(){window.scrollTo(0,0);const L=CL.L,ch=clChecks();
-  app.innerHTML=`<div class="topline"><button class="back" onclick="labsHub()">← Labs</button><span class="tag">Obj ${L.obj}</span><span class="tag">${L.tag}</span><span class="counter" id="clcount">${ch.filter(x=>x[1]).length}/${ch.length} done</span></div>
-  <div class="ticket"><div class="h">TASK · ${L.title.toUpperCase()}</div>${L.brief}</div>
-  ${CL.devs.length>1?`<div class="row" style="margin:0 0 6px">${CL.devs.map((d,i)=>`<button class="cldev ${i===CL.dev?"on":""}" onclick="clSetDev(${i})">${d.kind==="ios"?"🖥️":d.kind==="wlc"?"📶":d.kind==="cloud"?"☁️":"🗂️"} ${d.name}</button>`).join("")}</div>`:""}
-  <div class="nlterm" id="clterm">${(CL.log[CL.dev]||[]).map(x=>`<div class="e">${x}</div>`).join("")}</div>
-  <div class="nlin clin"><span class="mono" id="clprompt">${tEsc(clPrompt())}</span><input id="clcmd" class="ans" placeholder="type a command, ? for help" autocomplete="off" autocapitalize="off" spellcheck="false" onkeydown="clKey(event)"><button class="btn" onclick="clCmd()">Run</button></div>
-  <div class="card" id="cltasks">${clTasksHtml(ch)}</div>
-  <div class="row"><button class="btn ghost" onclick="clHint()">💡 Hint</button><button class="btn ghost" onclick="clSolution()">📜 Show solution</button><button class="btn ghost" onclick="clStart('${L.id}')">↺ Reset lab</button></div>
-  <div id="clhint"></div><div id="cldone"></div>`;keyHandler=null;clScroll()}
-function clTasksHtml(ch){return `<h3 style="margin-top:0">✅ Tasks</h3>${ch.map(([t,ok])=>`<div class="cltask ${ok?"ok":""}">${ok?"✔":"○"} ${t}</div>`).join("")}`}
-function clScroll(){const t=document.getElementById("clterm");if(t&&t.scrollHeight!=null)t.scrollTop=t.scrollHeight}
-function clKey(e){const el=document.getElementById("clcmd");if(e.key==="Enter"){clCmd();return}
-  if(e.key==="ArrowUp"&&CL.hist.length){CL.hi=Math.max(0,CL.hi-1);el.value=CL.hist[CL.hi]||"";e.preventDefault()}else if(e.key==="ArrowDown"&&CL.hist.length){CL.hi=Math.min(CL.hist.length,CL.hi+1);el.value=CL.hist[CL.hi]||""}}
-function clCmd(c){const el=document.getElementById("clcmd");if(c==null){c=(el&&el.value||"");if(el)el.value=""}if(!String(c).trim())return;CL.hist.push(c);CL.hi=CL.hist.length;
-  const p=clPrompt();const out=clExec(c);CL.cmds++;(CL.log[CL.dev]=CL.log[CL.dev]||[]).push(`<span class="pr">${tEsc(p)} ${tEsc(c)}</span>${out?"\n"+tEsc(out):""}`);
-  const t=document.getElementById("clterm");if(t)t.innerHTML=CL.log[CL.dev].map(x=>`<div class="e">${x}</div>`).join("");const pr=document.getElementById("clprompt");if(pr)pr.textContent=clPrompt();
-  const ch=clChecks();const tk=document.getElementById("cltasks");if(tk)tk.innerHTML=clTasksHtml(ch);const cc=document.getElementById("clcount");if(cc)cc.textContent=`${ch.filter(x=>x[1]).length}/${ch.length} done`;
-  clScroll();if(el&&el.focus)el.focus();if(!CL.done&&ch.every(x=>x[1]))clFinish();return out}
-function clHint(){const H=CL.L.hints;CL.hint=Math.min(H.length-1,CL.hint+1);const e=document.getElementById("clhint");if(e)e.innerHTML=`<div class="fb"><b class="v">Hint ${CL.hint+1}/${H.length}</b>${H.slice(0,CL.hint+1).map(h=>`<div>• ${h}</div>`).join("")}</div>`}
-function clSolution(){CL.sol=true;const e=document.getElementById("clhint");if(e)e.innerHTML=`<div class="fb"><b class="v">One working solution</b>${CL.L.solution.map(([dev,cmds])=>`<div class="sub" style="margin:6px 0 2px">On ${CL.devs[dev].name}:</div><pre class="mono" style="white-space:pre-wrap;margin:0">${cmds.map(tEsc).join("\n")}</pre>`).join("")}<p class="sub" style="font-size:12px">Type it yourself; reading isn't the same as doing. Other correct answers count too.</p></div>`}
-function clFinish(){CL.done=true;const L=CL.L,stars=CL.sol?1:CL.hint>=0?2:3,prev=S.clab[L.id],first=!prev;const xp=first?40:10;markActive();addXp(xp);record(L.obj,true);
-  if(!prev||stars>prev.stars)S.clab[L.id]={stars,cmds:CL.cmds};qev("case");qev("lab");if(stars===3&&Object.values(S.clab).filter(x=>x.stars===3).length>=5)award("cfgpro");save();hud();if(stars===3){sfx("level");confetti(120)}else sfx("ok");
-  const e=document.getElementById("cldone");if(e)e.innerHTML=`<div class="card" style="text-align:center;margin-top:14px"><p class="sub">Lab complete · ${L.title}</p><div class="big">${"★".repeat(stars)}${"☆".repeat(3-stars)}</div>
-   <p>${stars===3?"Lab complete with no hints and no solution. Mix in practice questions on this objective to lock it in.":stars===2?"Done with a hint. Replay it without one for 3 stars.":"Done with the solution shown. Replay it from memory for 3 stars."}</p><p class="mono">+${xp} XP · ${CL.cmds} commands</p>
-   <div class="lesson" style="text-align:left">${L.wrap}</div>
-   <div class="row" style="justify-content:center"><button class="btn" onclick="clHome()">More config labs</button><button class="btn ghost" onclick="clStart('${L.id}')">Replay</button></div></div>`}
-function clHome(){labsHub();nwGo("lh_cli")}   /* the Config Labs are a section of the labs page */
-
-
 /* ---------- extensions: MORE CONFIG LABS (NAT/PAT, STP root, router-on-a-stick, FHRP) =================
    Extends the v33 IOS simulator: subinterfaces (Gi0/0.10) + encapsulation dot1Q, ip nat inside/outside + PAT,
    spanning-tree vlan priority/root, HSRP-style standby groups. New labs are pushed onto CL_LABS. */
@@ -326,36 +293,89 @@ CL_IOS.push(
     if(!x.length)continue;const re=new RegExp("^interface "+n.replace(/[./]/g,"\\$&")+"$","m");if(re.test(s))s=s.replace(re,m=>m+"\n"+x.join("\n"));else s+=`\ninterface ${n}\n`+x.join("\n")}
   const g=[];if(d.nat)g.push(`ip nat inside source list ${d.nat.list} interface ${d.nat.ifn}${d.nat.overload?" overload":""}`);for(const [v,p] of Object.entries(d.stp||{}))g.push(`spanning-tree vlan ${v} priority ${p}`);if(!g.length)return s;return /\nend\s*$/.test(s)?s.replace(/\nend\s*$/,"\n"+g.join("\n")+"\n!\nend"):s+"\n"+g.join("\n")}}
 
-/* ---------- engine glue: state, achievement, labs hub, study pages ---------- */
-{const _f=fresh;fresh=function(){return Object.assign(_f(),{clab:{}})};if(!S.clab)S.clab={};}
-if(CL_LABS.length){ACH.push(["cfgpro","Config Pro","Clear 5 Config Labs with 3 stars"]);
-  const _so=studyObj;studyObj=function(o){_so(o);const l=CL_LABS.filter(x=>x.obj===o);if(l.length)app.innerHTML+=`<h2>⌨️ Config Labs for ${o}</h2><div class="row">${l.map(x=>`<button class="btn ghost" onclick="clStart('${x.id}')">⌨️ ${esc(x.title)}${S.clab[x.id]?" "+"★".repeat(S.clab[x.id].stars):""}</button>`).join("")}</div>`}}
+const CL_KIND={ios:["net",d=>`Connected to ${d.name} console.`],wlc:["path",d=>`Wireless controller ${d.name}, a vendor-neutral command line.`],cloud:["cloud",()=>"Cloud network console, vendor-neutral."],dns:["list",()=>"DNS server console, vendor-neutral."]};
+const tagText=t=>esc(t||"").replace(/ · /g,", ");
+const clFirst=d=>d.kind==="ios"?(d.startMode||"exec"):"top";
+/* a lab's devices, switched on and with their greeting */
+function clOpen(L){const devs=L.init(),log={};devs.forEach((d,i)=>{if(d.ifs)for(const k in d.ifs)d.ifs[k].name=k;log[i]=[`${CL_KIND[d.kind][1](d)} Type ? for help.`]});
+  return {L,devs,dev:0,mode:clFirst(devs[0]),ctx:null,at:{},log,hist:[],cmds:0,hint:-1,sol:false,done:false}}
+function clStart(id){const L=CL_LABS.find(x=>x.id===id);if(!L)return labList();CL=clOpen(L);CL.real=!!(S.clReal||L.bf);CL.run0=clRunNow();clShow()}
+function clChecks(){return CL.L.tasks.map(([t,f])=>{let ok=false;try{ok=!!f(CL.devs)}catch(e){ok=false}return [t,ok]})}
+const clRunNow=()=>CL.devs.filter(d=>d.kind==="ios").map(d=>[d.name,clShowRun(d)]);
+const clChanged=()=>{const now=clRunNow();return diffHtml((CL.run0||[]).map(([n,a],i)=>[n,cfgDiff(a,now[i]?now[i][1]:a)]))};
 
-/* ---------- Config Labs as mock-exam PBQs: a live terminal inside the exam, graded on submit ---------- */
-function mkClPbq(L){const devs=L.init();devs.forEach(d=>{if(d.ifs)for(const k in d.ifs)d.ifs[k].name=k});
-  const st={L,devs,dev:0,mode:devs[0].kind==="ios"?(devs[0].startMode||"exec"):"top",ctx:null,log:{},hist:[],hi:0,cmds:0,hint:-1,sol:true,done:true};
-  devs.forEach((d,i)=>{st.log[i]=[`${d.kind==="ios"?"Connected to "+d.name+" console.":d.kind==="wlc"?"Wireless controller "+d.name+".":d.kind==="cloud"?"Cloud network console.":"DNS server console."} Type ? for help.`]});
-  return {pbq:true,lab:true,cl:true,mock:true,touched:false,key:"pbq_cl_"+L.id,s:{id:"cl_"+L.id,title:"Config Lab: "+L.title},L,st,data:{rows:L.tasks.map(t=>({l:t[0]}))},d:domOf(L.obj),obj:L.obj,ans:[],prompt:L.title}}
-function mockClRun(c){if(roundClosed())return "";const q=R&&R.qs[R.i];if(!q||!q.cl)return "";const el=document.getElementById("mcmd");if(c==null){c=el&&el.value||"";if(el)el.value=""}if(!String(c).trim())return "";
-  const keep=CL;CL=q.st;let out="";try{const p=clPrompt();out=clExec(c);q.st.cmds++;q.touched=true;q.st.hist.push(c);q.st.hi=q.st.hist.length;(q.st.log[q.st.dev]=q.st.log[q.st.dev]||[]).push(`<span class="pr">${tEsc(p)} ${tEsc(c)}</span>${out?"\n"+tEsc(out):""}`);
-    const t=document.getElementById("mterm");if(t){t.innerHTML=q.st.log[q.st.dev].map(x=>`<div class="e">${x}</div>`).join("");if(t.scrollHeight!=null)t.scrollTop=t.scrollHeight}
-    const pr=document.getElementById("mprompt");if(pr)pr.textContent=clPrompt()}finally{CL=keep}
-  const ti=document.getElementById("topinfo");if(ti){ti.innerHTML=navTop();tickExam()}if(typeof saveMock==="function")saveMock();if(el&&el.focus)el.focus();return out}
-function mockClKey(e){const q=R&&R.qs[R.i];if(!q||!q.cl)return;if(e.key==="Enter"){mockClRun();return}const el=document.getElementById("mcmd"),s=q.st;
-  if(e.key==="ArrowUp"&&s.hist.length){s.hi=Math.max(0,s.hi-1);el.value=s.hist[s.hi]||"";e.preventDefault&&e.preventDefault()}else if(e.key==="ArrowDown"&&s.hist.length){s.hi=Math.min(s.hist.length,s.hi+1);el.value=s.hist[s.hi]||""}}
-function mockClDev(i){if(roundClosed())return;const q=R&&R.qs[R.i];if(!q||!q.cl)return;const d=q.st.devs[i];q.st.dev=i;q.st.mode=d.kind==="ios"?(d.startMode||"exec"):"top";q.st.ctx=null;if(typeof saveMock==="function")saveMock();showNavQ()}
-function mockClPrompt(q){const keep=CL;CL=q.st;try{return clPrompt()}finally{CL=keep}}
-{const _b=labPbqBody;labPbqBody=function(q){if(!q.cl)return _b(q);const s=q.st;
-  return `<div class="prompt"><b>Configuration task.</b> ${q.L.brief}</div>
-  <div class="card" style="padding:10px 14px"><b>Requirements</b> <span class="sub" style="font-size:12px">(graded when you submit, one point per requirement)</span>${q.L.tasks.map(t=>`<div class="cltask">○ ${t[0]}</div>`).join("")}</div>
-  ${s.devs.length>1?`<div class="row" style="margin:0 0 6px">${s.devs.map((d,i)=>`<button class="cldev ${i===s.dev?"on":""}" onclick="mockClDev(${i})">${d.name}</button>`).join("")}</div>`:""}
-  <div class="nlterm" id="mterm" style="height:230px">${(s.log[s.dev]||[]).map(x=>`<div class="e">${x}</div>`).join("")}</div>
-  <div class="nlin clin"><span class="mono" id="mprompt">${tEsc(mockClPrompt(q))}</span><input id="mcmd" class="ans" placeholder="type a command, ? for help" autocomplete="off" autocapitalize="off" spellcheck="false" onkeydown="mockClKey(event)"><button class="btn" onclick="mockClRun()">Run</button></div>`}}
-{const _g=labPbqGrade;labPbqGrade=function(q){if(!q.cl)return _g(q);const keep=CL;CL=q.st;let res;try{res=clChecks()}finally{CL=keep}
-  let ok=0;q.rowRes=res.map(([t,good])=>{if(good)ok++;record(q.obj,good);return {l:t,good,mine:good?"done":"not met",ans:"see the solution below"}});
-  q.credit=ok/res.length;q.ok=q.credit===1;q.answered=true;q.pick=[];R.xp+=ok*5;return q.credit}}
-{const _s=labSolHtml;labSolHtml=function(L){if(!CL_LABS.includes(L))return _s(L);return `<div class="sub" style="margin-top:6px">One working solution:</div>${L.solution.map(([dev,cmds])=>`<pre class="mono" style="white-space:pre-wrap;margin:4px 0">${cmds.map(tEsc).join("\n")}</pre>`).join("")}`}}
-{const _st=startLab;startLab=function(id){if(!labById(id)&&CL_LABS.some(x=>x.id===id))return clStart(id);return _st(id)}}
-{const _sr=startRound;startRound=function(kind,arg){const r=_sr(kind,arg);
-  if(kind==="mock"&&R&&CL_LABS.length&&!(EXAM.labs||[]).length){const pb=R.qs.filter(q=>q.pbq&&!q.lab);const cand=shuffle(pb.filter(p=>CL_LABS.some(L=>domOf(L.obj)===p.d)));
-    if(cand.length){const p=cand[0];R.qs[R.qs.indexOf(p)]=mkClPbq(pick(CL_LABS.filter(L=>domOf(L.obj)===p.d)));if(typeof showQ==="function")showQ()}}return r}}
+/* ---------- the console ---------- */
+/* the device tabs and the console of a lab (p "cl") or of an exam question (p "m") */
+function clBox(p,C,go){const keep=CL;CL=C;try{return conHtml(p,{log:conLog(C.log[C.dev]||[]),prompt:clPrompt(),ph:"Type a command, ? for help",keys:clKeys(),
+  head:C.devs.length>1?`<div class="lbtabs" role="tablist">${C.devs.map((d,i)=>`<button class="lbtab" role="tab" aria-selected="${i===C.dev}" onclick="${go}(${i})">${ic(CL_KIND[d.kind][0])}${esc(d.name)}</button>`).join("")}</div>`:`<div class="con-h"><span>${esc(C.devs[0].name)}</span></div>`})}finally{CL=keep}}
+/* the keys under the console follow the mode you're in */
+function clKeys(){const d=CL.devs[CL.dev],m=CL.mode;if(d.kind!=="ios")return m==="top"?[["show","show "]]:[["show","show "],["exit","exit",1]];
+  return m==="exec"?[["enable","enable",1],["show","show "]]:m==="priv"?[["conf t","configure terminal",1],["show run","show running-config",1],["show","show "],["save","write memory",1]]:[["exit","exit",1],["end","end",1],["no","no "],["do show","do show "]]}
+function clDraw(p,C){const keep=CL;CL=C;try{put(p+"term",conLog(C.log[C.dev]||[]));const e=document.getElementById(p+"prompt");if(e)e.textContent=clPrompt();put(p+"keys",conKeys(p,clKeys()))}finally{CL=keep}conDownTo(p)}
+/* moves to another device and comes back to the mode you left it in */
+function clGoTo(C,i){C.at[C.dev]=[C.mode,C.ctx];C.dev=i;[C.mode,C.ctx]=C.at[i]||[clFirst(C.devs[i]),null]}
+function clSetDev(i,silent){CL.at={};CL.dev=i;CL.mode=clFirst(CL.devs[i]);CL.ctx=null;if(!silent)clPickDev(i)}
+function clPickDev(i){if(i!==CL.dev)clGoTo(CL,i);put("clbox",clBox("cl",CL,"clPickDev"));conFocus("cl")}
+/* runs one command on the device you're on and writes it to its log */
+function clType(C,c){const keep=CL;CL=C;try{if(!/\?$/.test(c)){C.hist.push(c);C.cmds++}const p=clPrompt(),out=clExec(c);(C.log[C.dev]=C.log[C.dev]||[]).push(conLine(p,c,out));return out}finally{CL=keep}}
+/* Tab finishes a keyword the way IOS does, after "do" and "no" too */
+function clTab(C,line){const keep=CL;CL=C;const mode=C.mode;let l=line.replace(/^\s+/,""),head="";
+  try{const d=C.devs[C.dev],ios=d.kind==="ios",sub=ios&&!["exec","priv"].includes(mode);
+    if(sub&&/^do\s+/i.test(l)){head=/^do\s+/i.exec(l)[0];C.mode="priv"}else if(/^no\s+/i.test(l))head=/^no\s+/i.exec(l)[0];
+    l=l.slice(head.length);const W=l.split(/\s+/),part=W.pop().toLowerCase(),opts=new Set();if(!part)return null;
+    for(const [,pat] of rgPats(d)){const P=pat.split(" ");if(P.length<=W.length||!W.every((t,i)=>P[i]!=="REST"&&rgTokOk(P[i],t)))continue;const p=P[W.length];if(!/^(N|W|IP|REST)$/.test(p)&&p.startsWith(part))opts.add(p)}
+    if(!W.length&&!head)(sub?["exit","end","do","no"]:["exit"]).forEach(x=>{if(x.startsWith(part))opts.add(x)});
+    const L=[...opts].sort();if(!L.length)return null;const one=shared(L);
+    return {line:head+W.concat(L.length===1?one+" ":one.length>part.length?one:part).join(" "),list:L.length>1&&one.length<=part.length?L:null}
+  }finally{C.mode=mode;CL=keep}}
+const clCon=(p,at,run)=>({hist:()=>at().hist,run,tab:l=>clTab(at(),l),ask:1,say(t){const C=at();(C.log[C.dev]=C.log[C.dev]||[]).push(`<span class="sub">${esc(t)}</span>`);clDraw(p,C)}});
+CONS.cl=clCon("cl",()=>CL,c=>clCmd(c));
+
+/* ---------- a lab on its own ----------
+   Real-gear mode (always on for Break/Fix): nothing is checked until you hand it in. */
+const clHow=()=>CL.done||CL.reveal?"all":CL.real?"hide":"live";
+const clRules=L=>`<p class="note"><b>Real-gear rules.</b> No checkmarks while you work, and errors and <code>?</code> behave like on a real switch: try <code>show ?</code>. ${L.bf?"Run the show command that proves the fault before you change anything. When you close the ticket you explain the root cause in your own words.":"Prove your work with show commands, then hand it in."}</p>`;
+function clShow(){const L=CL.L,ch=clChecks(),how=clHow(),bf=L.bf;
+  labFrame({id:"cl",title:esc(L.title),obj:L.obj,tag:tagText(L.tag)+(CL.real&&!bf?", real gear":""),jobName:bf?"The ticket":"The job",count:labCount(ch,how),leds:reqLeds(ch,how),job:L.brief+(CL.real?clRules(L):""),tasks:reqHtml(ch,how),
+   dev:`<div id="clbox">${clBox("cl",CL,"clPickDev")}</div>`,
+   acts:`${CL.real?`<button class="btn" onclick="clVerify()">${bf?"Close the ticket":"Hand it in"}</button>`:""}<button class="btn ghost" onclick="clHint()">${ic("bulb")}Hint</button><button class="btn ghost" onclick="clSolution()">${ic("eye")}Solution</button><button class="btn ghost" onclick="clStart('${L.id}')">${ic("review")}${bf?"Another fault":"Start over"}</button>`});
+  conDownTo("cl")}
+function clMarks(){const ch=clChecks(),how=clHow();put("cltasks",reqHtml(ch,how));put("clcount",labCount(ch,how));put("clleds",reqLeds(ch,how));return ch}
+function clCmd(c){if(!CL||!String(c||"").trim())return "";const out=clType(CL,c);clDraw("cl",CL);jobFold("cl");const ch=clMarks();if(!CL.done&&!CL.real&&ch.every(x=>x[1]))clFinish();return out}
+function clHint(){if(!CL||CL.done)return;const H=CL.L.hints;CL.hint=Math.min(H.length-1,CL.hint+1);put("clhint",hintCard(H,CL.hint));showPart("clhint")}
+function clSolution(){if(!CL||CL.done)return;CL.sol=true;CL.play=CL.play||{steps:CL.L.solution.flatMap(([dev,cmds])=>cmds.map((c,k)=>[CL.devs[dev].name,c,"",dev,!k])),i:0};put("clhint",playHtml(CL.play,"clPlay"));showPart("clhint")}
+/* the next command of the solution, or all that are left */
+function clPlay(all){const P=CL&&CL.play;if(!P||CL.done)return;
+  do{const [,c,,dev,first]=P.steps[P.i++];if(first){clSetDev(dev,true);put("clbox",clBox("cl",CL,"clPickDev"))}clCmd(c)}while(all&&P.i<P.steps.length&&!CL.done);
+  if(!CL.done)put("clhint",playHtml(P,"clPlay")+(P.i>=P.steps.length&&CL.real?`<p class="note">Now press ${CL.L.bf?"Close the ticket":"Hand it in"}.</p>`:""))}
+function clFinish(){if(CL.done||(CL.real&&!CL.verifying))return;const L=CL.L,f=L.bf?L.faults[L._f||0]:null,lk=f&&CL.real?rgLooked():null,ok=!lk||(!!CL.rc&&lk.proofed);
+  if(!ok)CL.hint=Math.max(CL.hint,0);
+  const clean=CL.real&&!CL.sol&&CL.hint<0&&!CL.reveal&&ok,stars=CL.sol?1:CL.hint>=0?2:3,prev=S.clab[L.id],diff=clChanged();let xp=prev?10:40;
+  CL.done=true;if(!prev||stars>prev.stars)S.clab[L.id]={stars,cmds:CL.cmds};record(L.obj,true);
+  if(clean){if(!S.clabReal[L.id])xp+=20;S.clabReal[L.id]=Date.now();if(Object.keys(S.clabReal).length>=5)award("baremetal");if(CL_BF.every(x=>S.clabReal[x.id]))award("breakfix")}
+  if(stars===3&&Object.values(S.clab).filter(x=>x.stars===3).length>=5)award("cfgpro");if(labsCleared()>=5)award("tech");
+  markActive();emit("lab",{id:L.id});addXp(xp);save();hud();sfx(stars===3?"level":"ok");if(stars===3)confetti(110);
+  clMarks();put("clhint","");
+  const nx=CL_LABS.slice(CL_LABS.indexOf(L)+1).concat(CL_LABS).find(x=>!S.clab[x.id]&&!x.bf===!L.bf);
+  put("cldone",lk?ticketReport({stars,clean,rc:CL.rc,picked:esc(CL.rcPicked||""),cause:esc(f.cause),look:{proofed:lk.proofed,any:lk.anyShow,proof:lk.proof},why:CL.why,model:cap(f.t)+".",self:["whySelf","clwhyself"],tries:CL.ver,xp,diff,about:L.wrap,again:`clStart('${L.id}')`,next:"labList()"})
+   :labDone({stars,xp,say:(clean?"Real-gear clear. ":CL.real?"Finished, but a real-gear clear needs no hints, no solution and no peek at the checks. ":"")+starsSay(stars),meta:plural(CL.cmds,"command"),diff,wrap:L.wrap,again:`clStart('${L.id}')`,next:nx?["Next lab",`clStart('${nx.id}')`]:["All labs","labList()"]}));
+  showPart("cldone")}
+const clHome=()=>labList();
+if(CL_LABS.length)ACH.push(["cfgpro","Config Pro","Clear 5 Config Labs with 3 stars"]);
+
+/* ---------- Config Labs inside a mock exam: a live console, graded when you submit ---------- */
+function mkClPbq(L){const st=Object.assign(clOpen(L),{sol:true,done:true});
+  return {pbq:true,lab:true,cl:true,mock:true,touched:false,key:"pbq_cl_"+L.id,s:{id:"cl_"+L.id,title:L.title},L,f:L._f,st,d:domOf(L.obj),obj:L.obj,ans:[],prompt:L.title}}
+const clQ=()=>{const q=R&&R.qs[R.i];return q&&q.cl&&!roundClosed()?q:null};
+function mockClRun(c){const q=clQ();if(!q||!String(c||"").trim())return "";const out=clType(q.st,c);clDraw("m",q.st);taskTouched(q);return out}
+function mockClDev(i){const q=clQ();if(!q)return;if(i!==q.st.dev)clGoTo(q.st,i);put("mbox",clBox("m",q.st,"mockClDev"));saveMock();conFocus("m")}
+CONS.m=clCon("m",()=>R.qs[R.i].st,c=>mockClRun(c));
+const clSolHtml=L=>L.solution.map(([dev,cmds],k,A)=>`${A.some(x=>x[0]!==A[0][0])?`<p class="note">On ${esc((L.devNames||[])[dev]||`device ${dev+1}`)}</p>`:""}${cmdBlock(cmds)}`).join("");
+TASK.cl={
+  tried:q=>!!q.touched,done:q=>!!q.touched,
+  body:q=>`${taskJob(q.L.brief,q.L.tasks)}<div id="mbox">${clBox("m",q.st,"mockClDev")}</div>`,
+  grade(q){const keep=CL;CL=q.st;try{return taskRows(q,clChecks())}finally{CL=keep}},
+  sol(q){q.L._f=q.f;q.L.devNames=q.st.devs.map(d=>d.name);return `<h3>One working solution</h3>${clSolHtml(q.L)}${q.L.wrap?`<div class="lesson">${q.L.wrap}</div>`:""}`},
+  pack(q){const st=Object.assign({},q.st);delete st.L;return {t:"cl",lid:q.L.id,f:q.f,st,touched:!!q.touched}},
+  unpack(o){const L=CL_LABS.find(x=>x.id===o.lid);if(!L||!o.st||!Array.isArray(o.st.devs))return null;const q=mkClPbq(L);q.st=Object.assign({at:{}},o.st,{L});q.f=o.f;q.touched=!!o.touched;return q},
+  go:q=>`clStart('${q.L.id}')`,list:()=>CL_LABS,make:mkClPbq};

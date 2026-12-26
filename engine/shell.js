@@ -23,13 +23,14 @@ const reqHtml=(ch,how)=>`<ul class="req">${ch.map(([t,ok])=>{const s=how==="hide
 const reqLeds=(ch,how)=>leds(ch.map(([,ok])=>how==="hide"?"":ok?"g":how==="all"?"r":""),how==="hide"?`${ch.length} requirements`:`${ch.filter(x=>x[1]).length} of ${ch.length} requirements met`);
 
 /* ---------- the console ----------
-   p is the id prefix. CONS[p]: {hist() earlier commands, run(cmd), tab(text) → {line, list?}, say(text) prints a line} */
+   p is the id prefix. CONS[p]: {hist() earlier commands, run(cmd), tab(text) → {line, list?}, say(text) prints a line,
+   ask: ? at any point shows what can come next} */
 const CONS={};
 function conHtml(p,o){return `<div class="con">${o.head||""}<div class="nlterm" id="${p}term" role="log" aria-label="Output" tabindex="0">${o.log}</div>
    <div class="nlin clin"><label class="mono" id="${p}prompt" for="${p}cmd">${esc(o.prompt)}</label><input id="${p}cmd" class="ans" placeholder="${o.ph||""}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" onkeydown="conDown(event,'${p}')"><button class="btn sm" onclick="conRun('${p}')">Run</button></div>
    <div class="con-k" id="${p}keys" onmousedown="event.preventDefault()" role="group" aria-label="Quick keys">${conKeys(p,o.keys)}</div></div>`}
 /* quick keys: [label, text to insert] or [label, command, 1] to run it at once */
-const conKeys=(p,K)=>`<button onclick="conTab('${p}')" title="Finish the word">Tab</button><button onclick="conHist('${p}',-1)" aria-label="Previous command">${ic("up")}</button><button onclick="conHist('${p}',1)" aria-label="Next command">${ic("down")}</button>${K.map(([l,t,run])=>`<button class="${run?"cmd":""}" onclick="${run?"conRun":"conPut"}('${p}',${esc(JSON.stringify(t))})">${esc(l)}</button>`).join("")}`;
+const conKeys=(p,K)=>`${CONS[p]&&CONS[p].ask?`<button class="cmd" onclick="conAsk('${p}')" title="What can come next?">?</button>`:""}<button onclick="conTab('${p}')" title="Finish the word">Tab</button><button onclick="conHist('${p}',-1)" aria-label="Previous command">${ic("up")}</button><button onclick="conHist('${p}',1)" aria-label="Next command">${ic("down")}</button>${K.map(([l,t,run])=>`<button class="${run?"cmd":""}" onclick="${run?"conRun":"conPut"}('${p}',${esc(JSON.stringify(t))})">${esc(l)}</button>`).join("")}`;
 const conEl=p=>document.getElementById(p+"cmd");
 const conDownTo=p=>{const t=document.getElementById(p+"term");if(t&&t.scrollHeight!=null)t.scrollTop=t.scrollHeight};
 function conFocus(p){conDownTo(p);const e=conEl(p);if(e&&e.focus&&!e.disabled)e.focus({preventScroll:true})}
@@ -38,17 +39,20 @@ function conPut(p,t){const e=conEl(p);if(!e)return;const v=String(e.value||""),a
 function conHist(p,d){const C=CONS[p],H=C.hist(),e=conEl(p);if(!e||!H.length)return;C.hi=clamp((C.hi==null?H.length:C.hi)+d,0,H.length);e.value=H[C.hi]||"";try{e.setSelectionRange(e.value.length,e.value.length)}catch(x){}}
 function conTab(p){const C=CONS[p],e=conEl(p);if(!e||!C.tab)return;const r=C.tab(String(e.value||""));if(!r)return;if(r.line!=null)e.value=r.line;if(r.list&&r.list.length)C.say(r.list.join("   "));conFocus(p)}
 function conDown(e,p){const el=conEl(p);if(e.key==="Enter"){if(e.preventDefault)e.preventDefault();conRun(p)}
+  else if(e.key==="?"&&CONS[p].ask){if(e.preventDefault)e.preventDefault();conAsk(p)}
   else if(e.key==="ArrowUp"||e.key==="ArrowDown"){if(e.preventDefault)e.preventDefault();conHist(p,e.key==="ArrowUp"?-1:1)}
   else if(e.key==="Tab"&&!e.shiftKey&&el&&String(el.value||"").trim()){if(e.preventDefault)e.preventDefault();conTab(p)}}
+/* ? answers at once and leaves your line as it was, like the help on a switch */
+function conAsk(p){const e=conEl(p),v=e?String(e.value||""):"";CONS[p].run(v+"?");if(e)e.value=v;conFocus(p)}
 const conLine=(prompt,cmd,out)=>`<span class="pr">${esc(prompt)} ${esc(cmd)}</span>${out?"\n"+esc(out):""}`;
 const conLog=L=>L.map(x=>`<div class="e">${x}</div>`).join("");
 /* the longest text all of these start with */
 const shared=L=>{let s=L[0]||"";for(const x of L)while(!x.startsWith(s))s=s.slice(0,-1);return s};
 
 /* ---------- the solution, one command at a time ----------
-   P: {steps: [[where, command]], i} */
+   P: {steps: [[where, command, words to show instead]], i} */
 function playHtml(P,next){return `<section class="card play"><h3>One working solution</h3><p class="note">Run it one command at a time and watch what changes. Other correct answers count too.</p>
-   <ol>${P.steps.map(([w,c],k)=>`<li class="${k<P.i?"done":k===P.i?"now":""}">${w&&(!k||P.steps[k-1][0]!==w)?`<small>On ${esc(w)}</small>`:""}<code>${esc(c)}</code></li>`).join("")}</ol>
+   <ol>${P.steps.map(([w,c,say],k)=>`<li class="${k<P.i?"done":k===P.i?"now":""}">${w&&(!k||P.steps[k-1][0]!==w)?`<small>On ${esc(w)}</small>`:""}${say?`<span>${say}</span>`:`<code>${esc(c)}</code>`}</li>`).join("")}</ol>
    ${P.i<P.steps.length?`<div class="row"><button class="btn sm" onclick="${next}()">Run the next one</button><button class="btn ghost sm" onclick="${next}(true)">Run the rest</button></div>`:`<p class="note">That was all of it. Do it again from memory for three stars.</p>`}</section>`}
 const hintCard=(H,n)=>`<section class="card hintc"><h3>Hint ${n+1} of ${H.length}</h3><ol>${H.slice(0,n+1).map(h=>`<li>${h}</li>`).join("")}</ol></section>`;
 
