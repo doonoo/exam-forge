@@ -13,7 +13,6 @@ const GAMES=[
  {id:"survival",n:"Survival",icon:"heart",d:"Three lives, and the timer gets shorter. Ten in a row repairs one."},
  {id:"blitz",n:"Blitz",icon:"play",d:"20 questions, only 15 seconds each."},
  {id:"sprint",n:"Sprint",icon:"skip",d:"A warm-up: 25 quick drills, 10 seconds each."}];
-const gameDone=id=>S.best[id];
 
 /* ---------- question games ---------- */
 const arcRound=(o,qs)=>launch(Object.assign({rapid:true,points:0,quiet:true},o),qs);

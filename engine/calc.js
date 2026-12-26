@@ -481,7 +481,6 @@ function openCalc(tab) {
   CALC.open = true;
   calcRender();
 }
-const closeCalc = () => closeModal();
 on("closed", () => { CALC.open = false; });
 
 function calcSetTab(tab) {

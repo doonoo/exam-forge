@@ -52,7 +52,6 @@ const ic=(n,cls)=>`<svg class="i${cls?" "+cls:""}" viewBox="0 0 24 24" aria-hidd
 const put=(id,html)=>{const e=document.getElementById(id);if(e)e.innerHTML=html;return e};
 const bodyClass=(c,v)=>{if(document.body&&document.body.classList)document.body.classList.toggle(c,!!v)};
 const calm=(()=>{try{return !!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)}catch(e){return false}})();
-const RM=calm;
 
 /* ---------- messages: up to three at a time, above everything ---------- */
 let TOASTS=[],toastId=0;
@@ -145,9 +144,12 @@ function themeOk(t){if(t.chest)return !!S.unl[t.id];if(t.lvl)return level().l>=t
 const themeNeed=t=>t.chest?"Found in a quest chest":t.lvl?`Reach level ${t.lvl}`:t.streak?`Study ${t.streak} days in a row`:t.labsN?`Finish ${t.labsN} labs`:"";
 function applyTheme(){const de=document.documentElement,t=THEMES.find(x=>x.id===S.theme)||THEMES[0];if(!de)return;if(de.classList)de.classList.toggle("light",t.id==="light");
   if(de.style&&de.style.setProperty)["bg","panel","panel2","line","text","muted","accent","accent2"].forEach(k=>{if(t.v&&t.v[k])de.style.setProperty("--"+k,t.v[k]);else if(de.style.removeProperty)de.style.removeProperty("--"+k)});
-  const w=document.querySelector(".wrap");if(w&&w.style)w.style.zoom=S.ui.fs&&S.ui.fs!==1?S.ui.fs:""}
+  if(de.style&&de.style.setProperty)de.style.setProperty("--fs",S.ui.fs||1)}
 function setTheme(id){const t=THEMES.find(x=>x.id===id);if(!t||!themeOk(t))return;S.theme=id;save();applyTheme();settingsScreen(true)}
 function setFs(f){S.ui.fs=f;save();applyTheme();if(modalOpen())closeModal();else settingsScreen(true)}
 
 /* ---------- header ---------- */
+function drawHud(){put("top",`<a class="lhome" href="../../index.html" title="All exams" aria-label="All exams">${JACK}</a><button class="lsub" onclick="home()"><b>${EXAM.title}</b><small>${EXAM.code}</small></button>
+  <button class="lvl" onclick="trophies()" title="Your level and trophies"><span id="rank"></span><span class="xpbar"><i id="xpfill"></i></span></button><button id="sync" class="sync" onclick="saveScreen()" hidden></button>
+  <span class="tools"><button class="ib" onclick="openCalc()" aria-label="Calculator" title="Calculator">${ic("calc")}</button><button class="ib" id="sndbtn" onclick="fxPanel()" aria-label="Music and sound" title="Music and sound">${ic("music")}</button><button class="ib" onclick="settingsScreen()" aria-label="Settings" title="Settings">${ic("gear")}</button></span>`)}
 function hud(){const L=level();put("rank",`<b>Level ${L.l}</b><span>${L.name}</span>`);const f=document.getElementById("xpfill");if(f&&f.style)f.style.width=Math.round(L.x/L.need*100)+"%";applyTheme()}

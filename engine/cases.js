@@ -15,7 +15,6 @@ const METH_STEPS=["","Identify the problem","Establish a theory","Test the theor
 const METH_FULL=["","Identify the problem","Establish a theory of probable cause","Test the theory","Establish a plan of action","Implement the solution or escalate","Verify full system functionality","Document findings, actions and outcomes"];
 let CS=null,CASE_F={d:"all",s:"all"};
 const casesFor=o=>CASES.filter(c=>c.obj===o||(c.also||[]).includes(o));
-const caseStars=n=>starsHtml(n);
 /* minutes the user has been down: 5 per decision, 10 more for each wrong turn */
 const caseAge=()=>CS.i*5+CS.miss*10;
 

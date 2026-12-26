@@ -12,10 +12,14 @@ def r(p):
 FONTS = "".join(
     f"@font-face{{font-family:'{f}';font-style:normal;font-weight:{w};font-display:swap;src:url(../../assets/fonts/{s}-latin-{w}-normal.woff2) format('woff2')}}\n"
     for f, s, ws in [("Space Grotesk", "space-grotesk", [400, 500, 600, 700]), ("JetBrains Mono", "jetbrains-mono", [400, 600, 700])] for w in ws)
+# the order matters: a module may use what an earlier one defined while the page loads. "*" = the exam's own modules (exam.json)
+ENGINE = """core kit round pbq exam audio music fx shell terminal secterm labs configlab realgear ticketlab labhub * subnet sprint calc
+    arcade boss practice cases coach learn cards refs home progress""".split()
+def engine(cfg):
+    return "\n".join(r(f"engine/{m}.js") for n in ENGINE for m in (cfg.get("modules", []) if n == "*" else [n]))
 def build(d):
     cfg = json.load(open(os.path.join(ROOT, d, "exam.json"), encoding="utf-8"))
     data = "\n".join(r(os.path.relpath(f, ROOT)) for f in sorted(glob.glob(os.path.join(ROOT, d, "*.js"))))
-    mods = "\n".join(r(f"engine/{m}.js") for m in cfg.get("modules", []))  # the simulated world behind this exam's ticket lab
     e = html.escape
     page = f"""<!DOCTYPE html>
 <html lang="en">
@@ -33,53 +37,25 @@ def build(d):
 {FONTS}</style>
 <style>
 {r('engine/forge.css')}
-{r('engine/layout.css')}
 {r('engine/ticketlab.css')}
 </style>
 </head>
 <body>
+<div class="top"><header id="top" class="hud"></header><nav id="tabs" class="tabs" aria-label="Sections"></nav></div>
 <div class="wrap">
-  <header class="hud">
-    <div class="logo"><a class="lhome" href="../../index.html" title="All exams">EXAM<span>·</span>FORGE</a> <span class="lsub" onclick="home()" title="This exam's home screen">{e(cfg['badge'])}</span></div>
-    <div class="rank"><div id="rank"></div><div class="xpbar"><i id="xpfill"></i></div></div>
-    <button id="sync" class="sync local" onclick="saveScreen()" title="Saved on this device only">💾 Device</button>
-    <button id="calcbtn" class="sync" onclick="openCalc()" title="Standard &amp; Subnetting Calculator" aria-label="Calculator">🧮<span class="hl"> Calc</span></button>
-    <button class="sync snd skip" onclick="muNext()" title="Next track" aria-label="Next track">⏭</button><button id="sndbtn" class="sync snd" onclick="fxPanel()" title="Sound &amp; effects"><span class="eq"><i></i><i></i><i></i><i></i></span>🎵</button>
-  </header>
   <main id="app"></main>
-  <div class="foot">{e(cfg['footer'])} · <a href="../../index.html">All exams</a> · Free &amp; open source · v{VER}</div>
+  <footer class="foot">{e(cfg['footer'])} <span><a href="../../index.html">All exams</a> Free and open source, version {VER}</span></footer>
 </div>
 <div id="modal"></div>
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 <script>
 {data}
 </script>
 <script>
-{r('engine/forge.js')}
-{r('engine/terminal.js')}
-{r('engine/secterm.js')}
-{r('engine/labs.js')}
-{r('engine/compat.js')}
-{r('engine/configlab.js')}
-{r('engine/realgear.js')}
-{r('engine/ticketlab.js')}
-{r('engine/labhub.js')}
-{mods}
-{r('engine/subnet.js')}
-{r('engine/sprint.js')}
-{r('engine/cases.js')}
-{r('engine/plus.js')}
-{r('engine/fx.js')}
-{r('engine/music.js')}
-{r('engine/musicplus.js')}
-{r('engine/gamefx.js')}
-{r('engine/extras.js')}
-{r('engine/ui.js')}
-{r('engine/calc.js')}
-{r('engine/progress.js')}
+{engine(cfg)}
 /* ================= BOOT ================= */
 if("serviceWorker"in navigator&&/^https?:$/.test(location.protocol)&&!window.Capacitor)navigator.serviceWorker.register("../../sw.js").catch(()=>{{}});
-hud();home();
+drawHud();hud();home();
 </script>
 </body>
 </html>
@@ -94,21 +70,5 @@ def stamp(path, pat, rep):
 # keep the version label in step on the hand-made pages too (the classic Network+ game is the source of the Claude artifact)
 stamp(os.path.join(ROOT, "legacy", "netplus-classic", "index.html"), r'Free &amp; open source( · v[0-9.]+)?</div>', 'Free &amp; open source · v' + VER + '</div>')
 stamp(os.path.join(ROOT, "index.html"), r'Fonts: SIL Open Font License\.( · v[0-9.]+)?', 'Fonts: SIL Open Font License. · v' + VER)
-def between(path, blocks):
-    """Refresh the generated blocks of a hand-made page: everything between /* START name */ and /* END name */."""
-    t = n = open(path, encoding="utf-8").read()
-    for name, body in blocks.items():
-        a, z = f"/* START {name} */\n", f"/* END {name} */"
-        assert n.count(a) == 1 and n.count(z) == 1, f"{path}: markers for {name}"
-        i, j = n.index(a) + len(a), n.index(z); n = n[:i] + body.rstrip("\n") + "\n" + n[j:]
-    if n != t: open(path, "w", encoding="utf-8").write(n)
-# the classic Network+ game shares these with the website: the ticket lab (screens, simulator, tickets), the labs page and the phone layout
-tickets = r("content/network-plus-n10-009/07-network-lab.js"); assert tickets.count("EXAM.nlabs=[") == 1
-between(os.path.join(ROOT, "legacy", "netplus-classic", "index.html"), {
-    "shared layout (generated from engine/layout.css)": r("engine/layout.css"),
-    "ticket lab styles (generated from engine/ticketlab.css)": r("engine/ticketlab.css"),
-    "ticket lab (generated from engine/ticketlab.js, engine/netsim.js and content/network-plus-n10-009/07-network-lab.js)":
-        "\n".join([tickets.replace("EXAM.nlabs=[", "const NL_DATA=["), r("engine/ticketlab.js"), r("engine/netsim.js")]),
-    "labs page (generated from engine/labhub.js and engine/walk.js)": r("engine/labhub.js") + r("engine/walk.js")})
 for d in sys.argv[1:] or sorted(os.path.relpath(p, ROOT) for p in glob.glob(os.path.join(ROOT, "content", "*")) if os.path.isdir(p)):
     build(d)
