@@ -365,7 +365,7 @@ if(CL_LABS.length)ACH.push(["cfgpro","Config Pro","Clear 5 Config Labs with 3 st
 
 /* ---------- Config Labs inside a mock exam: a live console, graded when you submit ---------- */
 function mkClPbq(L){const st=Object.assign(clOpen(L),{sol:true,done:true});
-  return {pbq:true,lab:true,cl:true,mock:true,touched:false,key:"pbq_cl_"+L.id,s:{id:"cl_"+L.id,title:L.title},L,f:L._f,st,d:domOf(L.obj),obj:L.obj,ans:[],prompt:L.title}}
+  return {pbq:true,lab:true,cl:true,mock:true,touched:false,key:"pbq_cl_"+L.id,s:{id:"cl_"+L.id,title:L.title},L,f:L._f,st,data:{rows:L.tasks.map(t=>({l:t[0]}))},d:domOf(L.obj),obj:L.obj,ans:[],prompt:L.title}}
 const clQ=()=>{const q=R&&R.qs[R.i];return q&&q.cl&&!roundClosed()?q:null};
 function mockClRun(c){const q=clQ();if(!q||!String(c||"").trim())return "";const out=clType(q.st,c);clDraw("m",q.st);taskTouched(q);return out}
 function mockClDev(i){const q=clQ();if(!q)return;if(i!==q.st.dev)clGoTo(q.st,i);put("mbox",clBox("m",q.st,"mockClDev"));saveMock();conFocus("m")}

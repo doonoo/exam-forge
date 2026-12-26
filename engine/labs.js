@@ -121,7 +121,7 @@ function termTab(st,line){const lin=st.shell==="linux",part=/\S*$/.exec(line)[0]
 CONS.t={hist:()=>LCTX.st.hist||[],run:c=>termRun(c),tab:l=>termTab(LCTX.st,l),say(t){LCTX.st.log=(LCTX.st.log||[]).concat(`<span class="sub">${esc(t)}</span>`);termDraw("t",LCTX.st)}};
 
 /* ---------- labs inside a mock exam: graded per requirement, without feedback on the way ---------- */
-function mkLabPbq(L){return {pbq:true,lab:true,mock:true,key:"pbq_lab_"+L.id,L,st:labState(L),tab:0,touched:false,d:domOf(L.obj),obj:L.obj,prompt:L.title,s:{title:bareTitle(L.title)},ans:[]}}
+function mkLabPbq(L){return {pbq:true,lab:true,mock:true,key:"pbq_lab_"+L.id,L,st:labState(L),tab:0,touched:false,d:domOf(L.obj),obj:L.obj,prompt:L.title,s:{title:bareTitle(L.title)},data:{rows:L.tasks.map(t=>({l:t[0]}))},ans:[]}}
 /* what every hands-on question shows above its device */
 const taskJob=(brief,tasks)=>`<div class="prompt sm">${brief}</div><details class="job" open><summary>Requirements<small>one point each, graded when you submit</small></summary>${reqHtml(tasks.map(t=>[t[0],false]),"hide")}</details>`;
 const taskRows=(q,res)=>{let ok=0;q.rowRes=res.map(([t,good])=>{if(good)ok++;record(q.obj,good);return {l:t,good,mine:good?"Done":"Not met",ans:"See the solution"}});R.xp+=ok*4;return ok/res.length};
