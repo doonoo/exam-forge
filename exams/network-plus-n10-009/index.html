@@ -10943,7 +10943,7 @@ function doRestore(){
     return;
   }
   S=next;R=null;unreadableSave=false;pendingRestore=null;
-  clearMock();
+  clearMock();emit("saved",{quiet:false,ok:true});
   closeModal();storageNotice("");hud();home();
   if(!saveWarning)toast("Progress restored");
 }

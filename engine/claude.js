@@ -87,7 +87,7 @@ try{document.addEventListener("visibilitychange",()=>{if(!CLOUD.ref)return;
 /* ---------- once, for people who know the old screens ---------- */
 function welcomeSoon(){if(WELCOME&&CLOUD.done&&SCREEN[0]==="home"&&!modalOpen()&&!(R&&!R.finished))welcome()}
 on("screen",()=>{if(WELCOME)setTimeout(welcomeSoon,0)});
-function welcome(){WELCOME=false;if(S.met)return;S.met=Date.now();save();const n=S.miss.length,st=S.daily.streak;
+function welcome(){WELCOME=false;if(S.met)return;S.met=Date.now();save(true);const n=S.miss.length,st=S.daily.streak;
   sheet("Your progress came along",`<p>Level ${level().l}, ${S.xp.toLocaleString()} XP${st>1?` and a ${st}-day streak`:""}. Your ${plural(answered(),"answer")}${n?`, the ${plural(n,"question")} in Review`:""}, your labs and your trophies are all here.</p>
    <h3>Where things are now</h3><ul><li><b>Learn</b> has the Study Guide, the Tutor, flashcards and the reference sheets.</li><li><b>Practice</b> has questions by topic, Review, seven quick games, boss fights and the mock exam.</li><li><b>Labs</b> has the console labs, tickets, tasks, cases and subnetting.</li><li><b>Progress</b> has your scores and trophies. Themes, sound and backups are behind the gear.</li></ul>
    <p>Not sure where to start? The Coach on the home page plans today's session for you.</p>`,`<button class="btn" onclick="closeModal()">Got it</button>`)}
@@ -122,9 +122,9 @@ async function aiAsk(slot,input,o){
     return {err:AI_SAY[c]||"That didn't reach Claude. Try again."}}
   finally{if(mine())AI.ctl[slot]=null}}
 /* Claude's words are text, never markup: escape first, then allow bold, code and lists */
-function aiHtml(t){const out=[];let ul=false;const end=()=>{if(ul)out.push("</ul>");ul=false};
-  for(const line of esc(String(t||"")).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/`([^`\n]+)`/g,"<code>$1</code>").split("\n")){const m=/^\s*(?:[-•*]|\d+[.)])\s+(.*)/.exec(line);
-    if(m){if(!ul){out.push("<ul>");ul=true}out.push(`<li>${m[1]}</li>`)}else{end();if(line.trim())out.push(`<p>${line.replace(/^#+\s*/,"")}</p>`)}}
+function aiHtml(t){const out=[];let list="";const end=()=>{if(list)out.push(`</${list}>`);list=""};
+  for(const line of esc(String(t||"")).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/`([^`\n]+)`/g,"<code>$1</code>").split("\n")){const m=/^\s*(?:[-•*]|(\d+)[.)])\s+(.*)/.exec(line);
+    if(m){const k=m[1]?"ol":"ul";if(list!==k){end();list=k;out.push(+m[1]>1?`<ol start="${m[1]}">`:`<${k}>`)}out.push(`<li>${m[2]}</li>`)}else{end();if(line.trim())out.push(`<p>${line.replace(/^#+\s*/,"")}</p>`)}}
   end();return out.join("")}
 /* a lesson or a question as plain text, with line breaks where the page has them */
 const asText=h=>plain(String(h||"").replace(/<\/(p|li|tr|h\d|div|dt|dd|summary)>|<br\s*\/?>/gi,"\n").replace(/<\/t[dh]>/gi,"  ")).split("\n").map(l=>l.replace(/\s+/g," ").trim()).filter(Boolean).join("\n");
@@ -216,22 +216,24 @@ async function tyAsk(s,text,kind){const y=s.ty,T=TU;
   const r=await aiAsk("talk",turns,{on:t=>{const x=tyRead(t);if(x.body)put("tylive",(VERDICT[x.v][1]?`<b class="tv">${VERDICT[x.v][1]}</b>`:"")+aiHtml(x.body))}});
   y.busy="";if(TU!==T)return;                          /* the lesson was closed meanwhile */
   if(r.stop){if(kind==="answer")tyBack(y);return tyDraw(s,"tyin")}
-  if(r.err){y.log.push({err:r.err});return tyDraw(s)}
+  if(r.err){if(kind==="answer")y.tries--;y.log.push({err:r.err});return tyDraw(s)}      /* not a try: Claude never saw it */
   y.turns=turns.concat({role:"assistant",content:r.v});const x=tyRead(r.v,true);y.log.push(x);
   if(kind==="answer"){
     if(x.v==="RIGHT"){Object.assign(y,{done:true,ok:true,xp:y.tries<2?15:8});x.q="";addXp(y.xp);markActive();save();hud();sfx("ok")}
     else if(x.v==="PARTLY"||x.v==="WRONG"){sfx("bad");if(y.tries>=3){y.done=true;x.q=""}}
     else y.tries=Math.max(0,y.tries-1)}
   tyDraw(s)}
+/* before a new answer: errors go, and so does an answer that never got through */
+function tyClean(y){y.log=y.log.filter(x=>!x.err);if(y.log.length&&y.log[y.log.length-1].me!=null)y.log.pop()}
 /* an answer that wasn't read goes back into the box */
 function tyBack(y){const k=y.log.map(x=>x.me!=null).lastIndexOf(true);if(k<0)return;y.draft=y.log[k].me;y.log.length=k;y.tries=Math.max(0,y.tries-1)}
 function tySend(){const s=tyStep();if(!s||s.ty.busy||s.ty.done||s.ty.shown)return;const el=document.getElementById("tyin"),a=String(el&&el.value||"").trim().slice(0,1500);
   if(!a){if(el&&el.focus)el.focus();return}
   if(!aiOn())return tyLook();
-  s.ty.log=s.ty.log.filter(x=>!x.err);s.ty.log.push({me:a});s.ty.draft="";s.ty.tries++;tyAsk(s,`MY ANSWER${s.ty.tries>1?` (try ${s.ty.tries} of 3)`:""}: ${a}`,"answer")}
+  tyClean(s.ty);s.ty.log.push({me:a});s.ty.draft="";s.ty.tries++;tyAsk(s,`MY ANSWER${s.ty.tries>1?` (try ${s.ty.tries} of 3)`:""}: ${a}`,"answer")}
 function tyHelp(kind){const s=tyStep();if(!s||s.ty.busy||s.ty.done)return;s.ty.log=s.ty.log.filter(x=>!x.err);
   tyAsk(s,kind==="hint"?"Give me a hint for the question. Start with HINT.":"I don't get it yet. Explain the idea in a different way, with a new example or comparison, then ask me about it again. Start with ANSWER.",kind)}
-function tyRetry(){const s=tyStep();if(!s||s.ty.busy||!s.ty.last)return;s.ty.log=s.ty.log.filter(x=>!x.err);tyAsk(s,...s.ty.last)}
+function tyRetry(){const s=tyStep();if(!s||s.ty.busy||!s.ty.last)return;s.ty.log=s.ty.log.filter(x=>!x.err);if(s.ty.last[1]==="answer")s.ty.tries++;tyAsk(s,...s.ty.last)}
 function tyStop(){aiStop("talk")}
 function tyLook(){const s=tyStep();if(!s)return;aiStop("talk");Object.assign(s.ty,{shown:true,busy:""});sfx("flip");tyDraw(s)}
 /* on to the next step. An idea you couldn't explain goes on the list, a term becomes a flashcard */
