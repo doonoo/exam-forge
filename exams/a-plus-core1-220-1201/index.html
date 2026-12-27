@@ -5617,7 +5617,7 @@ EXAM.sims=[
 {id:"connectors",obj:"3.2",title:"Pick the Connector",n:6,desc:"Match 6 jobs to the right connector.",inst:"These connections are on today's work orders. Choose the connector for each one.",pairs:[
  ["The phone line of a DSL modem","RJ11","Narrower than a network plug, with 2 or 4 wires."],
  ["A PC and the network jack in the wall","RJ45","8 wires in four twisted pairs."],
- ["A cable modem and the coax outlet","F-type","It screws on."],
+ ["A cable modem and the coax outlet","F-type","It screws onto the coax, like the cable behind a TV."],
  ["The fiber cable of an SFP module","LC","Small, with a latch, usually two side by side."],
  ["Old fiber with a round plug that you twist","ST","Stick and twist."],
  ["A square fiber plug that you push in","SC","Stick and click."],
@@ -5650,7 +5650,7 @@ EXAM.sims=[
  ["USB 2.0","480 Mb/s. Fine for a mouse, slow for a backup.","1, the slowest"],
  ["USB 3.0 (USB 3.2 Gen 1)","5 Gb/s. The ports are often blue.","2"],
  ["SATA 3","6 Gb/s, which is why a SATA SSD ends at about 550 MB/s.","3"],
- ["USB 3.2 Gen 2","10 Gb/s.","4"],
+ ["USB 3.2 Gen 2","10 Gb/s, twice as fast as Gen 1.","4"],
  ["USB 3.2 Gen 2x2","20 Gb/s over two lanes. It needs USB-C.","5"],
  ["Thunderbolt 4","40 Gb/s, with the USB-C plug.","6"],
  ["Thunderbolt 5","80 Gb/s, and up to 120 Gb/s in one direction for screens.","7, the fastest"]]},
@@ -6024,7 +6024,7 @@ function genPort(){const p=pick(EXAM.ports),I=EXAM.portInfo||{},rev=Math.random(
       why:others.map(o=>EXAM.portInfo?`${o[2]} uses ${o[1]?o[1]+" ":""}${o[0]}, not this port. ${what(o)}`:`${o[2]} uses port ${o[0]}.`),gen:true})}
 function genAcr(pool=EXAM.acr){const a=pick(pool),others=sample(EXAM.acr.filter(x=>x!==a),3);
   return mk({key:"ac"+a[0],obj:a[2]||EXAM.portObj,prompt:`On the exam, what does the acronym <b>${esc(a[0])}</b> stand for?`,c:a[1],w:others.map(o=>o[1]),ex:`${a[0]} = ${a[1]}.${a[3]?" "+a[3]:""}`,why:others.map(o=>`That's ${o[0]}.${o[3]?" "+portFirst(o[3]):""}`),gen:true})}
-function genTool(pool=EXAM.tools){const T=EXAM.tools,t=pick(pool),rev=Math.random()<.5,others=sample(T.filter(x=>x!==t&&x[1]!==t[1]&&x[0]!==t[0]&&!kin(x[0],t[0])),3),ex=`${t[0]}: ${t[1]}. ${t[3]||""}`;
+function genTool(pool=EXAM.tools){const T=EXAM.tools,t=pick(pool),rev=Math.random()<.5,others=sample(T.filter(x=>x!==t&&x[1]!==t[1]&&x[0]!==t[0]&&(isKit(t[0])||!kin(x[0],t[0]))),3),ex=`${t[0]}: ${t[1]}. ${t[3]||""}`;
   return rev?mk({key:"tl"+t[0],obj:t[2],prompt:`A technician needs to <b>${t[1]}</b>. Which tool or command should be used?`,c:t[0],w:others.map(o=>o[0]),ex,why:others.map(o=>`${o[0]} is used to ${o[1]}.`),gen:true})
    :mk({key:"tn"+t[0],obj:t[2],prompt:`What is <b>${esc(t[0])}</b> used for?`,c:cap(t[1]),w:others.map(o=>cap(o[1])),ex,why:others.map(o=>`That's ${o[0]}.${o[3]?" "+portFirst(o[3]):""}`),gen:true})}
 /* OSI layers (EXAM.osi) and address classes (EXAM.ipclass) */
@@ -7501,7 +7501,7 @@ function allLabs(){if(ALL_LABS)return ALL_LABS;const L=ALL_LABS=[];
   NL_SCEN.forEach((x,i)=>add("nl",x,"nl:"+i,{sub:plain(NW_LAB.name)}));
   return L}
 const labsFor=o=>allLabs().filter(L=>L.obj===o||L.also.includes(o));
-const labsForDom=d=>allLabs().filter(L=>[L.obj,...L.also].some(o=>domOf(o)===String(d)));
+const labsForDom=d=>allLabs().filter(L=>[L.obj,...L.also].some(o=>domOf(o)===+d));
 const labTodo=()=>allLabs().filter(L=>!L.stars);
 const bareTitle=t=>String(t).replace(/^(Command Line|Linux Terminal|Terminal|PBQ): /,"");
 /* opens any lab by its id in the list above */
@@ -7521,7 +7521,7 @@ const labShown=(f,v)=>f.type==="toggle"?(v?(f.on||"Enabled"):(f.off||"Disabled")
 /* ---------- the settings screen of a device ---------- */
 function labFieldHtml(f,st,k){const v=st[f.id];
   if(f.type==="info")return `<div class="lbinfo">${f.html}</div>`;
-  if(f.type==="calc"){let h="";try{h=f.fn(st)}catch(e){}return `<div class="lbinfo lbcalc" id="lc_${k}" aria-live="polite">${h}</div>`}
+  if(f.type==="calc"){let h="";try{h=f.fn(st)}catch(e){}return `${f.label?`<p class="lbl">${f.label}</p>`:""}<div class="lbinfo lbcalc" id="lc_${k}" aria-live="polite">${h}</div>`}
   const lab=`<label class="lbl" for="lf_${f.id}">${f.label}</label>`;
   if(f.type==="select")return `<div class="lbf">${lab}<select id="lf_${f.id}" onchange="labSet('${f.id}',this.value)">${f.opts.map(o=>`<option value="${esc(optV(o))}" ${optV(o)===v?"selected":""}>${esc(optL(o)||"Choose")}</option>`).join("")}</select></div>`;
   if(f.type==="toggle")return `<div class="lbf">${lab}<button class="toggle ${v?"on":""}" role="switch" aria-checked="${!!v}" id="lf_${f.id}" onclick="labSet('${f.id}',${!v})">${v?(f.on||"Enabled"):(f.off||"Disabled")}</button></div>`;
@@ -9319,14 +9319,16 @@ on("answer",({q,r,ok})=>{
    swapped, because the statement could be true. */
 const KIN=[["netstat","netstat / ss","nmap","resmon.exe","vulnerability scanner"],["tracert","tracert / traceroute","pathping"],["dig","nslookup","dig / nslookup"],["tcpdump","Wireshark","Protocol analyzer","Network tap","NetFlow analyzer","SIEM","Wi-Fi analyzer"],["Wi-Fi analyzer","Spectrum analyzer"],["Visual fault locator","OTDR","Optical power meter"],["arp -a","show arp","show mac address-table"],["diskmgmt.msc","diskpart","Disk Utility","dfrgui.exe","cleanmgr.exe"],["chkdsk","fsck","Disk Utility","sfc /scannow"],
   ["resmon.exe","perfmon.msc","top","msinfo32.exe"],["lusrmgr.msc","net user","whoami"],["gpedit.msc","gpupdate /force","gpresult /r","gpupdate / gpresult"],["eventvwr.msc","Event Viewer","SIEM","grep"],["EDR","SOAR","SIEM","sandbox"],["static code analysis","secrets scanner","vulnerability scanner","CSPM"],["openssl","gpg","sha256sum"],["chmod","chown","chmod / chown"],["certmgr.msc","Keychain"],["md","robocopy"],["winver","msinfo32.exe"],["Spotlight","grep"],["show interface","show power inline","show vlan"],["show mac address-table","show lldp neighbors"],["ipconfig /all","netstat"]];
-const kin=(a,b)=>/^Kali/.test(a+b)||/^Kali/.test(b)||KIN.some(g=>g.includes(a)&&g.includes(b));
+/* a toolkit such as Kali Linux contains many of the others, so it never stands beside one of them as a wrong answer */
+const isKit=n=>/^Kali/.test(n);
+const kin=(a,b)=>isKit(a)||isKit(b)||KIN.some(g=>g.includes(a)&&g.includes(b));
 const related=(a,b)=>{const x=a.toLowerCase(),y=b.toLowerCase(),w=s=>s.split(/[ /(]/)[0];return x.includes(y)||y.includes(x)||(w(x)!=="http"&&w(y)!=="https"&&(w(x).startsWith(w(y))||w(y).startsWith(w(x))))};
 function tf(key,obj,text,fact,ex,o){return Object.assign({key,obj,prompt:text,exhibit:null,c:fact?"Fact":"Fake",w:[fact?"Fake":"Fact"],opts:["Fake","Fact"],cs:[fact?1:0],multi:false,d:domOf(obj),answered:false,sel:[],strike:[],ex,why:[""],gen:true,tf:true},o)}
 const FACT=[
  ()=>{const P=EXAM.ports||[];if(!P.length)return;const p=pick(P),fact=Math.random()<.5,o=fact?p:pick(P.filter(x=>x[0]!==p[0]&&!related(x[2],p[2])));return tf((fact?"fp":"xp")+p[0]+"-"+o[0],EXAM.portObj,`<b>${p[2]}</b> uses port <b>${o[0]}</b> by default.`,fact,`${p[2]} uses ${p[1]?p[1]+" ":""}${p[0]}.${fact?` ${p[3]}`:` ${o[0]} is ${o[2]}.`}`)},
  ()=>{const a=pick(EXAM.acr),fact=Math.random()<.5,pool=EXAM.acr.filter(x=>x[0]!==a[0]&&!related(x[1],a[1])&&!related(x[0],a[0])),near=pool.filter(x=>x[0][0]===a[0][0]),o=fact?a:pick(near.length?near:pool);
    return tf((fact?"fa":"xa")+a[0]+"-"+o[0],a[2]||EXAM.portObj,`<b>${esc(a[0])}</b> stands for <b>${esc(o[1])}</b>.`,fact,`${esc(a[0])} is ${esc(a[1])}.${a[3]?" "+a[3]:""}${fact?"":` ${esc(cap(o[1]))} is ${esc(o[0])}.`}`)},
- ()=>{const T=EXAM.tools||[];if(T.length<6)return;const t=pick(T),fact=Math.random()<.5,pool=T.filter(x=>x[0]!==t[0]&&!kin(x[0],t[0])),near=pool.filter(x=>x[2]===t[2]),o=fact?t:pick(near.length>3?near:pool);
+ ()=>{const T=EXAM.tools||[];if(T.length<6)return;const t=pick(T),fact=Math.random()<.5,pool=T.filter(x=>x[0]!==t[0]&&!kin(x[0],t[0])),near=pool.filter(x=>x[2]===t[2]),o=fact?t:pick(near.length>3?near:pool);if(!o)return;
    return tf((fact?"ft":"xt")+t[0]+"-"+o[0],t[2],`You'd use <b>${esc(t[0])}</b> to <b>${o[1]}</b>.`,fact,`${esc(t[0])}: ${t[1]}.${t[3]?" "+t[3]:""}${fact?"":` To ${o[1]}, use ${esc(o[0])}.`}`)},
  ()=>{const O=EXAM.osi;if(!O)return;const it=pick(O.items),fact=Math.random()<.5,L=fact?it[1]:pick([1,2,3,4,5,6,7].filter(x=>x!==it[1]&&Math.abs(x-it[1])<=2));return tf((fact?"fo":"xo")+it[0]+L,"1.1",`<b>${cap(it[0])}</b> belong${/s$/.test(it[0])||/ and /.test(it[0])?"":"s"} to <b>Layer ${L}, ${O.layers[L]}</b>.`,fact,`That's Layer ${it[1]}, ${O.layers[it[1]]}: ${O.desc[it[1]]}`)},
  ()=>{const q=pick(shortPool());if(!q)return;const fact=Math.random()<.5,k=ri(q.w.length),a=fact?q.c:q.w[k];return tf((fact?"fq":"xq")+q.key,q.obj,`${q.prompt}<span class="tf-a">Answer: <b>${a}</b></span>`,fact,fact?q.ex:`${(q.why||[])[k]||""} The answer is <b>${q.c}</b>.`,{src:q.key})}];

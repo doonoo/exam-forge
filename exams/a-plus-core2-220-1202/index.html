@@ -5878,7 +5878,7 @@ EXAM.sims=[
  ["A code from an app after the password","Logical","Multifactor authentication."],
  ["Administrator rights for one hour only","Logical","Just-in-time access, often part of privileged access management."],
  ["A filter that stops card numbers in outgoing mail","Logical","Data loss prevention."],
- ["Every request is checked, even from the office","Logical","Zero trust."]]},
+ ["Every request is checked, even from the office","Logical","That's zero trust. Software decides, not a door or a guard."]]},
 
 {id:"factors",obj:"2.1",title:"Know, Have or Are?",n:7,desc:"Sort 7 ways to sign in by their factor.",inst:"Is it something you know, something you have or something you are?",
  note:"MFA needs two different factors. A password and a PIN are both things you know, so together they're still one factor.",pairs:[
@@ -5950,7 +5950,7 @@ EXAM.sims=[
 
 {id:"social",obj:"2.5",title:"Spot the Trick",n:6,desc:"Name 6 social engineering attacks.",inst:"Name the social engineering attack in each story.",pairs:[
  ["A call from \"the bank\" that asks for a one-time code","Vishing","Voice phishing. The bank never asks for the code."],
- ["A text message about a parcel, with a link","Smishing","SMS phishing."],
+ ["A text message about a parcel, with a link","Smishing","Phishing by SMS, so the trick comes as a text message."],
  ["A sticker with a QR code on a parking meter leads to a fake payment page","QR code phishing","Also called quishing. You can't read a QR code with your eyes."],
  ["An email made only for the head of finance","Whaling","Phishing for the big fish."],
  ["An email about a real project, made for one engineer","Spear phishing","It uses details that make you trust it."],
@@ -6204,7 +6204,7 @@ EXAM.sims=[
 
 {id:"remote",obj:"4.9",title:"Remote Access Picks",n:6,desc:"Choose the access method for 6 needs.",inst:"Pick the BEST remote access method for each need.",pairs:[
  ["Work on the desktop of a Windows 11 Pro PC from another place","RDP","TCP 3389. Never open it to the internet, use a VPN first."],
- ["An encrypted command line on a Linux server","SSH","TCP 22."],
+ ["An encrypted command line on a Linux server","SSH","SSH encrypts the whole session and uses TCP 22."],
  ["Share the screen of a Mac or Linux desktop","VNC","Works on every system, but it isn't encrypted by itself."],
  ["Run PowerShell commands on 200 Windows PCs at once","WinRM","It works in the background, without a screen."],
  ["Update and watch all customers' PCs from one console","RMM","Remote monitoring and management. Protect it well, because it can reach everyone."],
@@ -6385,7 +6385,7 @@ function genPort(){const p=pick(EXAM.ports),I=EXAM.portInfo||{},rev=Math.random(
       why:others.map(o=>EXAM.portInfo?`${o[2]} uses ${o[1]?o[1]+" ":""}${o[0]}, not this port. ${what(o)}`:`${o[2]} uses port ${o[0]}.`),gen:true})}
 function genAcr(pool=EXAM.acr){const a=pick(pool),others=sample(EXAM.acr.filter(x=>x!==a),3);
   return mk({key:"ac"+a[0],obj:a[2]||EXAM.portObj,prompt:`On the exam, what does the acronym <b>${esc(a[0])}</b> stand for?`,c:a[1],w:others.map(o=>o[1]),ex:`${a[0]} = ${a[1]}.${a[3]?" "+a[3]:""}`,why:others.map(o=>`That's ${o[0]}.${o[3]?" "+portFirst(o[3]):""}`),gen:true})}
-function genTool(pool=EXAM.tools){const T=EXAM.tools,t=pick(pool),rev=Math.random()<.5,others=sample(T.filter(x=>x!==t&&x[1]!==t[1]&&x[0]!==t[0]&&!kin(x[0],t[0])),3),ex=`${t[0]}: ${t[1]}. ${t[3]||""}`;
+function genTool(pool=EXAM.tools){const T=EXAM.tools,t=pick(pool),rev=Math.random()<.5,others=sample(T.filter(x=>x!==t&&x[1]!==t[1]&&x[0]!==t[0]&&(isKit(t[0])||!kin(x[0],t[0]))),3),ex=`${t[0]}: ${t[1]}. ${t[3]||""}`;
   return rev?mk({key:"tl"+t[0],obj:t[2],prompt:`A technician needs to <b>${t[1]}</b>. Which tool or command should be used?`,c:t[0],w:others.map(o=>o[0]),ex,why:others.map(o=>`${o[0]} is used to ${o[1]}.`),gen:true})
    :mk({key:"tn"+t[0],obj:t[2],prompt:`What is <b>${esc(t[0])}</b> used for?`,c:cap(t[1]),w:others.map(o=>cap(o[1])),ex,why:others.map(o=>`That's ${o[0]}.${o[3]?" "+portFirst(o[3]):""}`),gen:true})}
 /* OSI layers (EXAM.osi) and address classes (EXAM.ipclass) */
@@ -7862,7 +7862,7 @@ function allLabs(){if(ALL_LABS)return ALL_LABS;const L=ALL_LABS=[];
   NL_SCEN.forEach((x,i)=>add("nl",x,"nl:"+i,{sub:plain(NW_LAB.name)}));
   return L}
 const labsFor=o=>allLabs().filter(L=>L.obj===o||L.also.includes(o));
-const labsForDom=d=>allLabs().filter(L=>[L.obj,...L.also].some(o=>domOf(o)===String(d)));
+const labsForDom=d=>allLabs().filter(L=>[L.obj,...L.also].some(o=>domOf(o)===+d));
 const labTodo=()=>allLabs().filter(L=>!L.stars);
 const bareTitle=t=>String(t).replace(/^(Command Line|Linux Terminal|Terminal|PBQ): /,"");
 /* opens any lab by its id in the list above */
@@ -7882,7 +7882,7 @@ const labShown=(f,v)=>f.type==="toggle"?(v?(f.on||"Enabled"):(f.off||"Disabled")
 /* ---------- the settings screen of a device ---------- */
 function labFieldHtml(f,st,k){const v=st[f.id];
   if(f.type==="info")return `<div class="lbinfo">${f.html}</div>`;
-  if(f.type==="calc"){let h="";try{h=f.fn(st)}catch(e){}return `<div class="lbinfo lbcalc" id="lc_${k}" aria-live="polite">${h}</div>`}
+  if(f.type==="calc"){let h="";try{h=f.fn(st)}catch(e){}return `${f.label?`<p class="lbl">${f.label}</p>`:""}<div class="lbinfo lbcalc" id="lc_${k}" aria-live="polite">${h}</div>`}
   const lab=`<label class="lbl" for="lf_${f.id}">${f.label}</label>`;
   if(f.type==="select")return `<div class="lbf">${lab}<select id="lf_${f.id}" onchange="labSet('${f.id}',this.value)">${f.opts.map(o=>`<option value="${esc(optV(o))}" ${optV(o)===v?"selected":""}>${esc(optL(o)||"Choose")}</option>`).join("")}</select></div>`;
   if(f.type==="toggle")return `<div class="lbf">${lab}<button class="toggle ${v?"on":""}" role="switch" aria-checked="${!!v}" id="lf_${f.id}" onclick="labSet('${f.id}',${!v})">${v?(f.on||"Enabled"):(f.off||"Disabled")}</button></div>`;
@@ -9680,14 +9680,16 @@ on("answer",({q,r,ok})=>{
    swapped, because the statement could be true. */
 const KIN=[["netstat","netstat / ss","nmap","resmon.exe","vulnerability scanner"],["tracert","tracert / traceroute","pathping"],["dig","nslookup","dig / nslookup"],["tcpdump","Wireshark","Protocol analyzer","Network tap","NetFlow analyzer","SIEM","Wi-Fi analyzer"],["Wi-Fi analyzer","Spectrum analyzer"],["Visual fault locator","OTDR","Optical power meter"],["arp -a","show arp","show mac address-table"],["diskmgmt.msc","diskpart","Disk Utility","dfrgui.exe","cleanmgr.exe"],["chkdsk","fsck","Disk Utility","sfc /scannow"],
   ["resmon.exe","perfmon.msc","top","msinfo32.exe"],["lusrmgr.msc","net user","whoami"],["gpedit.msc","gpupdate /force","gpresult /r","gpupdate / gpresult"],["eventvwr.msc","Event Viewer","SIEM","grep"],["EDR","SOAR","SIEM","sandbox"],["static code analysis","secrets scanner","vulnerability scanner","CSPM"],["openssl","gpg","sha256sum"],["chmod","chown","chmod / chown"],["certmgr.msc","Keychain"],["md","robocopy"],["winver","msinfo32.exe"],["Spotlight","grep"],["show interface","show power inline","show vlan"],["show mac address-table","show lldp neighbors"],["ipconfig /all","netstat"]];
-const kin=(a,b)=>/^Kali/.test(a+b)||/^Kali/.test(b)||KIN.some(g=>g.includes(a)&&g.includes(b));
+/* a toolkit such as Kali Linux contains many of the others, so it never stands beside one of them as a wrong answer */
+const isKit=n=>/^Kali/.test(n);
+const kin=(a,b)=>isKit(a)||isKit(b)||KIN.some(g=>g.includes(a)&&g.includes(b));
 const related=(a,b)=>{const x=a.toLowerCase(),y=b.toLowerCase(),w=s=>s.split(/[ /(]/)[0];return x.includes(y)||y.includes(x)||(w(x)!=="http"&&w(y)!=="https"&&(w(x).startsWith(w(y))||w(y).startsWith(w(x))))};
 function tf(key,obj,text,fact,ex,o){return Object.assign({key,obj,prompt:text,exhibit:null,c:fact?"Fact":"Fake",w:[fact?"Fake":"Fact"],opts:["Fake","Fact"],cs:[fact?1:0],multi:false,d:domOf(obj),answered:false,sel:[],strike:[],ex,why:[""],gen:true,tf:true},o)}
 const FACT=[
  ()=>{const P=EXAM.ports||[];if(!P.length)return;const p=pick(P),fact=Math.random()<.5,o=fact?p:pick(P.filter(x=>x[0]!==p[0]&&!related(x[2],p[2])));return tf((fact?"fp":"xp")+p[0]+"-"+o[0],EXAM.portObj,`<b>${p[2]}</b> uses port <b>${o[0]}</b> by default.`,fact,`${p[2]} uses ${p[1]?p[1]+" ":""}${p[0]}.${fact?` ${p[3]}`:` ${o[0]} is ${o[2]}.`}`)},
  ()=>{const a=pick(EXAM.acr),fact=Math.random()<.5,pool=EXAM.acr.filter(x=>x[0]!==a[0]&&!related(x[1],a[1])&&!related(x[0],a[0])),near=pool.filter(x=>x[0][0]===a[0][0]),o=fact?a:pick(near.length?near:pool);
    return tf((fact?"fa":"xa")+a[0]+"-"+o[0],a[2]||EXAM.portObj,`<b>${esc(a[0])}</b> stands for <b>${esc(o[1])}</b>.`,fact,`${esc(a[0])} is ${esc(a[1])}.${a[3]?" "+a[3]:""}${fact?"":` ${esc(cap(o[1]))} is ${esc(o[0])}.`}`)},
- ()=>{const T=EXAM.tools||[];if(T.length<6)return;const t=pick(T),fact=Math.random()<.5,pool=T.filter(x=>x[0]!==t[0]&&!kin(x[0],t[0])),near=pool.filter(x=>x[2]===t[2]),o=fact?t:pick(near.length>3?near:pool);
+ ()=>{const T=EXAM.tools||[];if(T.length<6)return;const t=pick(T),fact=Math.random()<.5,pool=T.filter(x=>x[0]!==t[0]&&!kin(x[0],t[0])),near=pool.filter(x=>x[2]===t[2]),o=fact?t:pick(near.length>3?near:pool);if(!o)return;
    return tf((fact?"ft":"xt")+t[0]+"-"+o[0],t[2],`You'd use <b>${esc(t[0])}</b> to <b>${o[1]}</b>.`,fact,`${esc(t[0])}: ${t[1]}.${t[3]?" "+t[3]:""}${fact?"":` To ${o[1]}, use ${esc(o[0])}.`}`)},
  ()=>{const O=EXAM.osi;if(!O)return;const it=pick(O.items),fact=Math.random()<.5,L=fact?it[1]:pick([1,2,3,4,5,6,7].filter(x=>x!==it[1]&&Math.abs(x-it[1])<=2));return tf((fact?"fo":"xo")+it[0]+L,"1.1",`<b>${cap(it[0])}</b> belong${/s$/.test(it[0])||/ and /.test(it[0])?"":"s"} to <b>Layer ${L}, ${O.layers[L]}</b>.`,fact,`That's Layer ${it[1]}, ${O.layers[it[1]]}: ${O.desc[it[1]]}`)},
  ()=>{const q=pick(shortPool());if(!q)return;const fact=Math.random()<.5,k=ri(q.w.length),a=fact?q.c:q.w[k];return tf((fact?"fq":"xq")+q.key,q.obj,`${q.prompt}<span class="tf-a">Answer: <b>${a}</b></span>`,fact,fact?q.ex:`${(q.why||[])[k]||""} The answer is <b>${q.c}</b>.`,{src:q.key})}];

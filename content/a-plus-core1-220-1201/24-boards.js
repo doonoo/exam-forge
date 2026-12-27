@@ -196,7 +196,7 @@ EXAM.sims=[
 {id:"connectors",obj:"3.2",title:"Pick the Connector",n:6,desc:"Match 6 jobs to the right connector.",inst:"These connections are on today's work orders. Choose the connector for each one.",pairs:[
  ["The phone line of a DSL modem","RJ11","Narrower than a network plug, with 2 or 4 wires."],
  ["A PC and the network jack in the wall","RJ45","8 wires in four twisted pairs."],
- ["A cable modem and the coax outlet","F-type","It screws on."],
+ ["A cable modem and the coax outlet","F-type","It screws onto the coax, like the cable behind a TV."],
  ["The fiber cable of an SFP module","LC","Small, with a latch, usually two side by side."],
  ["Old fiber with a round plug that you twist","ST","Stick and twist."],
  ["A square fiber plug that you push in","SC","Stick and click."],
@@ -229,7 +229,7 @@ EXAM.sims=[
  ["USB 2.0","480 Mb/s. Fine for a mouse, slow for a backup.","1, the slowest"],
  ["USB 3.0 (USB 3.2 Gen 1)","5 Gb/s. The ports are often blue.","2"],
  ["SATA 3","6 Gb/s, which is why a SATA SSD ends at about 550 MB/s.","3"],
- ["USB 3.2 Gen 2","10 Gb/s.","4"],
+ ["USB 3.2 Gen 2","10 Gb/s, twice as fast as Gen 1.","4"],
  ["USB 3.2 Gen 2x2","20 Gb/s over two lanes. It needs USB-C.","5"],
  ["Thunderbolt 4","40 Gb/s, with the USB-C plug.","6"],
  ["Thunderbolt 5","80 Gb/s, and up to 120 Gb/s in one direction for screens.","7, the fastest"]]},

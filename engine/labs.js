@@ -25,7 +25,7 @@ function allLabs(){if(ALL_LABS)return ALL_LABS;const L=ALL_LABS=[];
   NL_SCEN.forEach((x,i)=>add("nl",x,"nl:"+i,{sub:plain(NW_LAB.name)}));
   return L}
 const labsFor=o=>allLabs().filter(L=>L.obj===o||L.also.includes(o));
-const labsForDom=d=>allLabs().filter(L=>[L.obj,...L.also].some(o=>domOf(o)===String(d)));
+const labsForDom=d=>allLabs().filter(L=>[L.obj,...L.also].some(o=>domOf(o)===+d));
 const labTodo=()=>allLabs().filter(L=>!L.stars);
 const bareTitle=t=>String(t).replace(/^(Command Line|Linux Terminal|Terminal|PBQ): /,"");
 /* opens any lab by its id in the list above */
@@ -45,7 +45,7 @@ const labShown=(f,v)=>f.type==="toggle"?(v?(f.on||"Enabled"):(f.off||"Disabled")
 /* ---------- the settings screen of a device ---------- */
 function labFieldHtml(f,st,k){const v=st[f.id];
   if(f.type==="info")return `<div class="lbinfo">${f.html}</div>`;
-  if(f.type==="calc"){let h="";try{h=f.fn(st)}catch(e){}return `<div class="lbinfo lbcalc" id="lc_${k}" aria-live="polite">${h}</div>`}
+  if(f.type==="calc"){let h="";try{h=f.fn(st)}catch(e){}return `${f.label?`<p class="lbl">${f.label}</p>`:""}<div class="lbinfo lbcalc" id="lc_${k}" aria-live="polite">${h}</div>`}
   const lab=`<label class="lbl" for="lf_${f.id}">${f.label}</label>`;
   if(f.type==="select")return `<div class="lbf">${lab}<select id="lf_${f.id}" onchange="labSet('${f.id}',this.value)">${f.opts.map(o=>`<option value="${esc(optV(o))}" ${optV(o)===v?"selected":""}>${esc(optL(o)||"Choose")}</option>`).join("")}</select></div>`;
   if(f.type==="toggle")return `<div class="lbf">${lab}<button class="toggle ${v?"on":""}" role="switch" aria-checked="${!!v}" id="lf_${f.id}" onclick="labSet('${f.id}',${!v})">${v?(f.on||"Enabled"):(f.off||"Disabled")}</button></div>`;

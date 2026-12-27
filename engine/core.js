@@ -143,7 +143,7 @@ function genPort(){const p=pick(EXAM.ports),I=EXAM.portInfo||{},rev=Math.random(
       why:others.map(o=>EXAM.portInfo?`${o[2]} uses ${o[1]?o[1]+" ":""}${o[0]}, not this port. ${what(o)}`:`${o[2]} uses port ${o[0]}.`),gen:true})}
 function genAcr(pool=EXAM.acr){const a=pick(pool),others=sample(EXAM.acr.filter(x=>x!==a),3);
   return mk({key:"ac"+a[0],obj:a[2]||EXAM.portObj,prompt:`On the exam, what does the acronym <b>${esc(a[0])}</b> stand for?`,c:a[1],w:others.map(o=>o[1]),ex:`${a[0]} = ${a[1]}.${a[3]?" "+a[3]:""}`,why:others.map(o=>`That's ${o[0]}.${o[3]?" "+portFirst(o[3]):""}`),gen:true})}
-function genTool(pool=EXAM.tools){const T=EXAM.tools,t=pick(pool),rev=Math.random()<.5,others=sample(T.filter(x=>x!==t&&x[1]!==t[1]&&x[0]!==t[0]&&!kin(x[0],t[0])),3),ex=`${t[0]}: ${t[1]}. ${t[3]||""}`;
+function genTool(pool=EXAM.tools){const T=EXAM.tools,t=pick(pool),rev=Math.random()<.5,others=sample(T.filter(x=>x!==t&&x[1]!==t[1]&&x[0]!==t[0]&&(isKit(t[0])||!kin(x[0],t[0]))),3),ex=`${t[0]}: ${t[1]}. ${t[3]||""}`;
   return rev?mk({key:"tl"+t[0],obj:t[2],prompt:`A technician needs to <b>${t[1]}</b>. Which tool or command should be used?`,c:t[0],w:others.map(o=>o[0]),ex,why:others.map(o=>`${o[0]} is used to ${o[1]}.`),gen:true})
    :mk({key:"tn"+t[0],obj:t[2],prompt:`What is <b>${esc(t[0])}</b> used for?`,c:cap(t[1]),w:others.map(o=>cap(o[1])),ex,why:others.map(o=>`That's ${o[0]}.${o[3]?" "+portFirst(o[3]):""}`),gen:true})}
 /* OSI layers (EXAM.osi) and address classes (EXAM.ipclass) */

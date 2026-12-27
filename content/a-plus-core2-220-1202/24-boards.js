@@ -166,7 +166,7 @@ EXAM.sims=[
  ["A code from an app after the password","Logical","Multifactor authentication."],
  ["Administrator rights for one hour only","Logical","Just-in-time access, often part of privileged access management."],
  ["A filter that stops card numbers in outgoing mail","Logical","Data loss prevention."],
- ["Every request is checked, even from the office","Logical","Zero trust."]]},
+ ["Every request is checked, even from the office","Logical","That's zero trust. Software decides, not a door or a guard."]]},
 
 {id:"factors",obj:"2.1",title:"Know, Have or Are?",n:7,desc:"Sort 7 ways to sign in by their factor.",inst:"Is it something you know, something you have or something you are?",
  note:"MFA needs two different factors. A password and a PIN are both things you know, so together they're still one factor.",pairs:[
@@ -238,7 +238,7 @@ EXAM.sims=[
 
 {id:"social",obj:"2.5",title:"Spot the Trick",n:6,desc:"Name 6 social engineering attacks.",inst:"Name the social engineering attack in each story.",pairs:[
  ["A call from \"the bank\" that asks for a one-time code","Vishing","Voice phishing. The bank never asks for the code."],
- ["A text message about a parcel, with a link","Smishing","SMS phishing."],
+ ["A text message about a parcel, with a link","Smishing","Phishing by SMS, so the trick comes as a text message."],
  ["A sticker with a QR code on a parking meter leads to a fake payment page","QR code phishing","Also called quishing. You can't read a QR code with your eyes."],
  ["An email made only for the head of finance","Whaling","Phishing for the big fish."],
  ["An email about a real project, made for one engineer","Spear phishing","It uses details that make you trust it."],
@@ -492,7 +492,7 @@ EXAM.sims=[
 
 {id:"remote",obj:"4.9",title:"Remote Access Picks",n:6,desc:"Choose the access method for 6 needs.",inst:"Pick the BEST remote access method for each need.",pairs:[
  ["Work on the desktop of a Windows 11 Pro PC from another place","RDP","TCP 3389. Never open it to the internet, use a VPN first."],
- ["An encrypted command line on a Linux server","SSH","TCP 22."],
+ ["An encrypted command line on a Linux server","SSH","SSH encrypts the whole session and uses TCP 22."],
  ["Share the screen of a Mac or Linux desktop","VNC","Works on every system, but it isn't encrypted by itself."],
  ["Run PowerShell commands on 200 Windows PCs at once","WinRM","It works in the background, without a screen."],
  ["Update and watch all customers' PCs from one console","RMM","Remote monitoring and management. Protect it well, because it can reach everyone."],
