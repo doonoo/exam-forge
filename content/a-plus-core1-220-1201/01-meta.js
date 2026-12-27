@@ -1,7 +1,7 @@
 /* ===== CompTIA A+ Core 1 (220-1201): exam data. All questions and notes are original. ===== */
 const EXAM={id:"aplus-core1-220-1201",key:"aplus1-220-1201-v1",codePrefix:"APLUS1",title:"A+ Core 1",code:"220-1201",
  tagline:"Unofficial study game for the CompTIA A+ Core 1 (220-1201) exam: mobile devices, networking, hardware, virtualization and cloud, and troubleshooting.",
- pass:675,questions:90,minutes:90,portObj:"2.1",drillDoms:[2],
+ pass:675,questions:90,minutes:90,portObj:"2.1",drillDoms:[1,2,3,4,5],
  labsBlurb:"You can also set up firmware, RAID, a small-office router, phones, printers and virtual machines, and repair PCs from the command line.",
  ranks:["Help Desk Rookie","Bench Tech","Field Tech","Desktop Support","Hardware Pro","Network Wrangler","Senior Technician","A+ Legend"],
  domains:{1:["Mobile Devices",13],2:["Networking",23],3:["Hardware",25],4:["Virtualization and Cloud Computing",11],5:["Hardware and Network Troubleshooting",28]},
@@ -143,7 +143,37 @@ const EXAM={id:"aplus-core1-220-1201",key:"aplus1-220-1201-v1",codePrefix:"APLUS
   ["USB speeds","USB 2.0: 480 Mbps · USB 3.0 (3.2 Gen 1): 5 Gbps · USB 3.1 Gen 2: 10 Gbps · USB4/Thunderbolt 3/4: 40 Gbps"]],
 
  lessons:{},qs:[]};
+/* the tools of the trade: [name, what you do with it, objective, note, other names?] */
+EXAM.tools=[
+ ["Cable stripper","take the outer jacket off a cable without cutting the wires inside","2.8","The first step before crimping or punching down. Check for nicked wires afterward.","wire stripper"],
+ ["Crimper","press an RJ45 or RJ11 plug onto the end of a cable","2.8","It pushes the plug's contacts through the insulation of each wire. It can't connect a wall jack.","crimping tool"],
+ ["Punchdown tool","seat wires in a patch panel, a wall jack or a 110 block","2.8","It presses the wire in and cuts off the rest in one stroke. The blade goes to the outside.","punch down tool"],
+ ["Toner probe","find one cable among many by following a tone","2.8","A tone generator sits on one end, the probe listens at the other. It finds a cable, it doesn't test it.","tone generator"],
+ ["Cable tester","check a network cable for open, shorted or swapped wires","2.8","A simple tester proves the wiring. Only a certifier proves that a run meets Cat 6 or Cat 6a.","cable certifier"],
+ ["Loopback plug","test whether a network port can send and receive without a network","2.8","It connects the port's transmit pins to its receive pins. Pinging 127.0.0.1 tests only the software."],
+ ["Network tap","copy all traffic on a link for a monitoring device","2.8","Hardware in the line, so the switch needs no change. Port mirroring does the same on a managed switch."],
+ ["Wi-Fi analyzer","see signal strength and the channels nearby networks use","2.8","-67 dBm or better is enough for calls. Also count the networks that share your channel."],
+ ["PoE injector","power an access point or camera from a switch that has no PoE","2.5","It sits between the switch and the device and has to match the device's PoE standard."],
+ ["Multimeter","measure voltage, resistance and continuity","3.6","A 12 V line may read 11.4 to 12.6 V. Set it to DC volts for a power supply's output."],
+ ["Power supply tester","check a PC power supply's output voltages outside the PC","3.6","Plug the 24-pin connector in and read all lines at once. It tests without a real load.","PSU tester"],
+ ["ESD strap","keep static electricity from destroying parts while you work","3.5","Wear it on the wrist and clip it to bare metal of the case. Never wear one near high voltage.","antistatic wrist strap"],
+ ["BIOS flashback","update a motherboard's firmware before the CPU can start","3.5","A USB stick in the marked port and a button on the board. It helps when a newer CPU doesn't POST."],
+ ["Plastic spudger","open glued or clipped cases without scratches or short circuits","1.1","Metal tools bend frames and can short the battery. Use picks and gentle heat for glue."],
+ ["powercfg /batteryreport","compare a laptop battery's capacity now with its capacity when new","1.1","It writes an HTML report. Compare full charge capacity with design capacity."],
+ ["Drive dock","connect a bare drive to another PC over USB","3.4","Made for clones and rescue copies. Check that it takes SATA or NVMe, whichever the drive is.","USB-to-SATA adapter"],
+ ["Toner vacuum","remove spilled toner without blowing it back into the air","3.8","Its filter holds the fine powder. A household vacuum lets it through and builds up static."],
+ ["Maintenance kit","renew the fuser and rollers of a laser printer after a set number of pages","3.8","Reset the counter afterward, or the message comes back."],
+ ["Isopropyl alcohol","clean a thermal printer's heating element or remove old thermal paste","3.8","Use 90% or stronger. It dries without a residue. Let the part cool down first."],
+ ["Compressed air","blow dust out of heat sinks, fans and keyboards","5.1","Hold the fan still, keep the can upright and work outside the server room."],
+ ["Diagnostic card","read startup error codes when a PC shows no picture","5.1","Also called a POST card. Many boards have the same display or four error lights built in.","POST card"],
+ ["mdsched.exe","test the memory of a Windows PC at the next restart","5.1","Windows Memory Diagnostic. If it finds errors, test one module at a time.","Windows Memory Diagnostic"],
+ ["S.M.A.R.T. reader","read the health values a drive keeps about itself","5.2","Growing numbers of reallocated or pending sectors mean: copy the data and replace the drive."],
+ ["ipconfig /all","show a Windows PC's address, gateway, DNS and DHCP server","5.5","A 169.254 address means that no DHCP server answered."],
+ ["ping","find out whether another device answers, and how quickly","5.5","Work outward: this PC, the gateway, a public address, a name. Some firewalls ignore pings."],
+ ["tracert","see at which hop the way to a distant host ends","5.5","It lists each router on the way. On Linux and macOS it's traceroute."],
+ ["nslookup","ask a DNS server directly for a name or an address","5.5","If an address answers and its name doesn't, test the DNS server with this."]];
 /* Giveaway ratchet (tests/giveaways.js "single"): questions whose correct option is the only one repeating a key word from the prompt.
    Lower this as those questions get near-miss wrong options; never raise it. Echoes of 2+ words, number tells, lone echoes (the correct
    option is the only one sharing any prompt word) and self-eliminating options are not allowed at all. */
 EXAM.maxSingleEcho=16;
+EXAM.minLesson={s:4,sc:3,tr:4,chars:2700};

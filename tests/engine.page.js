@@ -20,7 +20,7 @@ const egAnswered = () => Object.values(S.dom).reduce((t, d) => t + d.a, 0);
 const EG_PLAIN = new Set(("and the for with from into over not are its other others type types common basic use used using based data system systems device devices network networks networking tool tools setting settings " +
   "option options method methods process general various related additional consideration considerations information concepts concept features feature management security service services purpose purposes").split(" "));
 function egTaught(item, lesson) {
-  const parts = s => egText(s).toLowerCase().replace(/[^a-z0-9.+/#-]+/g, " ").split(" ").flatMap(w => [w].concat(w.split(/[/-]/))).map(w => w.replace(/^[.]+|[.]+$/g, "")).filter(w => w.length > 1 && !EG_PLAIN.has(w));
+  const parts = s => egText(s).toLowerCase().replace(/(\d)([a-z]{2,})/g, "$1 $2").replace(/[^a-z0-9.+/#-]+/g, " ").split(" ").flatMap(w => [w].concat(w.split(/[/-]/))).map(w => w.replace(/^[.]+|[.]+$/g, "")).filter(w => w.length > 1 && !EG_PLAIN.has(w));
   const stem = w => w.length > 4 ? w.replace(/(ing|ed|es|s)$/, "") : w, W = parts(item[0]);
   if (W.length) return W.some(w => lesson.includes(stem(w)));
   const D = parts(item[1]).filter(w => w.length > 4); return D.filter(w => lesson.includes(stem(w))).length >= Math.min(2, D.length);
