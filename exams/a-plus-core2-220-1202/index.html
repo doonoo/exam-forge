@@ -946,7 +946,7 @@ Object.assign(EXAM.lessons,{
  chk:[["Domain joined vs workgroup","Shared resources, printers, file servers, mapped drives."],["Local OS firewall settings","Application restrictions and exceptions, configuration."],["Client network configuration","IP addressing scheme, DNS settings, subnet mask, gateway, static vs dynamic."],["Establish network connections","VPN, wireless, wired, WWAN/cellular."],["Proxy settings","Manual or automatic proxy configuration."],["Public vs private network","Network profiles and discovery."],["File Explorer network paths","UNC paths and network navigation."],["Metered connections and limitations","Reduce background data use."]]},
 
 "1.8":{sum:"Support Macs: installing and removing apps, system folders, System Settings, built-in tools, Apple ID, and best practices.",
- k:["App packages: .dmg (disk image, drag the .app to /Applications), .pkg (installer package), .app (the app bundle). Also the App Store.","Uninstall: drag the app from /Applications to the Trash (some apps include an uninstaller); remove leftover files in ~/Library if needed.","System folders: /Applications, /Users, /Library (system-wide), /System (OS, protected), /Users/<name>/Library (per-user settings).","Tools: Disk Utility (First Aid, erase, partition), FileVault (disk encryption), Terminal, Force Quit (Cmd+Option+Esc), Time Machine backups.","Features: Mission Control, multiple desktops (Spaces), Keychain, Spotlight, iCloud (iMessage, FaceTime, Drive), gestures, Finder, Dock, Continuity."],
+ k:["App packages: .dmg (disk image, drag the .app to /Applications), .pkg (installer package), .app (the app bundle). Also the App Store.","Uninstall: drag the app from /Applications to the Trash (some apps include an uninstaller); remove leftover files in ~/Library if needed.","System folders: /Applications, /Users, /Library (system-wide), /System (OS, protected), /Users/&lt;name&gt;/Library (per-user settings).","Tools: Disk Utility (First Aid, erase, partition), FileVault (disk encryption), Terminal, Force Quit (Cmd+Option+Esc), Time Machine backups.","Features: Mission Control, multiple desktops (Spaces), Keychain, Spotlight, iCloud (iMessage, FaceTime, Drive), gestures, Finder, Dock, Continuity."],
  s:[["System Settings","Displays, Networks, Printers and Scanners, Privacy and Security (app permissions, FileVault, Gatekeeper), Accessibility, Time Machine. Corporate Macs may be restricted by MDM profiles and managed Apple IDs."],["Best practices","Back up with Time Machine (or another solution); keep macOS and apps updated, including Rapid Security Responses; use antivirus where policy requires; enable FileVault; only install apps from the App Store or identified developers."]],
  sc:[["An app on a Mac is frozen and won't close.","Use Force Quit (Cmd+Option+Esc) or Activity Monitor."],["A user wants files to move seamlessly from an iPhone to a Mac and copy-paste between them.","Continuity (Handoff, Universal Clipboard, AirDrop), signed into the same Apple ID."]],
  tr:["A .dmg is a container you open; the .app inside is the program.","/System is protected; don't edit it.","Time Machine needs a separate drive or network target."],
@@ -1378,7 +1378,7 @@ EXAM.qs.push(
 "Continuity links Apple devices signed in to the same Apple ID: Universal Clipboard, Handoff, AirDrop, iPhone calls and text messages on the Mac, and more. Bluetooth and Wi-Fi must be on. Mission Control is a window overview.",
 ["Mission Control shows windows and desktops.","FileVault encrypts the disk.","Disk Utility manages disks."]],
 ["1.8","Where are a Mac user's personal app settings and caches stored?",null,
-"/Users/<username>/Library",["/System","/Applications","/Library on the root drive only"],
+"/Users/&lt;username&gt;/Library",["/System","/Applications","/Library on the root drive only"],
 "Each user's Library folder (~/Library) holds that user's preferences, caches and app support data. /Library holds system-wide resources for all users, /System holds the protected OS, and /Applications holds apps.",
 ["/System contains the protected operating system.","/Applications holds installed apps, not personal settings.","/Library at the root is shared by all users, not personal settings."]],
 /* 1.9 */
@@ -1387,8 +1387,8 @@ EXAM.qs.push(
 "The script lacks execute permission. chmod +x adds it (or chmod 755 for rwxr-xr-x). Changing the owner to root would make things worse for the user, grep searches text and mv moves the file.",
 ["Making root the owner doesn't add execute permission for the user.","grep searches for text patterns.","Moving the file doesn't make it executable."]],
 ["1.9","A Linux administrator needs to install a package on an Ubuntu desktop. Which command is used?",null,
-"sudo apt install <package>",["sudo dnf install <package>","chmod install <package>","fsck install <package>"],
-"Ubuntu and Debian use the APT package manager: sudo apt update refreshes package lists, and sudo apt install <name> installs. Fedora and RHEL use dnf. sudo is needed because installing software changes the system.",
+"sudo apt install &lt;package&gt;",["sudo dnf install &lt;package&gt;","chmod install &lt;package&gt;","fsck install &lt;package&gt;"],
+"Ubuntu and Debian use the APT package manager: sudo apt update refreshes package lists, and sudo apt install &lt;name&gt; installs. Fedora and RHEL use dnf. sudo is needed because installing software changes the system.",
 ["dnf is the package manager on Fedora and RHEL, not Ubuntu.","chmod changes permissions.","fsck checks file systems."]],
 ["1.9","Which Linux file lists the file systems that mount automatically at boot?",null,
 "/etc/fstab",["/etc/hosts","/etc/passwd","/etc/resolv.conf"],
@@ -4111,9 +4111,9 @@ USER SETTINGS
 ["tracert lists routers and single-pass timings, not sustained packet-loss percentages per hop.","nslookup checks DNS record resolution rather than measuring router hops or packet loss.","winver only displays the Windows edition, version, and build number in a dialog box."]],
 
 ["1.5","A technician wants to verify their exact active group memberships and confirm a user's login status from an elevated prompt before modifying a disabled account. Which TWO commands accomplish those tasks?",null,
-["whoami /groups to display current security memberships","net user <username> to inspect account status and expiration"],
+["whoami /groups to display current security memberships","net user &lt;username&gt; to inspect account status and expiration"],
 ["md C:\\Temp\\Audit to create a new empty folder","ipconfig /all to check the DHCP lease timer","chkdsk C: /f to scan the volume for bad clusters"],
-"whoami /groups outputs the signed-in user's security identifier and every group membership used for access tokens. net user <username> reports local account properties such as whether it is active, last logon, password expiration, and group membership (and can toggle /active:no or /active:yes). md creates directories, ipconfig /all views IP settings, and chkdsk checks file systems for errors. Exam tip: pair account-status checks with net user and token/group checks with whoami.",
+"whoami /groups outputs the signed-in user's security identifier and every group membership used for access tokens. net user &lt;username&gt; reports local account properties such as whether it is active, last logon, password expiration, and group membership (and can toggle /active:no or /active:yes). md creates directories, ipconfig /all views IP settings, and chkdsk checks file systems for errors. Exam tip: pair account-status checks with net user and token/group checks with whoami.",
 ["md (mkdir) creates a directory on disk and reports nothing about user accounts or groups.","ipconfig /all shows network adapter configuration and DHCP details, not user memberships.","chkdsk repairs file system metadata and bad sectors rather than checking login accounts."]],
 
 // ===== 1.6 Windows settings (4) =====
@@ -4415,7 +4415,7 @@ User rpatel is a member of: Support, Users`,
 ["Vishing uses voice telephone calls to manipulate victims rather than printed QR codes.","Smishing delivers fraudulent links through SMS text messages instead of physical stickers.","An evil twin impersonates a wireless access point rather than altering a printed menu barcode."]],
 
 ["2.5","A help desk analyst reviews the suspicious email header snippet in the exhibit. Notice the sender domain spelling and mismatched Reply-To address. What is the BEST immediate action for the technician?",
-`From:    IT Support <alerts@c0mpany-helpdesk.example>
+`From:    IT Support &lt;alerts@c0mpany-helpdesk.example&gt;
 Reply-To: support-desk@external-mail.example
 Subject: URGENT — Mailbox locked in 15 minutes!
 Link text: https://portal.company.example/reset
@@ -7164,10 +7164,12 @@ function serializeMockQ(q){const base={flag:!!q.flag,secs:Math.round(q.secs||0)}
   if(q.gen)return {t:"g",secs:base.secs,first:base.first,q:Object.assign({key:q.key,obj:q.obj,prompt:q.prompt,exhibit:q.exhibit,c:q.c,w:q.w,ex:q.ex,why:q.why,opts:q.opts,cs:q.cs,multi:q.multi,d:q.d,gen:true,hard:!!q.hard},{sel:base.sel,flag:base.flag,strike:base.strike})};
   return Object.assign({t:"w",key:q.key,opts:q.opts,cs:q.cs},base)}
 const TASK_T={nl:"nl",cl:"cl",lab:"lab",sim:"sim"};
+/* an update may have reworded an option since the exam was paused: each old text then gets the new one of its kind, right or wrong */
+function fitOpts(b,opts,cs){const now=[].concat(b.c),left=[now,b.w].map(T=>T.filter(t=>!opts.includes(t)));return opts.map((t,i)=>now.includes(t)||b.w.includes(t)?t:left[cs.includes(i)?0:1].shift()||t)}
 function restoreMockQ(o){if(!o||typeof o!=="object")return null;const arr=x=>Array.isArray(x)?x:[];let q=null;
   if(TASK_T[o.t]){const K=TASK[TASK_T[o.t]];try{q=K&&K.unpack(o)}catch(e){q=null}if(q)q.flag=!!o.flag}
   else if(o.t==="g"&&o.q&&Array.isArray(o.q.opts)&&Array.isArray(o.q.cs))q=Object.assign({},o.q,{answered:false,sel:arr(o.q.sel),strike:arr(o.q.strike),flag:!!o.q.flag});
-  else if(o.t==="w"){const b=QBY[o.key];if(!b||!Array.isArray(o.opts)||!Array.isArray(o.cs))return null;q=Object.assign({},b,{opts:o.opts,cs:o.cs,multi:o.cs.length>1,d:domOf(b.obj),answered:false,sel:arr(o.sel),strike:arr(o.strike),flag:!!o.flag})}
+  else if(o.t==="w"){const b=QBY[o.key];if(!b||!Array.isArray(o.opts)||!Array.isArray(o.cs))return null;q=Object.assign({},b,{opts:fitOpts(b,o.opts,o.cs),cs:o.cs,multi:o.cs.length>1,d:domOf(b.obj),answered:false,sel:arr(o.sel),strike:arr(o.strike),flag:!!o.flag})}
   if(q){q.secs=+o.secs||0;if(Array.isArray(o.first))q.first=o.first}
   return q}
 function saveMock(){if(!R||R.kind!=="mock"||R.finished||R.graded)return;const rem=R.deadline!=null?Math.max(0,R.deadline-Date.now()):null;if(rem===0)return;

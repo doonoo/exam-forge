@@ -25,7 +25,14 @@ function egTaught(item, lesson) {
   if (W.length) return W.some(w => lesson.includes(stem(w)));
   const D = parts(item[1]).filter(w => w.length > 4); return D.filter(w => lesson.includes(stem(w))).length >= Math.min(2, D.length);
 }
+// texts are shown as HTML: a "<word>" that is no tag vanishes on the page, and a "<script>" takes everything after it along
+const EG_TAGS = new Set("table tr th td ul ol li p b i em strong code pre br span div sub sup h3 button".split(" "));
+function egOdd(v, at) {
+  if (typeof v === "string") return [...v.matchAll(/<\/?([a-z!][^\s>/]*)/gi)].filter(m => !EG_TAGS.has(m[1].toLowerCase())).map(m => at + " " + m[0]);
+  return v && typeof v === "object" ? Object.keys(v).filter(k => k !== "kitIcons").flatMap(k => egOdd(v[k], at + "." + k)) : [];
+}
 function egContent(ok) {
+  const odd = egOdd(EXAM, "EXAM"); ok(!odd.length, "write &lt; instead of < in: " + odd.slice(0, 6).join("; "));
   const avg = EXAM.qs.reduce((t, q) => t + egWords(q[1]), 0) / EXAM.qs.length; ok(avg >= 22, "questions are scenarios: " + avg.toFixed(1) + " words on average, 22 or more wanted");
   const plainQs = EXAM.qs.filter(q => !q[2]), short = plainQs.filter(q => egWords(q[1]) < 15).length / plainQs.length; ok(short <= .15, Math.round(short * 100) + "% of the questions without an exhibit are shorter than 15 words (15% at most)");
   // the length of an answer must not give it away, neither in questions nor in cases
@@ -87,6 +94,8 @@ function egExam(ok) {
     R.qs.forEach((z, i) => { const o = Q[i], at = "question " + (i + 1) + " (" + z.key + ") "; ok(z.key === o.key && z.obj === o.obj && String(z.d) === String(o.d), at + "is the same question"); if (!z.pbq) ok(z.prompt === o.prompt && egSame(z.opts, o.opts) && egSame(z.cs, o.cs) && egSame(z.why, o.why) && !!z.multi === !!o.multi, at + "has the same answers in the same order");
       const strip = x => x.replace(/"secs":[0-9.]+/g, ""); ok(strip(snap(z)) === strip(was[i]), at + "kept what you did"); ok(qDone(z) === qDone(o), at + "is as finished as before"); });
     ok(R.qs[bk].flag && egSame(R.qs[bk].strike, [out]) && egSame(R.qs[bk].sel.slice().sort(), q.cs.slice().sort()), "flag, crossed-out answer and picks are back"); quitRound(); discardMock(); ok(!hasSavedMock(), "and it can be thrown away"); }
+  { const q = mk(WRITTEN.find(x => !Array.isArray(x.c))), s = JSON.parse(JSON.stringify(serializeMockQ(q))), right = q.cs[0]; s.opts[right] = "an older wording"; s.opts[egWrong(q)] = "another older wording"; s.sel = [right];
+    const z = restoreMockQ(s); ok(z.opts[right] === q.c && egSame(z.opts.slice().sort(), q.opts.slice().sort()) && egSame(z.sel, [right]), "an answer that an update reworded shows its new text, and the pick stays"); }
   return kinds;
 }
 

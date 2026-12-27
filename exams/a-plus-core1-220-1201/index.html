@@ -7554,10 +7554,12 @@ function serializeMockQ(q){const base={flag:!!q.flag,secs:Math.round(q.secs||0)}
   if(q.gen)return {t:"g",secs:base.secs,first:base.first,q:Object.assign({key:q.key,obj:q.obj,prompt:q.prompt,exhibit:q.exhibit,c:q.c,w:q.w,ex:q.ex,why:q.why,opts:q.opts,cs:q.cs,multi:q.multi,d:q.d,gen:true,hard:!!q.hard},{sel:base.sel,flag:base.flag,strike:base.strike})};
   return Object.assign({t:"w",key:q.key,opts:q.opts,cs:q.cs},base)}
 const TASK_T={nl:"nl",cl:"cl",lab:"lab",sim:"sim"};
+/* an update may have reworded an option since the exam was paused: each old text then gets the new one of its kind, right or wrong */
+function fitOpts(b,opts,cs){const now=[].concat(b.c),left=[now,b.w].map(T=>T.filter(t=>!opts.includes(t)));return opts.map((t,i)=>now.includes(t)||b.w.includes(t)?t:left[cs.includes(i)?0:1].shift()||t)}
 function restoreMockQ(o){if(!o||typeof o!=="object")return null;const arr=x=>Array.isArray(x)?x:[];let q=null;
   if(TASK_T[o.t]){const K=TASK[TASK_T[o.t]];try{q=K&&K.unpack(o)}catch(e){q=null}if(q)q.flag=!!o.flag}
   else if(o.t==="g"&&o.q&&Array.isArray(o.q.opts)&&Array.isArray(o.q.cs))q=Object.assign({},o.q,{answered:false,sel:arr(o.q.sel),strike:arr(o.q.strike),flag:!!o.q.flag});
-  else if(o.t==="w"){const b=QBY[o.key];if(!b||!Array.isArray(o.opts)||!Array.isArray(o.cs))return null;q=Object.assign({},b,{opts:o.opts,cs:o.cs,multi:o.cs.length>1,d:domOf(b.obj),answered:false,sel:arr(o.sel),strike:arr(o.strike),flag:!!o.flag})}
+  else if(o.t==="w"){const b=QBY[o.key];if(!b||!Array.isArray(o.opts)||!Array.isArray(o.cs))return null;q=Object.assign({},b,{opts:fitOpts(b,o.opts,o.cs),cs:o.cs,multi:o.cs.length>1,d:domOf(b.obj),answered:false,sel:arr(o.sel),strike:arr(o.strike),flag:!!o.flag})}
   if(q){q.secs=+o.secs||0;if(Array.isArray(o.first))q.first=o.first}
   return q}
 function saveMock(){if(!R||R.kind!=="mock"||R.finished||R.graded)return;const rem=R.deadline!=null?Math.max(0,R.deadline-Date.now()):null;if(rem===0)return;

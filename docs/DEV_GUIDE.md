@@ -76,7 +76,7 @@ The files are joined in the order of `ENGINE` in `scripts/build-exam.py`. A modu
 
 ## Content
 
-`EXAM` is built up by the files in `content/<exam>/`, in name order. `01-meta.js` starts it: `id`, `key`, `codePrefix`, `pass`, `questions`, `minutes`, `domains`, `objs` (the official objectives) and the thresholds the tests hold the exam to. Every file is a script inside the page, so it must not contain `</script` or `<!--`.
+`EXAM` is built up by the files in `content/<exam>/`, in name order. `01-meta.js` starts it: `id`, `key`, `codePrefix`, `pass`, `questions`, `minutes`, `domains`, `objs` (the official objectives) and the thresholds the tests hold the exam to. Every file is a script inside the page, so it must not contain `</script` or `<!--`. The page shows these texts as HTML: write `&lt;` for an angle bracket that is part of the text, as in `net user &lt;name&gt;`. The tests point out the ones you miss.
 
 Write everything yourself and map it to an official objective. Never copy from practice exams, books or courses.
 

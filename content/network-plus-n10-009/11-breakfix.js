@@ -77,7 +77,7 @@ EXAM.clabs.push(
   ["Payroll stays locked down: Sales can't reach it, and HR can't reach it on other ports (like SSH)",D=>bfFlow(D,"192.168.20.5","10.10.20.10",443,"deny")&&bfFlow(D,"192.168.30.25","10.10.20.10",22,"deny")],
   ["Other server traffic still flows (Sales to the file server 10.10.20.20)",D=>bfFlow(D,"192.168.20.5","10.10.20.20",445,"permit")],
   ["The fix is saved to startup-config",D=>bfSave(D)]],
- hints:["'show access-lists' shows every rule in order with its sequence number.","Walk HR's packet through the list: source 192.168.30.x, destination 10.10.20.10, TCP 443. Which line matches first?","Inside 'ip access-list extended PAYROLL' you can delete one line with 'no <seq>' and add one at a chosen position with '<seq> permit ...'."],
+ hints:["'show access-lists' shows every rule in order with its sequence number.","Walk HR's packet through the list: source 192.168.30.x, destination 10.10.20.10, TCP 443. Which line matches first?","Inside 'ip access-list extended PAYROLL' you can delete one line with 'no &lt;seq&gt;' and add one at a chosen position with '&lt;seq&gt; permit ...'."],
  wrap:"<b>The method:</b> to troubleshoot an ACL, trace one real packet (source, destination, protocol, port) down the list and stop at the first match, remembering the implicit deny at the end. Then fix the single bad entry instead of loosening the whole policy: the ticket's \"don't open it up to everyone\" is a requirement, not a suggestion."},
 
 {id:"bf_svi",decoy:"Spanning tree is blocking the staff ports",obj:"5.3",title:"VLAN 20 Is Stuck on Its Own Island",tag:"Break/Fix · inter-VLAN routing",
