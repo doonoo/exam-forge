@@ -7,3 +7,4 @@ EXAM.maxSingleEcho=25;
 /* What every lesson has at least: sections, scenario questions, traps and characters of text. With this set, the test also checks that
    the lesson text teaches each official item of its objective (chk). Raise it when lessons grow, never lower it. */
 EXAM.minLesson={s:4,sc:3,tr:4,chars:2700};
+EXAM.requireChk=true;   // every lesson carries the official objective checklist
