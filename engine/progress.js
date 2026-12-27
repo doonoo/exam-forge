@@ -80,6 +80,7 @@ function checkedProgress(data){
   tidy(state.bosses,v=>object(v)&&count(v.w)&&count(v.t));
   tidy(state.dlog,v=>text(v)&&/^[01]{1,40}$/.test(v));
   tidy(state.read,v=>Array.isArray(v)&&v.every(text));
+  tidy(state.tutAt,v=>object(v)&&["k","of","ok","n","rec","recN","t"].every(x=>count(v[x]))&&Array.isArray(v.left)&&v.left.every(text)&&(!v.ideas||count(v.ideas.m)&&count(v.ideas.n)));
   for(const v of Object.values(state.tut))if("r" in v&&!(Array.isArray(v.r)&&v.r.every(text)))delete v.r;
   state.presets=state.presets.filter(v=>object(v)&&text(v.n)&&object(v.c)&&Array.isArray(v.c.doms));
   if(!["flip","pick","type"].includes(state.fcm))state.fcm="flip";

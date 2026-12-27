@@ -83,8 +83,8 @@ const DEFAULTS={v:1,xp:0,dom:{},obj:{},miss:[],ach:{},fc:{},studied:{},simBest:{
   /* labs */
   clab:{},nlab:{},tbf:{},clReal:false,clabReal:{},tbfReal:{},bfWhy:{n:0,hit:0,tot:0,full:0,self:{y:0,p:0,n:0},last:{}},
   snBest:0,vlsmBest:0,spBest:0,sw:{one:0,plan:0},
-  /* 2.0: what you did each day, best scores, bosses beaten, daily results, saved custom games, lesson parts read, one-tap answers */
-  log:{},best:{},bosses:{},dlog:{},presets:[],read:{},tap1:false,rush:"normal",
+  /* 2.0: what you did each day, best scores, bosses beaten, daily results, saved custom games, lesson parts read, Tutor lessons you stopped in, one-tap answers */
+  log:{},best:{},bosses:{},dlog:{},presets:[],read:{},tutAt:{},tap1:false,rush:"normal",
   /* flashcards: how you answer and new cards a day */
   fcm:"flip",fcNew:10,fcCount:0,chests:0,
   /* when the whole save was last replaced on purpose (a restore or a reset) */

@@ -222,8 +222,23 @@ function egDrills(ok) {
   S.fc = JSON.parse(fc); return kinds.length;
 }
 
+/* ---------- 10. a Tutor lesson that you stop in ---------- */
+function egTutor(ok) {
+  const o = OBJS[2][0], keep = JSON.stringify([S.tut, S.tutAt, S.miss, S.fc]), read = () => TU.steps.slice(0, TU.i).filter(s => s.t === "card").length;
+  const on = () => { const s = TU.steps[TU.i]; if (s.t === "q" && !s.q.answered) s.q.cs.forEach(i => tutorPick(i)); if (s.t === "recall") tuRecall(true); else tuNext(); };
+  S.tut = {}; S.tutAt = {}; tutorHome(); tutorStart(o); ok(TU.i === 0 && !egPage().includes("You stopped here"), "a new lesson starts at the beginning"); tuNext(); ok(!S.tutAt[o], "one card is nothing to remember");
+  while (read() < 5) on(); const all = TU.steps.filter(s => s.t === "card").length, right = TU.ok, says = `You stopped after 5 of ${all} ideas today`;
+  tutorLeave(); ok(SCREEN[0] === "tutorHome" && egPage().includes(says) && egPage().includes(`>Continue ${o}</button>`), "the Tutor page offers to go on"); studyObj(o); ok(egPage().includes(says), "so does the lesson"); objSheet(o); ok(egSheet().includes(says), "and the page with everything for the objective"); closeModal();
+  tutorHome(); tutorStart(o); const C = TU.steps.filter(s => s.t === "card"); ok(TU.steps[TU.i] === C[4] && egPage().includes(C[4].c.h) && TU.ok === right && egPage().includes("You stopped here today"), "the fifth idea comes back as a reminder"); tuNext(); ok(!egPage().includes("You stopped here"), "said once"); while (TU.steps[TU.i].t !== "card") on(); ok(TU.steps[TU.i] === C[5], "and the sixth is next"); tuNext();
+  tutorStart(o, true); ok(TU.i === 0 && TU.ok === 0 && S.tutAt[o].k === 6, "or from the beginning"); tutorLeave(); ok(SCREEN[0] === "tutorHome", "which leads back to the same page");
+  S.tutAt[o].t -= 22 * DAY; tutorHome(); ok(!egPage().includes("You stopped after"), "three weeks later"); tutorStart(o); ok(TU.i === 0, "it starts over"); tutorLeave();
+  Object.assign(S.tutAt[o], { t: Date.now(), k: 99 }); tutorStart(o); ok(read() === all - 1 && TU.steps[TU.i].t === "card", "a lesson that has fewer cards now goes on with its last one"); while (TU.steps[TU.i]) on(); ok(!S.tutAt[o] && S.tut[o].p >= 0 && egPage().includes("Lesson done"), "a finished lesson isn't half done any more"); tutorLeave();
+  S.tutAt = { [o]: { k: 3, of: 12, ok: 1, n: 1, rec: 0, recN: 0, left: ["a"], t: 5 }, a: { k: -1 }, b: 7, c: { k: 3, of: 12, ok: 1, n: 1, rec: 0, recN: 0, left: 5, t: 5 } }; ok(egSame(Object.keys(checkedProgress(copyOf(S)).tutAt), [o]), "a damaged entry is dropped, the save stays");
+  [S.tut, S.tutAt, S.miss, S.fc] = JSON.parse(keep);
+}
+
 function engineChecks(ok) {
-  const keep = JSON.stringify([S.xp, S.nlab, S.clab]), items = egContent(ok); egLevel(ok); egTools(ok); const kinds = egExam(ok); egReview(ok); egEstimate(ok); egMusic(ok); const drills = egDrills(ok); if (EXAM.subnet) egSprint(ok); if (CL_LABS.length > 20) egConfig(ok);
+  const keep = JSON.stringify([S.xp, S.nlab, S.clab]), items = egContent(ok); egLevel(ok); egTools(ok); const kinds = egExam(ok); egReview(ok); egEstimate(ok); egMusic(ok); const drills = egDrills(ok); egTutor(ok); if (EXAM.subnet) egSprint(ok); if (CL_LABS.length > 20) egConfig(ok);
   const k = JSON.parse(keep); S.nlab = k[1]; S.clab = k[2]; home();
   return items + " official items, exam-level games, exam tools, 14 paused exams (" + [...kinds].sort().join(", ") + "), Review, estimate, music, " + drills + " kinds of drills" + (EXAM.subnet ? ", 3,000 sprint answers" : "") + (CL_LABS.length > 20 ? ", wrong Config Lab setups" : "");
 }

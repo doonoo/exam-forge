@@ -57,7 +57,7 @@ function findHtml(q){const H=findHits(q);return H.length?`<div class="rows">${H.
 let LS={o:"",tab:"sum",ck:null};
 function studyObj(o,tab){const L=lessonOf(o),P=partsOf(o),i=OBJS.findIndex(x=>x[0]===o);if(i<0)return studyHome();
   const at=P.some(p=>p[0]===tab)?tab:(S.read[o]&&!S.studied[o]&&P.find(([k])=>!S.read[o].includes(k))||P[0])[0];LS={o,tab:at,ck:null};
-  const body={sum:()=>`<div class="lesson big1"><p>${L.sum||""}</p>${(L.k||[]).length?`<ul class="keys">${L.k.map(x=>`<li>${x}</li>`).join("")}</ul>`:""}</div><div class="rows">${rowBtn({icon:"tutor",t:"Learn it step by step",d:S.tut[o]?`Last final check ${S.tut[o].p}%`:"The Tutor teaches this one idea at a time",go:`tutorStart('${o}')`,cls:"slim"})}</div>`,
+  const body={sum:()=>`<div class="lesson big1"><p>${L.sum||""}</p>${(L.k||[]).length?`<ul class="keys">${L.k.map(x=>`<li>${x}</li>`).join("")}</ul>`:""}</div><div class="rows">${rowBtn({icon:"tutor",t:"Learn it step by step",d:tutorSays(o,"The Tutor teaches this one idea at a time"),go:`tutorStart('${o}')`,cls:"slim"})}</div>`,
    deep:()=>`<div class="lesson">${(L.s||[]).map(([h,b],k)=>`<section id="ds${k}"><h2>${noPic(h)}</h2>${rich(b)}</section>`).join("")}</div><div id="ck">${checkHtml()}</div>`,
    chk:()=>`<p class="lead">Everything CompTIA lists for ${o}. Say what each one is before you open it.</p><div class="row"><button class="btn ghost sm" onclick="chkAll(true)">Expand all</button><button class="btn ghost sm" onclick="chkAll(false)">Collapse all</button><button class="btn ghost sm" onclick="startFC('chk:${o}')">${ic("cards")}Drill as flashcards</button></div><div class="lesson" id="chklist">${(L.chk||[]).map(([t,d])=>`<details class="fold"><summary>${t}</summary><p>${d}</p></details>`).join("")}</div>`,
    sc:()=>`<p class="lead">Decide what you'd say, then look.</p><div class="lesson">${(L.sc||[]).map(([q,a])=>`<details class="fold sc-q"><summary>${q}</summary><p>${a}</p></details>`).join("")}</div>`,
@@ -102,27 +102,38 @@ let TU=null;
 const tutorOld=o=>S.tut[o]&&(S.tut[o].p<80||Date.now()-S.tut[o].t>21*DAY);
 /* what you couldn't explain the last time */
 const goOver=x=>Array.isArray(x.r)&&x.r.length?`. Go over: ${x.r.slice(0,3).map(t=>esc(plain(String(t)))).join(", ")}`:"";
-function tutorHome(){const m=OBJS.filter(([o])=>S.tut[o]).length,nx=OBJS.find(([o])=>tutorOld(o))||OBJS.find(([o])=>!S.tut[o]);
+/* a lesson you stopped in goes on with the last card you read, as a reminder. After three weeks it starts from the beginning */
+const tutorHalf=o=>{const x=S.tutAt[o];return x&&Date.now()-x.t<21*DAY?x:null};
+const tutorSays=(o,none)=>{const h=tutorHalf(o);return h?`You stopped after ${h.k} of ${h.of} ideas ${agoWord(h.t)}`:S.tut[o]?`Last final check ${S.tut[o].p}%`:none};
+function tutorHome(){const m=OBJS.filter(([o])=>S.tut[o]).length,half=OBJS.filter(([o])=>tutorHalf(o)).sort((a,b)=>S.tutAt[b[0]].t-S.tutAt[a[0]].t)[0],nx=half||OBJS.find(([o])=>tutorOld(o))||OBJS.find(([o])=>!S.tut[o]);
   view(`${pageHead("Tutor","Pick an objective. You get one idea at a time, say things back in your own words, and finish with a 3-question final check.",{back:["Learn","studyHome()"]})}
    ${EDITION.tutorTop()}
-   ${Object.entries(DOMS).map(([d,v])=>`<h2>${esc(v[0])}</h2><div class="rows">${objsOf(d).map(([o,t])=>{const x=S.tut[o];return rowBtn({lead:`<i class="led ${x?ledOf(x.p/100):""}"></i>`,t:`${o} ${esc(t)}`,d:x?`Final check ${x.p}% ${agoWord(x.t)}${tutorOld(o)?", worth another pass":""}${goOver(x)}`:"",m:x?"":"new",go:`tutorStart('${o}')`,cls:"slim"})}).join("")}</div>`).join("")}
-   <div class="actbar"><span class="hint">${m} of ${OBJS.length} finished</span>${nx?`<button class="btn" onclick="tutorStart('${nx[0]}')">${S.tut[nx[0]]?"Refresh":"Start"} ${nx[0]}</button>`:""}</div>`,{tab:"learn",nav:["tutorHome"],scene:"study"})}
+   ${Object.entries(DOMS).map(([d,v])=>`<h2>${esc(v[0])}</h2><div class="rows">${objsOf(d).map(([o,t])=>{const x=S.tut[o];return rowBtn({lead:`<i class="led ${x?ledOf(x.p/100):""}"></i>`,t:`${o} ${esc(t)}`,d:tutorHalf(o)?tutorSays(o):x?`Final check ${x.p}% ${agoWord(x.t)}${tutorOld(o)?", worth another pass":""}${goOver(x)}`:"",m:x||tutorHalf(o)?"":"new",go:`tutorStart('${o}')`,cls:"slim"})}).join("")}</div>`).join("")}
+   <div class="actbar"><span class="hint">${m} of ${OBJS.length} finished</span>${nx?`<button class="btn" onclick="tutorStart('${nx[0]}')">${half?"Continue":S.tut[nx[0]]?"Refresh":"Start"} ${nx[0]}</button>`:""}</div>`,{tab:"learn",nav:["tutorHome"],scene:"study"})}
 const agoWord=t=>{const d=Math.floor((Date.now()-t)/DAY);return d<1?"today":d===1?"yesterday":d<60?`${d} days ago`:`${Math.round(d/30)} months ago`};
 function tutorCards(o){const L=lessonOf(o),c=[];if(L.sum)c.push({t:"card",c:{h:"The big idea",b:`<p>${L.sum}</p>`}});
   const K=L.k||[];for(let i=0;i<K.length;i+=2)c.push({t:"card",c:{h:"Key points",b:`<ul class="keys">${K.slice(i,i+2).map(k=>`<li>${k}</li>`).join("")}</ul>`}});
   (L.s||[]).forEach((s,k)=>c.push({t:"card",k,c:{h:noPic(s[0]),b:rich(s[1])}}));
   if(!c.length)c.push({t:"card",c:{h:esc(OBJ_T[o]),b:"<p>This objective has practice questions only.</p>"}});return c}
-function tutorStart(o){const L=lessonOf(o),pool=shuffle(poolFor({obj:o})),final=pool.splice(0,3),teach=tutorCards(o),rec=sample((L.chk||[]).filter(c=>plain(c[1]).length>25),Math.min(4,(L.chk||[]).length)),sc=sample(L.sc||[],2),steps=[];let q=0;
+/* the step after the first k cards */
+const afterCards=(T,k)=>{let at=0;T.steps.forEach((s,i)=>{if(k>0&&s.t==="card"){k--;at=i+1}});return at};
+function tutorStart(o,again){const L=lessonOf(o),half=again?null:tutorHalf(o),pool=shuffle(poolFor({obj:o})),final=pool.splice(0,3),teach=tutorCards(o),rec=sample((L.chk||[]).filter(c=>plain(c[1]).length>25),Math.min(4,(L.chk||[]).length)),sc=sample(L.sc||[],2),steps=[];let q=0;
   teach.forEach((c,i)=>{steps.push(c);if(i%3===2){if(q<2&&pool.length){steps.push({t:"q",q:mk(pool.pop())});q++}else if(rec.length>1){const r=rec.pop();steps.push({t:"recall",h:r[0],b:r[1]})}}});
   if(!q&&pool.length)steps.push({t:"q",q:mk(pool.pop())});
   rec.forEach(r=>steps.push({t:"recall",h:r[0],b:r[1]}));sc.forEach(s=>steps.push({t:"sc",h:s[0],b:s[1]}));
   if((L.tr||[]).length)steps.push({t:"card",c:{h:"Don't mix these up",b:`<ul class="traps">${L.tr.map(t=>`<li>${t}</li>`).join("")}</ul>`}});
   final.forEach(x=>steps.push({t:"q",q:mk(x),final:true}));
-  TU={o,steps,i:0,ok:0,n:0,rec:0,recN:0,left:[],from:SCREEN[0]==="round"?["tutorHome"]:SCREEN,pool};emit("lesson:start",TU);tutorShow()}
-const tuNext=()=>{TU.i++;tutorShow()};
+  TU={o,steps,i:0,ok:0,n:0,rec:0,recN:0,left:[],from:again&&TU?TU.from:SCREEN[0]==="round"?["tutorHome"]:SCREEN,pool};
+  if(half){const {k,ok,n,rec,recN,left,ideas}=half;Object.assign(TU,{skip:k,ok,n,rec,recN,left:left.slice()},ideas&&{ideas:{...ideas}})}
+  emit("lesson:start",TU);if(half)TU.i=TU.back=afterCards(TU,half.k)-1;tutorShow()}
+const tuNext=()=>{TU.i++;tutorKeep(TU);tutorShow()};
+/* how far you got, from the second card on */
+function tutorKeep(T){const cards=l=>l.filter(s=>s.t==="card").length,k=cards(T.steps.slice(0,T.i));if(k<2||!T.steps[T.i])return;
+  S.tutAt[T.o]=Object.assign({k,of:cards(T.steps),ok:T.ok,n:T.n,rec:T.rec,recN:T.recN,left:T.left.slice(0,12),t:Date.now()},T.ideas&&{ideas:{...T.ideas}});save()}
 function tutorShow(){const T=TU,s=T.steps[T.i];if(!s)return tutorEnd();const q=s.t==="q"?s.q:null,n=T.steps.length,nf=T.steps.filter((x,i)=>x.final&&i<=T.i).length;
   const head=`<div class="rh"><button class="ib" onclick="tutorLeave()" aria-label="Leave the lesson">${ic("x")}</button><div class="rh-m"><div class="rh-t"><b>${T.o} ${esc(OBJ_T[T.o])}</b><span>${T.i+1} of ${n}</span></div>${meter(T.i/n*100,"thin")}</div>${q&&!q.answered?"":EDITION.ask("t")}${q?bmBtnHtml(q):""}</div>`;
-  const go=(h,foot,keys)=>focusView(head+h+`<div class="actbar">${foot}</div>`,{scene:"study",nav:["tutorHome"],keys,stay:s.seen||s.stay||q&&(q.answered||q.sel.length)});
+  const back=T.back===T.i?`<p class="tk">You stopped here ${agoWord((S.tutAt[T.o]||{t:Date.now()}).t)}. <button class="lk" onclick="tutorStart('${T.o}',true)">Start from the beginning</button></p>`:"";
+  const go=(h,foot,keys)=>focusView(head+back+h+`<div class="actbar">${foot}</div>`,{scene:"study",nav:["tutorHome"],keys,stay:s.seen||s.stay||q&&(q.answered||q.sel.length)});
   if(EDITION.step(s,T,go))return;
   if(s.t==="card")return go(`<div class="tcard"><h1>${s.c.h}</h1><div class="lesson">${s.c.b}</div></div>`,`<span class="hint"></span><button class="btn" onclick="tuNext()">Got it</button>`,e=>{if(!typing(e)&&(e.key==="Enter"||e.key==="ArrowRight"))tuNext()});
   if(s.t==="recall"||s.t==="sc"){const rc=s.t==="recall";return go(`<div class="tcard"><p class="tk">${rc?"Say it in your own words before you look":"What would you do?"}</p><h1 class="${rc?"":"sc"}">${s.h}</h1>${s.seen?`<div class="lesson"><p>${s.b}</p></div>`:""}</div>`,
@@ -139,7 +150,7 @@ function tutorPick(i){const T=TU,s=T.steps[T.i],q=s.q;if(q.answered)return;
   if(q.multi){const j=q.sel.indexOf(i);if(j>=0){q.sel.splice(j,1);return tutorShow()}q.sel.push(i);if(q.sel.length<q.cs.length)return tutorShow()}else q.sel=[i];
   lessonGrade(q);T.n++;if(q.ok)T.ok++;else if((T.more||0)<2&&T.pool&&T.pool.length){T.more=(T.more||0)+1;s.added=true;T.steps.push({t:"q",q:mk(T.pool.pop()),more:true})}
   tutorShow()}
-function tutorEnd(){const T=TU,p=pct0(T.ok,T.n),nx=OBJS[OBJS.findIndex(x=>x[0]===T.o)+1];if(!T.saved){T.saved=true;S.tut[T.o]=Object.assign({p,t:Date.now(),r:T.left.slice(0,12)},T.ideas);award("scholar");addXp(15);logDay("s");markActive();emit("lesson",{o:T.o,p});save()}
+function tutorEnd(){const T=TU,p=pct0(T.ok,T.n),nx=OBJS[OBJS.findIndex(x=>x[0]===T.o)+1];if(!T.saved){T.saved=true;delete S.tutAt[T.o];S.tut[T.o]=Object.assign({p,t:Date.now(),r:T.left.slice(0,12)},T.ideas);award("scholar");addXp(15);logDay("s");markActive();emit("lesson",{o:T.o,p});save()}
   focusView(`<div class="ph"><h1>Lesson done</h1><div class="ph-r"><button class="ib" onclick="tutorLeave()" aria-label="Close">${ic("x")}</button></div></div><section class="res"><div class="res-n"><b class="big num">${T.ok}/${T.n}</b><span>questions right</span></div>${T.recN?`<p>You could explain ${T.rec} of ${T.recN} terms without looking.${T.rec<T.recN?" The others are in your flashcards now.":""}</p>`:""}${T.ideas&&T.ideas.n?`<p>You explained ${T.ideas.m} of ${plural(T.ideas.n,"idea")} in your own words.</p>`:""}${T.left.length?`<p>Go over: ${T.left.map(esc).join(", ")}.</p>`:""}<p>${p>=80?"That's settled. Practice it once more in a few days.":"Read the lesson once more, then practice it."}</p><p class="res-x">+15 XP</p></section>
    <div class="rows">${rowBtn({icon:"learn",t:"Read the full lesson",go:`studyObj('${T.o}')`,cls:"slim"})}${nx?rowBtn({icon:"tutor",t:`Next: ${nx[0]} ${esc(nx[1])}`,go:`tutorStart('${nx[0]}')`,cls:"slim"}):""}${rowBtn({icon:"coach",t:"Back to today's plan",go:"coachHome()",cls:"slim"})}</div>
    <div class="actbar"><button class="btn ghost" onclick="tutorStart('${T.o}')">Again</button><button class="btn" onclick="startRound('obj','${T.o}')">Practice ${T.o}</button></div>`,{scene:"home"})}

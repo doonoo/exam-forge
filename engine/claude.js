@@ -160,8 +160,9 @@ EDITION.tutorTop=()=>aiOn()?`<div class="sws">${swToggle(S.ai!==false,"S.ai=S.ai
 on("lesson:start",T=>{if(!typedOn())return;const out=[],seen={recall:0,sc:0},most={recall:2,sc:1};
   for(const s of T.steps){if(most[s.t]&&++seen[s.t]>most[s.t])continue;out.push(s);
     if(s.t==="card"&&s.k!=null&&!/exam tips|reference table/i.test(plain(s.c.h)))out.push({t:"ask",k:s.k,h:plain(s.c.h),b:s.c.b})}
-  T.steps=out;T.ideas={m:0,n:0};aiWrite(T)});
-async function aiWrite(T){const A=T.steps.filter(s=>s.t==="ask");if(!A.length)return;
+  T.steps=out;T.ideas=T.ideas||{m:0,n:0};aiWrite(T)});
+/* questions for the ideas that are still to come */
+async function aiWrite(T){const from=afterCards(T,T.skip||0),A=T.steps.filter((s,i)=>s.t==="ask"&&i>=from);if(!A.length)return;
   const r=await aiAsk("write",`${AI_ROLE}
 
 ${aboutObj(T.o)}
