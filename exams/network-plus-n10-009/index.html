@@ -1472,11 +1472,11 @@ EXAM.clabs=[
   ["Gi0/0 (10.0.0.2) is in OSPF area 0",D=>clOspfArea(D[0],clI(D[0],"Gi0/0"))===0],
   ["Gi0/1 (172.16.20.1) is in OSPF area 0",D=>clOspfArea(D[0],clI(D[0],"Gi0/1"))===0],
   ["Gi0/1 is a passive interface",D=>D[0].ospf&&D[0].ospf.passive.includes("Gi0/1")]],
- hints:["'router ospf 1' enters router configuration mode.","OSPF network statements use wildcard masks: the inverse of the subnet mask. /30 → 0.0.0.3, /24 → 0.0.0.255.","network 10.0.0.0 0.0.0.3 area 0 and network 172.16.20.0 0.0.0.255 area 0.","'passive-interface gi0/1', then check 'show ip ospf interface brief'."],
+ hints:["'router ospf 1' enters router configuration mode.","OSPF network statements use wildcard masks: the inverse of the subnet mask. /30 is 0.0.0.3, /24 is 0.0.0.255.","network 10.0.0.0 0.0.0.3 area 0 and network 172.16.20.0 0.0.0.255 area 0.","'passive-interface gi0/1', then check 'show ip ospf interface brief'."],
  solution:[[0,["enable","conf t","router ospf 1"," network 10.0.0.0 0.0.0.3 area 0"," network 172.16.20.0 0.0.0.255 area 0"," passive-interface gi0/1","end","show ip ospf interface brief"]]],
  wrap:"<b>Why it matters:</b> OSPF is a link-state interior gateway protocol: routers flood link-state advertisements and each runs SPF (Dijkstra) to build its table. Network statements use <b>wildcard masks</b> to select which interfaces join which area, and every multi-area design connects to backbone area 0. A passive interface still advertises its subnet but sends no hellos, so no neighbor forms on the user LAN, which saves overhead and stops rogue routers from peering."},
 {id:"svi",obj:"2.2",title:"Inter-VLAN Routing on a Layer 3 Switch",tag:"SVIs · ip routing",
- brief:"Users in VLAN 10 and VLAN 20 can't talk to each other. On the Layer 3 switch <b>CORE1</b>, turn on routing and create SVIs as each VLAN's default gateway: <b>VLAN 10 → 192.168.10.1/24</b> and <b>VLAN 20 → 192.168.20.1/24</b>. Make sure both SVIs are up.",
+ brief:"Users in VLAN 10 and VLAN 20 can't talk to each other. On the Layer 3 switch <b>CORE1</b>, turn on routing and create SVIs as each VLAN's default gateway: <b>192.168.10.1/24</b> for VLAN 10 and <b>192.168.20.1/24</b> for VLAN 20. Make sure both SVIs are up.",
  init:()=>[clSw("CORE1",["Gi0/1","Gi0/2","Gi0/3","Gi0/4"],{vlans:{1:"default",10:"USERS",20:"SALES"}})],
  tasks:[["IP routing is enabled",D=>D[0].iprouting],
   ["Interface Vlan10 is 192.168.10.1 255.255.255.0 and up",D=>{const i=clI(D[0],"Vlan10");return i.ip==="192.168.10.1"&&i.mask==="255.255.255.0"&&!i.shut}],
@@ -1568,11 +1568,11 @@ EXAM.clabs=[
  solution:[[0,["enable","conf t","interface vlan 20"," ip helper-address 192.168.10.5","interface vlan 30"," ip helper-address 192.168.10.5","end","show running-config"]]],
  wrap:"<b>Why it matters:</b> DHCP Discover is a broadcast, and routers don't forward broadcasts. A DHCP relay agent (ip helper-address) on the clients' gateway catches the broadcast and forwards it as unicast to the server, adding its own interface IP (giaddr) so the server knows which scope to use. One server can then serve many VLANs. The server still needs a scope for each subnet."},
 {id:"dnsrec",obj:"3.4",title:"DNS Records for the New Mail Server",tag:"A · MX · CNAME · TXT",
- brief:"A new mail server is at <b>192.168.10.30</b>. In zone <b>corp.local</b>: add an <b>A</b> record <b>mail → 192.168.10.30</b>, an <b>MX</b> record for the domain (<b>@</b>) with preference <b>10</b> pointing to <b>mail.corp.local</b>, a <b>CNAME</b> <b>webmail → mail.corp.local</b>, and an SPF <b>TXT</b> record on <b>@</b> with the value <b>v=spf1 mx -all</b>.",
+ brief:"A new mail server is at <b>192.168.10.30</b>. In zone <b>corp.local</b>: add an <b>A</b> record that gives <b>mail</b> the address <b>192.168.10.30</b>, an <b>MX</b> record for the domain (<b>@</b>) with preference <b>10</b> pointing to <b>mail.corp.local</b>, a <b>CNAME</b> that makes <b>webmail</b> another name for <b>mail.corp.local</b>, and an SPF <b>TXT</b> record on <b>@</b> with the value <b>v=spf1 mx -all</b>.",
  init:()=>[clDns({zones:{"corp.local":{recs:[{type:"A",name:"@",val:"192.168.10.5"},{type:"NS",name:"@",val:"srv1.corp.local"},{type:"A",name:"srv1",val:"192.168.10.5"},{type:"A",name:"fileserver",val:"192.168.10.20"}]}}})],
- tasks:[["A record: mail → 192.168.10.30",D=>D[0].zones["corp.local"].recs.some(r=>r.type==="A"&&r.name==="mail"&&r.val==="192.168.10.30")],
-  ["MX record: @ → 10 mail.corp.local",D=>D[0].zones["corp.local"].recs.some(r=>r.type==="MX"&&r.name==="@"&&/^10\s+mail\.corp\.local\.?$/.test(r.val))],
-  ["CNAME record: webmail → mail.corp.local",D=>D[0].zones["corp.local"].recs.some(r=>r.type==="CNAME"&&r.name==="webmail"&&/^mail\.corp\.local\.?$/.test(r.val))],
+ tasks:[["A record: mail has the address 192.168.10.30",D=>D[0].zones["corp.local"].recs.some(r=>r.type==="A"&&r.name==="mail"&&r.val==="192.168.10.30")],
+  ["MX record: mail for @ goes to mail.corp.local with preference 10",D=>D[0].zones["corp.local"].recs.some(r=>r.type==="MX"&&r.name==="@"&&/^10\s+mail\.corp\.local\.?$/.test(r.val))],
+  ["CNAME record: webmail is another name for mail.corp.local",D=>D[0].zones["corp.local"].recs.some(r=>r.type==="CNAME"&&r.name==="webmail"&&/^mail\.corp\.local\.?$/.test(r.val))],
   ["TXT (SPF) record on @: v=spf1 mx -all",D=>D[0].zones["corp.local"].recs.some(r=>r.type==="TXT"&&r.name==="@"&&r.val.trim()==="v=spf1 mx -all")]],
  hints:["'zone corp.local' enters the zone. Format: record TYPE NAME VALUE.","record a mail 192.168.10.30","MX values include a preference: record mx @ 10 mail.corp.local. MX must point to a name (A record), never a CNAME or IP.","record cname webmail mail.corp.local, and record txt @ \"v=spf1 mx -all\". Check 'show zone corp.local'."],
  solution:[[0,["zone corp.local"," record a mail 192.168.10.30"," record mx @ 10 mail.corp.local"," record cname webmail mail.corp.local"," record txt @ \"v=spf1 mx -all\""," show zone corp.local"]]],
@@ -1582,9 +1582,9 @@ EXAM.clabs=[
  init:()=>[clCloud({sgs:{"web-sg":{att:"web servers (public subnet)",in:["tcp 22 0.0.0.0/0","tcp 80 0.0.0.0/0"]},"db-sg":{att:"database (private subnet)",in:["tcp 5432 sg-web"]}},rts:{"public-rt":{routes:[]},"private-rt":{routes:[]}},subnets:{"public-a":{cidr:"10.0.1.0/24",rt:"public-rt",note:"web servers"},"private-a":{cidr:"10.0.2.0/24",rt:"private-rt",note:"database"}}})],
  tasks:[["web-sg allows TCP 443 from 0.0.0.0/0",D=>D[0].sgs["web-sg"].in.includes("tcp 443 0.0.0.0/0")],
   ["web-sg allows SSH only from 198.51.100.7/32",D=>{const r=D[0].sgs["web-sg"].in.filter(x=>/^(tcp|all) (22|all) /.test(x));return r.length===1&&r[0]==="tcp 22 198.51.100.7/32"}],
-  ["public-rt: 0.0.0.0/0 → igw",D=>D[0].rts["public-rt"].routes.some(r=>r.cidr==="0.0.0.0/0"&&r.tgt==="igw")],
-  ["private-rt: 0.0.0.0/0 → nat-gw (not igw)",D=>{const r=D[0].rts["private-rt"].routes.find(x=>x.cidr==="0.0.0.0/0");return r&&r.tgt==="nat-gw"}]],
- hints:["'show security-groups' and 'show route-tables' show the current state.","'security-group web-sg', then 'inbound allow tcp 443 0.0.0.0/0'.","Remove a rule with 'inbound remove tcp 22 0.0.0.0/0' (or 'no inbound allow ...'), then add 'inbound allow tcp 22 198.51.100.7/32'.","'route-table public-rt' → 'route 0.0.0.0/0 igw'; 'route-table private-rt' → 'route 0.0.0.0/0 nat-gw'."],
+  ["public-rt: 0.0.0.0/0 goes to igw",D=>D[0].rts["public-rt"].routes.some(r=>r.cidr==="0.0.0.0/0"&&r.tgt==="igw")],
+  ["private-rt: 0.0.0.0/0 goes to nat-gw, not to igw",D=>{const r=D[0].rts["private-rt"].routes.find(x=>x.cidr==="0.0.0.0/0");return r&&r.tgt==="nat-gw"}]],
+ hints:["'show security-groups' and 'show route-tables' show the current state.","'security-group web-sg', then 'inbound allow tcp 443 0.0.0.0/0'.","Remove a rule with 'inbound remove tcp 22 0.0.0.0/0' (or 'no inbound allow ...'), then add 'inbound allow tcp 22 198.51.100.7/32'.","'route-table public-rt', then 'route 0.0.0.0/0 igw'. After that 'route-table private-rt', then 'route 0.0.0.0/0 nat-gw'."],
  solution:[[0,["security-group web-sg"," inbound allow tcp 443 0.0.0.0/0"," inbound remove tcp 22 0.0.0.0/0"," inbound allow tcp 22 198.51.100.7/32"," exit","route-table public-rt"," route 0.0.0.0/0 igw"," exit","route-table private-rt"," route 0.0.0.0/0 nat-gw"," exit","show security-groups"]]],
  wrap:"<b>Why it matters:</b> security groups are stateful, instance-level allow lists: return traffic is allowed automatically, and anything not allowed is denied. Network ACLs are stateless subnet-level lists. A subnet is 'public' only because its route table sends 0.0.0.0/0 to an internet gateway. Private subnets reach out through a NAT gateway, which allows outbound connections but blocks unsolicited inbound ones. SSH open to the world is one of the most common cloud mistakes."},
 {id:"ipv6",obj:"1.8",title:"Turn On IPv6",tag:"Dual stack · IPv6 routing",
@@ -1638,7 +1638,7 @@ EXAM.clabs.push(
   ["Gi0/1 (ISP) is the NAT outside interface",D=>clI(D[0],"Gi0/1").nat==="outside"],
   ["ACL 1 permits the whole 192.168.10.0/24 LAN",D=>{const L=D[0].acls["1"];return !!L&&["192.168.10.5","192.168.10.200"].every(h=>clAclEval(L,{src:h,dst:"8.8.8.8",proto:"ip",port:null})==="permit")&&clAclEval(L,{src:"10.9.9.9",dst:"8.8.8.8",proto:"ip",port:null})==="deny"}],
   ["Inside hosts are translated to Gi0/1's address with overload (PAT)",D=>!!D[0].nat&&D[0].nat.list==="1"&&D[0].nat.ifn==="Gi0/1"&&D[0].nat.overload]],
- hints:["Inside and outside are set per interface: 'interface gi0/0' → 'ip nat inside', then 'interface gi0/1' → 'ip nat outside'.","A standard ACL matches source addresses with a wildcard mask: 'access-list 1 permit 192.168.10.0 0.0.0.255'.","The translation rule is global: 'ip nat inside source list 1 interface gi0/1 overload'. Overload is what makes it PAT.","Check it with 'show ip nat translations'."],
+ hints:["Inside and outside are set per interface: 'ip nat inside' goes under 'interface gi0/0', 'ip nat outside' under 'interface gi0/1'.","A standard ACL matches source addresses with a wildcard mask: 'access-list 1 permit 192.168.10.0 0.0.0.255'.","The translation rule is global: 'ip nat inside source list 1 interface gi0/1 overload'. Overload is what makes it PAT.","Check it with 'show ip nat translations'."],
  solution:[[0,["enable","conf t","interface gi0/0"," ip nat inside","interface gi0/1"," ip nat outside","exit","access-list 1 permit 192.168.10.0 0.0.0.255","ip nat inside source list 1 interface gi0/1 overload","end","show ip nat translations"]]],
  wrap:"<b>Why it matters:</b> RFC 1918 private addresses (10/8, 172.16/12, 192.168/16) can't be routed on the internet, so a router translates them. Static NAT maps one inside address to one public address. Dynamic NAT uses a pool. <b>PAT</b> (NAT overload) lets many hosts share one public IP by giving each connection its own source port, which is why <code>show ip nat translations</code> lists the same inside-global IP with different ports. Forgetting <code>ip nat inside</code>/<code>outside</code> on an interface is the classic reason translations never appear."},
 {id:"stproot",obj:"2.2",title:"Take Back the Root Bridge",tag:"STP · root bridge election",
@@ -1659,7 +1659,7 @@ EXAM.clabs.push(
   ["Gi0/0.10 tags VLAN 10 and is 192.168.10.1/24",D=>{const i=clI(D[0],"Gi0/0.10");return i.encap===10&&i.ip==="192.168.10.1"&&i.mask==="255.255.255.0"}],
   ["Gi0/0.20 tags VLAN 20 and is 192.168.20.1/24",D=>{const i=clI(D[0],"Gi0/0.20");return i.encap===20&&i.ip==="192.168.20.1"&&i.mask==="255.255.255.0"}],
   ["The physical port itself has no IP address",D=>!clI(D[0],"Gi0/0").ip]],
- hints:["The parent interface is shut down: 'interface gi0/0' → 'no shutdown'.","Create a subinterface with 'interface gi0/0.10'.","Inside it: 'encapsulation dot1Q 10' first, then 'ip address 192.168.10.1 255.255.255.0'.","Repeat for gi0/0.20, then check 'show ip interface brief'."],
+ hints:["The parent interface is shut down: 'interface gi0/0', then 'no shutdown'.","Create a subinterface with 'interface gi0/0.10'.","Inside it: 'encapsulation dot1Q 10' first, then 'ip address 192.168.10.1 255.255.255.0'.","Repeat for gi0/0.20, then check 'show ip interface brief'."],
  solution:[[0,["enable","conf t","interface gi0/0"," no shutdown","interface gi0/0.10"," encapsulation dot1Q 10"," ip address 192.168.10.1 255.255.255.0","interface gi0/0.20"," encapsulation dot1Q 20"," ip address 192.168.20.1 255.255.255.0","end","show ip interface brief"]]],
  wrap:"<b>Why it matters:</b> hosts in different VLANs need a Layer 3 device to talk. Router-on-a-stick uses one physical link configured as an 802.1Q trunk on the switch side and <b>subinterfaces</b> on the router side: each subinterface carries one VLAN tag (<code>encapsulation dot1Q</code>) and holds that VLAN's default-gateway address. It's cheap but every inter-VLAN packet crosses the same link twice, so larger networks use a Layer 3 switch with SVIs instead. The tag on each subinterface must match the VLAN on the switch trunk."},
 {id:"fhrp",obj:"2.1",title:"A Gateway That Survives a Router Failure",tag:"FHRP · virtual IP",
@@ -1670,7 +1670,7 @@ EXAM.clabs.push(
   ["R1 has the higher priority (110)",D=>{const a=clHs(D[0],"Gi0/0",1),b=clHs(D[1],"Gi0/0",1);return a&&b&&a.pri===110&&b.pri<110}],
   ["R1 preempts to reclaim the active role",D=>{const a=clHs(D[0],"Gi0/0",1);return !!a&&a.pre}],
   ["No router uses 10.1.1.1 as its own interface address",D=>D.every(d=>Object.values(d.ifs).every(i=>i.ip!=="10.1.1.1"))]],
- hints:["The virtual IP is shared, so it's configured on both routers' LAN interfaces: 'interface gi0/0' → 'standby 1 ip 10.1.1.1'.","The highest priority becomes active. Default is 100: on R1 'standby 1 priority 110'.","Without preempt, a recovered R1 stays standby: 'standby 1 preempt' on R1.","Switch between R1 and R2 with the device tabs; check with 'show standby brief'."],
+ hints:["The virtual IP is shared, so it's configured on both routers' LAN interfaces: 'interface gi0/0', then 'standby 1 ip 10.1.1.1'.","The highest priority becomes active. Default is 100: on R1 'standby 1 priority 110'.","Without preempt, a recovered R1 stays standby: 'standby 1 preempt' on R1.","Switch between R1 and R2 with the device tabs; check with 'show standby brief'."],
  solution:[[0,["enable","conf t","interface gi0/0"," standby 1 ip 10.1.1.1"," standby 1 priority 110"," standby 1 preempt","end","show standby brief"]],[1,["enable","conf t","interface gi0/0"," standby 1 ip 10.1.1.1","end","show standby brief"]]],
  wrap:"<b>Why it matters:</b> hosts have one default gateway, so a single router is a single point of failure. A <b>first hop redundancy protocol</b> (FHRP) lets two or more routers share a <b>virtual IP</b> (and virtual MAC) that hosts use as their gateway. One router is active, the other standby; if the active one fails, the standby takes over within seconds and hosts never change their settings. HSRP is Cisco's version (this lab's <code>standby</code> commands); <b>VRRP</b> is the open standard and GLBP adds load balancing. Priority picks the active router, and preempt lets the preferred router reclaim the role."}
 );
@@ -9106,7 +9106,7 @@ function clAce(L,raw){const F={h:"host",ho:"host",hos:"host",esta:"established",
 function clAclLine(L,t,neg){/* a line in an access list: an entry, a remark, or either of them with no in front */
   const rem=/^(?:\d+\s+)?rem\w*\s*(.*)$/i.exec(t);if(rem){L.rem=(L.rem||[]).filter(r=>r!==rem[1]);if(!neg&&rem[1])L.rem.push(rem[1]);if(!L.rem.length)delete L.rem;return}
   if(!neg)return clAce(L,t);if(/^\d+$/.test(t.trim())){L.aces=L.aces.filter(x=>x.seq!==+t);return}
-  const M={type:L.type,aces:[]},e=clAce(M,t);if(!M.aces.length)return e;L.aces=L.aces.filter(x=>x.raw!==M.aces[0].raw)}
+  const M={type:L.type,aces:[]},e=clAce(M,t);if(!M.aces.length)return e;/* eq domain and eq 53 are the same entry */const k=x=>JSON.stringify([x.act,x.proto,x.src,x.dst,x.port,x.dp,x.sp,x.est,x.icmp]);L.aces=L.aces.filter(x=>k(x)!==k(M.aces[0]))}
 /* does an entry fit a packet? p = {src, dst, proto, port, sport, back: it answers a connection from the other side} */
 function clFits(x,p){const m=(v,a)=>((clIp(v)&~a.wild)>>>0)===((a.net&~a.wild)>>>0);
   return m(p.src,x.src)&&m(p.dst,x.dst)&&(x.proto==="ip"||x.proto===p.proto)&&(x.port==null||x.port===p.port)&&(!x.dp||clPortFits(x.dp,p.port))&&(!x.sp||clPortFits(x.sp,p.sport))&&(!x.est||!!p.back)&&(!x.icmp||x.icmp===(p.back?"echo-reply":"echo"))}
@@ -9122,11 +9122,23 @@ function clFit(P,T){const a=[];let i=0,k=0,exact=0,kw=0,spec=0;
     if(p==="N"||p==="IP"||p==="W"){if(p==="N"?!/^\d+$/.test(t):p==="IP"&&clIp(t)==null)break;a.push(t);spec+=p==="W"?1:2}
     else{const l=t.toLowerCase();if(!p.startsWith(l))break;kw++;if(p===l)exact++}i++}
   return {a,i,k,ok:i===T.length&&k===P.length,rank:exact*1e4+kw*100+spec}}
+/* the commands of a mode. clDo: the show, write and copy commands that a device only takes there with do in front of them */
+const clHere=(md,pat,mode)=>md.split("|").includes(mode)||mode==="exec"&&/^show /.test(pat),clDo=(md,pat)=>/^show /.test(pat)||md==="priv"&&/^(write|copy)/.test(pat);
+/* the labs are lenient: outside "real gear" those work in configuration mode without do, with a reminder */
+const clLax=mode=>!["exec","priv","top"].includes(mode)&&!(CL&&CL.real&&CL.devs[CL.dev].kind==="ios");
+/* a device reads word by word, and the letters typed must fit only one keyword at that place. Gives the keywords if there are several */
+function clSeveral(pats,T){let S=pats.map(([,pat])=>({P:clTok(pat),k:0,i:0}));const arg=/^(N|W|IP|IF|REST)$/;
+  for(let i=0;i<T.length;i++){const t=T[i].toLowerCase(),words=new Set();for(const s of S)if(s.i===i&&s.k<s.P.length&&!arg.test(s.P[s.k])&&s.P[s.k].startsWith(t))words.add(s.P[s.k]);if(words.size>1&&!words.has(t))return [...words].sort();
+    S=S.filter(s=>{if(s.i!==i)return s.i>i;const p=s.P[s.k];if(p==null)return false;if(p==="REST"){s.i=T.length;return true}if(!arg.test(p)){if(words.has(t)?p!==t:!p.startsWith(t))return false;s.k++;s.i++;return true}
+      const f=clFit([p],T.slice(i));s.k++;s.i+=f.i;return f.k===1})}
+  return null}
 /* of all patterns that fit, the one with the most words spelled out wins, then the one with the most keywords, then the most specific one */
-function clMatch(pats,mode,input){let T=input.trim().split(/\s+/),neg=false;if(T[0].toLowerCase()==="no"&&T.length>1){neg=true;T=T.slice(1)}let best=null,amb=false;
-  for(const [md,pat,fn] of pats){if(!md.split("|").includes(mode)&&!/^show /.test(pat)&&!(md==="priv"&&mode!=="exec"&&/^(write|copy)/.test(pat)))continue;const f=clFit(clTok(pat),T);if(!f.ok||best&&f.rank<best.rank)continue;
+function clMatch(all,mode,input){let T=input.trim().split(/\s+/),neg=false;if(T[0].toLowerCase()==="no"&&T.length>1){neg=true;T=T.slice(1)}const own=all.filter(([md,pat])=>clHere(md,pat,mode));
+  return clPick(own,T,neg)||(clLax(mode)?clPick(all.filter(([md,pat])=>clDo(md,pat)),T,neg):null)}
+function clPick(pats,T,neg){let best=null,amb=false;const words=clSeveral(pats,T);if(words)return {amb:true,words};
+  for(const [md,pat,fn] of pats){const f=clFit(clTok(pat),T);if(!f.ok||best&&f.rank<best.rank)continue;
     amb=!!best&&f.rank===best.rank&&pat!==best.pat&&!/REST/.test(pat+best.pat);if(!best||f.rank>best.rank)best={rank:f.rank,pat,fn,args:f.a}}
-  return !best?null:amb?{amb:true}:{fn:best.fn,args:best.args,neg}}
+  return !best?null:amb?{amb:true}:{fn:best.fn,args:best.args,neg,pat:best.pat}}
 
 /* ---------- WLC (vendor-neutral) ---------- */
 const CL_WLC=[
@@ -9186,17 +9198,18 @@ function clExec(raw){const d=CL.devs[CL.dev];let c=String(raw||"").trim();if(!c)
   if(/^(\?|help)$/i.test(c))return clHelp(d);
   const lc=c.toLowerCase();
   if(d.kind==="ios"){if(/^end$/.test(lc)||lc==="\u001a"){if(CL.mode!=="exec")CL.mode="priv";return ""}
-    if(/^(exi|exit|quit|logo|logou|logout)$/.test(lc)){CL.mode=CL.mode==="config"?"priv":CL.mode==="priv"||CL.mode==="exec"?"exec":"config";return ""}
+    if(/^(ex|exi|exit|qui|quit|logo|logou|logout)$/.test(lc)){CL.mode=CL.mode==="config"?"priv":CL.mode==="priv"||CL.mode==="exec"?"exec":"config";return ""}
     if(/^do\s+/.test(lc)&&!["exec","priv"].includes(CL.mode)){const save=CL.mode;CL.mode="priv";const r=clExec(c.replace(/^do\s+/i,""));CL.mode=save;return r}}
   else{if(/^(exit|end)$/.test(lc)){CL.mode="top";return ""}}
   /* modes that take any line: a show command or a global command still gets through */
-  if(d.kind==="ios"&&(CL.mode==="acl"&&!/^(no\s+)?(\d+(\s|$)|(p|pe|per|perm|permi|permit|den|deny|rem|rema|remar|remark)\b)/i.test(c)||CL.mode==="other")){const sv=CL.mode,sh=/^(sh|sho|show)\b/i.test(c),g=clMatch(clPats(d),sh?"priv":"config",c);if(!g&&sv==="acl"){CL.bad=0;return "% Invalid input: ACL entries start with permit or deny"}if(g&&!sh)CL.mode="config"}
-  const mode=CL.mode;let m=clMatch(clPats(d),mode,c);
+  let m=null;if(d.kind==="ios"&&(CL.mode==="acl"&&!/^(no\s+)?(\d+(\s|$)|(p|pe|per|perm|permi|permit|den|deny|rem|rema|remar|remark)\b)/i.test(c)||CL.mode==="other")){const sv=CL.mode,sh=/^(sh|sho|show)\b/i.test(c),g=clMatch(clPats(d),sh?"priv":"config",c);if(sv==="acl"&&(!g||sh&&!clLax(sv))){CL.bad=0;return "% Invalid input: ACL entries start with permit or deny"}if(sh){if(!clLax(sv)){CL.bad=0;return "% Invalid input detected. Type ? to see what this mode accepts."}m=g}else if(g&&!g.amb)CL.mode="config"}
+  const mode=CL.mode;m=m||clMatch(clPats(d),mode,c);
   if(!m&&d.kind!=="ios"&&CL.mode!=="top"){const g=clMatch(clPats(d),"top",c);if(g){CL.mode="top";m=g}}
-  if(!m&&d.kind==="ios"&&!["exec","priv","config"].includes(CL.mode)){/* IOS falls back to global config for global commands typed in a sub-mode */const g=clMatch(clPats(d),"config",c);if(g&&!/^sh/i.test(c)){CL.mode="config";m=g}}
+  if(!m&&d.kind==="ios"&&!["exec","priv","config"].includes(CL.mode)){/* IOS falls back to global config for global commands typed in a sub-mode */const g=clMatch(clPats(d),"config",c);if(g&&!/^sh/i.test(c)){if(!g.amb)CL.mode="config";m=g}}
   if(!m){if(d.kind==="ios"&&CL.mode==="exec"&&/^conf/.test(lc))return "% Invalid input. You're in user EXEC mode: type 'enable' first.";if(d.kind==="ios"&&CL.mode==="priv"&&/^(int|vlan|ip |host|router|line|access|user|enable sec|crypto)/.test(lc))return "% Invalid input. Enter 'configure terminal' first.";
     return d.kind==="ios"&&rgDepth(d,lc.replace(/^no\s+/,"").split(/\s+/))>=lc.replace(/^no\s+/,"").split(/\s+/).length?`% Incomplete command. Type ${c} ? to see what comes next.`:"% Invalid input detected. Type ? to see what this mode accepts."}
-  if(m.amb)return `% Ambiguous command: "${c}"`;const r=m.fn(d,m.args,m.neg);return [CL.note,r].filter(Boolean).join("\n")}
+  if(m.amb)return `% Ambiguous command: "${c}"`+(m.words&&(!CL.real||CL.tk)?`\n(More than one word fits there: ${m.words.join(", ")})`:"");const r=m.fn(d,m.args,m.neg);
+  return [CL.note,r,d.kind==="ios"&&!CL.real&&!["exec","priv"].includes(mode)&&/^(show|write|copy) /.test(m.pat)?`(On a real device, put do in front of it here: do ${c})`:""].filter(Boolean).join("\n")}
 function clHelp(d){const mode=CL.mode;const L=(d.kind==="ios"?CL_IOS:clPats(d)).filter(([md])=>md.split("|").includes(mode)||(md==="priv"&&mode!=="exec"&&d.kind==="ios")).map(([,p])=>p.replace(/\bN\b/g,"<number>").replace(/\bW\b/g,"<word>").replace(/\bIP\b/g,"A.B.C.D").replace(/\bIF\b/g,"<interface>").replace(/\bREST\b/g,"…"));
   return "Commands in this mode (keywords can be abbreviated, e.g. 'conf t', 'int gi0/3', 'sw mode acc'):\n  "+[...new Set(L)].slice(0,40).join("\n  ")+(d.kind==="ios"?"\n  exit, end, do <show command>, no <command>\nThis is a selection. Type a word and then ? to see everything that can follow it, for example: show ?":"\n  exit, no <command>")}
 /* ---------- extensions: MORE CONFIG LABS (NAT/PAT, STP root, router-on-a-stick, FHRP) =================
@@ -9407,13 +9420,13 @@ const whySubmit=skip=>bfSubmit("cl",skip),rcPick=i=>bfPick("cl",i),whySelf=v=>bf
 const tbfWhySubmit=skip=>bfSubmit("tbf",skip),tbfRcPick=i=>bfPick("tbf",i),tbfWhySelf=v=>bfSelf("tbf",v);
 
 /* ---------- IOS-style errors and context help (real-gear mode) ---------- */
-function rgPats(d){const mode=CL.mode;return clPats(d).filter(([md,pat])=>md.split("|").includes(mode)||/^show /.test(pat)||(md==="priv"&&mode!=="exec"&&/^(write|copy)/.test(pat)))}
+function rgPats(d){const mode=CL.mode,lax=clLax(mode);return clPats(d).filter(([md,pat])=>clHere(md,pat,mode)||lax&&clDo(md,pat))}
 /* how many leading words some pattern accepts */
 function rgDepth(d,T){let best=0;for(const [,pat] of rgPats(d))best=Math.max(best,clFit(clTok(pat),T).i);return best}
 /* the ^ that IOS puts under the word it choked on (word k of the line) */
 function rgCaret(prompt,c,k){const T=c.split(/\s+/);let at=0;for(let i=0;i<T.length;i++){at=c.indexOf(T[i],at);if(i>=Math.min(k,T.length-1))break;at+=T[i].length}return " ".repeat(prompt.length+1+at)+"^\n% Invalid input detected at '^' marker."}
 function rgInvalid(d,prompt,c){let T=c.split(/\s+/),skip=0;if(T[0]&&T[0].toLowerCase()==="no"){T=T.slice(1);skip=1}
-  if(CL.mode==="acl"&&CL.bad!=null)return rgCaret(prompt,c,CL.bad+skip);
+  if((CL.mode==="acl"||CL.mode==="other")&&CL.bad!=null)return rgCaret(prompt,c,CL.bad+skip);
   const k=rgDepth(d,T);return k>=T.length?"% Incomplete command.":rgCaret(prompt,c,k+skip)}
 /* what can come next. A word cut off by ? lists the keywords it could be, a space before ? lists the next words */
 function rgHelp(d,pre){let words=pre.trim()?pre.trim().split(/\s+/):[];const trail=/\s$/.test(pre)||!pre.trim();if(words[0]&&words[0].toLowerCase()==="no")words=words.slice(1);
@@ -9831,7 +9844,7 @@ function labList(stay){LCTX=null;labHub({items:labItems(),doms:Object.keys(DOMS)
    A world W is plain JSON: {devs:{ID:device}, links:[{a:"PC1:eth0",b:"SW1:Gi0/5",cable:"ok"}], inet:{ip:{...}}, now}.
    Switches and routers are Config Lab devices (clIos), so their consoles run the same command parser. Nothing is canned:
    every ping, show command and browser result is worked out from W, so any repair that would work on real gear works here.
-   Order of the code: engine · consoles · building blocks · faults · tickets · screens · mock PBQ. */
+   Order of the code: engine, building blocks, faults, tickets, screens, mock exam. The console of the switches and routers is in ios.js. */
 const NL_T0=Date.UTC(2026,10,30,14,20,11);               /* the lab's clock starts Monday 30 Nov 2026, 2:20 PM */
 
 /* ---------- small helpers ---------- */
@@ -10294,7 +10307,7 @@ const NL_TOPO={office:nlOffice,floors:nlFloors,sites:nlSites};
 const nlCab=(W,k)=>W.links.find(l=>l.a===k||l.b===k);
 const nlEnds=l=>[l.a,l.b].map(x=>x.split(/:(.*)/).slice(0,2));
 const NL_ACT={/* each returns what the technician sees */
- nic(W,id,o){const h=W.devs[id],n=h.nic,was=n.dhcp;for(const k of ["ip","mask"])if(o[k]!=null&&o[k]!==""&&!nlIsIp(o[k]))return "% "+o[k]+" isn't a valid address";if(o.mask&&clMaskLen(o.mask)<0)return "% "+o.mask+" isn't a valid subnet mask";if(o.dhcp===false&&!((o.ip||n.ip)&&(o.mask||n.mask)))return "% A static address needs an IP address and a subnet mask";
+ nic(W,id,o){const h=W.devs[id],n=h.nic,was=n.dhcp;delete h.plan;for(const k of ["ip","mask"])if(o[k]!=null&&o[k]!==""&&!nlIsIp(o[k]))return "% "+o[k]+" isn't a valid address";if(o.mask&&clMaskLen(o.mask)<0)return "% "+o.mask+" isn't a valid subnet mask";if(o.dhcp===false&&!((o.ip||n.ip)&&(o.mask||n.mask)))return "% A static address needs an IP address and a subnet mask";
   Object.assign(n,nlClone(o));if(n.dhcp){n.ip=n.mask=null;n.gw="";if(o.dhcp&&(!was||!h.lease))nlQuiet(()=>nlRenew(W,id))}else h.lease=null;return "Settings applied."},
  plug(W,k,on){const l=nlCab(W,k);l.out=!on;return on?"Cable plugged in.":"Cable unplugged."},
  cable(W,k,what,v){const l=nlCab(W,k);if(what==="replace"){l.cable="ok";if(l.optic)l.optic.rx=-6.4;return l.optic?"New fibre patch leads fitted.":"New cable fitted."}if(what==="clean"){l.optic.rx=-6.4;return "Connectors inspected and cleaned."}if(what==="swap"){l.optic.swap=!l.optic.swap;return "TX and RX strands swapped at one end."}if(what==="optic"){const [side,t]=v;l.optic[side]=t;return `Optic replaced with a 1000Base${t}.`}},
@@ -10302,7 +10315,7 @@ const NL_ACT={/* each returns what the technician sees */
  scope(W,id,name,o){const s=W.devs[id].dhcp.find(x=>x.name===name);for(const k of ["from","to","gw"])if(o[k]!=null&&!nlIsIp(o[k]))return "% "+o[k]+" isn't a valid address";for(const k of ["from","to"])if(o[k]!=null&&!nlSame(o[k],s.net,s.mask))return `% ${o[k]} is outside ${s.net}/${clMaskLen(s.mask)}`;const n=Object.assign({},s,o);if(clIp(n.to)<clIp(n.from))return "% The range ends before it starts";
   Object.assign(s,nlClone(o));return "Scope saved. PCs pick up changes the next time they renew."},
  purge(W,id,name){const s=W.devs[id].dhcp.find(x=>x.name===name),n=Math.floor((s.used||0)*.6);s.used=(s.used||0)-n;return `Removed ${n} leases of devices that left days ago.`},
- rec(W,id,name,ip){const z=W.devs[id].zone;name=String(name).toLowerCase().replace(/\.corp\.local$/,"");if(!/^[a-z0-9-]+$/.test(name))return "% Use letters, digits and hyphens for the name";if(ip==null){delete z[name];return `Record ${name} deleted.`}if(!nlIsIp(ip))return "% "+ip+" isn't a valid address";z[name]=ip;return `A record ${name}.corp.local → ${ip} saved.`},
+ rec(W,id,name,ip){const z=W.devs[id].zone;name=String(name).toLowerCase().replace(/\.corp\.local$/,"");if(!/^[a-z0-9-]+$/.test(name))return "% Use letters, digits and hyphens for the name";if(ip==null){delete z[name];return `Record ${name} deleted.`}if(!nlIsIp(ip))return "% "+ip+" isn't a valid address";z[name]=ip;return `Saved: ${name}.corp.local has the address ${ip}.`},
  fwd(W,id,list){list=list.filter(Boolean);if(list.some(x=>!nlIsIp(x)))return "% That isn't a valid address";W.devs[id].fwd=list;return "Forwarder saved."},
  svc(W,id,u,on){NETBOX.service(W,id,u,on);return `${u} ${on?"started":"stopped"}.`},
  time(W,id,o){const h=W.devs[id];if(o.src&&!nlIsIp(o.src))return "% Use the server's IP address";Object.assign(h.time,o);if(h.svc.chrony&&o.on!=null)h.svc.chrony.on=o.on;return "Time settings saved."},
@@ -10319,7 +10332,7 @@ function nlDo(W,step){/* run one step: [device, line, line…] on a console, or 
   if(step[0][0]==="@"){const out=NL_ACT[step[0].slice(1)](W,...step.slice(1));nlSettle(W);return out}
   const s={mode:"priv"};return step.slice(1).map(l=>{const o=nlRunOn(W,step[0],s,l);nlSettle(W);return o}).filter(Boolean).join("\n")}
 function nlCabTest(W,k){/* what a cable tester or a light meter shows on one link */
-  const l=nlCab(W,k),[[a,ai],[b,bi]]=nlEnds(l),nm=(id,p)=>nlName(W,id)+(/^Gi/.test(p)?" "+p:""),L=[`${nm(a,ai)} ↔ ${nm(b,bi)}`];if(l.air)return L.concat([`Wi-Fi link, signal ${l.air.sig}%`]).join("\n");
+  const l=nlCab(W,k),[[a,ai],[b,bi]]=nlEnds(l),nm=(id,p)=>nlName(W,id)+(/^Gi/.test(p)?" "+p:""),L=[`${nm(a,ai)} to ${nm(b,bi)}`];if(l.air)return L.concat([`Wi-Fi link, signal ${l.air.sig}%`]).join("\n");
   if(l.out)return L.concat(["The cable is unplugged at one end."]).join("\n");if(l.mid)L.push("There is a small desk switch spliced into this cable.");
   if(l.optic){const o=l.optic;return L.concat([`Optics fitted: ${nlName(W,a)} 1000Base${o.a}, ${nlName(W,b)} 1000Base${o.b}`,`Strands: ${o.swap?"TX goes to TX and RX goes to RX":"TX goes to RX at both ends (correct)"}`,`Light level at the receiver: ${o.swap?"none":o.rx.toFixed(1)+" dBm"}`,o.a!==o.b?"FAIL: the two optics use different wavelengths":o.swap?"FAIL: no light reaches either receiver":o.rx<-20?"FAIL: too much loss. Dirty connector, tight bend or bad splice":"PASS"]).join("\n")}
   const n=23,at=9+(k.length%5),row=(p,t)=>`  pair ${p}  ${t}`,ok=`OK, ${n} m`;const T={ok:[ok,ok,ok,ok,"PASS"],cut:Array(4).fill(`OPEN at ${at} m`).concat("FAIL: broken cable"),pair:[ok,ok,`OPEN at ${at} m`,ok,"FAIL: one broken pair. Gigabit needs all four pairs, 100 Mb/s needs two"],bad:[ok,"crosstalk (NEXT) over the limit",ok,"crosstalk (NEXT) over the limit","FAIL: links up, but corrupts frames"],loose:[ok,`OK, then OPEN when the plug is moved`,ok,ok,"FAIL: the plug doesn't hold in the jack"]}[l.cable];
@@ -10418,69 +10431,135 @@ function nlMake(tid,fid){/* build a broken network. {W: broken, H: healthy refer
 const nlTellOut=(W,x)=>x[1]==="@cable"?nlCabTest(W,x[0]+":eth0"):nlRunOn(W,x[0],{mode:"priv"},x[1]);
 const nlHit=(re,o)=>typeof re==="function"?!!re(o):re.test(o);
 /* ---------- reading help: how to read each command's output, quick commands, and a book of configuration snippets ---------- */
+/* what to look for in the answer. The last value says where a row counts: Windows, Linux or Cisco; without one it counts everywhere. The first row that fits wins */
 const NL_TIPS=[
- [/^ipconfig \/?all/,"Read four lines: <b>IPv4 Address</b> (169.254 = no DHCP answer), <b>Default Gateway</b> (must be in the same subnet), <b>DHCP Enabled / DHCP Server</b> (who gave the address) and <b>DNS Servers</b>."],
- [/^ipconfig \/?renew/,"Asks the DHCP server for a fresh lease. <i>Unable to contact your DHCP server</i> means nobody answered in this PC's VLAN."],
- [/^ipconfig/,"The short version. Add <code>/all</code> to see who gave the address and which DNS servers are used."],
+ [/^ipconfig \/?rel/,"Gives the address back to the DHCP server. The PC has no address until you type <code>ipconfig /renew</code>.","w"],
+ [/^ipconfig \/?flush/,"Forgets the names this PC remembered, wrong answers included. Useful right after a DNS record was corrected.","w"],
+ [/^ipconfig \/?disp/,"The names this PC remembers right now. Lines from the hosts file are always in this list.","w"],
+ [/^(netstat .*-\w*r|route print)/,"The 0.0.0.0 line is the default gateway. <i>On-link</i> means the PC delivers directly, without a router.","w"],
+ [/^netstat .*-\w*b/,"Names the program behind each connection. File sharing runs inside Windows itself, so it shows no program name. Look at the far end and at port 445 instead.","w"],
+ [/^netstat .*-\w*e/,"Bytes this PC has sent and received, with errors and discards. Run it twice: the difference is what's going on now.","w"],
+ [/^netstat/,"One line per connection: this PC, the far end and the state. <b>LISTENING</b>: a program waits for callers. <b>ESTABLISHED</b>: connected. <b>SYN_SENT</b>: called, but nobody answered yet.","w"],
+ [/^(tasklist|get-process|gps|ps)\b/,"The programs that are running, each with its process ID (PID). <code>netstat -ano</code> shows the same PID beside each connection.","w"],
+ [/^(schtasks|get-scheduledtask)/,"Programs that Windows starts by itself, and when it does so next.","w"],
+ [/^(sc|net start|get-service)\b/,"Programs that run in the background without a window. <b>Running</b> is good, and <b>Stopped</b> is only a problem if something needs that service.","w"],
+ [/^(taskkill|stop-process|kill)\b/,"Ends a program at once, without saving. If it comes back by itself, a service or a scheduled task starts it again.","w"],
+ [/^(net use|get-smbmapping|new-smbmapping)/,"<b>Error 53</b>: the server's name or its TCP port 445 couldn't be reached. <b>Error 5</b>: reached, but you have no permission. <b>Error 1398</b>: the two clocks differ by more than five minutes.","w"],
+ [/^netsh .*(show|sh)\b/,"What is stored for each network card: automatic (DHCP) or typed by hand, with its addresses and DNS servers.","w"],
+ [/^(netsh .*(set|add|delete)\b|new-netipaddress|set-netipinterface|set-dnsclient|remove-netipaddress|remove-netroute)/,"This changes the PC's settings at once, just like the settings window. Check the result with <code>ipconfig /all</code>.","w"],
+ [/^get-netadapteradv/,"The driver's settings. <b>Speed &amp; Duplex</b> has to fit the switch port: automatic on both ends, or the same fixed value on both. <b>Jumbo Packet</b> is the largest frame this card sends.","w"],
+ [/^set-netadapteradv/,"Changes a driver setting. The link drops for a moment while the card starts again.","w"],
+ [/^(get-netipconfiguration|gip|get-netipaddress|get-dnsclientserver)/,"The same facts as <code>ipconfig /all</code>, one object per card: address, gateway and DNS servers.","w"],
+ [/^resolve-dnsname/,"Unlike nslookup, this uses the hosts file and the remembered names too, just as a browser does. If the two disagree, look in the hosts file and the cache.","w"],
+ [/^(date|time|get-date|tzutil)\b/,"If the clock is more than five minutes off, sign-in to shares fails, and certificates look expired or not valid yet. <code>w32tm /query /status</code> shows where the time comes from.","w"],
+ [/^(type|more|cat|gc|get-content|notepad|edit) .*hosts/,"Windows reads this file before it asks any DNS server. One line here beats every DNS record, and only an administrator can change it.","w"],
+ [/^(start|explorer|dir|ls|get-childitem|pushd|cd) .*\\\\/,"Opens the share the way a user would. If it fails, try <code>nslookup</code>, <code>ping</code> and <code>tnc fileserver -Port 445</code> to see which step breaks.","w"],
+ [/^pathping/,"First the route, then the loss at every router. Loss that starts at one router and goes on to the end is real. Loss at a single router in the middle usually isn't.","w"],
+ [/^ipconfig \/?all/,"Read four lines: <b>IPv4 Address</b> (169.254 = no DHCP answer), <b>Default Gateway</b> (must be in the same subnet), <b>DHCP Enabled / DHCP Server</b> (who gave the address) and <b>DNS Servers</b>.","w"],
+ [/^ipconfig \/?renew/,"Asks the DHCP server for a fresh lease. <i>Unable to contact your DHCP server</i> means nobody answered in this PC's VLAN.","w"],
+ [/^ipconfig/,"The short version. Add <code>/all</code> to see who gave the address and which DNS servers are used.","w"],
+ [/^net view/,"Error 53 means the name or the server on TCP 445 couldn't be reached. Try <code>nslookup</code>, <code>ping</code> and <code>tnc fileserver -Port 445</code> to see which.","w"],
+ [/^get-netadapter/,"<b>Disabled</b> = switched off in software. <b>Disconnected</b> = on, but no signal from the cable. LinkSpeed shows what was negotiated.","w"],
+ [/^(get-winevent|eventvwr)/,"What Windows wrote down by itself in the last hour: address conflicts, lost links, DHCP and DNS failures.","w"],
+ [/^w32tm/,"Source shows where the time comes from. <i>Local CMOS Clock</i> or stratum 0 means the PC isn't synchronizing with anybody.","w"],
+ [/^mtr/,"Traceroute and ping in one: loss and delay per router. Loss that starts at one router and goes on to the end is real. Loss at a single router in the middle usually isn't.","l"],
+ [/^ethtool/,"The card's view of the cable: speed, duplex, whether it negotiates, and <b>Link detected</b>. Compare it with <code>show interfaces status</code> on the switch.","l"],
+ [/^(cat|less|more) .*netplan/,"The server's own settings: <code>addresses</code> with the prefix length, the default route and the DNS servers. In this file the indentation counts.","l"],
+ [/^ip l/,"<b>state UP</b>: the card has a signal. <b>NO-CARRIER</b>: it's switched on, but no signal comes through the cable. <b>state DOWN</b> without NO-CARRIER: switched off in software.","l"],
+ [/^ip -s/,"RX is what came in, TX what went out, with errors and drops for each.","l"],
+ [/^ip n/,"The server's ARP table. <b>REACHABLE</b> and <b>STALE</b> are fine. <b>FAILED</b> or <b>INCOMPLETE</b> means nobody answered.","l"],
+ [/^ip (route|r) (add|del|replace)|^ip (address|addr|a) (add|del)/,"Works at once, but it's gone after a restart. The lasting settings are in <code>/etc/netplan</code>.","l"],
+ [/^rndc/,"Talks to the DNS server while it runs. <code>rndc reload</code> reads the zone files again, <code>rndc flush</code> forgets remembered answers.","l"],
+ [/^(dhcpd -t|named-check)/,"Checks the file without touching the running service. Do this after every edit, before the restart.","l"],
+ [/^netplan/,"The server's address settings are in <code>/etc/netplan</code>. <code>netplan try</code> takes the change back by itself unless you confirm it, so you can't lock yourself out.","l"],
+ [/^nmap/,"<b>open</b>: a service answers. <b>closed</b>: the computer is there, but nothing listens. <b>filtered</b>: something on the way drops the question.","l"],
+ [/^(nano|vi|vim) /,"Ctrl+O and Enter save, Ctrl+X leaves. A service reads its file when it starts, so check the file and then restart the service.","l"],
+ [/^(cat|less|more|grep .*) .*\/hosts/,"This file is read before any DNS server is asked. One line here beats every DNS record.","l"],
+ [/^(cat|less|more) .*(zone|db\.)/,"One record per line: name, type and value. The <b>SOA</b> serial goes up with every change.","l"],
+ [/^(cat|less|more) .*named/,"<code>forwarders</code> are the servers this one asks for names it doesn't know itself.","l"],
+ [/^(timedatectl|date|hwclock)\b/,"<b>System clock synchronized: yes</b> means the time comes from a server. If it says no, look at <code>chronyc sources</code>.","l"],
+ [/^systemctl (restart|reload|start|enable)/,"No answer is good news here. Look at the result with <code>systemctl status</code>, and at the log with <code>journalctl -u</code>.","l"],
+ [/^smbstatus/,"Who is connected to this file server right now, and from which address.","l"],
+ [/^(netstat|lsof)/,"Which programs listen on which ports, and who is connected.","l"],
+ [/^ip r/,"The default line is the gateway. Without it, or with a wrong one, the server can't answer clients on other networks.","l"],
+ [/^ip a/,"Address with prefix length: /24 is 255.255.255.0. state UP and LOWER_UP mean the link is there.","l"],
+ [/^systemctl/,"<b>active (running)</b> or <b>inactive (dead)</b>. The lines below are the newest log entries.","l"],
+ [/^journalctl/,"The service's own log. For DHCP: DISCOVER, OFFER, REQUEST, ACK is one healthy lease. Where the sequence stops, the problem starts.","l"],
+ [/^dhcpd-pools/,"cur of max shows how full each range is. 100% means new devices get nothing.","l"],
+ [/^cat .*dhcpd/,"One block per subnet: the range, <code>option routers</code> (gateway) and <code>option domain-name-servers</code> (DNS) that clients receive.","l"],
+ [/^ufw/,"Which ports the server itself accepts, and from where. Anything not listed is dropped.","l"],
+ [/^chronyc tr/,"<b>Reference ID</b> names the server this one follows. <b>Leap status: Not synchronised</b> means it follows nobody.","l"],
+ [/^chronyc/,"<b>^*</b> marks the source in use. <b>^?</b> means no answer; Reach 0 confirms it.","l"],
+ [/^tcpdump/,"What really arrives at this server's network card. A request without a reply: look here. No request at all: look on the way.","l"],
+ [/^ss\b/,"Which services listen on which ports. If the port isn't listed, connections are refused.","l"],
+ [/^ping/,"<b>!</b> is a reply. <b>.</b> means nothing came back in time, and <b>U</b> means a router said it knows no way. Add <code>source gi0/0</code> to test from another network.","c"],
+ [/^(copy r\S* s\S*|wr\b|write)/,"Until you do this, your changes only live in memory, and a restart would undo them.","c"],
+ [/^clear (counters|int|ip int)/,"The counters start again at 0, so you only see new errors. Give it some traffic, then look again.","c"],
+ [/^clear (ip )?arp|^clear mac/,"The device forgets what it learned and learns it again from the next packets.","c"],
+ [/^clear port-s/,"Only the learned address is forgotten. An err-disabled port also needs <code>shutdown</code> and <code>no shutdown</code>.","c"],
+ [/^clear ip nat/,"Ends the current translations. New connections make new ones with the settings as they are now.","c"],
+ [/^(un|no )?debug/,"Debugging prints every event as it happens, and on a busy device that can use up the processor. <code>undebug all</code> turns it off.","c"],
+ [/^test cab/,"Sends a pulse down each wire pair and times the echo. The results are in <code>show cable-diagnostics tdr interface gi0/X</code>.","c"],
+ [/^sh\S* cab/,"Four wire pairs, A to D. <b>Normal</b> is good. <b>Open</b>: the wire ends there. <b>Short</b>: two wires touch. The length says how far along the cable it is.","c"],
+ [/^sh\S* mon/,"Port mirroring (SPAN): a copy of one port's traffic goes to another port, where a laptop with a packet analyzer listens.","c"],
+ [/^sh\S* err\S* (rec|det)/,"Which protections turn a port back on by themselves, and after how long. If the reason is still there, the port goes straight down again.","c"],
+ [/^sh\S* int\S* (\S+ )?swi/,"How the port is set up. <b>Administrative</b> is what someone typed, <b>operational</b> is what it does. Check the mode, the access VLAN and the native VLAN.","c"],
+ [/^sh\S* port-s\S* int/,"<b>Secure-up</b> is healthy. <b>Secure-shutdown</b> means a violation. <i>Last Source Address</i> is the device that caused it.","c"],
+ [/^sh\S* port-s/,"One line per protected port: how many addresses it accepts, how many it knows and how often someone broke the rule. For a port with violations, look at <code>show port-security interface gi0/X</code>.","c"],
+ [/^sh\S* span\S* s/,"Which VLANs this switch is the root for, and how many ports are blocked in each VLAN.","c"],
+ [/^sh\S* ip dh\S* sn\S* b/,"Which address the trusted server gave to which port. A device that isn't listed has a typed-in address or got it from somewhere else.","c"],
+ [/^sh\S* (ntp|clo\S*)( |$)/,"Log messages are only useful with the right time. <b>Unsynchronized</b> means the device trusts nobody else's clock yet.","c"],
+ [/^sh\S* (stand|vrrp|hsrp)/,"The <b>active</b> router answers for the shared gateway address. The <b>standby</b> one takes over when it stops hearing from it.","c"],
+ [/^sh\S* (sys\S* )?mtu/,"The largest frame this switch passes on. For jumbo frames, every device on the way needs the bigger value. One small link in the middle is enough to lose them.","c"],
+ [/^sh\S* eth/,"<b>SU</b> after the group: the bundle works. After each port: <b>(P)</b> it takes part, <b>(I)</b> it works alone, <b>(s)</b> it waits because the two ends don't agree, <b>(D)</b> no link.","c"],
+ [/^sh\S* start/,"The configuration that was saved and will be used after a restart. If it differs from <code>show running-config</code>, someone forgot to save.","c"],
+ [/^sh\S* ver/,"Model, software version, how long it has been running and why it last restarted.","c"],
+ [/^sh\S* (users|ssh)|^who$/,"Who is signed in to this device right now, and from which address.","c"],
+ [/^sh\S* int\S* status err/,"Only ports that a protection shut down, with the reason. Remove the reason first, then <code>shutdown</code> / <code>no shutdown</code>.","c"],
+ [/^sh\S* int\S* (\S+ )?sta/,"<b>connected</b>: link is up. <b>notconnect</b>: on, but no signal. <b>disabled</b>: someone typed shutdown. <b>err-disabled</b>: a protection shut it. <b>a-</b> before duplex or speed means negotiated, without it someone typed it in.","c"],
+ [/^sh\S* int\S* (\S+ )?trans/,"Rx Power is the light that arrives. Around -5 to -15 dBm is comfortable, below about -19 is too weak for LX, and -40 means darkness.","c"],
+ [/^sh\S* int\S* (\S+ )?tr\S*$/,"Three lists per trunk: allowed, allowed <b>and</b> existing on this switch, and really forwarding. A VLAN must be in the last one, at both ends.","c"],
+ [/^sh\S* int\S* (\S+ )?cou/,"One line per port. FCS errors = damaged frames. Late collisions = duplex mismatch. Giants = frames bigger than the port's MTU.","c"],
+ [/^sh\S* int\S* (\S+ )?des/,"Port, state and the note someone left on it.","c"],
+ [/^sh\S* int\S*/,"Top line: state. Then duplex and speed, <b>txload/rxload</b> (out of 255) and the counters. CRC = damaged frames, late collision = duplex mismatch, giants = too big for the MTU.","c"],
+ [/^sh\S* vl\S*/,"Which access ports belong to which VLAN. Trunks aren't listed here, and neither are ports whose VLAN doesn't exist.","c"],
+ [/^sh\S* mac/,"Which device is behind which port. Several addresses on one port: a trunk, a small switch or an access point. The same address jumping between ports: a loop.","c"],
+ [/^sh\S* (ip )?arp(?! ins)/,"The router's view of who is on each network. The age column of an entry that keeps changing its MAC stays near 0.","c"],
+ [/^sh\S* ip int\S* b/,"<b>administratively down</b>: shutdown. <b>down/down</b>: no signal. <b>up/down</b>: signal, but the two ends don't agree. up/up: layers 1 and 2 are fine; check the address too.","c"],
+ [/^sh\S* ip int/,"Look for the <b>Helper address</b> (DHCP relay) and the <b>access lists</b> applied in each direction.","c"],
+ [/^sh\S* ip ro/,"C = connected, S = static, O = learned by OSPF. The <b>Gateway of last resort</b> is the default route. If a network isn't listed and there's no default, packets for it are dropped.","c"],
+ [/^sh\S* (ip )?acc/,"Top to bottom, first match wins, and everything else is denied at the end. The counters show which line really catches the traffic: test, then look again.","c"],
+ [/^sh\S* ip nat st/,"NAT needs an outside interface, an inside interface and a mapping. If one says (none), nothing is translated.","c"],
+ [/^sh\S* ip nat tr/,"One line per connection: private address (inside local) and public address (inside global). Empty while people browse means NAT isn't working.","c"],
+ [/^sh\S* ip ospf nei/,"<b>FULL</b> means the two routers exchange routes. No line means no neighbor: compare area, timers and mask, and check for a passive interface.","c"],
+ [/^sh\S* ip ospf int/,"Which interfaces run OSPF, in which area, with which mask and timers. PASS means passive: no neighbors there.","c"],
+ [/^sh\S* ip pro/,"What this router announces (Routing for Networks) and where it stays silent (Passive Interfaces).","c"],
+ [/^sh\S* ip dh\S* sn/,"With snooping on, server replies are only accepted on ports marked <i>yes</i> under Trusted. That has to be the port towards the real server.","c"],
+ [/^sh\S* spa/,"One port per switch leads to the root (Root FWD). <b>Altn</b> or <b>Back BLK</b> is a blocked spare path, and that's healthy: it's the loop that didn't happen.","c"],
+ [/^sh\S* pow/,"First the budget: available, used, remaining. Then per port: <b>on</b>, <b>off</b> (nobody detected) or <b>power-deny</b> (refused). Max is what one port can give: 15.4 W for 802.3af, 30 W for 802.3at.","c"],
+ [/^sh\S* log/,"Messages in time order. The word in capitals after the second dash names the event, for example BLOCK_BPDUGUARD or DUPLEX_MISMATCH.","c"],
+ [/^sh\S* (cdp|lldp)/,"The network gear on the other end of each cable, with its port. Good for checking a diagram against reality.","c"],
+ [/^sh\S* proc/,"A switch near 100% usually isn't busy with work. It's drowning in broadcasts.","c"],
+ [/^sh\S* run/,"The configuration in use right now. Add <code>| include TEXT</code>, <code>| section TEXT</code> or <code>interface gi0/5</code> to see only a part.","c"],
+ [/^sh\S* wlan/,"Each SSID with its security and VLAN. <i>untagged</i> means its traffic lands in the switch port's native VLAN.","c"],
  [/^ping .*-f/,"<code>-f</code> forbids splitting the packet and <code>-l</code> sets its size. <i>Needs to be fragmented</i> comes from this PC or a router. <i>Timed out</i> at big sizes only means something on the way silently drops big frames."],
  [/^ping/,"<b>Destination host unreachable</b> from your own address: nobody answered ARP. From a router: it knows no way on. <b>Request timed out</b>: sent, but nothing came back. Some replies missing: errors, a duplex mismatch, a loop or two devices with one address."],
  [/^(tracert|traceroute)/,"Each line is one router on the way. The last line that answers is the last place that works, so look at that router and the link after it. Stars alone don't prove a fault: some routers simply don't reply."],
  [/^nslookup/,"First the server you asked, then its answer. <b>Non-existent domain</b>: the server is sure there's no such name. <b>Server failed</b>: it couldn't find out. <b>Timed out</b>: it never heard you. nslookup skips the hosts file."],
  [/^dig/,"Look at <b>status</b>: NOERROR with an ANSWER is good, NXDOMAIN means the name doesn't exist, SERVFAIL means the server couldn't get an answer from its forwarder."],
  [/^arp/,"IP address to MAC address, for devices on this network only. No line for the gateway means it never answered. To find a device, take its MAC to the switch: <code>show mac address-table address …</code>"],
- [/^route print/,"The 0.0.0.0 line is the default gateway. <i>On-link</i> means the PC delivers directly, without a router."],
  [/^(tnc|test-netconnection|nc)/,"Tests one TCP port. Ping works and the port doesn't: the network is fine, and the service or a filter is the problem. Refused quickly = nothing listens. Timed out = something drops it."],
- [/^(browse|curl)/,"<b>NAME_NOT_RESOLVED</b>: DNS. <b>TIMED_OUT</b>: packets are lost or filtered. <b>REFUSED</b>: the server is there, the port is closed. <b>CERT_DATE</b>: a clock is wrong."],
- [/^net view/,"Error 53 means the name or the server on TCP 445 couldn't be reached. Try <code>nslookup</code>, <code>ping</code> and <code>tnc fileserver -Port 445</code> to see which."],
- [/^get-netadapter/,"<b>Disabled</b> = switched off in software. <b>Disconnected</b> = on, but no signal from the cable. LinkSpeed shows what was negotiated."],
- [/^(get-winevent|eventvwr)/,"What Windows wrote down by itself in the last hour: address conflicts, lost links, DHCP and DNS failures."],
- [/^w32tm/,"Source shows where the time comes from. <i>Local CMOS Clock</i> or stratum 0 means the PC isn't synchronizing with anybody."],
- [/^sh\S* int\S* status err/,"Only ports that a protection shut down, with the reason. Remove the reason first, then <code>shutdown</code> / <code>no shutdown</code>."],
- [/^sh\S* int\S* status/,"<b>connected</b>: link is up. <b>notconnect</b>: on, but no signal. <b>disabled</b>: someone typed shutdown. <b>err-disabled</b>: a protection shut it. <b>a-</b> before duplex or speed means negotiated, without it someone typed it in."],
- [/^sh\S* int\S* tr\S*$/,"Three lists per trunk: allowed, allowed <b>and</b> existing on this switch, and really forwarding. A VLAN must be in the last one, at both ends."],
- [/^sh\S* int\S* (trans|\S+ trans)/,"Rx Power is the light that arrives. Around -5 to -15 dBm is comfortable, below about -19 is too weak for LX, and -40 means darkness."],
- [/^sh\S* int\S* (count|cou)/,"One line per port. FCS errors = damaged frames. Late collisions = duplex mismatch. Giants = frames bigger than the port's MTU."],
- [/^sh\S* int\S* des/,"Port, state and the note someone left on it."],
- [/^sh\S* int\S*/,"Top line: state. Then duplex and speed, <b>txload/rxload</b> (out of 255) and the counters. CRC = damaged frames, late collision = duplex mismatch, giants = too big for the MTU."],
- [/^sh\S* vl\S*/,"Which access ports belong to which VLAN. Trunks aren't listed here, and neither are ports whose VLAN doesn't exist."],
- [/^sh\S* mac/,"Which device is behind which port. Several addresses on one port: a trunk, a small switch or an access point. The same address jumping between ports: a loop."],
- [/^sh\S* port-s\S* int/,"<b>Secure-up</b> is healthy. <b>Secure-shutdown</b> means a violation. <i>Last Source Address</i> is the device that caused it."],
- [/^sh\S* (ip )?arp/,"The router's view of who is on each network. The age column of an entry that keeps changing its MAC stays near 0."],
- [/^sh\S* ip int\S* b/,"<b>administratively down</b>: shutdown. <b>down/down</b>: no signal. <b>up/down</b>: signal, but the two ends don't agree. up/up: layers 1 and 2 are fine; check the address too."],
- [/^sh\S* ip int/,"Look for the <b>Helper address</b> (DHCP relay) and the <b>access lists</b> applied in each direction."],
- [/^sh\S* ip ro/,"C = connected, S = static, O = learned by OSPF. The <b>Gateway of last resort</b> is the default route. If a network isn't listed and there's no default, packets for it are dropped."],
- [/^sh\S* (ip )?acc/,"Top to bottom, first match wins, and everything else is denied at the end. The counters show which line really catches the traffic: test, then look again."],
- [/^sh\S* ip nat st/,"NAT needs an outside interface, an inside interface and a mapping. If one says (none), nothing is translated."],
- [/^sh\S* ip nat tr/,"One line per connection: private address (inside local) and public address (inside global). Empty while people browse means NAT isn't working."],
- [/^sh\S* ip ospf nei/,"<b>FULL</b> means the two routers exchange routes. No line means no neighbor: compare area, timers and mask, and check for a passive interface."],
- [/^sh\S* ip ospf int/,"Which interfaces run OSPF, in which area, with which mask and timers. PASS means passive: no neighbors there."],
- [/^sh\S* ip pro/,"What this router announces (Routing for Networks) and where it stays silent (Passive Interfaces)."],
- [/^sh\S* ip dh\S* sn/,"With snooping on, server replies are only accepted on ports marked <i>yes</i> under Trusted. That has to be the port towards the real server."],
- [/^sh\S* spa/,"One port per switch leads to the root (Root FWD). <b>Altn</b> or <b>Back BLK</b> is a blocked spare path, and that's healthy: it's the loop that didn't happen."],
- [/^sh\S* pow/,"First the budget: available, used, remaining. Then per port: <b>on</b>, <b>off</b> (nobody detected) or <b>power-deny</b> (refused). Max is what one port can give: 15.4 W for 802.3af, 30 W for 802.3at."],
- [/^sh\S* log/,"Messages in time order. The word in capitals after the second dash names the event, for example BLOCK_BPDUGUARD or DUPLEX_MISMATCH."],
- [/^sh\S* (cdp|lldp)/,"The network gear on the other end of each cable, with its port. Good for checking a diagram against reality."],
- [/^sh\S* proc/,"A switch near 100% usually isn't busy with work. It's drowning in broadcasts."],
- [/^sh\S* run/,"The configuration in use right now. Add <code>| include TEXT</code>, <code>| section TEXT</code> or <code>interface gi0/5</code> to see only a part."],
- [/^sh\S* wlan/,"Each SSID with its security and VLAN. <i>untagged</i> means its traffic lands in the switch port's native VLAN."],
- [/^ip r/,"The default line is the gateway. Without it, or with a wrong one, the server can't answer clients on other networks."],
- [/^ip a/,"Address with prefix length: /24 is 255.255.255.0. state UP and LOWER_UP mean the link is there."],
- [/^systemctl/,"<b>active (running)</b> or <b>inactive (dead)</b>. The lines below are the newest log entries."],
- [/^journalctl/,"The service's own log. For DHCP: DISCOVER, OFFER, REQUEST, ACK is one healthy lease. Where the sequence stops, the problem starts."],
- [/^dhcpd-pools/,"cur of max shows how full each range is. 100% means new devices get nothing."],
- [/^cat .*dhcpd/,"One block per subnet: the range, <code>option routers</code> (gateway) and <code>option domain-name-servers</code> (DNS) that clients receive."],
- [/^ufw/,"Which ports the server itself accepts, and from where. Anything not listed is dropped."],
- [/^chronyc/,"<b>^*</b> marks the source in use. <b>^?</b> means no answer; Reach 0 confirms it."],
- [/^tcpdump/,"What really arrives at this server's network card. A request without a reply: look here. No request at all: look on the way."],
- [/^ss/,"Which services listen on which ports. If the port isn't listed, connections are refused."]
+ [/^curl/,"<b>Could not resolve host</b>: DNS. <b>Timed out</b>: packets are lost or filtered. <b>Connection refused</b>: the server is there, but nothing listens on that port. <b>Certificate problem</b>: the certificate or a clock is wrong."],
+ [/^(ssh|telnet)/,"Signs in to another device. <b>Refused</b>: it's there, but doesn't offer this service. <b>Timed out</b>: something on the way drops the packets. SSH is encrypted, Telnet sends passwords as plain text."],
+ [/^(browse|start http)/,"<b>NAME_NOT_RESOLVED</b>: DNS. <b>TIMED_OUT</b>: packets are lost or filtered. <b>REFUSED</b>: the server is there, the port is closed. <b>CERT_DATE</b>: a clock is wrong."]
 ];
-const nlTip=c=>{const x=String(c).trim().toLowerCase().replace(/^do /,"").replace(/^sudo /,"").replace(/\s+/g," "),t=NL_TIPS.find(([re])=>re.test(x));return t?t[1]:""};
+const nlTip=(c,d)=>{const k=!d?"":d.kind==="ios"?"c":d.os==="win"?"w":d.os==="linux"?"l":"x",x=String(c).trim().toLowerCase().replace(/^do /,"").replace(/^sudo /,"").replace(/\s+/g," "),t=NL_TIPS.find(([re,,on])=>(!on||!k||on===k)&&re.test(x));return t?t[1]:""};
 const NL_QUICK={
- pc:["ipconfig /all","ping 192.168.10.1","ping 8.8.8.8","nslookup www.example.com","browse https://www.example.com","net view \\\\fileserver","tracert 8.8.8.8","arp -a","tnc fileserver -Port 445","Get-WinEvent","Get-NetAdapter","ipconfig /renew","help"],
- sw:["show interfaces status","show vlan brief","show interfaces trunk","show mac address-table","show logging","show interfaces counters errors","show port-security","show spanning-tree","show power inline","show running-config"],
+ pc:["ipconfig /all","ping 192.168.10.1","ping 8.8.8.8","nslookup www.example.com","browse https://www.example.com","net view \\\\fileserver","tracert 8.8.8.8","arp -a","tnc fileserver -Port 445","Get-WinEvent","Get-NetAdapter","netstat -b","ipconfig /renew","help"],
+ sw:["show interfaces status","show vlan brief","show interfaces trunk","show mac address-table","show logging","show interfaces counters errors","show cdp neighbors","show port-security","show spanning-tree","show power inline","show running-config"],
  rt:["show ip interface brief","show ip route","show access-lists","show ip nat statistics","show logging","show arp","ping 8.8.8.8","traceroute 8.8.8.8","show ip protocols","show running-config"],
- SRV1:["ip address","ip route","systemctl status named","journalctl -u named","journalctl -u isc-dhcp-server","dhcpd-pools","cat /etc/dhcp/dhcpd.conf","cat /etc/bind/db.corp.local","dig www.example.com","chronyc sources","tcpdump port 67","help"],
- FS1:["ip address","ip route","systemctl status smbd","ss -tulpn","ufw status","ping 192.168.10.1","timedatectl","help"],
+ SRV1:["ip address","ip route","systemctl status named","journalctl -u named","journalctl -u isc-dhcp-server","dhcpd-pools","cat /etc/dhcp/dhcpd.conf","cat /etc/bind/db.corp.local","dig www.example.com","chronyc sources","tcpdump port 67","ethtool eth0","help"],
+ FS1:["ip address","ip route","systemctl status smbd","ss -tulpn","ufw status","ping 192.168.10.1","ethtool eth0","timedatectl","help"],
  ap:["show wlan summary","show client summary","show interface"]
 };
 const NL_BOOK={
@@ -10489,14 +10568,14 @@ const NL_BOOK={
 };
 function nlDocs(H,t){/* the network documentation: how it should be, taken from the healthy network */
   const R=[],o=t.opt||{},s=H.devs.SRV1,V={"192.168.10.0":["10 STAFF","R1 "+(H.topo==="floors"?"Gi0/0.10":"Gi0/0")],"192.168.20.0":["20 SALES","R1 Gi0/0.20"],"192.168.30.0":["30 GUEST","R1 Gi0/0.30"],"192.168.50.0":["50 BRANCH","R2 Gi0/0"]};
-  for(const x of s.dhcp)R.push([`VLAN ${V[x.net][0]}`,`${x.net}/24 · gateway ${x.gw} (${V[x.net][1]}) · DHCP ${x.from} to .${x.to.split(".")[3]}`]);
-  R.push(["SRV1",`192.168.10.5 · DHCP for every VLAN, DNS (asks 8.8.8.8), time (asks 198.51.100.123)`],["FS1","192.168.10.20 · \\\\fileserver and https://intranet.corp.local"]);if(H.devs.PRN1)R.push(["PRN1","192.168.10.40, static"]);if(H.devs.AP1)R.push(["AP1","192.168.10.30 · Guest SSID → VLAN 30, Staff SSID → untagged (VLAN 10)"]);
-  R.push(["Internet","R1 Gi0/1 203.0.113.2/30 · provider 203.0.113.1 · NAT for 192.168.0.0/16"]);if(H.devs.R2)R.push(["WAN","R1 Gi0/2 10.0.12.1/30 ↔ R2 Gi0/2 10.0.12.2/30 · OSPF 1, area 0, default timers · internet goes through R1"]);
+  for(const x of s.dhcp)R.push([`VLAN ${V[x.net][0]}`,`${x.net}/24, gateway ${x.gw} (${V[x.net][1]}), DHCP from ${x.from} to .${x.to.split(".")[3]}`]);
+  R.push(["SRV1","192.168.10.5. DHCP for every VLAN, DNS (asks 8.8.8.8) and time (asks 198.51.100.123)"],["FS1","192.168.10.20. File shares on \\\\fileserver, and https://intranet.corp.local"]);if(H.devs.PRN1)R.push(["PRN1","192.168.10.40, static"]);if(H.devs.AP1)R.push(["AP1","192.168.10.30. The Guest network is in VLAN 30. The Staff network goes out untagged, which is VLAN 10"]);
+  R.push(["Internet","R1 Gi0/1 has 203.0.113.2/30, the provider's end has 203.0.113.1. R1 does NAT for 192.168.0.0/16"]);if(H.devs.R2)R.push(["WAN","R1 Gi0/2 (10.0.12.1/30) to R2 Gi0/2 (10.0.12.2/30). OSPF 1, area 0, default timers. The branch goes to the internet through R1"]);
   if(H.devs.R1.acls["LAN-OUT"])R.push(["Rule","R1 lets out DNS, web (80 and 443), ping and time from the office. Everything else stays in."]);if(H.devs.R1.acls["GUEST-IN"])R.push(["Rule","Guests get DHCP, DNS and the internet. No access to 192.168.x.x."]);
-  R.push(["Desks","One PC per port, port security on, unused ports shut in VLAN 999"]);if(o.snoop)R.push(["Security","SW2 runs DHCP snooping for VLANs 20 and 30; the uplink is trusted"]);if(o.fiber)R.push(["Uplink","SW1 Gi0/12 ↔ SW2 Gi0/12, trunk, single-mode fiber with 1000BaseLX optics"]);else if(H.topo==="floors")R.push(["Uplink","SW1 Gi0/12 ↔ SW2 Gi0/12, trunk for VLANs 10, 20 and 30"]);
+  R.push(["Desks","One PC per port, port security on, unused ports shut in VLAN 999"]);if(o.snoop)R.push(["Security","SW2 runs DHCP snooping for VLANs 20 and 30; the uplink is trusted"]);if(o.fiber)R.push(["Uplink","SW1 Gi0/12 to SW2 Gi0/12, trunk, single-mode fiber with 1000BaseLX optics"]);else if(H.topo==="floors")R.push(["Uplink","SW1 Gi0/12 to SW2 Gi0/12, trunk for VLANs 10, 20 and 30"]);
   if(o.poe)R.push(["Power","SW2 supplies up to 370 W of PoE in total. The new AP-9120 needs 25.5 W (802.3at)."]);if(H.devs.SW1.mtu)R.push(["Jumbo","PC1 and FS1 use MTU 9000. SW1 is set up for 9198."]);
-  const P=id=>Object.keys(H.devs[id].ifs).filter(n=>/^Gi/.test(n)&&!H.devs[id].ifs[n].shut).map(n=>`${n} ${H.devs[id].ifs[n].desc}`).join(" · ");R.push(["SW1 ports",P("SW1")]);if(H.devs.SW2)R.push(["SW2 ports",P("SW2")]);
-  return `<dl class="nwdoc">${R.map(([a,b])=>`<dt>${a}</dt><dd>${tEsc(b)}</dd>`).join("")}</dl>`}
+  const P=id=>Object.keys(H.devs[id].ifs).filter(n=>/^Gi/.test(n)&&!H.devs[id].ifs[n].shut).map(n=>`${n}: ${H.devs[id].ifs[n].desc}`).join("\n");R.push(["SW1 ports",P("SW1")]);if(H.devs.SW2)R.push(["SW2 ports",P("SW2")]);
+  return `<dl class="nwdoc">${R.map(([a,b])=>`<dt>${a}</dt><dd>${tEsc(b).replace(/\n/g,"<br>")}</dd>`).join("")}</dl>`}
 /* ---------- the Network Lab's kit: what the shared ticket screens need to know about networks ---------- */
 Object.assign(NW_IC,{/* the usual network diagram symbols */
  router:'<circle cx="10" cy="10" r="7.6"/><path d="M10 9V5.2M8.4 6.6 10 5l1.6 1.6M10 11v3.8M8.4 13.4 10 15l1.6-1.6M4.8 10h3M6.3 8.5 7.8 10l-1.5 1.5M15.2 10h-3M13.7 8.5 12.2 10l1.5 1.5"/>',
@@ -10556,16 +10635,16 @@ function nlSetHtml(W,id){const h=W.devs[id];
   if(id==="FS1"){const P=[["tcp445","SMB, TCP 445"],["tcp80","HTTP, TCP 80"],["tcp443","HTTPS, TCP 443"]],nm={"":"open to everybody",local:"own subnet only",off:"blocked"},fw=k=>{const v=(h.fw||{})[k]||"";return Array.isArray(v)?"own":v};return nlSecs([addr,ad,svc,["fw","Firewall",h.ufw===false?"switched off":P.map(([k,l])=>l.split(",")[0]+" "+(nm[fw(k)]||"own rules")).join(", "),P.map(([k,l])=>nlF(l,`<select class="ans" onchange="nwChange('FS1: firewall ${k.slice(3)}',W=>nlDo(W,['@fw','FS1','${k}',this.value]))">${fw(k)==="own"?`<option value="own" selected disabled>own rules, see ufw status</option>`:""}${Object.entries(nm).map(([v,t])=>`<option value="${v}" ${fw(k)===v?"selected":""}>${t}</option>`).join("")}</select>`)).join("")],clock])}
   return nlSecs([addr,ad,svc].concat(h.dhcp.map(s=>["sc"+s.name,`DHCP scope ${s.name}`,`${s.on===false?"off, ":""}${s.from} to .${s.to.split(".")[3]}, gateway ${s.gw}, DNS ${[].concat(s.dns).join(" ")}`,`<p class="sub">Network ${s.net}/24. ${Math.min(nlSpan(s),(s.used||0)+Object.keys(s.leases||{}).length)} of ${nlSpan(s)} addresses in use.</p>${nlF("First address",nlInp("from",s.from))}${nlF("Last address",nlInp("to",s.to))}${nlF("Gateway given to clients",nlInp("sgw",s.gw))}${nlF("DNS given to clients",nlInp("sdns",[].concat(s.dns).join(" ")))}${nlF("Lease time in hours",nlInp("hrs",s.hours))}${nlF("Scope",nlPickOne("son",s.on===false?0:1,[[1,"On"],[0,"Off"]]))}
     <div class="row">${nlBtn("Save",act("DHCP scope "+s.name,`['@scope','${id}','${s.name}',{from:nlV('from'),to:nlV('to'),gw:nlV('sgw'),dns:nlV('sdns').split(/[ ,]+/).filter(Boolean),hours:+nlV('hrs')||${s.hours},on:nlV('son')==='1'}]`),false)}${nlBtn("Delete old leases",act("delete old leases in "+s.name,`['@purge','${id}','${s.name}']`))}</div>`]),
-    [["zone","DNS records",Object.keys(h.zone).join(", "),`${Object.entries(h.zone).map(([k,v])=>`<div class="nwli"><span class="mono">${k}.corp.local → ${v}</span>${nlBtn("Delete",act("delete the DNS record "+k,`['@rec','${id}','${k}',null]`))}</div>`).join("")}${nlF("Name",nlInp("rn","","fileserver"))}${nlF("Address",nlInp("rip","","192.168.10.x"))}<div class="row">${nlBtn("Save record",act("DNS record",`['@rec','${id}',nlV('rn'),nlV('rip')]`),false)}</div>`],
+    [["zone","DNS records",Object.keys(h.zone).join(", "),`${Object.entries(h.zone).map(([k,v])=>`<div class="nwli"><span class="mono">${k}.corp.local ${v}</span>${nlBtn("Delete",act("delete the DNS record "+k,`['@rec','${id}','${k}',null]`))}</div>`).join("")}${nlF("Name",nlInp("rn","","fileserver"))}${nlF("Address",nlInp("rip","","192.168.10.x"))}<div class="row">${nlBtn("Save record",act("DNS record",`['@rec','${id}',nlV('rn'),nlV('rip')]`),false)}</div>`],
      ["fwd","DNS forwarder",(h.fwd||[]).join(", ")||"none",`${nlF("Ask this server for internet names",nlInp("fwd",(h.fwd||[])[0]||""))}<div class="row">${nlBtn("Save",act("DNS forwarder",`['@fwd','${id}',[nlV('fwd')]]`),false)}</div>`],clock]))}
 function nlAddrForm(){const dhcp=nwEl("nf_dhcp")?nlV("dhcp")==="1":false,o={dhcp,dns:nlV("dns")?[nlV("dns")]:[]};if(!dhcp)Object.assign(o,{ip:nlV("ip"),mask:nlV("mask")||"255.255.255.0",gw:nlV("gw")});return o}
 function nlCabHtml(W,id){/* the cables of one device, each with its test and its repairs */
   const L=W.links.filter(l=>nlEnds(l).some(e=>e[0]===id)&&!nlEnds(l).some(e=>W.devs[e[0]].hidden)),ap=W.devs[id].watts?`<div class="nwli"><span>Power for ${W.devs[id].model||id}: ${W.devs[id].inj?"injector fitted":"from the switch"}</span>${nlBtn(W.devs[id].inj?"Take the injector out":"Fit a PoE injector",`nwChange('${id}: PoE injector',W=>nlDo(W,['@inj','${id}',${!W.devs[id].inj}]))`)}</div>`:"";
-  return nwResHtml()+L.map(l=>{const E=nlEnds(l),me=E[0][0]===id?0:1,k=me?l.b:l.a,o=E[1-me],p=E[me][1],up=nlUp(W,id,p),T=NL.cab[k],nm=nlFace(W,o[0]).a,at=/^Gi/.test(p)?p:"",go=(t,s)=>nlBtn(t,`nwChange('${tEsc((at||id)+" ↔ "+nm)}',W=>nlDo(W,${s}))`);
-    return `<div class="nwcab"><div class="nwli"><span><i class="nwled ${l.out||!up?"off":"up"}"></i><b>${at?at+" ↔ ":""}${tEsc(nm)}${/^Gi/.test(o[1])?" "+o[1]:""}</b> ${l.air?"Wi-Fi":l.optic?"fiber":"copper"}, ${l.out?"unplugged":up?"link up":"no link"}</span>${l.air?"":nlBtn(l.optic?"Light meter":"Test cable",`nlCabRun('${k}')`)}</div>
+  return nwResHtml()+L.map(l=>{const E=nlEnds(l),me=E[0][0]===id?0:1,k=me?l.b:l.a,o=E[1-me],p=E[me][1],up=nlUp(W,id,p),T=NL.cab[k],nm=nlFace(W,o[0]).a,at=/^Gi/.test(p)?p:"",go=(t,s)=>nlBtn(t,`nwChange('${tEsc("Cable from "+(at||nlName(W,id))+" to "+nm)}',W=>nlDo(W,${s}))`);
+    return `<div class="nwcab"><div class="nwli"><span><i class="nwled ${l.out||!up?"off":"up"}"></i><b>${at?at+" to ":""}${tEsc(nm)}${/^Gi/.test(o[1])?" "+o[1]:""}</b> ${l.air?"Wi-Fi":l.optic?"fiber":"copper"}, ${l.out?"unplugged":up?"link up":"no link"}</span>${l.air?"":nlBtn(l.optic?"Light meter":"Test cable",`nlCabRun('${k}')`)}</div>
     ${T?`<pre class="mono nwq">${tEsc(T)}</pre>`:""}${T||l.out?`<div class="row">${go(l.out?"Plug it in":"Unplug it",`['@plug','${k}',${!!l.out}]`)}${l.mid?go("Take the desk switch out",`['@mid','${k}']`):""}${l.optic?go("Clean the connectors",`['@cable','${k}','clean']`)+go("Swap TX and RX",`['@cable','${k}','swap']`)+[["a",E[0][0]],["b",E[1][0]]].map(([s,d])=>go(`${d}: fit a 1000Base${l.optic[s]==="LX"?"SX":"LX"} optic`,`['@cable','${k}','optic',['${s}','${l.optic[s]==="LX"?"SX":"LX"}']]`)).join(""):go("Fit a new cable",`['@cable','${k}','replace']`)}</div>`:""}</div>`}).join("")+ap}
 function nlCabRun(k){if(nwShut())return;const id=NL.sel;NL.n++;const o=nlCabTest(NL.W,k);NL.cab[k]=o;NL.res=null;const T=NL.f.tell;if(!NL.found&&T[1]==="@cable"&&nlCab(NL.W,T[0]+":eth0")===nlCab(NL.W,k)&&nlHit(T[2],o))NL.found=NL.changed?2:1;if(!NL.found&&(NL.f.see||[]).some(re=>re.test(o)))NL.found=NL.changed?2:1;nwKeep();nwLight();nwPut("nwpan",nwPanHtml());nwTouched()}
-const nlIspHtml=()=>`${nwResHtml()}<p class="sub">Your side ends at the cable into R1. Beyond it, all you can do is call.</p><div class="row">${nlBtn("📞 Call the provider","nwChange('Call to the provider',W=>nlDo(W,['@isp']))",false)}</div>`;
+const nlIspHtml=()=>`${nwResHtml()}<p class="sub">Your side ends at the cable into R1. Beyond it, all you can do is call.</p><div class="row">${nlBtn("Call the provider","nwChange('Call to the provider',W=>nlDo(W,['@isp']))",false)}</div>`;
 
 /* ----- the kit ----- */
 const NL_VOL=new Set(["now","rs","flip","hits","log","seen","lease","leases","down","busy","off","poeW","poeWhy","poeDraw","count","last","start","saved","hidden","name","macs"]);
@@ -10587,12 +10666,12 @@ NW_KITS.net={wide:true,notes:"Network notes: how it's supposed to be",mapName:"N
  tab:nlTab,open:(W,id,s)=>NETBOX.open(W,id,s),shut:()=>NETBOX.shut(),
  prompt:(W,id,s)=>nlTyped(W,id)?nlPrompt(W,id,s):"",exec:(W,id,s,l)=>nlRunOn(W,id,s,l),settle:nlSettle,
  help(W,id,s,v){const d=W.devs[id];if(d.kind!=="ios"||/^(ping|traceroute)\b/.test(v))return null;return nlRunOn(W,id,s,v+"?")},
- tip:(id,l)=>nlTip(l),sig:W=>JSON.stringify(W,(k,v)=>NL_VOL.has(k)?undefined:v),
+ tip:(id,l,N)=>nlTip(l,N.W.devs[id]),sig:W=>JSON.stringify(W,(k,v)=>NL_VOL.has(k)?undefined:v),
  saw(W,id,l,o,N){const f=N.f,T=f.tell;if((f.see||[]).some(re=>re.test(o)))return true;if(id!==T[0])return false;if(typeof T[2]!=="function")return T[2].test(o);
   const norm=x=>String(x).split("\n").map(y=>y.trim()).filter(Boolean),A=norm(o),B=norm(nlQuiet(()=>nlTellOut(nlClone(W),T)));
   if(!B.length){/* the proof is that a filter finds nothing */const key=x=>x.toLowerCase().split("|").slice(1).join("|").replace(/^\s*inc?\w*\s+/,"").trim();return !A.length&&key(l)!==""&&key(l)===key(T[1])}
   return A.length>1&&T[2](o)&&B.filter(x=>A.includes(x)).length>=B.length*.6},
- reveal(N,id,o){const r=N.W.devs.RTR;if(!r||!r.hidden)return;const seen=id==="SW2"&&(/Gi0\/7\s.*\sconnected\s/.test(o)||/c056\.27aa\.1302/i.test(o))||/c0[-:]?56[-.:]?27[-.:]?aa[-.:]?13[-.:]?02/i.test(o)&&/Gi0\/7/.test(o);if(seen){r.hidden=false;toast("📍 Something is plugged into SW2 Gi0/7 that isn't in the notes. It's on the map now.")}},
+ reveal(N,id,o){const r=N.W.devs.RTR;if(!r||!r.hidden)return;const seen=id==="SW2"&&(/Gi0\/7\s.*\sconnected\s/.test(o)||/c056\.27aa\.1302/i.test(o))||/c0[-:]?56[-.:]?27[-.:]?aa[-.:]?13[-.:]?02/i.test(o)&&/Gi0\/7/.test(o);if(seen){r.hidden=false;toast("Something is plugged into SW2 Gi0/7 that isn't in the notes. It's on the map now.")}},
  goals:(W,t)=>t.goal.map(g=>{const r=nlTry(W,g);return {who:nlOwn(W,g[1]),ok:r.ok,say:r.say,g}}),
  others(W,t){const me=t.who||t.goal[0][1],C=nlChecks(W).filter(c=>!/ after a restart: /.test(c.label)),out=[];for(const id in W.devs){const d=W.devs[id];if(id===me||!d.user)continue;const bad=C.filter(c=>c.k.startsWith(id+":")&&!c.ok);out.push([nlOwn(W,id)+(d.guest?" (guest Wi-Fi)":` (${d.name})`),bad.length?bad.map(c=>c.say).join(" "):"Everything works for me."])}return out},
  wait:W=>nlWait(W,5),
@@ -10603,7 +10682,7 @@ NW_KITS.net={wide:true,notes:"Network notes: how it's supposed to be",mapName:"N
  tellLine(W,T){let o;try{o=nlQuiet(()=>nlTellOut(nlClone(W),T))}catch(e){return ""}const m=T[4]&&T[4].exec(o);return m?m[0].trim():""},
  step:(W,s)=>nlDo(W,s),
  stepName(s,W){if(s[0][0]!=="@")return `${s[0]}: ${s.slice(1).filter(x=>!/^(configure terminal|end|exit)$/.test(x)).join(" / ")}`;const k=s[0].slice(1),nm=x=>W.devs[x]?nlFace(W,x).a:String(x).replace(/:eth0$/,"").replace(/^(\w+):/,(m,d)=>(W.devs[d]?nlFace(W,d).a:d)+" ");
-  return `${nm(s[1])}: ${({nic:"network settings corrected",plug:s[2]?"cable plugged in":"cable unplugged",cable:{replace:"new cable",clean:"connectors cleaned",swap:"fiber strands swapped",optic:"optic replaced"}[s[2]],mid:"desk switch taken out",scope:`DHCP scope ${s[2]} corrected`,purge:`old leases in ${s[2]} deleted`,rec:s[3]==null?`DNS record ${s[2]} deleted`:`DNS record ${s[2]} → ${s[3]}`,fwd:`forwarder set to ${s[2]}`,svc:`${s[2]} ${s[3]?"started":"stopped"}`,time:"time settings corrected",sync:"clock synchronized",hosts:`${s[2]} removed from the hosts file`,fw:"firewall rule corrected",job:s[2]?"program started":"program stopped",ssid:`SSID ${s[2]} corrected`,inj:s[2]?"PoE injector fitted":"PoE injector removed",isp:"provider called"})[k]||k}`}};
+  return `${nm(s[1])}: ${({nic:"network settings corrected",plug:s[2]?"cable plugged in":"cable unplugged",cable:{replace:"new cable",clean:"connectors cleaned",swap:"fiber strands swapped",optic:"optic replaced"}[s[2]],mid:"desk switch taken out",scope:`DHCP scope ${s[2]} corrected`,purge:`old leases in ${s[2]} deleted`,rec:s[3]==null?`DNS record ${s[2]} deleted`:`DNS record ${s[2]} set to ${s[3]}`,fwd:`forwarder set to ${s[2]}`,svc:`${s[2]} ${s[3]?"started":"stopped"}`,time:"time settings corrected",sync:"clock synchronized",hosts:`${s[2]} removed from the hosts file`,fw:"firewall rule corrected",job:s[2]?"program started":"program stopped",ssid:`SSID ${s[2]} corrected`,inj:s[2]?"PoE injector fitted":"PoE injector removed",isp:"provider called"})[k]||k}`}};
 
 /* =====================================================================
    SWITCH AND ROUTER CONSOLE: the show commands and everything else that is typed on Cisco gear, in the tickets of the
@@ -10678,7 +10757,7 @@ function nlShowTrunk(W,id){const d=W.devs[id],t=Object.keys(d.ifs).filter(n=>d.i
   return "Port        Mode         Encapsulation  Status        Native vlan\n"+t.map(n=>pad(n,`on           802.1q         trunking      ${d.ifs[n].native}`)).join("\n")+"\n\nPort        Vlans allowed on trunk\n"+t.map(n=>pad(n,d.ifs[n].allowed==="all"?"1-4094":rng(d.ifs[n].allowed))).join("\n")
    +"\n\nPort        Vlans allowed and active in management domain\n"+t.map(n=>pad(n,rng(act(n)))).join("\n")+"\n\nPort        Vlans in spanning tree forwarding state and not pruned\n"+t.map(n=>pad(n,rng(fwd(n)))).join("\n")}
 function nlShowVlan(W,id){const d=W.devs[id];return "VLAN Name                             Status    Ports\n---- -------------------------------- --------- -------------------------------\n"+Object.keys(d.vlans).map(v=>{const P=Object.keys(d.ifs).filter(n=>/^Gi/.test(n)&&d.ifs[n].mode==="access"&&d.ifs[n].vlan===+v),R=[];for(let k=0;k<P.length;k+=4)R.push(P.slice(k,k+4).join(", "));
-    return `${v.padEnd(5)}${String(d.vlans[v]).padEnd(33)}active    ${R.join("\n"+" ".repeat(48))}`}).join("\n")}
+    return `${v.padEnd(5)}${String(d.vlans[v]).padEnd(33)}active    ${R.join("\n"+" ".repeat(48))}`.trimEnd()}).join("\n")}
 function nlShowStatus(W,id){const d=W.devs[id];return "Port      Name               Status       Vlan       Duplex  Speed Type\n"+iosIfs(d).filter(n=>/^Gi\d+\/\d+$/.test(n)).map(n=>{const i=d.ifs[n],s=nlStat(W,id,n),e=nlLink(W,id,n),o=e&&e.l.optic,auto=!i.duplex||i.duplex==="auto",as=!i.speed||i.speed==="auto";
     return `${n.padEnd(10)}${(i.desc||"").slice(0,18).padEnd(19)}${s.tag.padEnd(13)}${(d.router||i.routed?"routed":i.mode==="trunk"&&s.p.up?"trunk":String(i.vlan)).padEnd(11)}${(s.p.up?(auto?"a-":"")+s.p.dx:i.duplex||"auto").padStart(6)}${(s.p.up?(as?"a-":"")+s.p.sp:i.speed||"auto").padStart(7)} ${o?"1000Base"+(e.side==="a"?o.a:o.b):"10/100/1000BaseTX"}`}).join("\n")}
 function nlShowRoute(W,id){const d=W.devs[id];if(!nlRouts(d))return d.dgw?`Default gateway is ${d.dgw}\n\nHost               Gateway           Last Use    Total Uses  Interface\nICMP redirect cache is empty`:"Default gateway is not set";
@@ -11034,13 +11113,13 @@ function iosLine(d,raw,run){const c=String(raw||"");if(/\|\s*\S*\s*\?\s*$/.test(
   const m0=CL.mode,t=line.trim();if(m0==="exec"&&/^sh(o|ow)?\s+(ru|sta)/i.test(t)&&!/\?$/.test(t))return CL.real?rgCaret(clPrompt(),t,1):"% Invalid input. The configuration can only be read in privileged mode: type 'enable' first.";
   const out=run(line)||"";
   const no=/^\s*\^\n% Invalid input|^% Invalid input (detected|near)/.test(out);if((no||/^% Incomplete command/.test(out))&&m0!=="acl"){const k=iosKnown(m0,t);if(k)return k}
-  if(no&&m0!=="acl"){
-    if(!iosLab()){const pl=t.replace(/^no\s+/i,""),fits=m=>{const g=clMatch(nlPats(),m,pl);return g&&!g.amb};if(m0==="priv"&&fits("config"))return out+"\n(That's a configuration command. Type configure terminal first.)";if(m0==="config"&&(fits("if")||fits("priv")))return out+(fits("if")?"\n(That one belongs to an interface. Type interface and its name first.)":"\n(Outside configuration mode that works. From here, put do in front.)")}}
+  if(no&&(m0!=="acl"||/^(sh|sho|show|wr|write|copy|ping|clear|debug)\b/i.test(t))){
+    if(!iosLab()){const pl=t.replace(/^no\s+/i,""),fits=m=>{const g=clMatch(nlPats(),m,pl);return g&&!g.amb};if(m0==="priv"&&fits("config"))return out+"\n(That's a configuration command. Type configure terminal first.)";if(m0==="config"&&fits("if"))return out+"\n(That one belongs to an interface. Type interface and its name first.)";if(m0!=="exec"&&m0!=="priv"&&fits("priv"))return out+`\n(In configuration mode, put do in front: do ${t})`}}
   return f!=null&&!/^\s*\^|^%/.test(out)?nlPipe(out,f):out}
 {const _x=clExec;clExec=function(raw){const d=CL&&CL.devs[CL.dev];if(!d||d.kind!=="ios"||CL._ios)return _x(raw);const own=!CL.net;if(own){CL.net=iosNet(CL);CL.nid="D"+CL.dev}CL._ios=true;
   try{return iosLine(d,raw,_x)}finally{delete CL._ios;delete CL.bad;if(own){delete CL.net;delete CL.nid}}}}
 function nlIos(W,id,sess,raw){/* run one line on a switch or router of the Network Lab */const d=W.devs[id],keep=CL;for(const n in d.ifs)d.ifs[n].name=n;
-  CL={devs:[d],dev:0,mode:sess.mode||"priv",ctx:sess.ctx||null,log:{},hist:((NL&&NL.con&&NL.con[id])||{}).h||[],hi:0,cmds:0,note:"",net:W,nid:id,real:true};
+  CL={devs:[d],dev:0,mode:sess.mode||"priv",ctx:sess.ctx||null,log:{},hist:((NL&&NL.con&&NL.con[id])||{}).h||[],hi:0,cmds:0,note:"",net:W,nid:id,real:true,tk:true};
   try{const out=clExec(raw)||"";nlSeq(d);sess.mode=CL.mode;sess.ctx=CL.ctx;return out}finally{CL=keep}}
 function nlIosPrompt(W,id,sess){const keep=CL;CL={devs:[W.devs[id]],dev:0,mode:sess.mode||"priv",ctx:sess.ctx||null};try{return clPrompt()}finally{CL=keep}}
 
@@ -11095,12 +11174,14 @@ function dhcpLeases(W,h){const at=ms=>{const d=new Date(ms+(h.clock||0)+FQ5);ret
     return `\nlease ${s.leases[m]} {\n  starts ${at(t)};\n  ends ${at(t+s.hours*36e5)};\n  binding state active;\n  hardware ethernet ${nlMacL(m)};\n${d&&d.user?`  client-hostname "${d.name}";\n`:""}}`})).join("")}
 const zoneText=h=>"$ORIGIN corp.local.\n$TTL 300\n@            IN SOA srv1 admin 2026111802 3600 600 604800 300\n@            IN NS  srv1\n"+Object.keys(h.zone).map(n=>`${n.padEnd(13)}IN A   ${h.zone[n]}`).join("\n");
 const planText=(n,dns)=>"network:\n  version: 2\n  ethernets:\n    eth0:\n"+(n.dhcp?"      dhcp4: true\n":n.ip?`      addresses:\n        - ${n.ip}/${bits(n.mask)}\n`:"")+(n.gw?`      routes:\n        - to: default\n          via: ${n.gw}\n`:"")+(dns.length?`      nameservers:\n        search: [corp.local]\n        addresses: [${dns.join(", ")}]\n`:"")+((n.mtu||1500)!==1500?`      mtu: ${n.mtu}\n`:"");
+/* what ip and resolv.conf change is gone after a restart. Until then h.plan is what the netplan file still says */
+const lasting=h=>{const n=h.nic;return JSON.stringify({dhcp:!!n.dhcp,ip:n.ip||null,mask:n.mask||null,gw:n.gw||"",dns:n.dns||[],mtu:n.mtu||1500})};
 /* what the team keeps on the file server: [path, size], a folder has no size */
 const TEAM={public:[["Forms"],["Forms/Expense claim.xlsx",22016],["Forms/Holiday request.docx",31744],["Phone list.xlsx",24310],["training.iso",4508876800]],projects:[["Office move"],["Office move/Cable list.xlsx",18432],["Office move/Floor plan.pdf",2411724],["Rack refresh"],["Rack refresh/Plan.xlsx",58112]]};
 const GMT=ms=>{const d=new Date(ms);return `${NL_MON[d.getUTCMonth()]} ${String(d.getUTCDate()).padStart(2)} ${iso(d).slice(11)} ${d.getUTCFullYear()} GMT`};
 function nodes(W,id){const h=W.devs[id],n=h.nic,a=nlAddr(h),me=low(h.name),dns=a?a.dns:(n.dns||[]).filter(Boolean),R={};
   R["/etc/hosts"]=T(`127.0.0.1 localhost\n${a?a.ip:"127.0.1.1"} ${me}.corp.local ${me}`+Object.keys(h.hosts||{}).map(k=>`\n${h.hosts[k]} ${k}`).join(""));
-  R["/etc/resolv.conf"]=T("search corp.local"+dns.map(x=>"\nnameserver "+x).join(""));R["/etc/netplan/50-cloud-init.yaml"]=T(planText(n,dns).trimEnd(),"600");R["/etc/default"]=D();
+  R["/etc/resolv.conf"]=T("search corp.local"+dns.map(x=>"\nnameserver "+x).join(""));R["/etc/netplan/50-cloud-init.yaml"]=T(planText(h.plan||n,h.plan?h.plan.dns:dns).trimEnd(),"600");R["/etc/default"]=D();
   if(h.time){R["/etc/chrony"]=D();R["/var/lib/chrony"]=D("750","_chrony");R["/etc/chrony/chrony.conf"]=T(`# Where this server gets its time\nserver ${srcName(W,h)} iburst\n${h.svc.chrony?"\n# Who may ask this server for the time\nallow 192.168.0.0/16\n":""}\ndriftfile /var/lib/chrony/chrony.drift\nlogdir /var/log/chrony\nmakestep 1 3\nrtcsync`)}
   if(h.dhcp){R["/etc/dhcp"]=D();R["/etc/dhcp/dhcpd.conf"]=T(dhcpConf(h));R["/etc/default/isc-dhcp-server"]=T('# The network card that dhcpd listens on\nINTERFACESv4="eth0"\nINTERFACESv6=""');R["/var/lib/dhcp"]=D("755","dhcpd");R["/var/lib/dhcp/dhcpd.leases"]=T(dhcpLeases(W,h),"644","dhcpd")}
   if(h.zone){R["/etc/bind"]=D("2755","root","bind");R["/var/cache/bind"]=D("775","root","bind");const B=(p,t)=>R["/etc/bind/"+p]=T(t,"644","root","bind"),rev=Object.keys(h.zone).filter(k=>/^192\.168\./.test(h.zone[k]));
@@ -11242,7 +11323,7 @@ function logs(){const {W,id,h,B}=X,L=[],t=time(W,h),me=addrOf(h),mac=nlMacL(h.ma
     return L})}
 /* something the shell may never ask for is worked out only when it does */
 const lazy=(B,k,make,put)=>{let v,has=false;Object.defineProperty(B,k,{enumerable:true,configurable:true,get(){if(!has){v=make();has=true}return v},set(x){if(put)put(x,has?v:make());v=x;has=true}})};
-function drawNix(){const {W,id,B}=X,h=X.h=W.devs[id],a=nlAddr(h),R=X.R=nodes(W,id);B.was=B.was||{};B.now=iso(NL_T0+(h.clock||0));B.clock=time(W,h)+tick(B);B.net={ip:a?a.ip:"",dns:a?a.dns:[],gw:a?a.gw:""};
+function drawNix(){const {W,id,B}=X,h=X.h=W.devs[id],a=nlAddr(h),R=X.R=nodes(W,id);X.set=lasting(h);B.was=B.was||{};B.now=iso(NL_T0+(h.clock||0));B.clock=time(W,h)+tick(B);B.net={ip:a?a.ip:"",dns:a?a.dns:[],gw:a?a.gw:""};
   for(const p in R)if(B.was[p]!=null&&B.was[p]===sum(face(R[p]))){if(B.files[p]===undefined)B.files[p]=null}else{delete B.was[p];B.files[p]=R[p]}
   for(const s of svcs(h).concat({n:"ssh",on:h.ssh!==false})){let u=LINUX.unit(B,s.n);if(!u){if(!s.on)continue;B.svc[s.n]=unitOf(W,h,Object.assign({},s,{on:false}));u=LINUX.unit(B,s.n)}if(u.active!==s.on){if(B.re){B.did=(B.did||[]).filter(x=>x[1]!==s.n);Object.assign(B.svc[s.n]=B.svc[s.n]||{},{active:s.on,failed:undefined,since:s.on?undefined:iso((s.off||W.now)+(h.clock||0))})}else (s.on?LINUX.start:LINUX.stop)(B,s.n)}if(B.svc[s.n])delete B.svc[s.n].kept}
   delete B.re;const L=[],Q=[],up=n=>{const u=LINUX.unit(B,n);return !!(u&&u.active)};if(up("ssh"))L.push({port:22,proc:"sshd",pid:790+(LINUX.unit(B,"ssh").add||0),user:"root"});
@@ -11256,6 +11337,7 @@ function landNix(){const {W,id,h,B}=X;for(const p in X.R){if(B.files[p]===undefi
   /* these two are read again for every lookup, so a change counts at once */
   let p="/etc/hosts";if(B.was[p]!=null){const m=low(h.name),H=readHosts(textOf(B,p)||"",[m,m+".corp.local"]);if(JSON.stringify(H)!==JSON.stringify(h.hosts||{})){h.hosts=H;took(p)}}
   p="/etc/resolv.conf";if(B.was[p]!=null){const L=lines(textOf(B,p)||"").map(l=>/^\s*nameserver\s+(\S+)/.exec(l)).filter(m=>m&&nlIsIp(m[1])).map(m=>m[1]).slice(0,3),a=nlAddr(h);if(a&&JSON.stringify(L)!==JSON.stringify(a.dns)){h.nic.dns=L;took(p)}}
+  {const now=lasting(h);if(!h.plan&&now!==X.set)h.plan=JSON.parse(X.set);if(h.plan&&JSON.stringify(h.plan)===now)delete h.plan}
   if(JSON.stringify(B.ufw)!==X.fw)fwRead()}
 /* only what the model can't write again is kept */
 function shedNix(){const {B}=X;for(const p in X.R)if(B.was[p]==null)delete B.files[p];for(const k of ["jrn","estab","procs","listen","udp","net","flags","clock","now"])delete B[k];if(B.fwOf==null)delete B.ufw;if(B.sh)for(const k of ["pipe","nonl"])delete B.sh[k];if(B.hist.length>60)B.hist=B.hist.slice(-60);if(B.did&&B.did.length>40)B.did=B.did.slice(-40)}
@@ -11435,7 +11517,7 @@ nix("netplan",c=>{const {W,id,h,B}=X,n=h.nic,v=low(c.a.find(x=>x[0]!=="-")),t=in
   if(v==="status")return `     Online state: ${nlUp(W,id,nic1)&&ad&&ad.gw?"online":"offline"}\n    DNS Addresses: ${(ad?ad.dns:[]).join("\n                   ")||"-"}\n       DNS Search: corp.local\n\n●  2: eth0 ethernet ${nlUp(W,id,nic1)?"UP":"DOWN"} (networkd: eth0)\n      MAC Address: ${nlMacL(h.mac)}\n        Addresses: ${ad?ad.ip+"/"+bits(ad.mask):"-"}\n           Routes: ${ad&&ad.gw?`default via ${ad.gw} (static)\n                   `:""}${ad?netOf(ad.ip,ad.mask)+"/"+bits(ad.mask)+" from "+ad.ip+" (link)":"-"}`;
   if(!c.root)return no(`Permission denied: '${PLAN}'\n(The file belongs to root.)`);if(v==="get")return t==null?"":t.replace(/(^|\n)#.*/g,"").trim();if(v==="set")return no(`(Change the file in this lab: nano ${PLAN}, then netplan apply.)`);if(!/^(apply|try|generate)$/.test(v))return no(`netplan: error: argument : invalid choice: '${v}' (choose from 'help', 'apply', 'generate', 'get', 'info', 'ip', 'set', 'rebind', 'status', 'try')`,2);
   const r=t==null?{none:true}:readPlan(t);if(r.bad)return no(r.bad);if(v==="generate")return {o:"",e:r.warn||"",x:0};if(r.none)return no("(No settings for eth0 in /etc/netplan, so the network card keeps what it has.)",0);
-  if(B.was[PLAN]!=null){Object.assign(n,{dhcp:r.dhcp,ip:r.dhcp?null:r.ip||null,mask:r.dhcp?null:r.mask||null,gw:r.dhcp?"":r.gw,dns:r.dns,mtu:r.mtu});h.lease=null;if(r.dhcp)nlQuiet(()=>nlRenew(W,id));took(PLAN)}n.up=true;const more=(r.warn?r.warn+"\n":"")+(r.more?"(A network card has one address in this lab, so the first one counts.)":"");return v==="try"?{o:"Do you want to keep these settings?\n\nPress ENTER before the timeout to accept the new configuration\n\nChanges will revert in 120 seconds\nConfiguration accepted.\n(The lab pressed Enter for you.)",e:more,x:0}:{o:"",e:more.trim(),x:0}});
+  if(B.was[PLAN]!=null||h.plan){Object.assign(n,{dhcp:r.dhcp,ip:r.dhcp?null:r.ip||null,mask:r.dhcp?null:r.mask||null,gw:r.dhcp?"":r.gw,dns:r.dns,mtu:r.mtu});h.lease=null;if(r.dhcp)nlQuiet(()=>nlRenew(W,id));delete h.plan;X.set=lasting(h);took(PLAN)}n.up=true;const more=(r.warn?r.warn+"\n":"")+(r.more?"(A network card has one address in this lab, so the first one counts.)":"");return v==="try"?{o:"Do you want to keep these settings?\n\nPress ENTER before the timeout to accept the new configuration\n\nChanges will revert in 120 seconds\nConfiguration accepted.\n(The lab pressed Enter for you.)",e:more,x:0}:{o:"",e:more.trim(),x:0}});
 const samba=(n,f)=>nix(n,c=>X.h.svc.smbd?f(c):null);
 samba("smbstatus",c=>{if(!X.h.svc.smbd.on)return "\nSamba version 4.19.5-Ubuntu\n(smbd isn't running, so nobody is connected.)";const S=guests(),d=(()=>{const t=nlStamp(X.B.clock-19*6e4);return `${NL_WD[t.wd]} ${NL_MON[t.mo]} ${two(t.d)} ${two(t.h%12||12)}:${two(t.mi)}:${two(t.s)} ${t.h<12?"AM":"PM"} ${t.y} EST`})(),L=c.a.join(" "),all=!/-[SbpL]/.test(L),out=["\nSamba version 4.19.5-Ubuntu"];
   if(all||/-[bp]/.test(L))out.push(G([["PID","Username","Group","Machine","Protocol Version"]].concat(S.map(g=>[g.pid,low(g.d.user),"users",`${g.ip} (ipv4:${g.r})`,"SMB3_11"])),"","  "));if(all||/-S/.test(L))out.push("\n"+G([["Service","pid","Machine","Connected at"]].concat(S.map(g=>["Public",g.pid,g.ip,d])),"","  "));if(all||/-L/.test(L))out.push("\nNo locked files");return out.join("\n")});

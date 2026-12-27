@@ -3,7 +3,7 @@
 // Validates the EXAM content, renders every screen and plays every mode. Exits non-zero on failure.
 const fs = require("fs"), path = require("path");
 // checks that run inside the page: the ticket lab, the labs page and the Subnet Walkthrough, then content, exam tools, pausing, music...
-const shared = ["ticketlab.page.js", "engine.page.js", "shell.page.js"].map(f => fs.readFileSync(path.join(__dirname, f), "utf8")).join("\n");
+const shared = ["ticketlab.page.js", "engine.page.js", "shell.page.js", "console.page.js"].map(f => fs.readFileSync(path.join(__dirname, f), "utf8")).join("\n");
 const files = process.argv.slice(2);
 if (!files.length) files.push(...["network-plus-n10-009", "a-plus-core1-220-1201", "a-plus-core2-220-1202", "security-plus-sy0-801"].map(d => path.join(__dirname, "..", "exams", d, "index.html")));
 
@@ -451,7 +451,8 @@ function runPage(file) {
         const good = s.o.findIndex(o => o[1]); ok(!app.innerHTML.includes(s.o[good][2]) && !s.o.some(o => o[2].length > 30 && app.innerHTML.includes(o[2]) && !(i && c.steps[i - 1].o.includes(o))), "case " + c.id + " keeps its feedback until the pick"); casePick(good); }); }
 
     console.log("  " + engineChecks(ok));
-    console.log("  " + shellChecks(ok));
+    { const line = shellChecks(ok); if (!/none/.test(line)) console.log("  " + line); }
+    if (typeof NL_IOS !== "undefined") console.log("  " + consoleChecks(ok));
 
     // backup round trip
     const xp = S.xp; ok(xp > 0, "xp earned"); const code = backupCode(); ok(code.startsWith(EXAM.codePrefix + ":"), "backup prefix");

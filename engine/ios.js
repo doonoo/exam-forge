@@ -71,7 +71,7 @@ function nlShowTrunk(W,id){const d=W.devs[id],t=Object.keys(d.ifs).filter(n=>d.i
   return "Port        Mode         Encapsulation  Status        Native vlan\n"+t.map(n=>pad(n,`on           802.1q         trunking      ${d.ifs[n].native}`)).join("\n")+"\n\nPort        Vlans allowed on trunk\n"+t.map(n=>pad(n,d.ifs[n].allowed==="all"?"1-4094":rng(d.ifs[n].allowed))).join("\n")
    +"\n\nPort        Vlans allowed and active in management domain\n"+t.map(n=>pad(n,rng(act(n)))).join("\n")+"\n\nPort        Vlans in spanning tree forwarding state and not pruned\n"+t.map(n=>pad(n,rng(fwd(n)))).join("\n")}
 function nlShowVlan(W,id){const d=W.devs[id];return "VLAN Name                             Status    Ports\n---- -------------------------------- --------- -------------------------------\n"+Object.keys(d.vlans).map(v=>{const P=Object.keys(d.ifs).filter(n=>/^Gi/.test(n)&&d.ifs[n].mode==="access"&&d.ifs[n].vlan===+v),R=[];for(let k=0;k<P.length;k+=4)R.push(P.slice(k,k+4).join(", "));
-    return `${v.padEnd(5)}${String(d.vlans[v]).padEnd(33)}active    ${R.join("\n"+" ".repeat(48))}`}).join("\n")}
+    return `${v.padEnd(5)}${String(d.vlans[v]).padEnd(33)}active    ${R.join("\n"+" ".repeat(48))}`.trimEnd()}).join("\n")}
 function nlShowStatus(W,id){const d=W.devs[id];return "Port      Name               Status       Vlan       Duplex  Speed Type\n"+iosIfs(d).filter(n=>/^Gi\d+\/\d+$/.test(n)).map(n=>{const i=d.ifs[n],s=nlStat(W,id,n),e=nlLink(W,id,n),o=e&&e.l.optic,auto=!i.duplex||i.duplex==="auto",as=!i.speed||i.speed==="auto";
     return `${n.padEnd(10)}${(i.desc||"").slice(0,18).padEnd(19)}${s.tag.padEnd(13)}${(d.router||i.routed?"routed":i.mode==="trunk"&&s.p.up?"trunk":String(i.vlan)).padEnd(11)}${(s.p.up?(auto?"a-":"")+s.p.dx:i.duplex||"auto").padStart(6)}${(s.p.up?(as?"a-":"")+s.p.sp:i.speed||"auto").padStart(7)} ${o?"1000Base"+(e.side==="a"?o.a:o.b):"10/100/1000BaseTX"}`}).join("\n")}
 function nlShowRoute(W,id){const d=W.devs[id];if(!nlRouts(d))return d.dgw?`Default gateway is ${d.dgw}\n\nHost               Gateway           Last Use    Total Uses  Interface\nICMP redirect cache is empty`:"Default gateway is not set";
@@ -427,12 +427,12 @@ function iosLine(d,raw,run){const c=String(raw||"");if(/\|\s*\S*\s*\?\s*$/.test(
   const m0=CL.mode,t=line.trim();if(m0==="exec"&&/^sh(o|ow)?\s+(ru|sta)/i.test(t)&&!/\?$/.test(t))return CL.real?rgCaret(clPrompt(),t,1):"% Invalid input. The configuration can only be read in privileged mode: type 'enable' first.";
   const out=run(line)||"";
   const no=/^\s*\^\n% Invalid input|^% Invalid input (detected|near)/.test(out);if((no||/^% Incomplete command/.test(out))&&m0!=="acl"){const k=iosKnown(m0,t);if(k)return k}
-  if(no&&m0!=="acl"){
-    if(!iosLab()){const pl=t.replace(/^no\s+/i,""),fits=m=>{const g=clMatch(nlPats(),m,pl);return g&&!g.amb};if(m0==="priv"&&fits("config"))return out+"\n(That's a configuration command. Type configure terminal first.)";if(m0==="config"&&(fits("if")||fits("priv")))return out+(fits("if")?"\n(That one belongs to an interface. Type interface and its name first.)":"\n(Outside configuration mode that works. From here, put do in front.)")}}
+  if(no&&(m0!=="acl"||/^(sh|sho|show|wr|write|copy|ping|clear|debug)\b/i.test(t))){
+    if(!iosLab()){const pl=t.replace(/^no\s+/i,""),fits=m=>{const g=clMatch(nlPats(),m,pl);return g&&!g.amb};if(m0==="priv"&&fits("config"))return out+"\n(That's a configuration command. Type configure terminal first.)";if(m0==="config"&&fits("if"))return out+"\n(That one belongs to an interface. Type interface and its name first.)";if(m0!=="exec"&&m0!=="priv"&&fits("priv"))return out+`\n(In configuration mode, put do in front: do ${t})`}}
   return f!=null&&!/^\s*\^|^%/.test(out)?nlPipe(out,f):out}
 {const _x=clExec;clExec=function(raw){const d=CL&&CL.devs[CL.dev];if(!d||d.kind!=="ios"||CL._ios)return _x(raw);const own=!CL.net;if(own){CL.net=iosNet(CL);CL.nid="D"+CL.dev}CL._ios=true;
   try{return iosLine(d,raw,_x)}finally{delete CL._ios;delete CL.bad;if(own){delete CL.net;delete CL.nid}}}}
 function nlIos(W,id,sess,raw){/* run one line on a switch or router of the Network Lab */const d=W.devs[id],keep=CL;for(const n in d.ifs)d.ifs[n].name=n;
-  CL={devs:[d],dev:0,mode:sess.mode||"priv",ctx:sess.ctx||null,log:{},hist:((NL&&NL.con&&NL.con[id])||{}).h||[],hi:0,cmds:0,note:"",net:W,nid:id,real:true};
+  CL={devs:[d],dev:0,mode:sess.mode||"priv",ctx:sess.ctx||null,log:{},hist:((NL&&NL.con&&NL.con[id])||{}).h||[],hi:0,cmds:0,note:"",net:W,nid:id,real:true,tk:true};
   try{const out=clExec(raw)||"";nlSeq(d);sess.mode=CL.mode;sess.ctx=CL.ctx;return out}finally{CL=keep}}
 function nlIosPrompt(W,id,sess){const keep=CL;CL={devs:[W.devs[id]],dev:0,mode:sess.mode||"priv",ctx:sess.ctx||null};try{return clPrompt()}finally{CL=keep}}

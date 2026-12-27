@@ -11537,7 +11537,7 @@ function clAce(L,raw){const F={h:"host",ho:"host",hos:"host",esta:"established",
 function clAclLine(L,t,neg){/* a line in an access list: an entry, a remark, or either of them with no in front */
   const rem=/^(?:\d+\s+)?rem\w*\s*(.*)$/i.exec(t);if(rem){L.rem=(L.rem||[]).filter(r=>r!==rem[1]);if(!neg&&rem[1])L.rem.push(rem[1]);if(!L.rem.length)delete L.rem;return}
   if(!neg)return clAce(L,t);if(/^\d+$/.test(t.trim())){L.aces=L.aces.filter(x=>x.seq!==+t);return}
-  const M={type:L.type,aces:[]},e=clAce(M,t);if(!M.aces.length)return e;L.aces=L.aces.filter(x=>x.raw!==M.aces[0].raw)}
+  const M={type:L.type,aces:[]},e=clAce(M,t);if(!M.aces.length)return e;/* eq domain and eq 53 are the same entry */const k=x=>JSON.stringify([x.act,x.proto,x.src,x.dst,x.port,x.dp,x.sp,x.est,x.icmp]);L.aces=L.aces.filter(x=>k(x)!==k(M.aces[0]))}
 /* does an entry fit a packet? p = {src, dst, proto, port, sport, back: it answers a connection from the other side} */
 function clFits(x,p){const m=(v,a)=>((clIp(v)&~a.wild)>>>0)===((a.net&~a.wild)>>>0);
   return m(p.src,x.src)&&m(p.dst,x.dst)&&(x.proto==="ip"||x.proto===p.proto)&&(x.port==null||x.port===p.port)&&(!x.dp||clPortFits(x.dp,p.port))&&(!x.sp||clPortFits(x.sp,p.sport))&&(!x.est||!!p.back)&&(!x.icmp||x.icmp===(p.back?"echo-reply":"echo"))}
@@ -11553,11 +11553,23 @@ function clFit(P,T){const a=[];let i=0,k=0,exact=0,kw=0,spec=0;
     if(p==="N"||p==="IP"||p==="W"){if(p==="N"?!/^\d+$/.test(t):p==="IP"&&clIp(t)==null)break;a.push(t);spec+=p==="W"?1:2}
     else{const l=t.toLowerCase();if(!p.startsWith(l))break;kw++;if(p===l)exact++}i++}
   return {a,i,k,ok:i===T.length&&k===P.length,rank:exact*1e4+kw*100+spec}}
+/* the commands of a mode. clDo: the show, write and copy commands that a device only takes there with do in front of them */
+const clHere=(md,pat,mode)=>md.split("|").includes(mode)||mode==="exec"&&/^show /.test(pat),clDo=(md,pat)=>/^show /.test(pat)||md==="priv"&&/^(write|copy)/.test(pat);
+/* the labs are lenient: outside "real gear" those work in configuration mode without do, with a reminder */
+const clLax=mode=>!["exec","priv","top"].includes(mode)&&!(CL&&CL.real&&CL.devs[CL.dev].kind==="ios");
+/* a device reads word by word, and the letters typed must fit only one keyword at that place. Gives the keywords if there are several */
+function clSeveral(pats,T){let S=pats.map(([,pat])=>({P:clTok(pat),k:0,i:0}));const arg=/^(N|W|IP|IF|REST)$/;
+  for(let i=0;i<T.length;i++){const t=T[i].toLowerCase(),words=new Set();for(const s of S)if(s.i===i&&s.k<s.P.length&&!arg.test(s.P[s.k])&&s.P[s.k].startsWith(t))words.add(s.P[s.k]);if(words.size>1&&!words.has(t))return [...words].sort();
+    S=S.filter(s=>{if(s.i!==i)return s.i>i;const p=s.P[s.k];if(p==null)return false;if(p==="REST"){s.i=T.length;return true}if(!arg.test(p)){if(words.has(t)?p!==t:!p.startsWith(t))return false;s.k++;s.i++;return true}
+      const f=clFit([p],T.slice(i));s.k++;s.i+=f.i;return f.k===1})}
+  return null}
 /* of all patterns that fit, the one with the most words spelled out wins, then the one with the most keywords, then the most specific one */
-function clMatch(pats,mode,input){let T=input.trim().split(/\s+/),neg=false;if(T[0].toLowerCase()==="no"&&T.length>1){neg=true;T=T.slice(1)}let best=null,amb=false;
-  for(const [md,pat,fn] of pats){if(!md.split("|").includes(mode)&&!/^show /.test(pat)&&!(md==="priv"&&mode!=="exec"&&/^(write|copy)/.test(pat)))continue;const f=clFit(clTok(pat),T);if(!f.ok||best&&f.rank<best.rank)continue;
+function clMatch(all,mode,input){let T=input.trim().split(/\s+/),neg=false;if(T[0].toLowerCase()==="no"&&T.length>1){neg=true;T=T.slice(1)}const own=all.filter(([md,pat])=>clHere(md,pat,mode));
+  return clPick(own,T,neg)||(clLax(mode)?clPick(all.filter(([md,pat])=>clDo(md,pat)),T,neg):null)}
+function clPick(pats,T,neg){let best=null,amb=false;const words=clSeveral(pats,T);if(words)return {amb:true,words};
+  for(const [md,pat,fn] of pats){const f=clFit(clTok(pat),T);if(!f.ok||best&&f.rank<best.rank)continue;
     amb=!!best&&f.rank===best.rank&&pat!==best.pat&&!/REST/.test(pat+best.pat);if(!best||f.rank>best.rank)best={rank:f.rank,pat,fn,args:f.a}}
-  return !best?null:amb?{amb:true}:{fn:best.fn,args:best.args,neg}}
+  return !best?null:amb?{amb:true}:{fn:best.fn,args:best.args,neg,pat:best.pat}}
 
 /* ---------- WLC (vendor-neutral) ---------- */
 const CL_WLC=[
@@ -11617,17 +11629,18 @@ function clExec(raw){const d=CL.devs[CL.dev];let c=String(raw||"").trim();if(!c)
   if(/^(\?|help)$/i.test(c))return clHelp(d);
   const lc=c.toLowerCase();
   if(d.kind==="ios"){if(/^end$/.test(lc)||lc==="\u001a"){if(CL.mode!=="exec")CL.mode="priv";return ""}
-    if(/^(exi|exit|quit|logo|logou|logout)$/.test(lc)){CL.mode=CL.mode==="config"?"priv":CL.mode==="priv"||CL.mode==="exec"?"exec":"config";return ""}
+    if(/^(ex|exi|exit|qui|quit|logo|logou|logout)$/.test(lc)){CL.mode=CL.mode==="config"?"priv":CL.mode==="priv"||CL.mode==="exec"?"exec":"config";return ""}
     if(/^do\s+/.test(lc)&&!["exec","priv"].includes(CL.mode)){const save=CL.mode;CL.mode="priv";const r=clExec(c.replace(/^do\s+/i,""));CL.mode=save;return r}}
   else{if(/^(exit|end)$/.test(lc)){CL.mode="top";return ""}}
   /* modes that take any line: a show command or a global command still gets through */
-  if(d.kind==="ios"&&(CL.mode==="acl"&&!/^(no\s+)?(\d+(\s|$)|(p|pe|per|perm|permi|permit|den|deny|rem|rema|remar|remark)\b)/i.test(c)||CL.mode==="other")){const sv=CL.mode,sh=/^(sh|sho|show)\b/i.test(c),g=clMatch(clPats(d),sh?"priv":"config",c);if(!g&&sv==="acl"){CL.bad=0;return "% Invalid input: ACL entries start with permit or deny"}if(g&&!sh)CL.mode="config"}
-  const mode=CL.mode;let m=clMatch(clPats(d),mode,c);
+  let m=null;if(d.kind==="ios"&&(CL.mode==="acl"&&!/^(no\s+)?(\d+(\s|$)|(p|pe|per|perm|permi|permit|den|deny|rem|rema|remar|remark)\b)/i.test(c)||CL.mode==="other")){const sv=CL.mode,sh=/^(sh|sho|show)\b/i.test(c),g=clMatch(clPats(d),sh?"priv":"config",c);if(sv==="acl"&&(!g||sh&&!clLax(sv))){CL.bad=0;return "% Invalid input: ACL entries start with permit or deny"}if(sh){if(!clLax(sv)){CL.bad=0;return "% Invalid input detected. Type ? to see what this mode accepts."}m=g}else if(g&&!g.amb)CL.mode="config"}
+  const mode=CL.mode;m=m||clMatch(clPats(d),mode,c);
   if(!m&&d.kind!=="ios"&&CL.mode!=="top"){const g=clMatch(clPats(d),"top",c);if(g){CL.mode="top";m=g}}
-  if(!m&&d.kind==="ios"&&!["exec","priv","config"].includes(CL.mode)){/* IOS falls back to global config for global commands typed in a sub-mode */const g=clMatch(clPats(d),"config",c);if(g&&!/^sh/i.test(c)){CL.mode="config";m=g}}
+  if(!m&&d.kind==="ios"&&!["exec","priv","config"].includes(CL.mode)){/* IOS falls back to global config for global commands typed in a sub-mode */const g=clMatch(clPats(d),"config",c);if(g&&!/^sh/i.test(c)){if(!g.amb)CL.mode="config";m=g}}
   if(!m){if(d.kind==="ios"&&CL.mode==="exec"&&/^conf/.test(lc))return "% Invalid input. You're in user EXEC mode: type 'enable' first.";if(d.kind==="ios"&&CL.mode==="priv"&&/^(int|vlan|ip |host|router|line|access|user|enable sec|crypto)/.test(lc))return "% Invalid input. Enter 'configure terminal' first.";
     return d.kind==="ios"&&rgDepth(d,lc.replace(/^no\s+/,"").split(/\s+/))>=lc.replace(/^no\s+/,"").split(/\s+/).length?`% Incomplete command. Type ${c} ? to see what comes next.`:"% Invalid input detected. Type ? to see what this mode accepts."}
-  if(m.amb)return `% Ambiguous command: "${c}"`;const r=m.fn(d,m.args,m.neg);return [CL.note,r].filter(Boolean).join("\n")}
+  if(m.amb)return `% Ambiguous command: "${c}"`+(m.words&&(!CL.real||CL.tk)?`\n(More than one word fits there: ${m.words.join(", ")})`:"");const r=m.fn(d,m.args,m.neg);
+  return [CL.note,r,d.kind==="ios"&&!CL.real&&!["exec","priv"].includes(mode)&&/^(show|write|copy) /.test(m.pat)?`(On a real device, put do in front of it here: do ${c})`:""].filter(Boolean).join("\n")}
 function clHelp(d){const mode=CL.mode;const L=(d.kind==="ios"?CL_IOS:clPats(d)).filter(([md])=>md.split("|").includes(mode)||(md==="priv"&&mode!=="exec"&&d.kind==="ios")).map(([,p])=>p.replace(/\bN\b/g,"<number>").replace(/\bW\b/g,"<word>").replace(/\bIP\b/g,"A.B.C.D").replace(/\bIF\b/g,"<interface>").replace(/\bREST\b/g,"…"));
   return "Commands in this mode (keywords can be abbreviated, e.g. 'conf t', 'int gi0/3', 'sw mode acc'):\n  "+[...new Set(L)].slice(0,40).join("\n  ")+(d.kind==="ios"?"\n  exit, end, do <show command>, no <command>\nThis is a selection. Type a word and then ? to see everything that can follow it, for example: show ?":"\n  exit, no <command>")}
 /* ---------- extensions: MORE CONFIG LABS (NAT/PAT, STP root, router-on-a-stick, FHRP) =================
@@ -11838,13 +11851,13 @@ const whySubmit=skip=>bfSubmit("cl",skip),rcPick=i=>bfPick("cl",i),whySelf=v=>bf
 const tbfWhySubmit=skip=>bfSubmit("tbf",skip),tbfRcPick=i=>bfPick("tbf",i),tbfWhySelf=v=>bfSelf("tbf",v);
 
 /* ---------- IOS-style errors and context help (real-gear mode) ---------- */
-function rgPats(d){const mode=CL.mode;return clPats(d).filter(([md,pat])=>md.split("|").includes(mode)||/^show /.test(pat)||(md==="priv"&&mode!=="exec"&&/^(write|copy)/.test(pat)))}
+function rgPats(d){const mode=CL.mode,lax=clLax(mode);return clPats(d).filter(([md,pat])=>clHere(md,pat,mode)||lax&&clDo(md,pat))}
 /* how many leading words some pattern accepts */
 function rgDepth(d,T){let best=0;for(const [,pat] of rgPats(d))best=Math.max(best,clFit(clTok(pat),T).i);return best}
 /* the ^ that IOS puts under the word it choked on (word k of the line) */
 function rgCaret(prompt,c,k){const T=c.split(/\s+/);let at=0;for(let i=0;i<T.length;i++){at=c.indexOf(T[i],at);if(i>=Math.min(k,T.length-1))break;at+=T[i].length}return " ".repeat(prompt.length+1+at)+"^\n% Invalid input detected at '^' marker."}
 function rgInvalid(d,prompt,c){let T=c.split(/\s+/),skip=0;if(T[0]&&T[0].toLowerCase()==="no"){T=T.slice(1);skip=1}
-  if(CL.mode==="acl"&&CL.bad!=null)return rgCaret(prompt,c,CL.bad+skip);
+  if((CL.mode==="acl"||CL.mode==="other")&&CL.bad!=null)return rgCaret(prompt,c,CL.bad+skip);
   const k=rgDepth(d,T);return k>=T.length?"% Incomplete command.":rgCaret(prompt,c,k+skip)}
 /* what can come next. A word cut off by ? lists the keywords it could be, a space before ? lists the next words */
 function rgHelp(d,pre){let words=pre.trim()?pre.trim().split(/\s+/):[];const trail=/\s$/.test(pre)||!pre.trim();if(words[0]&&words[0].toLowerCase()==="no")words=words.slice(1);

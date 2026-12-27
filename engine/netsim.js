@@ -9,7 +9,7 @@
    A world W is plain JSON: {devs:{ID:device}, links:[{a:"PC1:eth0",b:"SW1:Gi0/5",cable:"ok"}], inet:{ip:{...}}, now}.
    Switches and routers are Config Lab devices (clIos), so their consoles run the same command parser. Nothing is canned:
    every ping, show command and browser result is worked out from W, so any repair that would work on real gear works here.
-   Order of the code: engine · consoles · building blocks · faults · tickets · screens · mock PBQ. */
+   Order of the code: engine, building blocks, faults, tickets, screens, mock exam. The console of the switches and routers is in ios.js. */
 const NL_T0=Date.UTC(2026,10,30,14,20,11);               /* the lab's clock starts Monday 30 Nov 2026, 2:20 PM */
 
 /* ---------- small helpers ---------- */
@@ -472,7 +472,7 @@ const NL_TOPO={office:nlOffice,floors:nlFloors,sites:nlSites};
 const nlCab=(W,k)=>W.links.find(l=>l.a===k||l.b===k);
 const nlEnds=l=>[l.a,l.b].map(x=>x.split(/:(.*)/).slice(0,2));
 const NL_ACT={/* each returns what the technician sees */
- nic(W,id,o){const h=W.devs[id],n=h.nic,was=n.dhcp;for(const k of ["ip","mask"])if(o[k]!=null&&o[k]!==""&&!nlIsIp(o[k]))return "% "+o[k]+" isn't a valid address";if(o.mask&&clMaskLen(o.mask)<0)return "% "+o.mask+" isn't a valid subnet mask";if(o.dhcp===false&&!((o.ip||n.ip)&&(o.mask||n.mask)))return "% A static address needs an IP address and a subnet mask";
+ nic(W,id,o){const h=W.devs[id],n=h.nic,was=n.dhcp;delete h.plan;for(const k of ["ip","mask"])if(o[k]!=null&&o[k]!==""&&!nlIsIp(o[k]))return "% "+o[k]+" isn't a valid address";if(o.mask&&clMaskLen(o.mask)<0)return "% "+o.mask+" isn't a valid subnet mask";if(o.dhcp===false&&!((o.ip||n.ip)&&(o.mask||n.mask)))return "% A static address needs an IP address and a subnet mask";
   Object.assign(n,nlClone(o));if(n.dhcp){n.ip=n.mask=null;n.gw="";if(o.dhcp&&(!was||!h.lease))nlQuiet(()=>nlRenew(W,id))}else h.lease=null;return "Settings applied."},
  plug(W,k,on){const l=nlCab(W,k);l.out=!on;return on?"Cable plugged in.":"Cable unplugged."},
  cable(W,k,what,v){const l=nlCab(W,k);if(what==="replace"){l.cable="ok";if(l.optic)l.optic.rx=-6.4;return l.optic?"New fibre patch leads fitted.":"New cable fitted."}if(what==="clean"){l.optic.rx=-6.4;return "Connectors inspected and cleaned."}if(what==="swap"){l.optic.swap=!l.optic.swap;return "TX and RX strands swapped at one end."}if(what==="optic"){const [side,t]=v;l.optic[side]=t;return `Optic replaced with a 1000Base${t}.`}},
@@ -480,7 +480,7 @@ const NL_ACT={/* each returns what the technician sees */
  scope(W,id,name,o){const s=W.devs[id].dhcp.find(x=>x.name===name);for(const k of ["from","to","gw"])if(o[k]!=null&&!nlIsIp(o[k]))return "% "+o[k]+" isn't a valid address";for(const k of ["from","to"])if(o[k]!=null&&!nlSame(o[k],s.net,s.mask))return `% ${o[k]} is outside ${s.net}/${clMaskLen(s.mask)}`;const n=Object.assign({},s,o);if(clIp(n.to)<clIp(n.from))return "% The range ends before it starts";
   Object.assign(s,nlClone(o));return "Scope saved. PCs pick up changes the next time they renew."},
  purge(W,id,name){const s=W.devs[id].dhcp.find(x=>x.name===name),n=Math.floor((s.used||0)*.6);s.used=(s.used||0)-n;return `Removed ${n} leases of devices that left days ago.`},
- rec(W,id,name,ip){const z=W.devs[id].zone;name=String(name).toLowerCase().replace(/\.corp\.local$/,"");if(!/^[a-z0-9-]+$/.test(name))return "% Use letters, digits and hyphens for the name";if(ip==null){delete z[name];return `Record ${name} deleted.`}if(!nlIsIp(ip))return "% "+ip+" isn't a valid address";z[name]=ip;return `A record ${name}.corp.local → ${ip} saved.`},
+ rec(W,id,name,ip){const z=W.devs[id].zone;name=String(name).toLowerCase().replace(/\.corp\.local$/,"");if(!/^[a-z0-9-]+$/.test(name))return "% Use letters, digits and hyphens for the name";if(ip==null){delete z[name];return `Record ${name} deleted.`}if(!nlIsIp(ip))return "% "+ip+" isn't a valid address";z[name]=ip;return `Saved: ${name}.corp.local has the address ${ip}.`},
  fwd(W,id,list){list=list.filter(Boolean);if(list.some(x=>!nlIsIp(x)))return "% That isn't a valid address";W.devs[id].fwd=list;return "Forwarder saved."},
  svc(W,id,u,on){NETBOX.service(W,id,u,on);return `${u} ${on?"started":"stopped"}.`},
  time(W,id,o){const h=W.devs[id];if(o.src&&!nlIsIp(o.src))return "% Use the server's IP address";Object.assign(h.time,o);if(h.svc.chrony&&o.on!=null)h.svc.chrony.on=o.on;return "Time settings saved."},
@@ -497,7 +497,7 @@ function nlDo(W,step){/* run one step: [device, line, line…] on a console, or 
   if(step[0][0]==="@"){const out=NL_ACT[step[0].slice(1)](W,...step.slice(1));nlSettle(W);return out}
   const s={mode:"priv"};return step.slice(1).map(l=>{const o=nlRunOn(W,step[0],s,l);nlSettle(W);return o}).filter(Boolean).join("\n")}
 function nlCabTest(W,k){/* what a cable tester or a light meter shows on one link */
-  const l=nlCab(W,k),[[a,ai],[b,bi]]=nlEnds(l),nm=(id,p)=>nlName(W,id)+(/^Gi/.test(p)?" "+p:""),L=[`${nm(a,ai)} ↔ ${nm(b,bi)}`];if(l.air)return L.concat([`Wi-Fi link, signal ${l.air.sig}%`]).join("\n");
+  const l=nlCab(W,k),[[a,ai],[b,bi]]=nlEnds(l),nm=(id,p)=>nlName(W,id)+(/^Gi/.test(p)?" "+p:""),L=[`${nm(a,ai)} to ${nm(b,bi)}`];if(l.air)return L.concat([`Wi-Fi link, signal ${l.air.sig}%`]).join("\n");
   if(l.out)return L.concat(["The cable is unplugged at one end."]).join("\n");if(l.mid)L.push("There is a small desk switch spliced into this cable.");
   if(l.optic){const o=l.optic;return L.concat([`Optics fitted: ${nlName(W,a)} 1000Base${o.a}, ${nlName(W,b)} 1000Base${o.b}`,`Strands: ${o.swap?"TX goes to TX and RX goes to RX":"TX goes to RX at both ends (correct)"}`,`Light level at the receiver: ${o.swap?"none":o.rx.toFixed(1)+" dBm"}`,o.a!==o.b?"FAIL: the two optics use different wavelengths":o.swap?"FAIL: no light reaches either receiver":o.rx<-20?"FAIL: too much loss. Dirty connector, tight bend or bad splice":"PASS"]).join("\n")}
   const n=23,at=9+(k.length%5),row=(p,t)=>`  pair ${p}  ${t}`,ok=`OK, ${n} m`;const T={ok:[ok,ok,ok,ok,"PASS"],cut:Array(4).fill(`OPEN at ${at} m`).concat("FAIL: broken cable"),pair:[ok,ok,`OPEN at ${at} m`,ok,"FAIL: one broken pair. Gigabit needs all four pairs, 100 Mb/s needs two"],bad:[ok,"crosstalk (NEXT) over the limit",ok,"crosstalk (NEXT) over the limit","FAIL: links up, but corrupts frames"],loose:[ok,`OK, then OPEN when the plug is moved`,ok,ok,"FAIL: the plug doesn't hold in the jack"]}[l.cable];
@@ -596,69 +596,135 @@ function nlMake(tid,fid){/* build a broken network. {W: broken, H: healthy refer
 const nlTellOut=(W,x)=>x[1]==="@cable"?nlCabTest(W,x[0]+":eth0"):nlRunOn(W,x[0],{mode:"priv"},x[1]);
 const nlHit=(re,o)=>typeof re==="function"?!!re(o):re.test(o);
 /* ---------- reading help: how to read each command's output, quick commands, and a book of configuration snippets ---------- */
+/* what to look for in the answer. The last value says where a row counts: Windows, Linux or Cisco; without one it counts everywhere. The first row that fits wins */
 const NL_TIPS=[
- [/^ipconfig \/?all/,"Read four lines: <b>IPv4 Address</b> (169.254 = no DHCP answer), <b>Default Gateway</b> (must be in the same subnet), <b>DHCP Enabled / DHCP Server</b> (who gave the address) and <b>DNS Servers</b>."],
- [/^ipconfig \/?renew/,"Asks the DHCP server for a fresh lease. <i>Unable to contact your DHCP server</i> means nobody answered in this PC's VLAN."],
- [/^ipconfig/,"The short version. Add <code>/all</code> to see who gave the address and which DNS servers are used."],
+ [/^ipconfig \/?rel/,"Gives the address back to the DHCP server. The PC has no address until you type <code>ipconfig /renew</code>.","w"],
+ [/^ipconfig \/?flush/,"Forgets the names this PC remembered, wrong answers included. Useful right after a DNS record was corrected.","w"],
+ [/^ipconfig \/?disp/,"The names this PC remembers right now. Lines from the hosts file are always in this list.","w"],
+ [/^(netstat .*-\w*r|route print)/,"The 0.0.0.0 line is the default gateway. <i>On-link</i> means the PC delivers directly, without a router.","w"],
+ [/^netstat .*-\w*b/,"Names the program behind each connection. File sharing runs inside Windows itself, so it shows no program name. Look at the far end and at port 445 instead.","w"],
+ [/^netstat .*-\w*e/,"Bytes this PC has sent and received, with errors and discards. Run it twice: the difference is what's going on now.","w"],
+ [/^netstat/,"One line per connection: this PC, the far end and the state. <b>LISTENING</b>: a program waits for callers. <b>ESTABLISHED</b>: connected. <b>SYN_SENT</b>: called, but nobody answered yet.","w"],
+ [/^(tasklist|get-process|gps|ps)\b/,"The programs that are running, each with its process ID (PID). <code>netstat -ano</code> shows the same PID beside each connection.","w"],
+ [/^(schtasks|get-scheduledtask)/,"Programs that Windows starts by itself, and when it does so next.","w"],
+ [/^(sc|net start|get-service)\b/,"Programs that run in the background without a window. <b>Running</b> is good, and <b>Stopped</b> is only a problem if something needs that service.","w"],
+ [/^(taskkill|stop-process|kill)\b/,"Ends a program at once, without saving. If it comes back by itself, a service or a scheduled task starts it again.","w"],
+ [/^(net use|get-smbmapping|new-smbmapping)/,"<b>Error 53</b>: the server's name or its TCP port 445 couldn't be reached. <b>Error 5</b>: reached, but you have no permission. <b>Error 1398</b>: the two clocks differ by more than five minutes.","w"],
+ [/^netsh .*(show|sh)\b/,"What is stored for each network card: automatic (DHCP) or typed by hand, with its addresses and DNS servers.","w"],
+ [/^(netsh .*(set|add|delete)\b|new-netipaddress|set-netipinterface|set-dnsclient|remove-netipaddress|remove-netroute)/,"This changes the PC's settings at once, just like the settings window. Check the result with <code>ipconfig /all</code>.","w"],
+ [/^get-netadapteradv/,"The driver's settings. <b>Speed &amp; Duplex</b> has to fit the switch port: automatic on both ends, or the same fixed value on both. <b>Jumbo Packet</b> is the largest frame this card sends.","w"],
+ [/^set-netadapteradv/,"Changes a driver setting. The link drops for a moment while the card starts again.","w"],
+ [/^(get-netipconfiguration|gip|get-netipaddress|get-dnsclientserver)/,"The same facts as <code>ipconfig /all</code>, one object per card: address, gateway and DNS servers.","w"],
+ [/^resolve-dnsname/,"Unlike nslookup, this uses the hosts file and the remembered names too, just as a browser does. If the two disagree, look in the hosts file and the cache.","w"],
+ [/^(date|time|get-date|tzutil)\b/,"If the clock is more than five minutes off, sign-in to shares fails, and certificates look expired or not valid yet. <code>w32tm /query /status</code> shows where the time comes from.","w"],
+ [/^(type|more|cat|gc|get-content|notepad|edit) .*hosts/,"Windows reads this file before it asks any DNS server. One line here beats every DNS record, and only an administrator can change it.","w"],
+ [/^(start|explorer|dir|ls|get-childitem|pushd|cd) .*\\\\/,"Opens the share the way a user would. If it fails, try <code>nslookup</code>, <code>ping</code> and <code>tnc fileserver -Port 445</code> to see which step breaks.","w"],
+ [/^pathping/,"First the route, then the loss at every router. Loss that starts at one router and goes on to the end is real. Loss at a single router in the middle usually isn't.","w"],
+ [/^ipconfig \/?all/,"Read four lines: <b>IPv4 Address</b> (169.254 = no DHCP answer), <b>Default Gateway</b> (must be in the same subnet), <b>DHCP Enabled / DHCP Server</b> (who gave the address) and <b>DNS Servers</b>.","w"],
+ [/^ipconfig \/?renew/,"Asks the DHCP server for a fresh lease. <i>Unable to contact your DHCP server</i> means nobody answered in this PC's VLAN.","w"],
+ [/^ipconfig/,"The short version. Add <code>/all</code> to see who gave the address and which DNS servers are used.","w"],
+ [/^net view/,"Error 53 means the name or the server on TCP 445 couldn't be reached. Try <code>nslookup</code>, <code>ping</code> and <code>tnc fileserver -Port 445</code> to see which.","w"],
+ [/^get-netadapter/,"<b>Disabled</b> = switched off in software. <b>Disconnected</b> = on, but no signal from the cable. LinkSpeed shows what was negotiated.","w"],
+ [/^(get-winevent|eventvwr)/,"What Windows wrote down by itself in the last hour: address conflicts, lost links, DHCP and DNS failures.","w"],
+ [/^w32tm/,"Source shows where the time comes from. <i>Local CMOS Clock</i> or stratum 0 means the PC isn't synchronizing with anybody.","w"],
+ [/^mtr/,"Traceroute and ping in one: loss and delay per router. Loss that starts at one router and goes on to the end is real. Loss at a single router in the middle usually isn't.","l"],
+ [/^ethtool/,"The card's view of the cable: speed, duplex, whether it negotiates, and <b>Link detected</b>. Compare it with <code>show interfaces status</code> on the switch.","l"],
+ [/^(cat|less|more) .*netplan/,"The server's own settings: <code>addresses</code> with the prefix length, the default route and the DNS servers. In this file the indentation counts.","l"],
+ [/^ip l/,"<b>state UP</b>: the card has a signal. <b>NO-CARRIER</b>: it's switched on, but no signal comes through the cable. <b>state DOWN</b> without NO-CARRIER: switched off in software.","l"],
+ [/^ip -s/,"RX is what came in, TX what went out, with errors and drops for each.","l"],
+ [/^ip n/,"The server's ARP table. <b>REACHABLE</b> and <b>STALE</b> are fine. <b>FAILED</b> or <b>INCOMPLETE</b> means nobody answered.","l"],
+ [/^ip (route|r) (add|del|replace)|^ip (address|addr|a) (add|del)/,"Works at once, but it's gone after a restart. The lasting settings are in <code>/etc/netplan</code>.","l"],
+ [/^rndc/,"Talks to the DNS server while it runs. <code>rndc reload</code> reads the zone files again, <code>rndc flush</code> forgets remembered answers.","l"],
+ [/^(dhcpd -t|named-check)/,"Checks the file without touching the running service. Do this after every edit, before the restart.","l"],
+ [/^netplan/,"The server's address settings are in <code>/etc/netplan</code>. <code>netplan try</code> takes the change back by itself unless you confirm it, so you can't lock yourself out.","l"],
+ [/^nmap/,"<b>open</b>: a service answers. <b>closed</b>: the computer is there, but nothing listens. <b>filtered</b>: something on the way drops the question.","l"],
+ [/^(nano|vi|vim) /,"Ctrl+O and Enter save, Ctrl+X leaves. A service reads its file when it starts, so check the file and then restart the service.","l"],
+ [/^(cat|less|more|grep .*) .*\/hosts/,"This file is read before any DNS server is asked. One line here beats every DNS record.","l"],
+ [/^(cat|less|more) .*(zone|db\.)/,"One record per line: name, type and value. The <b>SOA</b> serial goes up with every change.","l"],
+ [/^(cat|less|more) .*named/,"<code>forwarders</code> are the servers this one asks for names it doesn't know itself.","l"],
+ [/^(timedatectl|date|hwclock)\b/,"<b>System clock synchronized: yes</b> means the time comes from a server. If it says no, look at <code>chronyc sources</code>.","l"],
+ [/^systemctl (restart|reload|start|enable)/,"No answer is good news here. Look at the result with <code>systemctl status</code>, and at the log with <code>journalctl -u</code>.","l"],
+ [/^smbstatus/,"Who is connected to this file server right now, and from which address.","l"],
+ [/^(netstat|lsof)/,"Which programs listen on which ports, and who is connected.","l"],
+ [/^ip r/,"The default line is the gateway. Without it, or with a wrong one, the server can't answer clients on other networks.","l"],
+ [/^ip a/,"Address with prefix length: /24 is 255.255.255.0. state UP and LOWER_UP mean the link is there.","l"],
+ [/^systemctl/,"<b>active (running)</b> or <b>inactive (dead)</b>. The lines below are the newest log entries.","l"],
+ [/^journalctl/,"The service's own log. For DHCP: DISCOVER, OFFER, REQUEST, ACK is one healthy lease. Where the sequence stops, the problem starts.","l"],
+ [/^dhcpd-pools/,"cur of max shows how full each range is. 100% means new devices get nothing.","l"],
+ [/^cat .*dhcpd/,"One block per subnet: the range, <code>option routers</code> (gateway) and <code>option domain-name-servers</code> (DNS) that clients receive.","l"],
+ [/^ufw/,"Which ports the server itself accepts, and from where. Anything not listed is dropped.","l"],
+ [/^chronyc tr/,"<b>Reference ID</b> names the server this one follows. <b>Leap status: Not synchronised</b> means it follows nobody.","l"],
+ [/^chronyc/,"<b>^*</b> marks the source in use. <b>^?</b> means no answer; Reach 0 confirms it.","l"],
+ [/^tcpdump/,"What really arrives at this server's network card. A request without a reply: look here. No request at all: look on the way.","l"],
+ [/^ss\b/,"Which services listen on which ports. If the port isn't listed, connections are refused.","l"],
+ [/^ping/,"<b>!</b> is a reply. <b>.</b> means nothing came back in time, and <b>U</b> means a router said it knows no way. Add <code>source gi0/0</code> to test from another network.","c"],
+ [/^(copy r\S* s\S*|wr\b|write)/,"Until you do this, your changes only live in memory, and a restart would undo them.","c"],
+ [/^clear (counters|int|ip int)/,"The counters start again at 0, so you only see new errors. Give it some traffic, then look again.","c"],
+ [/^clear (ip )?arp|^clear mac/,"The device forgets what it learned and learns it again from the next packets.","c"],
+ [/^clear port-s/,"Only the learned address is forgotten. An err-disabled port also needs <code>shutdown</code> and <code>no shutdown</code>.","c"],
+ [/^clear ip nat/,"Ends the current translations. New connections make new ones with the settings as they are now.","c"],
+ [/^(un|no )?debug/,"Debugging prints every event as it happens, and on a busy device that can use up the processor. <code>undebug all</code> turns it off.","c"],
+ [/^test cab/,"Sends a pulse down each wire pair and times the echo. The results are in <code>show cable-diagnostics tdr interface gi0/X</code>.","c"],
+ [/^sh\S* cab/,"Four wire pairs, A to D. <b>Normal</b> is good. <b>Open</b>: the wire ends there. <b>Short</b>: two wires touch. The length says how far along the cable it is.","c"],
+ [/^sh\S* mon/,"Port mirroring (SPAN): a copy of one port's traffic goes to another port, where a laptop with a packet analyzer listens.","c"],
+ [/^sh\S* err\S* (rec|det)/,"Which protections turn a port back on by themselves, and after how long. If the reason is still there, the port goes straight down again.","c"],
+ [/^sh\S* int\S* (\S+ )?swi/,"How the port is set up. <b>Administrative</b> is what someone typed, <b>operational</b> is what it does. Check the mode, the access VLAN and the native VLAN.","c"],
+ [/^sh\S* port-s\S* int/,"<b>Secure-up</b> is healthy. <b>Secure-shutdown</b> means a violation. <i>Last Source Address</i> is the device that caused it.","c"],
+ [/^sh\S* port-s/,"One line per protected port: how many addresses it accepts, how many it knows and how often someone broke the rule. For a port with violations, look at <code>show port-security interface gi0/X</code>.","c"],
+ [/^sh\S* span\S* s/,"Which VLANs this switch is the root for, and how many ports are blocked in each VLAN.","c"],
+ [/^sh\S* ip dh\S* sn\S* b/,"Which address the trusted server gave to which port. A device that isn't listed has a typed-in address or got it from somewhere else.","c"],
+ [/^sh\S* (ntp|clo\S*)( |$)/,"Log messages are only useful with the right time. <b>Unsynchronized</b> means the device trusts nobody else's clock yet.","c"],
+ [/^sh\S* (stand|vrrp|hsrp)/,"The <b>active</b> router answers for the shared gateway address. The <b>standby</b> one takes over when it stops hearing from it.","c"],
+ [/^sh\S* (sys\S* )?mtu/,"The largest frame this switch passes on. For jumbo frames, every device on the way needs the bigger value. One small link in the middle is enough to lose them.","c"],
+ [/^sh\S* eth/,"<b>SU</b> after the group: the bundle works. After each port: <b>(P)</b> it takes part, <b>(I)</b> it works alone, <b>(s)</b> it waits because the two ends don't agree, <b>(D)</b> no link.","c"],
+ [/^sh\S* start/,"The configuration that was saved and will be used after a restart. If it differs from <code>show running-config</code>, someone forgot to save.","c"],
+ [/^sh\S* ver/,"Model, software version, how long it has been running and why it last restarted.","c"],
+ [/^sh\S* (users|ssh)|^who$/,"Who is signed in to this device right now, and from which address.","c"],
+ [/^sh\S* int\S* status err/,"Only ports that a protection shut down, with the reason. Remove the reason first, then <code>shutdown</code> / <code>no shutdown</code>.","c"],
+ [/^sh\S* int\S* (\S+ )?sta/,"<b>connected</b>: link is up. <b>notconnect</b>: on, but no signal. <b>disabled</b>: someone typed shutdown. <b>err-disabled</b>: a protection shut it. <b>a-</b> before duplex or speed means negotiated, without it someone typed it in.","c"],
+ [/^sh\S* int\S* (\S+ )?trans/,"Rx Power is the light that arrives. Around -5 to -15 dBm is comfortable, below about -19 is too weak for LX, and -40 means darkness.","c"],
+ [/^sh\S* int\S* (\S+ )?tr\S*$/,"Three lists per trunk: allowed, allowed <b>and</b> existing on this switch, and really forwarding. A VLAN must be in the last one, at both ends.","c"],
+ [/^sh\S* int\S* (\S+ )?cou/,"One line per port. FCS errors = damaged frames. Late collisions = duplex mismatch. Giants = frames bigger than the port's MTU.","c"],
+ [/^sh\S* int\S* (\S+ )?des/,"Port, state and the note someone left on it.","c"],
+ [/^sh\S* int\S*/,"Top line: state. Then duplex and speed, <b>txload/rxload</b> (out of 255) and the counters. CRC = damaged frames, late collision = duplex mismatch, giants = too big for the MTU.","c"],
+ [/^sh\S* vl\S*/,"Which access ports belong to which VLAN. Trunks aren't listed here, and neither are ports whose VLAN doesn't exist.","c"],
+ [/^sh\S* mac/,"Which device is behind which port. Several addresses on one port: a trunk, a small switch or an access point. The same address jumping between ports: a loop.","c"],
+ [/^sh\S* (ip )?arp(?! ins)/,"The router's view of who is on each network. The age column of an entry that keeps changing its MAC stays near 0.","c"],
+ [/^sh\S* ip int\S* b/,"<b>administratively down</b>: shutdown. <b>down/down</b>: no signal. <b>up/down</b>: signal, but the two ends don't agree. up/up: layers 1 and 2 are fine; check the address too.","c"],
+ [/^sh\S* ip int/,"Look for the <b>Helper address</b> (DHCP relay) and the <b>access lists</b> applied in each direction.","c"],
+ [/^sh\S* ip ro/,"C = connected, S = static, O = learned by OSPF. The <b>Gateway of last resort</b> is the default route. If a network isn't listed and there's no default, packets for it are dropped.","c"],
+ [/^sh\S* (ip )?acc/,"Top to bottom, first match wins, and everything else is denied at the end. The counters show which line really catches the traffic: test, then look again.","c"],
+ [/^sh\S* ip nat st/,"NAT needs an outside interface, an inside interface and a mapping. If one says (none), nothing is translated.","c"],
+ [/^sh\S* ip nat tr/,"One line per connection: private address (inside local) and public address (inside global). Empty while people browse means NAT isn't working.","c"],
+ [/^sh\S* ip ospf nei/,"<b>FULL</b> means the two routers exchange routes. No line means no neighbor: compare area, timers and mask, and check for a passive interface.","c"],
+ [/^sh\S* ip ospf int/,"Which interfaces run OSPF, in which area, with which mask and timers. PASS means passive: no neighbors there.","c"],
+ [/^sh\S* ip pro/,"What this router announces (Routing for Networks) and where it stays silent (Passive Interfaces).","c"],
+ [/^sh\S* ip dh\S* sn/,"With snooping on, server replies are only accepted on ports marked <i>yes</i> under Trusted. That has to be the port towards the real server.","c"],
+ [/^sh\S* spa/,"One port per switch leads to the root (Root FWD). <b>Altn</b> or <b>Back BLK</b> is a blocked spare path, and that's healthy: it's the loop that didn't happen.","c"],
+ [/^sh\S* pow/,"First the budget: available, used, remaining. Then per port: <b>on</b>, <b>off</b> (nobody detected) or <b>power-deny</b> (refused). Max is what one port can give: 15.4 W for 802.3af, 30 W for 802.3at.","c"],
+ [/^sh\S* log/,"Messages in time order. The word in capitals after the second dash names the event, for example BLOCK_BPDUGUARD or DUPLEX_MISMATCH.","c"],
+ [/^sh\S* (cdp|lldp)/,"The network gear on the other end of each cable, with its port. Good for checking a diagram against reality.","c"],
+ [/^sh\S* proc/,"A switch near 100% usually isn't busy with work. It's drowning in broadcasts.","c"],
+ [/^sh\S* run/,"The configuration in use right now. Add <code>| include TEXT</code>, <code>| section TEXT</code> or <code>interface gi0/5</code> to see only a part.","c"],
+ [/^sh\S* wlan/,"Each SSID with its security and VLAN. <i>untagged</i> means its traffic lands in the switch port's native VLAN.","c"],
  [/^ping .*-f/,"<code>-f</code> forbids splitting the packet and <code>-l</code> sets its size. <i>Needs to be fragmented</i> comes from this PC or a router. <i>Timed out</i> at big sizes only means something on the way silently drops big frames."],
  [/^ping/,"<b>Destination host unreachable</b> from your own address: nobody answered ARP. From a router: it knows no way on. <b>Request timed out</b>: sent, but nothing came back. Some replies missing: errors, a duplex mismatch, a loop or two devices with one address."],
  [/^(tracert|traceroute)/,"Each line is one router on the way. The last line that answers is the last place that works, so look at that router and the link after it. Stars alone don't prove a fault: some routers simply don't reply."],
  [/^nslookup/,"First the server you asked, then its answer. <b>Non-existent domain</b>: the server is sure there's no such name. <b>Server failed</b>: it couldn't find out. <b>Timed out</b>: it never heard you. nslookup skips the hosts file."],
  [/^dig/,"Look at <b>status</b>: NOERROR with an ANSWER is good, NXDOMAIN means the name doesn't exist, SERVFAIL means the server couldn't get an answer from its forwarder."],
  [/^arp/,"IP address to MAC address, for devices on this network only. No line for the gateway means it never answered. To find a device, take its MAC to the switch: <code>show mac address-table address …</code>"],
- [/^route print/,"The 0.0.0.0 line is the default gateway. <i>On-link</i> means the PC delivers directly, without a router."],
  [/^(tnc|test-netconnection|nc)/,"Tests one TCP port. Ping works and the port doesn't: the network is fine, and the service or a filter is the problem. Refused quickly = nothing listens. Timed out = something drops it."],
- [/^(browse|curl)/,"<b>NAME_NOT_RESOLVED</b>: DNS. <b>TIMED_OUT</b>: packets are lost or filtered. <b>REFUSED</b>: the server is there, the port is closed. <b>CERT_DATE</b>: a clock is wrong."],
- [/^net view/,"Error 53 means the name or the server on TCP 445 couldn't be reached. Try <code>nslookup</code>, <code>ping</code> and <code>tnc fileserver -Port 445</code> to see which."],
- [/^get-netadapter/,"<b>Disabled</b> = switched off in software. <b>Disconnected</b> = on, but no signal from the cable. LinkSpeed shows what was negotiated."],
- [/^(get-winevent|eventvwr)/,"What Windows wrote down by itself in the last hour: address conflicts, lost links, DHCP and DNS failures."],
- [/^w32tm/,"Source shows where the time comes from. <i>Local CMOS Clock</i> or stratum 0 means the PC isn't synchronizing with anybody."],
- [/^sh\S* int\S* status err/,"Only ports that a protection shut down, with the reason. Remove the reason first, then <code>shutdown</code> / <code>no shutdown</code>."],
- [/^sh\S* int\S* status/,"<b>connected</b>: link is up. <b>notconnect</b>: on, but no signal. <b>disabled</b>: someone typed shutdown. <b>err-disabled</b>: a protection shut it. <b>a-</b> before duplex or speed means negotiated, without it someone typed it in."],
- [/^sh\S* int\S* tr\S*$/,"Three lists per trunk: allowed, allowed <b>and</b> existing on this switch, and really forwarding. A VLAN must be in the last one, at both ends."],
- [/^sh\S* int\S* (trans|\S+ trans)/,"Rx Power is the light that arrives. Around -5 to -15 dBm is comfortable, below about -19 is too weak for LX, and -40 means darkness."],
- [/^sh\S* int\S* (count|cou)/,"One line per port. FCS errors = damaged frames. Late collisions = duplex mismatch. Giants = frames bigger than the port's MTU."],
- [/^sh\S* int\S* des/,"Port, state and the note someone left on it."],
- [/^sh\S* int\S*/,"Top line: state. Then duplex and speed, <b>txload/rxload</b> (out of 255) and the counters. CRC = damaged frames, late collision = duplex mismatch, giants = too big for the MTU."],
- [/^sh\S* vl\S*/,"Which access ports belong to which VLAN. Trunks aren't listed here, and neither are ports whose VLAN doesn't exist."],
- [/^sh\S* mac/,"Which device is behind which port. Several addresses on one port: a trunk, a small switch or an access point. The same address jumping between ports: a loop."],
- [/^sh\S* port-s\S* int/,"<b>Secure-up</b> is healthy. <b>Secure-shutdown</b> means a violation. <i>Last Source Address</i> is the device that caused it."],
- [/^sh\S* (ip )?arp/,"The router's view of who is on each network. The age column of an entry that keeps changing its MAC stays near 0."],
- [/^sh\S* ip int\S* b/,"<b>administratively down</b>: shutdown. <b>down/down</b>: no signal. <b>up/down</b>: signal, but the two ends don't agree. up/up: layers 1 and 2 are fine; check the address too."],
- [/^sh\S* ip int/,"Look for the <b>Helper address</b> (DHCP relay) and the <b>access lists</b> applied in each direction."],
- [/^sh\S* ip ro/,"C = connected, S = static, O = learned by OSPF. The <b>Gateway of last resort</b> is the default route. If a network isn't listed and there's no default, packets for it are dropped."],
- [/^sh\S* (ip )?acc/,"Top to bottom, first match wins, and everything else is denied at the end. The counters show which line really catches the traffic: test, then look again."],
- [/^sh\S* ip nat st/,"NAT needs an outside interface, an inside interface and a mapping. If one says (none), nothing is translated."],
- [/^sh\S* ip nat tr/,"One line per connection: private address (inside local) and public address (inside global). Empty while people browse means NAT isn't working."],
- [/^sh\S* ip ospf nei/,"<b>FULL</b> means the two routers exchange routes. No line means no neighbor: compare area, timers and mask, and check for a passive interface."],
- [/^sh\S* ip ospf int/,"Which interfaces run OSPF, in which area, with which mask and timers. PASS means passive: no neighbors there."],
- [/^sh\S* ip pro/,"What this router announces (Routing for Networks) and where it stays silent (Passive Interfaces)."],
- [/^sh\S* ip dh\S* sn/,"With snooping on, server replies are only accepted on ports marked <i>yes</i> under Trusted. That has to be the port towards the real server."],
- [/^sh\S* spa/,"One port per switch leads to the root (Root FWD). <b>Altn</b> or <b>Back BLK</b> is a blocked spare path, and that's healthy: it's the loop that didn't happen."],
- [/^sh\S* pow/,"First the budget: available, used, remaining. Then per port: <b>on</b>, <b>off</b> (nobody detected) or <b>power-deny</b> (refused). Max is what one port can give: 15.4 W for 802.3af, 30 W for 802.3at."],
- [/^sh\S* log/,"Messages in time order. The word in capitals after the second dash names the event, for example BLOCK_BPDUGUARD or DUPLEX_MISMATCH."],
- [/^sh\S* (cdp|lldp)/,"The network gear on the other end of each cable, with its port. Good for checking a diagram against reality."],
- [/^sh\S* proc/,"A switch near 100% usually isn't busy with work. It's drowning in broadcasts."],
- [/^sh\S* run/,"The configuration in use right now. Add <code>| include TEXT</code>, <code>| section TEXT</code> or <code>interface gi0/5</code> to see only a part."],
- [/^sh\S* wlan/,"Each SSID with its security and VLAN. <i>untagged</i> means its traffic lands in the switch port's native VLAN."],
- [/^ip r/,"The default line is the gateway. Without it, or with a wrong one, the server can't answer clients on other networks."],
- [/^ip a/,"Address with prefix length: /24 is 255.255.255.0. state UP and LOWER_UP mean the link is there."],
- [/^systemctl/,"<b>active (running)</b> or <b>inactive (dead)</b>. The lines below are the newest log entries."],
- [/^journalctl/,"The service's own log. For DHCP: DISCOVER, OFFER, REQUEST, ACK is one healthy lease. Where the sequence stops, the problem starts."],
- [/^dhcpd-pools/,"cur of max shows how full each range is. 100% means new devices get nothing."],
- [/^cat .*dhcpd/,"One block per subnet: the range, <code>option routers</code> (gateway) and <code>option domain-name-servers</code> (DNS) that clients receive."],
- [/^ufw/,"Which ports the server itself accepts, and from where. Anything not listed is dropped."],
- [/^chronyc/,"<b>^*</b> marks the source in use. <b>^?</b> means no answer; Reach 0 confirms it."],
- [/^tcpdump/,"What really arrives at this server's network card. A request without a reply: look here. No request at all: look on the way."],
- [/^ss/,"Which services listen on which ports. If the port isn't listed, connections are refused."]
+ [/^curl/,"<b>Could not resolve host</b>: DNS. <b>Timed out</b>: packets are lost or filtered. <b>Connection refused</b>: the server is there, but nothing listens on that port. <b>Certificate problem</b>: the certificate or a clock is wrong."],
+ [/^(ssh|telnet)/,"Signs in to another device. <b>Refused</b>: it's there, but doesn't offer this service. <b>Timed out</b>: something on the way drops the packets. SSH is encrypted, Telnet sends passwords as plain text."],
+ [/^(browse|start http)/,"<b>NAME_NOT_RESOLVED</b>: DNS. <b>TIMED_OUT</b>: packets are lost or filtered. <b>REFUSED</b>: the server is there, the port is closed. <b>CERT_DATE</b>: a clock is wrong."]
 ];
-const nlTip=c=>{const x=String(c).trim().toLowerCase().replace(/^do /,"").replace(/^sudo /,"").replace(/\s+/g," "),t=NL_TIPS.find(([re])=>re.test(x));return t?t[1]:""};
+const nlTip=(c,d)=>{const k=!d?"":d.kind==="ios"?"c":d.os==="win"?"w":d.os==="linux"?"l":"x",x=String(c).trim().toLowerCase().replace(/^do /,"").replace(/^sudo /,"").replace(/\s+/g," "),t=NL_TIPS.find(([re,,on])=>(!on||!k||on===k)&&re.test(x));return t?t[1]:""};
 const NL_QUICK={
- pc:["ipconfig /all","ping 192.168.10.1","ping 8.8.8.8","nslookup www.example.com","browse https://www.example.com","net view \\\\fileserver","tracert 8.8.8.8","arp -a","tnc fileserver -Port 445","Get-WinEvent","Get-NetAdapter","ipconfig /renew","help"],
- sw:["show interfaces status","show vlan brief","show interfaces trunk","show mac address-table","show logging","show interfaces counters errors","show port-security","show spanning-tree","show power inline","show running-config"],
+ pc:["ipconfig /all","ping 192.168.10.1","ping 8.8.8.8","nslookup www.example.com","browse https://www.example.com","net view \\\\fileserver","tracert 8.8.8.8","arp -a","tnc fileserver -Port 445","Get-WinEvent","Get-NetAdapter","netstat -b","ipconfig /renew","help"],
+ sw:["show interfaces status","show vlan brief","show interfaces trunk","show mac address-table","show logging","show interfaces counters errors","show cdp neighbors","show port-security","show spanning-tree","show power inline","show running-config"],
  rt:["show ip interface brief","show ip route","show access-lists","show ip nat statistics","show logging","show arp","ping 8.8.8.8","traceroute 8.8.8.8","show ip protocols","show running-config"],
- SRV1:["ip address","ip route","systemctl status named","journalctl -u named","journalctl -u isc-dhcp-server","dhcpd-pools","cat /etc/dhcp/dhcpd.conf","cat /etc/bind/db.corp.local","dig www.example.com","chronyc sources","tcpdump port 67","help"],
- FS1:["ip address","ip route","systemctl status smbd","ss -tulpn","ufw status","ping 192.168.10.1","timedatectl","help"],
+ SRV1:["ip address","ip route","systemctl status named","journalctl -u named","journalctl -u isc-dhcp-server","dhcpd-pools","cat /etc/dhcp/dhcpd.conf","cat /etc/bind/db.corp.local","dig www.example.com","chronyc sources","tcpdump port 67","ethtool eth0","help"],
+ FS1:["ip address","ip route","systemctl status smbd","ss -tulpn","ufw status","ping 192.168.10.1","ethtool eth0","timedatectl","help"],
  ap:["show wlan summary","show client summary","show interface"]
 };
 const NL_BOOK={
@@ -667,14 +733,14 @@ const NL_BOOK={
 };
 function nlDocs(H,t){/* the network documentation: how it should be, taken from the healthy network */
   const R=[],o=t.opt||{},s=H.devs.SRV1,V={"192.168.10.0":["10 STAFF","R1 "+(H.topo==="floors"?"Gi0/0.10":"Gi0/0")],"192.168.20.0":["20 SALES","R1 Gi0/0.20"],"192.168.30.0":["30 GUEST","R1 Gi0/0.30"],"192.168.50.0":["50 BRANCH","R2 Gi0/0"]};
-  for(const x of s.dhcp)R.push([`VLAN ${V[x.net][0]}`,`${x.net}/24 · gateway ${x.gw} (${V[x.net][1]}) · DHCP ${x.from} to .${x.to.split(".")[3]}`]);
-  R.push(["SRV1",`192.168.10.5 · DHCP for every VLAN, DNS (asks 8.8.8.8), time (asks 198.51.100.123)`],["FS1","192.168.10.20 · \\\\fileserver and https://intranet.corp.local"]);if(H.devs.PRN1)R.push(["PRN1","192.168.10.40, static"]);if(H.devs.AP1)R.push(["AP1","192.168.10.30 · Guest SSID → VLAN 30, Staff SSID → untagged (VLAN 10)"]);
-  R.push(["Internet","R1 Gi0/1 203.0.113.2/30 · provider 203.0.113.1 · NAT for 192.168.0.0/16"]);if(H.devs.R2)R.push(["WAN","R1 Gi0/2 10.0.12.1/30 ↔ R2 Gi0/2 10.0.12.2/30 · OSPF 1, area 0, default timers · internet goes through R1"]);
+  for(const x of s.dhcp)R.push([`VLAN ${V[x.net][0]}`,`${x.net}/24, gateway ${x.gw} (${V[x.net][1]}), DHCP from ${x.from} to .${x.to.split(".")[3]}`]);
+  R.push(["SRV1","192.168.10.5. DHCP for every VLAN, DNS (asks 8.8.8.8) and time (asks 198.51.100.123)"],["FS1","192.168.10.20. File shares on \\\\fileserver, and https://intranet.corp.local"]);if(H.devs.PRN1)R.push(["PRN1","192.168.10.40, static"]);if(H.devs.AP1)R.push(["AP1","192.168.10.30. The Guest network is in VLAN 30. The Staff network goes out untagged, which is VLAN 10"]);
+  R.push(["Internet","R1 Gi0/1 has 203.0.113.2/30, the provider's end has 203.0.113.1. R1 does NAT for 192.168.0.0/16"]);if(H.devs.R2)R.push(["WAN","R1 Gi0/2 (10.0.12.1/30) to R2 Gi0/2 (10.0.12.2/30). OSPF 1, area 0, default timers. The branch goes to the internet through R1"]);
   if(H.devs.R1.acls["LAN-OUT"])R.push(["Rule","R1 lets out DNS, web (80 and 443), ping and time from the office. Everything else stays in."]);if(H.devs.R1.acls["GUEST-IN"])R.push(["Rule","Guests get DHCP, DNS and the internet. No access to 192.168.x.x."]);
-  R.push(["Desks","One PC per port, port security on, unused ports shut in VLAN 999"]);if(o.snoop)R.push(["Security","SW2 runs DHCP snooping for VLANs 20 and 30; the uplink is trusted"]);if(o.fiber)R.push(["Uplink","SW1 Gi0/12 ↔ SW2 Gi0/12, trunk, single-mode fiber with 1000BaseLX optics"]);else if(H.topo==="floors")R.push(["Uplink","SW1 Gi0/12 ↔ SW2 Gi0/12, trunk for VLANs 10, 20 and 30"]);
+  R.push(["Desks","One PC per port, port security on, unused ports shut in VLAN 999"]);if(o.snoop)R.push(["Security","SW2 runs DHCP snooping for VLANs 20 and 30; the uplink is trusted"]);if(o.fiber)R.push(["Uplink","SW1 Gi0/12 to SW2 Gi0/12, trunk, single-mode fiber with 1000BaseLX optics"]);else if(H.topo==="floors")R.push(["Uplink","SW1 Gi0/12 to SW2 Gi0/12, trunk for VLANs 10, 20 and 30"]);
   if(o.poe)R.push(["Power","SW2 supplies up to 370 W of PoE in total. The new AP-9120 needs 25.5 W (802.3at)."]);if(H.devs.SW1.mtu)R.push(["Jumbo","PC1 and FS1 use MTU 9000. SW1 is set up for 9198."]);
-  const P=id=>Object.keys(H.devs[id].ifs).filter(n=>/^Gi/.test(n)&&!H.devs[id].ifs[n].shut).map(n=>`${n} ${H.devs[id].ifs[n].desc}`).join(" · ");R.push(["SW1 ports",P("SW1")]);if(H.devs.SW2)R.push(["SW2 ports",P("SW2")]);
-  return `<dl class="nwdoc">${R.map(([a,b])=>`<dt>${a}</dt><dd>${tEsc(b)}</dd>`).join("")}</dl>`}
+  const P=id=>Object.keys(H.devs[id].ifs).filter(n=>/^Gi/.test(n)&&!H.devs[id].ifs[n].shut).map(n=>`${n}: ${H.devs[id].ifs[n].desc}`).join("\n");R.push(["SW1 ports",P("SW1")]);if(H.devs.SW2)R.push(["SW2 ports",P("SW2")]);
+  return `<dl class="nwdoc">${R.map(([a,b])=>`<dt>${a}</dt><dd>${tEsc(b).replace(/\n/g,"<br>")}</dd>`).join("")}</dl>`}
 /* ---------- the Network Lab's kit: what the shared ticket screens need to know about networks ---------- */
 Object.assign(NW_IC,{/* the usual network diagram symbols */
  router:'<circle cx="10" cy="10" r="7.6"/><path d="M10 9V5.2M8.4 6.6 10 5l1.6 1.6M10 11v3.8M8.4 13.4 10 15l1.6-1.6M4.8 10h3M6.3 8.5 7.8 10l-1.5 1.5M15.2 10h-3M13.7 8.5 12.2 10l1.5 1.5"/>',
@@ -734,16 +800,16 @@ function nlSetHtml(W,id){const h=W.devs[id];
   if(id==="FS1"){const P=[["tcp445","SMB, TCP 445"],["tcp80","HTTP, TCP 80"],["tcp443","HTTPS, TCP 443"]],nm={"":"open to everybody",local:"own subnet only",off:"blocked"},fw=k=>{const v=(h.fw||{})[k]||"";return Array.isArray(v)?"own":v};return nlSecs([addr,ad,svc,["fw","Firewall",h.ufw===false?"switched off":P.map(([k,l])=>l.split(",")[0]+" "+(nm[fw(k)]||"own rules")).join(", "),P.map(([k,l])=>nlF(l,`<select class="ans" onchange="nwChange('FS1: firewall ${k.slice(3)}',W=>nlDo(W,['@fw','FS1','${k}',this.value]))">${fw(k)==="own"?`<option value="own" selected disabled>own rules, see ufw status</option>`:""}${Object.entries(nm).map(([v,t])=>`<option value="${v}" ${fw(k)===v?"selected":""}>${t}</option>`).join("")}</select>`)).join("")],clock])}
   return nlSecs([addr,ad,svc].concat(h.dhcp.map(s=>["sc"+s.name,`DHCP scope ${s.name}`,`${s.on===false?"off, ":""}${s.from} to .${s.to.split(".")[3]}, gateway ${s.gw}, DNS ${[].concat(s.dns).join(" ")}`,`<p class="sub">Network ${s.net}/24. ${Math.min(nlSpan(s),(s.used||0)+Object.keys(s.leases||{}).length)} of ${nlSpan(s)} addresses in use.</p>${nlF("First address",nlInp("from",s.from))}${nlF("Last address",nlInp("to",s.to))}${nlF("Gateway given to clients",nlInp("sgw",s.gw))}${nlF("DNS given to clients",nlInp("sdns",[].concat(s.dns).join(" ")))}${nlF("Lease time in hours",nlInp("hrs",s.hours))}${nlF("Scope",nlPickOne("son",s.on===false?0:1,[[1,"On"],[0,"Off"]]))}
     <div class="row">${nlBtn("Save",act("DHCP scope "+s.name,`['@scope','${id}','${s.name}',{from:nlV('from'),to:nlV('to'),gw:nlV('sgw'),dns:nlV('sdns').split(/[ ,]+/).filter(Boolean),hours:+nlV('hrs')||${s.hours},on:nlV('son')==='1'}]`),false)}${nlBtn("Delete old leases",act("delete old leases in "+s.name,`['@purge','${id}','${s.name}']`))}</div>`]),
-    [["zone","DNS records",Object.keys(h.zone).join(", "),`${Object.entries(h.zone).map(([k,v])=>`<div class="nwli"><span class="mono">${k}.corp.local → ${v}</span>${nlBtn("Delete",act("delete the DNS record "+k,`['@rec','${id}','${k}',null]`))}</div>`).join("")}${nlF("Name",nlInp("rn","","fileserver"))}${nlF("Address",nlInp("rip","","192.168.10.x"))}<div class="row">${nlBtn("Save record",act("DNS record",`['@rec','${id}',nlV('rn'),nlV('rip')]`),false)}</div>`],
+    [["zone","DNS records",Object.keys(h.zone).join(", "),`${Object.entries(h.zone).map(([k,v])=>`<div class="nwli"><span class="mono">${k}.corp.local ${v}</span>${nlBtn("Delete",act("delete the DNS record "+k,`['@rec','${id}','${k}',null]`))}</div>`).join("")}${nlF("Name",nlInp("rn","","fileserver"))}${nlF("Address",nlInp("rip","","192.168.10.x"))}<div class="row">${nlBtn("Save record",act("DNS record",`['@rec','${id}',nlV('rn'),nlV('rip')]`),false)}</div>`],
      ["fwd","DNS forwarder",(h.fwd||[]).join(", ")||"none",`${nlF("Ask this server for internet names",nlInp("fwd",(h.fwd||[])[0]||""))}<div class="row">${nlBtn("Save",act("DNS forwarder",`['@fwd','${id}',[nlV('fwd')]]`),false)}</div>`],clock]))}
 function nlAddrForm(){const dhcp=nwEl("nf_dhcp")?nlV("dhcp")==="1":false,o={dhcp,dns:nlV("dns")?[nlV("dns")]:[]};if(!dhcp)Object.assign(o,{ip:nlV("ip"),mask:nlV("mask")||"255.255.255.0",gw:nlV("gw")});return o}
 function nlCabHtml(W,id){/* the cables of one device, each with its test and its repairs */
   const L=W.links.filter(l=>nlEnds(l).some(e=>e[0]===id)&&!nlEnds(l).some(e=>W.devs[e[0]].hidden)),ap=W.devs[id].watts?`<div class="nwli"><span>Power for ${W.devs[id].model||id}: ${W.devs[id].inj?"injector fitted":"from the switch"}</span>${nlBtn(W.devs[id].inj?"Take the injector out":"Fit a PoE injector",`nwChange('${id}: PoE injector',W=>nlDo(W,['@inj','${id}',${!W.devs[id].inj}]))`)}</div>`:"";
-  return nwResHtml()+L.map(l=>{const E=nlEnds(l),me=E[0][0]===id?0:1,k=me?l.b:l.a,o=E[1-me],p=E[me][1],up=nlUp(W,id,p),T=NL.cab[k],nm=nlFace(W,o[0]).a,at=/^Gi/.test(p)?p:"",go=(t,s)=>nlBtn(t,`nwChange('${tEsc((at||id)+" ↔ "+nm)}',W=>nlDo(W,${s}))`);
-    return `<div class="nwcab"><div class="nwli"><span><i class="nwled ${l.out||!up?"off":"up"}"></i><b>${at?at+" ↔ ":""}${tEsc(nm)}${/^Gi/.test(o[1])?" "+o[1]:""}</b> ${l.air?"Wi-Fi":l.optic?"fiber":"copper"}, ${l.out?"unplugged":up?"link up":"no link"}</span>${l.air?"":nlBtn(l.optic?"Light meter":"Test cable",`nlCabRun('${k}')`)}</div>
+  return nwResHtml()+L.map(l=>{const E=nlEnds(l),me=E[0][0]===id?0:1,k=me?l.b:l.a,o=E[1-me],p=E[me][1],up=nlUp(W,id,p),T=NL.cab[k],nm=nlFace(W,o[0]).a,at=/^Gi/.test(p)?p:"",go=(t,s)=>nlBtn(t,`nwChange('${tEsc("Cable from "+(at||nlName(W,id))+" to "+nm)}',W=>nlDo(W,${s}))`);
+    return `<div class="nwcab"><div class="nwli"><span><i class="nwled ${l.out||!up?"off":"up"}"></i><b>${at?at+" to ":""}${tEsc(nm)}${/^Gi/.test(o[1])?" "+o[1]:""}</b> ${l.air?"Wi-Fi":l.optic?"fiber":"copper"}, ${l.out?"unplugged":up?"link up":"no link"}</span>${l.air?"":nlBtn(l.optic?"Light meter":"Test cable",`nlCabRun('${k}')`)}</div>
     ${T?`<pre class="mono nwq">${tEsc(T)}</pre>`:""}${T||l.out?`<div class="row">${go(l.out?"Plug it in":"Unplug it",`['@plug','${k}',${!!l.out}]`)}${l.mid?go("Take the desk switch out",`['@mid','${k}']`):""}${l.optic?go("Clean the connectors",`['@cable','${k}','clean']`)+go("Swap TX and RX",`['@cable','${k}','swap']`)+[["a",E[0][0]],["b",E[1][0]]].map(([s,d])=>go(`${d}: fit a 1000Base${l.optic[s]==="LX"?"SX":"LX"} optic`,`['@cable','${k}','optic',['${s}','${l.optic[s]==="LX"?"SX":"LX"}']]`)).join(""):go("Fit a new cable",`['@cable','${k}','replace']`)}</div>`:""}</div>`}).join("")+ap}
 function nlCabRun(k){if(nwShut())return;const id=NL.sel;NL.n++;const o=nlCabTest(NL.W,k);NL.cab[k]=o;NL.res=null;const T=NL.f.tell;if(!NL.found&&T[1]==="@cable"&&nlCab(NL.W,T[0]+":eth0")===nlCab(NL.W,k)&&nlHit(T[2],o))NL.found=NL.changed?2:1;if(!NL.found&&(NL.f.see||[]).some(re=>re.test(o)))NL.found=NL.changed?2:1;nwKeep();nwLight();nwPut("nwpan",nwPanHtml());nwTouched()}
-const nlIspHtml=()=>`${nwResHtml()}<p class="sub">Your side ends at the cable into R1. Beyond it, all you can do is call.</p><div class="row">${nlBtn("📞 Call the provider","nwChange('Call to the provider',W=>nlDo(W,['@isp']))",false)}</div>`;
+const nlIspHtml=()=>`${nwResHtml()}<p class="sub">Your side ends at the cable into R1. Beyond it, all you can do is call.</p><div class="row">${nlBtn("Call the provider","nwChange('Call to the provider',W=>nlDo(W,['@isp']))",false)}</div>`;
 
 /* ----- the kit ----- */
 const NL_VOL=new Set(["now","rs","flip","hits","log","seen","lease","leases","down","busy","off","poeW","poeWhy","poeDraw","count","last","start","saved","hidden","name","macs"]);
@@ -765,12 +831,12 @@ NW_KITS.net={wide:true,notes:"Network notes: how it's supposed to be",mapName:"N
  tab:nlTab,open:(W,id,s)=>NETBOX.open(W,id,s),shut:()=>NETBOX.shut(),
  prompt:(W,id,s)=>nlTyped(W,id)?nlPrompt(W,id,s):"",exec:(W,id,s,l)=>nlRunOn(W,id,s,l),settle:nlSettle,
  help(W,id,s,v){const d=W.devs[id];if(d.kind!=="ios"||/^(ping|traceroute)\b/.test(v))return null;return nlRunOn(W,id,s,v+"?")},
- tip:(id,l)=>nlTip(l),sig:W=>JSON.stringify(W,(k,v)=>NL_VOL.has(k)?undefined:v),
+ tip:(id,l,N)=>nlTip(l,N.W.devs[id]),sig:W=>JSON.stringify(W,(k,v)=>NL_VOL.has(k)?undefined:v),
  saw(W,id,l,o,N){const f=N.f,T=f.tell;if((f.see||[]).some(re=>re.test(o)))return true;if(id!==T[0])return false;if(typeof T[2]!=="function")return T[2].test(o);
   const norm=x=>String(x).split("\n").map(y=>y.trim()).filter(Boolean),A=norm(o),B=norm(nlQuiet(()=>nlTellOut(nlClone(W),T)));
   if(!B.length){/* the proof is that a filter finds nothing */const key=x=>x.toLowerCase().split("|").slice(1).join("|").replace(/^\s*inc?\w*\s+/,"").trim();return !A.length&&key(l)!==""&&key(l)===key(T[1])}
   return A.length>1&&T[2](o)&&B.filter(x=>A.includes(x)).length>=B.length*.6},
- reveal(N,id,o){const r=N.W.devs.RTR;if(!r||!r.hidden)return;const seen=id==="SW2"&&(/Gi0\/7\s.*\sconnected\s/.test(o)||/c056\.27aa\.1302/i.test(o))||/c0[-:]?56[-.:]?27[-.:]?aa[-.:]?13[-.:]?02/i.test(o)&&/Gi0\/7/.test(o);if(seen){r.hidden=false;toast("📍 Something is plugged into SW2 Gi0/7 that isn't in the notes. It's on the map now.")}},
+ reveal(N,id,o){const r=N.W.devs.RTR;if(!r||!r.hidden)return;const seen=id==="SW2"&&(/Gi0\/7\s.*\sconnected\s/.test(o)||/c056\.27aa\.1302/i.test(o))||/c0[-:]?56[-.:]?27[-.:]?aa[-.:]?13[-.:]?02/i.test(o)&&/Gi0\/7/.test(o);if(seen){r.hidden=false;toast("Something is plugged into SW2 Gi0/7 that isn't in the notes. It's on the map now.")}},
  goals:(W,t)=>t.goal.map(g=>{const r=nlTry(W,g);return {who:nlOwn(W,g[1]),ok:r.ok,say:r.say,g}}),
  others(W,t){const me=t.who||t.goal[0][1],C=nlChecks(W).filter(c=>!/ after a restart: /.test(c.label)),out=[];for(const id in W.devs){const d=W.devs[id];if(id===me||!d.user)continue;const bad=C.filter(c=>c.k.startsWith(id+":")&&!c.ok);out.push([nlOwn(W,id)+(d.guest?" (guest Wi-Fi)":` (${d.name})`),bad.length?bad.map(c=>c.say).join(" "):"Everything works for me."])}return out},
  wait:W=>nlWait(W,5),
@@ -781,4 +847,4 @@ NW_KITS.net={wide:true,notes:"Network notes: how it's supposed to be",mapName:"N
  tellLine(W,T){let o;try{o=nlQuiet(()=>nlTellOut(nlClone(W),T))}catch(e){return ""}const m=T[4]&&T[4].exec(o);return m?m[0].trim():""},
  step:(W,s)=>nlDo(W,s),
  stepName(s,W){if(s[0][0]!=="@")return `${s[0]}: ${s.slice(1).filter(x=>!/^(configure terminal|end|exit)$/.test(x)).join(" / ")}`;const k=s[0].slice(1),nm=x=>W.devs[x]?nlFace(W,x).a:String(x).replace(/:eth0$/,"").replace(/^(\w+):/,(m,d)=>(W.devs[d]?nlFace(W,d).a:d)+" ");
-  return `${nm(s[1])}: ${({nic:"network settings corrected",plug:s[2]?"cable plugged in":"cable unplugged",cable:{replace:"new cable",clean:"connectors cleaned",swap:"fiber strands swapped",optic:"optic replaced"}[s[2]],mid:"desk switch taken out",scope:`DHCP scope ${s[2]} corrected`,purge:`old leases in ${s[2]} deleted`,rec:s[3]==null?`DNS record ${s[2]} deleted`:`DNS record ${s[2]} → ${s[3]}`,fwd:`forwarder set to ${s[2]}`,svc:`${s[2]} ${s[3]?"started":"stopped"}`,time:"time settings corrected",sync:"clock synchronized",hosts:`${s[2]} removed from the hosts file`,fw:"firewall rule corrected",job:s[2]?"program started":"program stopped",ssid:`SSID ${s[2]} corrected`,inj:s[2]?"PoE injector fitted":"PoE injector removed",isp:"provider called"})[k]||k}`}};
+  return `${nm(s[1])}: ${({nic:"network settings corrected",plug:s[2]?"cable plugged in":"cable unplugged",cable:{replace:"new cable",clean:"connectors cleaned",swap:"fiber strands swapped",optic:"optic replaced"}[s[2]],mid:"desk switch taken out",scope:`DHCP scope ${s[2]} corrected`,purge:`old leases in ${s[2]} deleted`,rec:s[3]==null?`DNS record ${s[2]} deleted`:`DNS record ${s[2]} set to ${s[3]}`,fwd:`forwarder set to ${s[2]}`,svc:`${s[2]} ${s[3]?"started":"stopped"}`,time:"time settings corrected",sync:"clock synchronized",hosts:`${s[2]} removed from the hosts file`,fw:"firewall rule corrected",job:s[2]?"program started":"program stopped",ssid:`SSID ${s[2]} corrected`,inj:s[2]?"PoE injector fitted":"PoE injector removed",isp:"provider called"})[k]||k}`}};

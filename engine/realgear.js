@@ -101,13 +101,13 @@ const whySubmit=skip=>bfSubmit("cl",skip),rcPick=i=>bfPick("cl",i),whySelf=v=>bf
 const tbfWhySubmit=skip=>bfSubmit("tbf",skip),tbfRcPick=i=>bfPick("tbf",i),tbfWhySelf=v=>bfSelf("tbf",v);
 
 /* ---------- IOS-style errors and context help (real-gear mode) ---------- */
-function rgPats(d){const mode=CL.mode;return clPats(d).filter(([md,pat])=>md.split("|").includes(mode)||/^show /.test(pat)||(md==="priv"&&mode!=="exec"&&/^(write|copy)/.test(pat)))}
+function rgPats(d){const mode=CL.mode,lax=clLax(mode);return clPats(d).filter(([md,pat])=>clHere(md,pat,mode)||lax&&clDo(md,pat))}
 /* how many leading words some pattern accepts */
 function rgDepth(d,T){let best=0;for(const [,pat] of rgPats(d))best=Math.max(best,clFit(clTok(pat),T).i);return best}
 /* the ^ that IOS puts under the word it choked on (word k of the line) */
 function rgCaret(prompt,c,k){const T=c.split(/\s+/);let at=0;for(let i=0;i<T.length;i++){at=c.indexOf(T[i],at);if(i>=Math.min(k,T.length-1))break;at+=T[i].length}return " ".repeat(prompt.length+1+at)+"^\n% Invalid input detected at '^' marker."}
 function rgInvalid(d,prompt,c){let T=c.split(/\s+/),skip=0;if(T[0]&&T[0].toLowerCase()==="no"){T=T.slice(1);skip=1}
-  if(CL.mode==="acl"&&CL.bad!=null)return rgCaret(prompt,c,CL.bad+skip);
+  if((CL.mode==="acl"||CL.mode==="other")&&CL.bad!=null)return rgCaret(prompt,c,CL.bad+skip);
   const k=rgDepth(d,T);return k>=T.length?"% Incomplete command.":rgCaret(prompt,c,k+skip)}
 /* what can come next. A word cut off by ? lists the keywords it could be, a space before ? lists the next words */
 function rgHelp(d,pre){let words=pre.trim()?pre.trim().split(/\s+/):[];const trail=/\s$/.test(pre)||!pre.trim();if(words[0]&&words[0].toLowerCase()==="no")words=words.slice(1);
