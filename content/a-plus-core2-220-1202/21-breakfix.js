@@ -1,25 +1,28 @@
 /* ----- Terminal Break/Fix tickets for CompTIA A+ Core 2 (220-1202).
-   Run by engine/realgear.js + engine/terminal.js (Windows) and engine/linux.js. All original content. ----- */
+   Run by engine/realgear.js with engine/windows.js and engine/linux.js. All original content. ----- */
 {
 const clone=o=>JSON.parse(JSON.stringify(o));
 const merge=(a,b)=>{for(const k in b){if(b[k]&&typeof b[k]==="object"&&!Array.isArray(b[k])&&a[k]&&typeof a[k]==="object"&&!Array.isArray(a[k]))merge(a[k],b[k]);else a[k]=b[k]}return a};
+/* a healthy PC in the domain CONTOSO. Everything that isn't named here is an ordinary Windows 11 (engine/windows.js) */
 const WIN=(extra)=>merge({
   shell:"win",host:"ACCT-PC07",user:"CONTOSO\\jdoe",home:"C:\\Users\\jdoe",admin:false,cwd:"C:\\Users\\jdoe",groups:["CONTOSO\\Accounting"],
-  dirs:["C:\\","C:\\Users","C:\\Users\\jdoe","C:\\Users\\jdoe\\Documents","C:\\Windows","C:\\Windows\\system32","D:\\"],
-  files:{"C:\\Users\\jdoe\\Documents\\notes.txt":1200},
+  dirs:["D:\\"],files:{"C:\\Users\\jdoe\\Documents\\notes.txt":1200},
   net:{dhcp:true,ip:"10.0.20.57",mask:"255.255.255.0",gw:"10.0.20.1",dns:["10.0.0.10"]},
   env:{linkUp:true,dhcpUp:true,suffix:"contoso.local",gwIp:"10.0.20.1",dcIp:"10.0.0.10",internalDns:["10.0.0.10"],
-    up:["10.0.20.1","10.0.0.10","10.0.0.20","10.0.0.21","10.0.0.31","203.0.113.10","23.45.67.89","8.8.8.8","1.1.1.1"],
+    up:["10.0.20.1","10.0.0.10","10.0.0.20","10.0.0.21","10.0.0.31","203.0.113.10"],
     names:{"fs01.contoso.local":"10.0.0.20","fs02.contoso.local":"10.0.0.21","dc01.contoso.local":"10.0.0.10","intranet.contoso.local":"10.0.0.31"},
-    publicNames:{"www.contoso.com":"203.0.113.10","www.microsoft.com":"23.45.67.89"},
+    publicNames:{"www.contoso.com":"203.0.113.10"},
     lease:{dhcp:true,ip:"10.0.20.57",mask:"255.255.255.0",gw:"10.0.20.1",dns:["10.0.0.10"]},
     shares:{"\\\\fs01\\shared":1,"\\\\fs01\\HR":1,"\\\\fs02\\archive":1}},
-  dnsCache:{},users:{Administrator:{active:false},Guest:{active:false},jdoe:{active:true}},
-  procs:[{pid:912,name:"svchost.exe",system:true},{pid:1888,name:"chrome.exe"},{pid:2204,name:"OUTLOOK.EXE"}],
-  conns:[{proto:"TCP",local:"0.0.0.0:135",remote:"0.0.0.0:0",state:"LISTENING",pid:912},{proto:"TCP",local:"10.0.20.57:51210",remote:"142.250.72.14:443",state:"ESTABLISHED",pid:1888}],
+  dnsCache:{},users:{Guest:{active:false}},
+  procs:[{pid:1888,name:"chrome.exe"},{pid:2204,name:"OUTLOOK.EXE"}],
+  conns:[{proto:"TCP",local:"10.0.20.57:51210",remote:"142.250.72.14:443",state:"ESTABLISHED",pid:1888}],
   drives:{"S:":"\\\\fs01\\shared"},persist:{"S:":true},gp:{applied:["Default Domain Policy","Contoso-ScreenLock"],pending:[]},
   sys:{corrupt:false,storeCorrupt:false}
 },clone(extra||{}));
+const RUNKEY="HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run",UPD="C:\\Users\\Public\\updsvc32.exe";
+/* does the Run key of this user start the unknown program? */
+const runsAtLogon=s=>{const R=WINDOWS.regs(s);return Object.keys(R).some(k=>/currentversion\\run(once)?$/i.test(k)&&Object.values(R[k]).some(v=>/updsvc32/i.test(v&&v.v||v)))};
 
 const GB=2**30,LIN=(extra)=>merge({
   shell:"linux",distro:"ubuntu",host:"ws-ubuntu",user:"jsmith",cwd:"/home/jsmith",sudoer:true,
@@ -39,53 +42,67 @@ const GB=2**30,LIN=(extra)=>merge({
 
 EXAM.tbf=(EXAM.tbf||[]).concat([
 {id:"tbf_c2_win",obj:"3.1",also:["1.5","2.4"],icon:"🖥️",term:"win",elev:true,
- title:"Accounting Workstation Triage",tag:"Break/Fix · Windows triage",
+ title:"Accounting PC Fails Its Health Check",tag:"Break/Fix · Windows triage",
  device:"Command Prompt · ACCT-PC07 · Windows 11 Pro",
- decoy:"The monitor cable needs reseating",
- brief:"<i>\"The accounting workstation triggered a helpdesk health alert. Check active network connections, the <b>Guest</b> account status, and Windows system file integrity. Fix only the broken item without killing normal apps.\"</i>",
+ decoy:"The hard drive is almost full",
+ brief:"<i>\"The monitoring flags the PC of the accounting team. It doesn't say why.\"</i> Three things have to be right there. No unknown program runs or starts at sign-in. The <b>Guest</b> account is off. And the protected system files of Windows are intact. One of them isn't. Find it and fix it, and leave the user's own programs alone.",
  base:()=>WIN({}),
  faults:[
-  {cause:"Suspicious process updsvc32.exe (PID 4321) is connected to port 4444",
+  {cause:"The program updsvc32.exe (PID 4324) has a connection to 198.51.100.66 on port 4444",
    proof:["netstat -ano","tasklist"],
-   proofMatch:[/^netstat\b/i,/^tasklist\b/i],
-   proofKw:/\bnetstat\b|\btasklist\b/,
-   t:"updsvc32.exe (PID 4321) maintained a suspicious outbound connection to 198.51.100.66:4444",
+   proofMatch:[/^netstat\b/i,/^(tasklist|qprocess)\b/i,/^(Get-NetTCPConnection|Get-Process|gps|ps)\b/i],
+   proofKw:/\bnetstat\b|\btasklist\b|get-process|get-nettcp|taskmgr|task manager/,
+   saw:/updsvc32|198\.51\.100\.66/i,
+   t:"the unknown program updsvc32.exe (PID 4324) had an open connection to 198.51.100.66 on port 4444",
    apply:s=>{
-     s.procs.push({pid:4321,name:"updsvc32.exe"});
-     s.conns.push({proto:"TCP",local:"10.0.20.57:51544",remote:"198.51.100.66:4444",state:"ESTABLISHED",pid:4321});
+     s.procs.push({pid:4324,name:"updsvc32.exe",path:UPD,kb:9420});s.files[UPD]=418304;
+     s.conns.push({proto:"TCP",local:"10.0.20.57:51544",remote:"198.51.100.66:4444",state:"ESTABLISHED",pid:4324});
    },
-   fix:["netstat -ano",'tasklist /fi "PID eq 4321"',"taskkill /PID 4321 /F"],
-   hint:"Run netstat -ano to map connections to PIDs, then identify the PID with tasklist.",
-   note:"Always correlate a suspicious TCP connection with its PID before killing anything. Follow up with full malware scanning and remediation.",
-   kw:[["Suspicious updsvc32.exe process (PID 4321)",/updsvc32|4321/],["Outbound connection on port 4444",/4444|198\.51\.100\.66|connection|malware/]]},
-  {cause:"The built-in Guest account is enabled",
+   fix:["netstat -ano",'tasklist /fi "PID eq 4324"',"taskkill /PID 4324 /F","netstat -ano"],
+   hint:"netstat -ano shows every connection with the PID of its process. An unusual port and an unknown address stand out. Then ask tasklist for the name.",
+   note:"Port 4444 is the default of a well-known attack tool, and no accounting program talks to a bare address there. First find the PID, then the name, then end it. This only stops the program. Now the PC leaves the network, and the full malware removal follows.",
+   kw:[["The program updsvc32.exe (PID 4324)",/updsvc32|4324/],["Its connection to 198.51.100.66, port 4444",/4444|198\.51\.100\.66|connect/]]},
+  {cause:"The Guest account is switched on",
    proof:["net user Guest"],
-   proofMatch:[/^net\s+user\s+guest\b/i,/^net\s+user$/i],
-   proofKw:/net\s+user|\bguest\b/,
-   t:"the built-in Guest account was left active",
+   proofMatch:[/^net1?\s+user(\s+"?guest"?)?$/i,/^(Get-LocalUser|glu)\b/i,/^net1?\s+localgroup\b/i],
+   proofKw:/net user|\blusrmgr\b|get-localuser/,
+   saw:/Account active\s+Yes|^Guest\s+True/im,
+   t:"the built-in Guest account was active",
    apply:s=>{s.users.Guest.active=true},
-   fix:["net user Guest","@elevate","net user Guest /active:no"],
-   hint:"Check Guest account status with net user Guest.",
-   note:"Leaving the Guest account enabled grants unauthenticated local access and violates basic Windows hardening. Disable it from an elevated prompt.",
-   kw:[["The Guest account was enabled/active",/\bguest\b/],["Account should be disabled",/active|enabl|disabl|active:no/]]},
-  {cause:"Corrupt Windows system files and component store",
-   proof:["sfc /scannow","chkdsk C:"],
-   proofMatch:[/^sfc\b/i,/^chkdsk\b/i],
-   proofKw:/\bsfc\b|\bdism\b|\bchkdsk\b/,
-   t:"protected Windows system files and the DISM component store were corrupted",
+   fix:["net user Guest","@elevate","net user Guest /active:no","net user Guest"],
+   hint:"net user Guest shows everything about the account. Look at the line Account active.",
+   note:"With the Guest account anybody can sign in without a password. Windows ships with it switched off, so somebody or something switched it on. Find out who: Security events 4722 (account enabled) name the account that did it.",
+   kw:[["The Guest account",/\bguest\b/],["It was active and should be off",/active|enabl|switched on|turned on|disabl/]]},
+  {cause:"Protected system files and the component store are damaged",
+   proof:["sfc /verifyonly","DISM /Online /Cleanup-Image /ScanHealth"],
+   proofMatch:[/^sfc\b/i,/^dism\b.*\/(check|scan)health/i],
+   proofKw:/\bsfc\b|\bdism\b/,
+   saw:/found integrity violations|found corrupt files|component store is repairable/i,
+   t:"protected system files of Windows were damaged, and so was the component store that sfc repairs them from",
    apply:s=>{s.sys.corrupt=true;s.sys.storeCorrupt=true},
    fix:["@elevate","sfc /scannow","DISM /Online /Cleanup-Image /RestoreHealth","sfc /scannow"],
-   hint:"Elevate first, run sfc /scannow to detect corruption, then repair the store with DISM before re-running sfc.",
-   note:"When sfc reports it cannot repair files, the component store itself is damaged. Run DISM /Online /Cleanup-Image /RestoreHealth first, then run sfc /scannow again.",
-   kw:[["Corrupt system files (sfc)",/system file|corrupt|\bsfc\b/],["Component store needed DISM repair",/component store|\bdism\b|restorehealth/]]}
+   hint:"sfc /verifyonly checks the system files and changes nothing. It needs an administrator window.",
+   note:"sfc takes good copies from the component store. When it says that it couldn't fix some files, the store is damaged too. <b>DISM /Online /Cleanup-Image /RestoreHealth</b> repairs the store from Windows Update, and then <b>sfc /scannow</b> works.",
+   kw:[["Damaged system files",/system files?|corrupt|damag|\bsfc\b/],["The component store needed DISM",/component store|\bstore\b|\bdism\b|restorehealth/]]},
+  {cause:"A Run key starts updsvc32.exe at every sign-in",
+   proof:["reg query "+RUNKEY],
+   proofMatch:[/\\currentversion\\run(once)?\b/i,/Win32_StartupCommand/i],
+   proofKw:/\breg\b|registry|run key|startup|autorun/,
+   saw:/UpdSvc\s+REG_SZ|updsvc32/i,
+   t:"the Run key in the registry started the unknown program updsvc32.exe each time the user signed in",
+   apply:s=>{s.reg={[RUNKEY]:{UpdSvc:UPD+" /q"}};s.files[UPD]=418304},
+   fix:["netstat -ano","reg query "+RUNKEY,"reg delete "+RUNKEY+" /v UpdSvc /f","reg query "+RUNKEY],
+   hint:"Nothing runs right now, but it may start again. Programs that start at sign-in are listed in the Run keys: reg query "+RUNKEY+".",
+   note:"The keys <b>Run</b> and <b>RunOnce</b> exist for each user (HKCU) and for the whole PC (HKLM). Look also at the scheduled tasks (schtasks /query) and the services. Task Manager shows most of it on its page Startup apps. Delete only the value of the unknown program. OneDrive and Edge belong there.",
+   kw:[["An entry in the Run key of the registry",/\brun\b|registry|reg key|autorun|startup|start-?up/],["It starts updsvc32.exe at sign-in",/updsvc|sign-?in|log-?(on|in)|signed in/]]}
  ],
  tasks:[
-  ["No suspicious updsvc32.exe process (PID 4321) is running",s=>!(s.procs||[]).some(p=>p.pid===4321)],
-  ["The Guest account is disabled",s=>s.users.Guest&&s.users.Guest.active===false],
-  ["System files are intact (no corruption)",s=>!(s.sys&&s.sys.corrupt)]
+  ["No unknown program runs, and none starts at sign-in",s=>!(s.procs||[]).some(p=>/updsvc32/i.test(p.name))&&!runsAtLogon(s)],
+  ["The Guest account is off",s=>!!s.users.Guest&&s.users.Guest.active===false],
+  ["The system files are intact",s=>!(s.sys&&s.sys.corrupt)]
  ],
- hints:["Check netstat -ano, net user Guest, and (elevated) sfc /scannow.","Remember: DISM /Online /Cleanup-Image /RestoreHealth repairs the store that sfc relies on."],
- wrap:"Windows triage pairs networking (netstat/tasklist), account hygiene (net user), and integrity repair (DISM + sfc)."
+ hints:["Four looks: netstat -ano for connections, reg query "+RUNKEY+" for programs that start at sign-in, net user Guest for the account, and sfc /verifyonly (as administrator) for the system files.","Look at all of them before you change anything. A PC can have a strange program and still have another problem."],
+ wrap:"<p>A triage goes through the same questions every time: what does the PC <b>talk to</b>, what <b>starts</b> by itself, who may <b>sign in</b>, and is <b>Windows</b> itself intact? With a fixed list you don't forget the quiet problems, and those are the ones that attackers count on.</p>"
 },
 
 {id:"tbf_c2_lin",obj:"1.9",also:["3.1"],icon:"🐧",term:"linux",
@@ -135,51 +152,64 @@ EXAM.tbf=(EXAM.tbf||[]).concat([
  wrap:"Three commands cover most Linux tickets at a workstation: <b>systemctl status</b> for services, <b>df</b> and <b>du</b> for space, and <b>ls -l</b> for permissions. Run all three before you touch anything, even when the first one already looks suspicious."
 },
 
-{id:"tbf_c2_dom",obj:"1.5",also:["1.7","3.1"],icon:"🏢",term:"win",elev:false,
- title:"Domain Policy & Share Access Broken",tag:"Break/Fix · GPO, drives & DNS",
+{id:"tbf_c2_dom",obj:"1.5",also:["1.7","3.1"],icon:"🏢",term:"win",elev:true,
+ title:"Trouble After Last Night's Domain Changes",tag:"Break/Fix · policies, drives and DNS",
  device:"Command Prompt · ACCT-PC07 · domain CONTOSO",
- decoy:"The user account password expired in Active Directory",
- brief:"<i>\"Accounting user <b>jdoe</b> reports something isn't right after last night's domain changes: check applied GPOs (<b>Contoso-ScreenLock</b> should be applied), mapped drives (<b>S:</b> should point to <b>\\\\fs01\\shared</b> persistently; retired <b>P:</b> must be gone), and the local DNS cache for <b>intranet</b>.\"</i>",
+ decoy:"The password of the user has expired",
+ brief:"<i>\"Since this morning something is off on my PC\"</i>, writes <b>jdoe</b> from accounting. Last night the admins changed a few things in the domain. This is how the PC should look now. The policy <b>Contoso-ScreenLock</b> is applied. Drive <b>S:</b> is <b>\\\\fs01\\shared</b> and comes back after a restart, and the old drive <b>P:</b> is gone. <b>intranet</b> leads to its new address <b>10.0.0.31</b>. The PC asks the DNS server of the domain, <b>10.0.0.10</b>.",
  base:()=>WIN({}),
  faults:[
-  {cause:"Group Policy Contoso-ScreenLock has not been applied yet",
+  {cause:"The policy Contoso-ScreenLock hasn't reached this PC yet",
    proof:["gpresult /r"],
    proofMatch:[/^gpresult\b/i],
-   proofKw:/\bgpresult\b/,
-   t:"the newly linked Contoso-ScreenLock GPO was still pending and not yet applied",
+   proofKw:/\bgpresult\b|\brsop\b/,
+   t:"the new group policy Contoso-ScreenLock wasn't applied on this PC yet",
    apply:s=>{s.gp={applied:["Default Domain Policy"],pending:["Contoso-ScreenLock"],logonOnly:true}},
-   fix:["gpresult /r","gpupdate /force"],
-   hint:"Run gpresult /r to view which GPOs are currently applied.",
-   note:"Group Policy refreshes on a background interval. Use gpupdate /force to pull and apply newly linked GPOs right away.",
-   kw:[["Contoso-ScreenLock GPO was pending / not applied",/screenlock|gpo|group policy|policy/],["Needed gpupdate to apply",/pending|not applied|gpupdate|refresh|force/]]},
-  {cause:"Stale P: drive mapping remains and S: is missing",
+   fix:["gpresult /r","gpupdate /force","n","gpresult /r"],
+   hint:"gpresult /r lists the policies that were applied to this user and this PC. Compare the list with the ticket.",
+   note:"A PC looks for new policies about every 90 minutes and at each sign-in. <b>gpupdate /force</b> fetches all of them at once. The question about logging off can be answered with N, because the screen lock doesn't need a new sign-in.",
+   kw:[["The policy Contoso-ScreenLock",/screenlock|gpo|polic/],["It wasn't applied yet",/not (yet )?applied|wasn.?t applied|hasn.?t|missing|pending|gpupdate|refresh/]]},
+  {cause:"The old drive P: is still connected, and S: is missing",
    proof:["net use"],
-   proofMatch:[/^net\s+use$/i],
-   proofKw:/net\s+use/,
-   t:"retired share P: (\\\\oldfs\\shared) was still mapped and persistent drive S: (\\\\fs01\\shared) was missing",
-   apply:s=>{s.drives={"P:":"\\\\oldfs\\shared"};s.persist={}},
-   fix:["net use","net use P: /delete","net use S: \\\\fs01\\shared /persistent:yes"],
-   hint:"List current mappings with net use.",
-   note:"Delete stale mappings (net use P: /delete) and map the replacement persistently (net use S: \\\\fs01\\shared /persistent:yes) so it reconnects at sign-in.",
-   kw:[["Stale P: drive or old share mapping",/\bP:|\boldfs\b|stale|retired/],["Missing persistent S: mapping to \\\\fs01\\shared",/\bS:|fs01|persistent/]]},
-  {cause:"Stale DNS cache maps intranet to retired IP 10.0.0.30",
+   proofMatch:[/^net1?\s+use$/i,/^(Get-SmbMapping|Get-PSDrive|gdr)\b/i,/^wmic\s+(netuse|logicaldisk)/i],
+   proofKw:/net use|smbmapping|psdrive/,
+   saw:/\\\\oldfs\\shared/i,
+   t:"drive P: still pointed to the old server (\\\\oldfs\\shared), and drive S: to \\\\fs01\\shared was missing",
+   apply:s=>{s.drives={"P:":"\\\\oldfs\\shared"};s.persist={"P:":true};s.remember=false},
+   fix:["net use","net use P: /delete","net use S: \\\\fs01\\shared /persistent:yes","net use"],
+   hint:"net use without anything behind it lists the network drives and says whether new ones are remembered.",
+   note:"<b>net use P: /delete</b> removes the old drive. For the new one, <b>/persistent:yes</b> matters: this PC was set to forget new connections, as the first line of net use says. Without it, the user would call again after the next restart.",
+   kw:[["The old drive P: to \\\\oldfs",/\bp:|\boldfs\b|\bp drive\b|drive p\b/],["Drive S: to \\\\fs01\\shared was missing",/\bs:|fs01|\bs drive\b|drive s\b/]]},
+  {cause:"The PC remembers the old address of intranet (10.0.0.30) in its DNS cache",
    proof:["ipconfig /displaydns"],
-   proofMatch:[/^ipconfig\s+\/displaydns\b/i],
+   proofMatch:[/^ipconfig\s+[\/-]displaydns\b/i,/^Get-DnsClientCache\b/i],
    proofKw:/displaydns|cache/,
-   t:"the local DNS resolver cache still pointed intranet.contoso.local to old IP 10.0.0.30 instead of 10.0.0.31",
+   t:"the DNS cache of the PC still had the old address 10.0.0.30 for intranet",
    apply:s=>{s.dnsCache={"intranet.contoso.local":"10.0.0.30"}},
-   fix:["ipconfig /displaydns","ipconfig /flushdns"],
-   hint:"Run ipconfig /displaydns to inspect cached DNS records.",
-   note:"After a server IP migration, stale entries in the Windows DNS cache keep directing traffic to the old address until flushed with ipconfig /flushdns.",
-   kw:[["Stale DNS cache entry for intranet",/stale|cache|10\.0\.0\.30|\.30\b/],["Cleared with flushdns",/flushdns|flush|clear/]]}
+   fix:["ping intranet","nslookup intranet","ipconfig /displaydns","@elevate","ipconfig /flushdns","ping intranet"],
+   hint:"ping intranet shows the address that this PC uses, nslookup intranet the one that DNS has. If they differ, look at ipconfig /displaydns.",
+   note:"The record in DNS is right, but the PC asked before the move and keeps the answer until its time runs out. <b>ipconfig /flushdns</b> in an administrator window throws it away.",
+   kw:[["An old entry in the DNS cache",/cache/],["It pointed to 10.0.0.30, the old address of intranet",/10\.0\.0\.30\b|\.30\b|old|stale|outdated/]]},
+  {cause:"The PC asks a public DNS server (8.8.8.8), so it can't find the domain",
+   proof:["ipconfig /all","nslookup dc01"],
+   proofMatch:[/^ipconfig\s+[\/-]all\b/i,/^netsh\b.*\bshow\b/i,/^(nslookup|Resolve-DnsName|nltest)\b/i,/^(Get-NetIPConf|gip\b|Get-DnsClientServerAddress)/i],
+   proofKw:/ipconfig|nslookup|netsh|nltest|dnsclient|resolve-dns/,
+   saw:/DNS Servers?[ .:]+8\.8\.8\.8|Server:\s+dns\.google/i,
+   t:"somebody had set the DNS server by hand to the public 8.8.8.8, and that one doesn't know the domain contoso.local",
+   apply:s=>{s.net.dns=["8.8.8.8"];s.net.dnsSet=true},
+   fix:["ipconfig /all","nslookup dc01","@elevate",'netsh interface ip set dns "Ethernet" dhcp',"nslookup dc01","gpupdate"],
+   hint:"Websites open, but nothing from the company does? Then look at the line DNS Servers in ipconfig /all.",
+   note:"A PC finds its domain controller through DNS. With a public server there is no sign-in to new shares, no policies and no internal names, while the internet works fine. That's why this fault is often found last. Set the PC back to the DNS server from DHCP, and never use a public one as the second server in a domain.",
+   kw:[["DNS was set to the public server 8.8.8.8",/8\.8\.8\.8|public|google/],["It doesn't know the domain, 10.0.0.10 does",/domain|contoso|10\.0\.0\.10\b|internal/]]}
  ],
  tasks:[
-  ["Contoso-ScreenLock GPO is applied",s=>!!(s.gp&&s.gp.applied.includes("Contoso-ScreenLock"))],
-  ["P: is removed and S: is persistently mapped to \\\\fs01\\shared",s=>!s.drives["P:"]&&/^\\\\fs01\\shared$/i.test(s.drives["S:"]||"")&&!!(s.persist&&s.persist["S:"])],
-  ["No stale intranet.contoso.local cache entry remains",s=>!(s.dnsCache&&s.dnsCache["intranet.contoso.local"]==="10.0.0.30")]
+  ["The policy Contoso-ScreenLock is applied",s=>!!(s.gp&&s.gp.applied.includes("Contoso-ScreenLock"))],
+  ["P: is gone, and S: is \\\\fs01\\shared and comes back after a restart",s=>!s.drives["P:"]&&/^\\\\fs01\\shared$/i.test(s.drives["S:"]||"")&&!!(s.persist&&s.persist["S:"])],
+  ["Nothing on the PC sends intranet to its old address",s=>(s.dnsCache||{})["intranet.contoso.local"]!=="10.0.0.30"],
+  ["The PC asks the DNS server 10.0.0.10",s=>(s.net.dns||[])[0]==="10.0.0.10"]
  ],
- hints:["Inspect each domain resource before changing it: gpresult /r, net use, and ipconfig /displaydns.","Add /persistent:yes when re-mapping S:."],
- wrap:"Domain workstation tickets often trace back to unrefreshed GPOs, legacy drive mappings, or cached DNS answers after server migrations."
+ hints:["Four looks, and none of them changes anything: gpresult /r for the policies, net use for the drives, ping intranet and nslookup intranet for the name, and ipconfig /all for the DNS server.","If several things of the company fail at once and the internet works, think of DNS first."],
+ wrap:"<p>After a change in the domain, a PC can lag behind in several places: <b>policies</b> come with a delay, <b>drives</b> stay as they were connected, and <b>names</b> stay in the cache. All of that depends on <b>DNS</b>, because that's how a PC finds its domain. So check the DNS server early, even when the ticket is about a drive.</p>"
 }
 ]);
 }
