@@ -51,7 +51,7 @@ function labFieldHtml(f,st,k){const v=st[f.id];
   if(f.type==="toggle")return `<div class="lbf">${lab}<button class="toggle ${v?"on":""}" role="switch" aria-checked="${!!v}" id="lf_${f.id}" onclick="labSet('${f.id}',${!v})">${v?(f.on||"Enabled"):(f.off||"Disabled")}</button></div>`;
   return `<div class="lbf">${lab}<input id="lf_${f.id}" class="ans sm" value="${esc(v)}" placeholder="${esc(f.ph||"")}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" oninput="labSet('${f.id}',this.value,true)"></div>`}
 function labPanelHtml(c){const L=c.L;if(L.term)return termCon("t",L,c.st,"termElevate");const p=L.panels[c.tab]||L.panels[0];
-  return `<div class="lbscreen"><div class="lbdev">${L.device}</div>${L.panels.length>1?`<div class="lbtabs" role="tablist">${L.panels.map((x,i)=>`<button class="lbtab" role="tab" aria-selected="${i===c.tab}" onclick="labTab(${i})">${esc(x.name)}${c.off&&c.off.includes(i)?'<i class="led r"></i>':""}</button>`).join("")}</div>`:""}
+  return `<div class="lbscreen"><div class="lbdev">${devTitle(L.device)}</div>${L.panels.length>1?`<div class="lbtabs" role="tablist">${L.panels.map((x,i)=>`<button class="lbtab" role="tab" aria-selected="${i===c.tab}" onclick="labTab(${i})">${esc(x.name)}${c.off&&c.off.includes(i)?'<i class="led r"></i>':""}</button>`).join("")}</div>`:""}
    <div class="lbform">${p.fields.map((f,k)=>labFieldHtml(f,c.st,k)).join("")}</div></div>`}
 function labCalc(){const c=LCTX;if(!c||c.L.term)return;c.L.panels[c.tab].fields.forEach((f,k)=>{if(f.type==="calc")try{put("lc_"+k,f.fn(c.st))}catch(e){}})}
 /* quiet: while typing, so the field keeps its cursor and only the calculated lines change */
@@ -66,7 +66,7 @@ function taskTouched(q){q.touched=true;const t=document.getElementById("topinfo"
 function labScreen(){const c=LB;if(!c)return labList();const L=c.L,ch=labChecks(L,c.st),how=labHow(c);
   labFrame({id:"lab",title:esc(bareTitle(L.title)),obj:L.obj,tag:L.term?(L.term==="win"?"Command Prompt":"Linux terminal"):"settings",count:labCount(ch,how),leds:reqLeds(ch,how),job:L.brief,tasks:reqHtml(ch,how),
    dev:`<div id="labdev">${labPanelHtml(c)}</div>`,
-   acts:`${L.term?"":`<button class="btn" onclick="labCheck()">Check my work</button>`}<button class="btn ghost" onclick="labHint()">${ic("bulb")}Hint</button><button class="btn ghost" onclick="labShowSol()">${ic("eye")}Solution</button><button class="btn ghost" onclick="startLab('${L.id}')">${ic("review")}Start over</button>`})}
+   acts:labActs({over:["Start over",`startLab('${L.id}')`],sol:"labShowSol()",hint:"labHint()",main:L.term?null:["Check my work","labCheck()"]})})}
 const labHow=c=>c.done?"all":c.L.term?"live":c.checked?"all":"hide";
 const labCount=(ch,how)=>how==="hide"?plural(ch.length,"requirement"):`${ch.filter(x=>x[1]).length} of ${ch.length} met`;
 function labMarks(){const c=LB,ch=labChecks(c.L,c.st),how=labHow(c);put("labtasks",reqHtml(ch,how));put("labcount",labCount(ch,how));put("lableds",reqLeds(ch,how));return ch}
@@ -78,7 +78,7 @@ function labFinish(){const c=LB,L=c.L,stars=c.used>=2?1:c.used?2:3,prev=S.labs[L
     if(labsCleared()>=5)award("tech");markActive();emit("lab",{id:L.id});if(xp)addXp(xp);save();hud();sfx(stars===3?"level":"ok");if(stars===3)confetti(90)}
   labMarks();put("labhint","");
   const i=LABS.indexOf(L),n=LABS.slice(i+1).concat(LABS.slice(0,i)).find(x=>!S.labs[x.id]);
-  put("labdone",labDone({stars,xp,say:starsSay(stars),wrap:L.wrap,again:`startLab('${L.id}')`,next:n?["Next lab",`startLab('${n.id}')`]:["All labs","labList()"]}));showPart("labdone")}
+  labEnd("lab",labDone({stars,xp,say:starsSay(stars),wrap:L.wrap}),["Do it again",`startLab('${L.id}')`],n&&["Next lab",`startLab('${n.id}')`])}
 /* the last hint of a settings lab points at the tabs that aren't right yet */
 function labHint(){const c=LB;if(!c||c.done)return;const L=c.L,H=L.hints,n=H.length+(L.term?0:1);c.used=Math.max(c.used,1);c.hint=Math.min(c.hint+1,n);let last="";
   if(c.hint>H.length){const F=labFields(L);c.off=[...new Set(L.solution.filter(([id,v])=>String(c.st[id])!==String(v)).map(([id])=>(F.find(f=>f.id===id)||{}).pi))].sort();labRender();
@@ -97,7 +97,7 @@ function labPlay(all){const c=LB,P=c&&c.play;if(!P||c.done)return;do{const x=P.s
 const TERM_KEYS={win:[["\\","\\"],["/","/"],['"','"'],["-","-"],[":",":"],["help","help",1]],linux:[["/","/"],["-","-"],["|"," | "],["~","~/"],["sudo","sudo "],["help","help",1]]};
 const termCon=(p,L,st,elev)=>conHtml(p,{prompt:termPrompt(st),ph:"Type a command",keys:TERM_KEYS[st.shell==="linux"?"linux":"win"],
   log:(st.log||[]).length?conLog(st.log):`<div class="e sub">Type a command and press Enter. <b>help</b> lists the commands. ${L.term==="win"?"Add <b>/?</b> to a command to see how to use it.":"<b>man</b> and a command shows how to use it."} Tab finishes a word for you.</div>`,
-  head:`<div class="con-h"><span>${L.device}</span>${L.term==="win"&&L.elev?`<button class="btn ghost sm" aria-pressed="${!!st.admin}" onclick="${elev}()">${ic("shield")}${st.admin?"Administrator":"Run as administrator"}</button>`:""}</div>`});
+  head:`<div class="con-h"><span>${devTitle(L.device)}</span>${L.term==="win"&&L.elev?`<button class="btn ghost sm" aria-pressed="${!!st.admin}" onclick="${elev}()">${ic("shield")}${st.admin?"Administrator":"Run as administrator"}</button>`:""}</div>`});
 function termLog(st,line,out,prompt){if(/^(cls|clear)$/i.test(line.trim()))return;st.log=st.log||[];st.log.push(conLine(prompt,line,out));if(st.log.length>80)st.log=st.log.slice(-80)}
 /* switches between a normal and an elevated window, which starts with an empty screen */
 function termSwitch(st){st.admin=!st.admin;st.dp=null;

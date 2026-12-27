@@ -5,7 +5,7 @@ const tog=(id,label,init,on,off)=>({id,type:"toggle",label,init,on:on||"Yes",off
 EXAM.labs.push(
 /* ---------- 2.2 Active Directory onboarding ---------- */
 {id:"ad",obj:"2.2",also:["4.1"],icon:"🏢",title:"Onboard a User in Active Directory",
- device:"ACTIVE DIRECTORY USERS AND COMPUTERS · contoso.local · new user Ana Ruiz (aruiz)",
+ device:"Active Directory Users and Computers · contoso.local · new user Ana Ruiz (aruiz)",
  brief:"Set up the new accountant <b>Ana Ruiz (aruiz)</b>. Put her account where the Accounting Group Policies apply. She needs the <b>Accounting-Staff</b> and <b>VPN-Users</b> groups only, home folder <b>H:</b> at <b>\\\\fs01\\home\\aruiz</b>, the logon script <b>map.bat</b>, and her Documents redirected to the server. She must choose her own password at first sign-in.",
  panels:[
   {name:"Account",fields:[
@@ -35,7 +35,7 @@ EXAM.labs.push(
 
 /* ---------- 4.1 ticket documentation ---------- */
 {id:"ticket",obj:"4.1",icon:"🎫",title:"Write a Good Ticket",
- device:"HELP DESK · new ticket #58213",
+ device:"Help desk · new ticket #58213",
  brief:"The CFO calls at 8:20 AM: from home, the VPN fails with 'certificate expired' on laptop <b>CT-04471</b>; other users connect fine. The board meeting starts at 9:00. You confirm the client certificate expired and needs to be reissued by the network team. Fill in the ticket using the help desk's priority matrix.",
  panels:[
   {name:"Classification",fields:[
@@ -59,7 +59,7 @@ EXAM.labs.push(
 
 /* ---------- 4.2 change request ---------- */
 {id:"change",obj:"4.2",also:["4.3"],icon:"📋",title:"Submit a Change Request",
- device:"CHANGE MANAGEMENT · request CHG-2291 · upgrade file server FS01's OS",
+ device:"Change management · request CHG-2291 · upgrade file server FS01's OS",
  brief:"You're planning to upgrade the OS on file server <b>FS01</b> (200 users, about 45 minutes of downtime, reboots required). It isn't urgent and isn't a pre-approved routine task. Complete the request so the change advisory board will approve it, and so the change can be undone safely.",
  panels:[
   {name:"Request",fields:[
@@ -85,7 +85,7 @@ EXAM.labs.push(
 
 /* ---------- 4.9 remote access security ---------- */
 {id:"remote",obj:"4.9",icon:"🛰️",title:"Secure Remote Access",
- device:"SECURITY REVIEW · remote access settings for a 60-person office",
+ device:"Security review · remote access settings for a 60-person office",
  brief:"An audit found risky remote access. Fix it: Remote Desktop must not be reachable straight from the internet and should require Network Level Authentication; the VPN needs MFA; switches still accept Telnet; Linux servers allow SSH passwords; VNC is used across the internet unencrypted; techs share one RMM login; and the support tool lets anyone with a link connect.",
  panels:[
   {name:"Windows & VPN",fields:[

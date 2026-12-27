@@ -12,7 +12,16 @@ function labFrame(o){const p=o.id;
   focusView(`<div class="rh"><button class="ib" onclick="${o.back||"labList()"}" aria-label="Back to Labs">${ic("x")}</button><div class="rh-m"><div class="rh-t"><b>${o.title}</b><span id="${p}count">${o.count||""}</span></div><span id="${p}leds">${o.leds||""}</span></div>${o.menu?`<button class="ib" onclick="${o.menu}" aria-label="Tools and settings">${ic("more")}</button>`:""}</div>
    <div id="${p}done" aria-live="polite"></div>
    <div class="wb"><section class="wb-a"><details class="job" id="${p}job" open><summary>${o.jobName||"The job"}<small>${o.obj}${o.tag?`, ${o.tag}`:""}</small></summary><div class="lesson">${o.job}</div></details><div id="${p}tasks">${o.tasks}</div></section>
-    <section class="wb-b">${o.dev}<div id="${p}hint" aria-live="polite"></div><div class="row acts" id="${p}acts">${o.acts}</div></section></div>`,{nav:o.nav||["labList"],scene:"study",stay:o.stay})}
+    <section class="wb-b">${o.dev}<div id="${p}hint" aria-live="polite"></div></section></div>
+   <div class="actbar acts" id="${p}acts">${o.acts}</div>`,{nav:o.nav||["labList"],scene:"study",stay:o.stay})}
+/* the bar under a lab: start over and the solution on the left, help and the main step on the right.
+   o: {over: [label, go], sol, hint, main: [label, go]} */
+const icoBtn=(i,t,go)=>`<button class="btn ghost ico" onclick="${go}" title="${t}">${ic(i)}<span>${t}</span></button>`;
+const labActs=o=>`${icoBtn("review",o.over[0],o.over[1])}${icoBtn("eye","Solution",o.sol)}<span class="sp"></span><button class="btn ghost" onclick="${o.hint}">${ic("bulb")}Hint</button>${o.main?`<button class="btn" onclick="${o.main[1]}">${o.main[0]}</button>`:""}`;
+/* the end of a lab: the report goes on top and the bar offers what comes next. again, next: [label, go] */
+function labEnd(p,html,again,next){put(p+"done",html);put(p+"acts",`${icoBtn("list","All labs","labList()")}<span class="sp"></span><button class="btn ${next?"ghost":""}" onclick="${again[1]}">${again[0]}</button>${next?`<button class="btn" onclick="${next[1]}">${next[0]}</button>`:""}`);showPart(p+"done")}
+/* "Command Prompt · FRONT-DESK · Windows 11 Pro": the device, then what to know about it */
+const devTitle=t=>{const [a,...r]=String(t).split(" · ");return `<b>${a}</b>${r.length?` <small>${r.join(", ")}</small>`:""}`};
 /* on a phone the job folds away once you start typing, so the console has the screen */
 function jobFold(p){const d=document.getElementById(p+"job");if(d&&d.open&&(window.innerWidth||900)<700)d.open=false}
 /* bring a part into view when it isn't already */
@@ -67,7 +76,7 @@ const causeForm=(opts,go,explained)=>`<section class="card close">${closeSteps(2
 function cfgLines(run){let at="";const out=[];for(const l of String(run).split("\n")){if(!l.trim()||/^\s*(!|end$|Building|Current)/.test(l))continue;if(/^\s/.test(l))out.push([at,l.trim()]);else{at=l.trim();out.push(["",at])}}return out}
 function cfgDiff(a,b){const k=x=>x[0]+"|"+x[1],A=cfgLines(a),B=cfgLines(b),SA=new Set(A.map(k)),SB=new Set(B.map(k));return A.filter(x=>!SB.has(k(x))).map(x=>["−",...x]).concat(B.filter(x=>!SA.has(k(x))).map(x=>["+",...x]))}
 const diffHtml=D=>D.some(d=>d[1].length)?`<h2>What you changed</h2><div class="diff mono">${D.filter(d=>d[1].length).map(([n,L])=>`<b>${esc(n)}</b>${L.slice(0,24).map(([s,at,l])=>`<div class="${s==="+"?"add":"del"}">${s} ${at?`<i>${esc(at)}</i> `:""}${esc(l)}</div>`).join("")}`).join("")}</div>`:"";
-/* o: {stars, clean, rc, picked, cause, look: {proofed, any, proof}, why, points, model, self, tries, xp, diff, about, again, next}; every text is ready HTML */
+/* o: {stars, clean, rc, picked, cause, look: {proofed, any, proof}, why, points, model, self, tries, xp, diff, about}; every text is ready HTML */
 function ticketReport(o){const li=(ok,h)=>`<li class="${ok?"ok":"no"}">${ic(ok?"check":"x")}<span>${h}</span></li>`,w=o.why,low=s=>s.charAt(0).toLowerCase()+s.slice(1);
   return `<section class="res rep"><div class="res-n">${starsHtml(o.stars)}</div><div class="h2r"><h1>${o.clean?"Real-gear clear":"Closed, but not clean"}</h1><b class="num">${o.xp?`+${o.xp} XP`:""}</b></div>
    <p>${o.clean?"No help, the right cause, and proof before you touched anything.":"A clean clear needs no help, the right root cause, and a command that shows the fault before you change anything."} ${o.tries===1?"Closed on the first try.":`Closed after ${o.tries} tries.`}</p>
@@ -76,10 +85,8 @@ function ticketReport(o){const li=(ok,h)=>`<li class="${ok?"ok":"no"}">${ic(ok?"
    ${w?`<h2>Your explanation</h2><p>${w.skip?"You skipped it, so it scored 0 points.":`<b>${w.hit} of ${w.tot} key points.</b>`}</p>${w.skip?"":`<blockquote>${esc(w.text)}</blockquote>`}<ul class="req">${w.res.map(([l,ok])=>li(ok,l)).join("")}</ul>
     <p><b>Model answer.</b> ${o.model} <code>${o.look.proof}</code> shows it before you change anything.</p>
     <p class="note">A keyword check can't read meaning. Compare the two and be honest:</p><div class="row" id="${o.self[1]}">${[["y","Nailed it"],["p","Partly"],["n","Missed it"]].map(([k,l])=>`<button class="btn ghost sm" onclick="${o.self[0]}('${k}')">${l}</button>`).join("")}</div>`:""}
-   ${o.diff||""}<h2>The fault this time</h2><div class="lesson">${o.about}</div>
-   <div class="row"><button class="btn" onclick="${o.again}">Another fault</button><button class="btn ghost" onclick="${o.next}">All labs</button></div></section>`}
+   ${o.diff||""}<h2>The fault this time</h2><div class="lesson">${o.about}</div></section>`}
 const selfSaid=k=>`<p class="note">Saved: ${{y:"nailed it",p:"partly",n:"missed it"}[k]}. ${k==="y"?"":"Read the model answer once more and say it out loud. That's what makes it stick."}</p>`;
-/* the end of any other lab. o: {stars, title, say, xp, meta, wrap, diff, again, next: [label, go]} */
-const labDone=o=>`<section class="res rep"><div class="res-n">${starsHtml(o.stars)}</div><div class="h2r"><h1>Lab complete</h1><b class="num">${o.xp?`+${o.xp} XP`:""}</b></div><p>${o.say}${o.meta?` <span class="num">${o.meta}</span>`:""}</p>${o.diff||""}${o.wrap?`<h2>What to take away</h2><div class="lesson">${o.wrap}</div>`:""}
-   <div class="row"><button class="btn" onclick="${o.next[1]}">${o.next[0]}</button><button class="btn ghost" onclick="${o.again}">Do it again</button><button class="btn ghost" onclick="labList()">All labs</button></div></section>`;
+/* the end of any other lab. o: {stars, say, xp, meta, wrap, diff} */
+const labDone=o=>`<section class="res rep"><div class="res-n">${starsHtml(o.stars)}</div><div class="h2r"><h1>Lab complete</h1><b class="num">${o.xp?`+${o.xp} XP`:""}</b></div><p>${o.say}${o.meta?` <span class="num">${o.meta}</span>`:""}</p>${o.diff||""}${o.wrap?`<h2>What to take away</h2><div class="lesson">${o.wrap}</div>`:""}</section>`;
 const starsSay=n=>n===3?"No hints, no solution.":n===2?"You used a hint. Do it once more without one for three stars.":"You looked at the solution. Do it again from memory for three stars.";

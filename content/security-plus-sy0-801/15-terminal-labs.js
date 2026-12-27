@@ -21,7 +21,7 @@ AUTH.push(`Dec  6 02:58:40 web01 sshd[5120]: Accepted password for deploy from $
 EXAM.labs.push(
 /* ---------- 4.8 / 2.5 brute force hunt ---------- */
 {id:"t-auth",obj:"4.8",also:["2.5","4.7"],icon:"🐧",term:"linux",title:"Terminal: Hunt a Brute-Force Attack in auth.log",
- device:"TERMINAL · jsmith@web01 · Ubuntu Server",
+ device:"Terminal · jsmith@web01 · Ubuntu Server",
  brief:"The SIEM flagged hundreds of SSH failures on <b>web01</b> overnight. Use <b>/var/log/auth.log</b> to find which IP hammered the server and whether it got in. Then respond: turn on the host firewall and block the attacker, lock the compromised account, check that account's scheduled jobs and remove them, and stop the process it left running.",
  init:L({files:{"/var/log/auth.log":{t:"f",owner:"syslog",group:"adm",mode:"640",size:9000,content:AUTH.join("\n")},"/home/deploy/.cache":d("deploy","deploy","700")},
   procs:[{user:"root",pid:1,name:"/sbin/init"},{user:"root",pid:812,name:"/usr/sbin/sshd -D"},{user:"www-data",pid:1204,name:"nginx: worker process"},{user:"jsmith",pid:2290,name:"-bash"},{user:"deploy",pid:6610,cpu:97.8,name:"/home/deploy/.cache/kworkerd --pool stratum+tcp://203.0.113.66:3333"}],
@@ -39,7 +39,7 @@ EXAM.labs.push(
 
 /* ---------- 1.3 / 4.3 hash verification ---------- */
 {id:"t-hash",obj:"1.3",also:["2.3","4.8"],icon:"🧮",term:"linux",title:"Terminal: Verify Downloads with SHA-256",
- device:"TERMINAL · jsmith@web01 · ~/Downloads",
+ device:"Terminal · jsmith@web01 · ~/Downloads",
  brief:"You downloaded the monitoring agent <b>agent-4.2.deb</b> and a plugin <b>plugin-1.7.tar.gz</b> from a mirror. The vendor publishes their SHA-256 values in <b>SHA256SUMS</b> (copied from the vendor's signed release page). Compute the hashes, check them against the published list, delete any file that fails, and keep the one that passes.",
  init:L({cwd:"/home/jsmith/Downloads",files:{"/home/jsmith/Downloads":d("jsmith","jsmith","755"),
   "/home/jsmith/Downloads/agent-4.2.deb":{t:"f",owner:"jsmith",group:"jsmith",mode:"644",size:5242880,sha256:"9f2c7a1e5b44d0c8e3f61a27b90d5c4e8a7f3b2d1c6e9a0f4b8d2c7e1a5f3b90",md5:"5d41402abc4b2a76b9719d911017c592",content:"(binary)"},
@@ -56,7 +56,7 @@ EXAM.labs.push(
 
 /* ---------- 1.3 certificate check and CSR ---------- */
 {id:"t-cert",obj:"1.3",also:["4.1"],icon:"📜",term:"linux",title:"Terminal: Find the Expired Certificate and Make a CSR",
- device:"TERMINAL · jsmith@web01 · /etc/ssl/web",
+ device:"Terminal · jsmith@web01 · /etc/ssl/web",
  brief:"Customers report a certificate warning on the shop. Two certificates live in <b>/etc/ssl/web</b>: <b>shop.crt</b> and <b>api.crt</b>. Today is <b>2026-12-07</b>. Check each certificate's validity dates to find the problem. Then create a new <b>2048-bit or larger</b> private key at <b>/etc/ssl/web/shop-2027.key</b> and a certificate signing request <b>/etc/ssl/web/shop-2027.csr</b> for <b>CN=shop.example.com</b> using that key, ready to send to the CA.",
  init:L({cwd:"/etc/ssl/web",files:{"/etc/ssl":d(),"/etc/ssl/web":d("root","root","755"),
   "/etc/ssl/web/shop.crt":{t:"f",owner:"root",group:"root",mode:"644",size:1900,content:"-----BEGIN CERTIFICATE-----",cert:{cn:"shop.example.com",issuer:"Example Public CA R3",from:"Nov 30 00:00:00 2025 GMT",to:"Nov 30 23:59:59 2026 GMT",san:["shop.example.com"]}},
@@ -72,7 +72,7 @@ EXAM.labs.push(
 
 /* ---------- 4.4 / 2.4 rogue listener ---------- */
 {id:"t-listen",obj:"4.4",also:["2.4","4.8"],icon:"📡",term:"linux",title:"Terminal: Track Down an Unexpected Open Port",
- device:"TERMINAL · jsmith@web01 · Ubuntu Server (10.10.5.40)",
+ device:"Terminal · jsmith@web01 · Ubuntu Server (10.10.5.40)",
  brief:"web01 should expose only SSH and HTTPS. A routine scan says otherwise. Scan the server with version detection, find which process owns the unexpected port, record that program's SHA-256 for the IoC report, then stop the process and make sure its service can't start again at boot.",
  init:L({env:{names:{},up:["10.10.5.40"],scan:{"10.10.5.40":[{port:22,svc:"ssh",ver:"OpenSSH 9.6p1 Ubuntu"},{port:443,svc:"https",ver:"nginx 1.24.0"},{port:4444,svc:"krb524?",ver:"(unknown banner: x8-shell 0.3)"}],"web01":[{port:22,svc:"ssh",ver:"OpenSSH 9.6p1 Ubuntu"},{port:443,svc:"https",ver:"nginx 1.24.0"},{port:4444,svc:"krb524?",ver:"(unknown banner: x8-shell 0.3)"}]}},
   files:{"/usr/local/bin/sysupd":{t:"f",owner:"root",group:"root",mode:"755",size:184320,sha256:"e3b98a4da31a127d4bde6e43033f66ba274cab0eb7eb1c70ec41402bf6273dd8",content:"(binary)"}},

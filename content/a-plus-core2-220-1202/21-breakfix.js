@@ -41,7 +41,7 @@ const LIN=(extra)=>merge({
 EXAM.tbf=(EXAM.tbf||[]).concat([
 {id:"tbf_c2_win",obj:"3.1",also:["1.5","2.4"],icon:"🖥️",term:"win",elev:true,
  title:"Accounting Workstation Triage",tag:"Break/Fix · Windows triage",
- device:"COMMAND PROMPT · ACCT-PC07 · Windows 11 Pro",
+ device:"Command Prompt · ACCT-PC07 · Windows 11 Pro",
  decoy:"The monitor cable needs reseating",
  brief:"<i>\"The accounting workstation triggered a helpdesk health alert. Check active network connections, the <b>Guest</b> account status, and Windows system file integrity. Fix only the broken item without killing normal apps.\"</i>",
  base:()=>WIN({}),
@@ -91,7 +91,7 @@ EXAM.tbf=(EXAM.tbf||[]).concat([
 
 {id:"tbf_c2_lin",obj:"1.9",also:["3.1"],icon:"🐧",term:"linux",
  title:"Ubuntu Web Workstation Down",tag:"Break/Fix · Linux admin",
- device:"TERMINAL · jsmith@ws-ubuntu · Ubuntu 24.04",
+ device:"Terminal · jsmith@ws-ubuntu · Ubuntu 24.04",
  decoy:"The workstation's NIC lost its IPv4 lease",
  brief:"<i>\"The local dev workstation stopped serving pages or fails deploy checks. Inspect <b>nginx</b>, disk usage on <b>/var</b>, and ownership/mode of <b>/opt/app/deploy.sh</b> (must be <b>deploy:webteam</b> and <b>750</b>). Keep <b>app.log</b> and <b>syslog</b> intact.\"</i>",
  base:()=>LIN({}),
@@ -138,7 +138,7 @@ EXAM.tbf=(EXAM.tbf||[]).concat([
 
 {id:"tbf_c2_dom",obj:"1.5",also:["1.7","3.1"],icon:"🏢",term:"win",elev:false,
  title:"Domain Policy & Share Access Broken",tag:"Break/Fix · GPO, drives & DNS",
- device:"COMMAND PROMPT · ACCT-PC07 · domain CONTOSO",
+ device:"Command Prompt · ACCT-PC07 · domain CONTOSO",
  decoy:"The user account password expired in Active Directory",
  brief:"<i>\"Accounting user <b>jdoe</b> reports something isn't right after last night's domain changes: check applied GPOs (<b>Contoso-ScreenLock</b> should be applied), mapped drives (<b>S:</b> should point to <b>\\\\fs01\\shared</b> persistently; retired <b>P:</b> must be gone), and the local DNS cache for <b>intranet</b>.\"</i>",
  base:()=>WIN({}),

@@ -56,7 +56,8 @@ function nwShow(){const t=NL.t;
 /* people and map come first, then the device you work on. Next to each other when the window is wide enough */
 const nwSeen=()=>`<div class="ticket" id="nwtk">${nwTkHtml()}</div><div id="nwmapbox">${nwMapHtml()}</div>`;
 function nwHtml(){const K=NL.K;return `<div class="nwlay"><div class="nwleft">${nwSeen()}<details class="fold nwnotes"><summary>${K.notes}</summary>${K.docs(NL.H,NL.t)}</details></div>
-  <div class="nwright"><div id="nwcard" aria-live="polite">${nwCardHtml()}</div><div class="card nwpan" id="nwpan">${nwPanHtml()}</div><div class="row nwacts" id="nwacts">${nwActsHtml()}</div></div></div>`}
+  <div class="nwright"><div id="nwcard" aria-live="polite">${nwCardHtml()}</div><div class="card nwpan" id="nwpan">${nwPanHtml()}</div>${NL.mock?nwActBar("row"):""}</div></div>${NL.mock?"":nwActBar("actbar")}`}
+const nwActBar=c=>`<div class="${c} nwacts" id="nwacts">${nwActsHtml()}</div>`;
 function nwDraw(){/* redraw every part without leaving the screen */if(NL.stage==="done"&&!NL.mock)return nwShow();nwLight();nwPut("nwtk",nwTkHtml());nwPut("nwcard",nwCardHtml());nwPut("nwpan",nwPanHtml());nwDown()}
 function nwLight(){/* the parts that follow the world, without touching what the user is typing in */const c=nwEl("nwclock");if(c)c.textContent=nwClock();nwPut("nwstrip",nwStripHtml());nwPut("nwmapbox",nwMapHtml());nwPut("nwacts",nwActsHtml())}
 const nwGo=id=>{const e=nwEl(id);if(!e||!e.getBoundingClientRect||!e.scrollIntoView)return;const r=e.getBoundingClientRect(),h=window.innerHeight||800;if(r&&(r.top<0||r.top>h*.55))nwTop(id)};
@@ -71,13 +72,15 @@ const nwWord=(k,d)=>(NL.K.words||{})[k]||d;                 /* a kit can phrase 
 /* ----- talking to people ----- */
 const nwAsks=()=>Object.assign({chg:"What changed?",see:"What do you see now?",oth:"Who else has it?"},NL.K.asks||{});
 function nwTkHtml(){const t=NL.t,c=NL.chat,A=nwAsks(),by=NL.K.by(NL.W,t);
-  return `<div class="nwsay">${t.ticket}</div><div class="nwby">${by[0]}${by[1]?", "+by[1]:""}</div>
+  return `<div class="nwsay">${nwNb(t.ticket)}</div><div class="nwby">${by[0]}${by[1]?", "+by[1]:""}</div>
   ${["chg","see","oth"].filter(k=>c[k]).map(k=>`<div class="nwa"><span class="nwaq">${A[k]}</span>${c[k].map(x=>`<div>${x[0]?`<b>${tEsc(x[0])}:</b> `:""}${tEsc(x[1])}</div>`).join("")}</div>`).join("")}
   ${NL.stage==="done"?"":`<div class="chips nwask">${["chg","see","oth"].map(k=>`<button class="qt ${c[k]?"on":""}" onclick="nwAsk('${k}')">${A[k]}</button>`).join("")}</div>`}`}
 function nwAsk(k){const K=NL.K,by=K.by(NL.W,NL.t)[0];NL.chat[k]=k==="chg"?[[by,NL.f.chg]]:k==="see"?K.goals(NL.W,NL.t).map(g=>[g.lab||g.who,g.say]):K.others(NL.W,NL.t,NL.f);nwKeep();nwPut("nwtk",nwTkHtml());nwPut("nwstrip",nwStripHtml());nwTouched()}
 
 /* ----- the map ----- */
 const NW_IC={};                                         /* 20 x 20 line symbols, filled in by the kits */
+/* desk and PC numbers like 3-07 stay on one line */
+const nwNb=h=>String(h).replace(/\b(?:[A-Z]{2,}-)?\d-\d\d\b/g,'<span class="nwnb">$&</span>');
 const nwIc=k=>`<svg class="nwic" viewBox="0 0 20 20" aria-hidden="true">${NW_IC[k]||NW_IC.box||""}</svg>`;
 function nwGrid(cols,at,links,o){/* geometry for a map laid out on a grid: at = {id:[column,row]}, links = [[a,b,class]] */
   o=o||{};const h=o.h||50,gap=o.gap||24,rows=1+Math.max(...Object.values(at).map(p=>p[1])),cx=c=>(c+.5)*100/cols,cy=r=>r*(h+gap)+h/2,P={},L=[];
@@ -105,7 +108,7 @@ function nwSel(id){if(!NL||NL.stage==="done")return;NL.sel=id;NL.tab=null;NL.sec
 function nwTab(k){NL.tab=k;NL.sec=null;nwKeep();nwPut("nwpan",nwPanHtml());nwDown()}
 function nwSec(k){NL.sec=NL.sec===k?null:k;nwPut("nwpan",nwPanHtml());nwDown()}
 function nwPanHtml(){const {K,W,sel}=NL,c=K.face(W,sel),T=K.tabs(W,sel);let tab=NL.tab;if(!T.some(x=>x[0]===tab))tab=NL.tab=T[0][0];
-  return `<div class="nwph">${nwIc(c.ic)}<div><b>${tEsc(c.a)}</b><span>${c.d}</span></div><button class="toggle nwup" onclick="nwTop('nwmapbox')" aria-label="Back to the map">${ic("up")}Map</button></div>
+  return `<div class="nwph">${nwIc(c.ic)}<div><b>${tEsc(c.a)}</b><span>${nwNb(c.d)}</span></div><button class="btn ghost sm nwup" onclick="nwTop('nwmapbox')" aria-label="Back to the map">${ic("up")}Map</button></div>
   ${T.length>1?`<div class="nwtabs" role="tablist">${T.map(([k,l])=>`<button role="tab" aria-selected="${k===tab}" class="${k===tab?"on":""}" onclick="nwTab('${k}')">${l}</button>`).join("")}</div>`:""}
   <div class="nwpane">${tab==="con"?nwConHtml():K.pane(W,sel,tab)}</div>`}
 const nwFit=o=>(window.innerWidth||800)<600?String(o).replace(/(?: ?\.){5,} ?:/g," . . :"):String(o);   /* ipconfig's rows of dots push the values off a phone screen */
@@ -116,7 +119,7 @@ const nwLogHtml=x=>`<div class="e ${nwTable(x.o)?"tbl":""}">${x.c!=null?`<span c
 function nwConHtml(){const {K,W,sel}=NL,c=nwCon(sel),C=K.con(W,sel);
   return `<div class="nwview" id="nwview">${C.view||""}</div><div class="nlterm nwterm ${K.wide?"wide":""}" id="nwterm" tabindex="0" role="log" aria-label="Output">${c.log.map(nwLogHtml).join("")||`<div class="e dim">${C.hello}</div>`}</div>
   ${C.typed?`<div class="nwin"><label class="mono" id="nwpr" for="nwcmd">${tEsc(K.prompt(W,sel,c.s))}</label><div class="nwinr"><textarea id="nwcmd" class="ans" rows="1" placeholder="${C.ph||"type a command"}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" onkeydown="nwKey(event)" oninput="nwGrow(this)"></textarea><button class="btn" onclick="nwRun()">Run</button></div></div>`:""}
-  <div class="nwchips" role="group" aria-label="${C.typed?"Common commands":"What you can check"}">${C.chips.map(x=>{const [cmd,lab]=[].concat(x);return `<button class="${C.typed?"cmd":""}" onclick="nwRun(${tEsc(JSON.stringify(cmd))})">${tEsc(lab||cmd)}</button>`}).join("")}</div>
+  <div class="nwchips ${C.typed&&C.chips.length>6?"typed":""}" role="group" aria-label="${C.typed?"Common commands":"What you can check"}">${C.chips.map(x=>{const [cmd,lab]=[].concat(x);return `<button class="${C.typed?"cmd":""}" onclick="nwRun(${tEsc(JSON.stringify(cmd))})">${tEsc(lab||cmd)}</button>`}).join("")}</div>
   ${C.book?`<details class="fold nwbook"><summary>Configuration snippets</summary><div>${C.book.map(([n,s],k)=>`<button onclick="nwSnip(${k})"><b>${n}</b><span class="mono">${tEsc(s)}</span></button>`).join("")}</div></details>`:""}
   <p class="note nwtip" id="nwtip">${NL.tip}</p>`}
 const nwGrow=e=>{const n=String(e.value).split("\n").length;e.rows=Math.min(7,Math.max(1,n))};
@@ -161,7 +164,10 @@ function nwAuto(){/* carry out the documented fix */if(!NL||NL.stage==="done")re
 /* ----- proving it: the user first, then everybody else ----- */
 function nwCardHtml(){if(NL.stage==="done")return nwDoneHtml();if(NL.stage==="cause")return nwCauseHtml();if(NL.stage==="review")return nwRevHtml();const m=NL.msg;return !m?"":m.k==="hint"?nwHintHtml():m.h}
 function nwActsHtml(){if(NL.stage==="done")return "";if(NL.stage==="cause")return "";const u=NL.undo.length;
-  return `${NL.mock?"":`<button class="btn" onclick="nwVerify()">${NL.K.ask||"Ask them to try again"}</button><button class="btn ghost" onclick="${NL.hint&&!(NL.msg&&NL.msg.k==="hint")?"nwHintShow()":"nwHint()"}" ${NL.hint>=NW_HINT&&NL.msg&&NL.msg.k==="hint"?"disabled":""}>${ic("bulb")}Hint${NL.hint?` (${NL.hint}/${NW_HINT})`:""}</button>`}<button class="btn ghost" onclick="nwUndo()" ${u?"":"disabled"}>${ic("left")}Undo</button><button class="btn ghost ${NL.sure?"sure":""}" onclick="nwOver()">${NL.sure?"Tap again to start over":ic("review")+"Start over"}</button>`}
+  const undo=`<button class="btn ghost ico" onclick="nwUndo()" ${u?"":"disabled"} title="Undo the last change">${ic("undo")}<span>Undo</span></button>`,
+    over=NL.sure?`<button class="btn ghost sure" onclick="nwOver()">Tap again to start over</button>`:icoBtn("review","Start over","nwOver()");
+  if(NL.mock||NL.sure)return undo+over;
+  return `${undo}${over}<span class="sp"></span><button class="btn ghost" onclick="${NL.hint&&!(NL.msg&&NL.msg.k==="hint")?"nwHintShow()":"nwHint()"}" ${NL.hint>=NW_HINT&&NL.msg&&NL.msg.k==="hint"?"disabled":""}>${ic("bulb")}Hint${NL.hint?` ${NL.hint}/${NW_HINT}`:""}</button><button class="btn ask" onclick="nwVerify()">${NL.K.ask||"Ask them to try again"}</button>`}
 function nwVerify(){if(!NL||NL.stage==="done"||NL.mock)return;const K=NL.K,W=NL.W;nwCool();K.wait(W);NL.n++;NL.sure=false;const G=K.goals(W,NL.t);
   if(G.some(g=>!g.ok)){NL.tries++;NL.stage="work";sfx("bad");NL.msg={k:"test",h:`<section class="card miss" role="status"><h3>${NL.changed?nwWord("no","Not fixed yet."):nwWord("same","Nothing has changed yet, so nothing works better.")}</h3><ul class="req">${G.map(g=>nwLi(g.ok,`<b>${tEsc(g.lab||g.who)}:</b> ${tEsc(g.say)}`)).join("")}</ul></section>`}}
   else{NL.rev=Object.assign(K.review(W,NL.H,NL.t),{goals:G.map(g=>({who:g.who,lab:g.lab,say:g.say}))});NL.msg=null;if(nwClean()){NL.stage="cause";sfx("ok")}else{NL.stage="review";NL.slip++}}
@@ -175,7 +181,7 @@ function nwRevHtml(){const r=NL.rev,bad=r.rest.filter(x=>!x.ok);
   <div class="row"><button class="btn ghost" onclick="NL.stage='cause';NL.dirty=true;nwKeep();nwLight();nwPut('nwcard',nwCardHtml());nwGo('nwcard')">Close it anyway</button></div></section>`}
 function nwCauseHtml(){const t=NL.t;if(!NL.co)NL.co=shuffle(t.pool.map(x=>x.id));const w=NL.wrong,last=w.length?t.pool.find(x=>x.id===w[w.length-1]):null;
   return `<section class="card close nwcause"><h3>${NL.dirty?nwWord("some","It works for the user."):nwWord("all","It works, for everybody.")} What was the root cause?</h3><p>A fix you can't explain comes back. Pick what was really wrong.</p>
-  <div class="opts">${NL.co.map((id,k)=>{const f=t.pool.find(x=>x.id===id),x=w.includes(id);return `<button class="opt ${x?"bad":""}" ${x?"disabled":""} onclick="nwCause('${id}')"><span class="k">${LET[k]}</span><span class="ot">${f.cause}</span></button>`}).join("")}</div>
+  <div class="opts">${NL.co.map((id,k)=>{const f=t.pool.find(x=>x.id===id),x=w.includes(id);return `<button class="opt ${x?"bad":""}" ${x?"disabled":""} onclick="nwCause('${id}')"><span class="k">${x?ic("x"):LET[k]}</span><span class="ot">${f.cause}</span></button>`}).join("")}</div>
   ${last?`<div class="wt"><b>Not that one.</b> ${nwUnlike(last)}</div>`:""}</section>`}
 function nwUnlike(f){/* what that cause would have shown, and what this world showed instead */const K=NL.K,a=K.tellAt(f.tell,NL.W0),got=K.tellLine(NL.W0,f.tell);return `With that cause, ${a[2]} would have shown ${f.tell[3]}.${got?` Here it showed:<pre class="mono nwq">${tEsc(got)}</pre>`:" Here there was nothing like that."}`}
 function nwCause(id){if(!NL||NL.stage!=="cause"||NL.mock)return;if(id!==NL.fid){if(!NL.wrong.includes(id))NL.wrong.push(id);sfx("bad");nwKeep();nwPut("nwcard",nwCardHtml());return}nwFinish()}
@@ -199,7 +205,7 @@ function nwDoneHtml(){const t=NL.t,f=NL.f,E=NL.end,K=NL.K,W0=NL.W0,got=(S.nlab[t
   <details class="fold"><summary>${K.traceName}: where it stopped</summary>${nwTraceHtml(nwTraceOf(W0))}</details>
   <details class="fold"><summary>The ticket and the map again</summary>${nwSeen()}</details>
   <h2>Next</h2><div class="rows">${rowBtn({icon:"practice",t:`Questions on ${t.obj}`,d:esc(OBJ_T[t.obj]||""),go:`startRound('obj','${t.obj}')`})}${rowBtn({icon:"learn",t:`Read the lesson for ${t.obj}`,go:`studyObj('${t.obj}')`})}</div>
-  <div class="actbar"><button class="btn ghost" onclick="nlHome()">All tickets</button><button class="btn ghost" onclick="nlRandom()">Another ticket</button><button class="btn" onclick="nlStart(${NL.i})">${left?`Next cause (${left} left)`:"Play it again"}</button></div>`}
+  <div class="actbar">${icoBtn("list","All tickets","nlHome()")}<span class="sp"></span><button class="btn ghost" onclick="nlRandom()">Another ticket</button><button class="btn" onclick="nlStart(${NL.i})">${left?`Next cause (${left} left)`:"Play it again"}</button></div>`}
 function nwTraceOf(W){const K=NL.K,g=K.goals(W,NL.t).find(x=>!x.ok);return g?K.trace(W,g.g):[]}
 /* ---------- a ticket inside the mock exam: no hints and no "try again", graded when the exam is submitted ---------- */
 const NW_ROWS=["The problem in the ticket is solved","Nothing else is broken, and the change is saved","The root cause is named"];

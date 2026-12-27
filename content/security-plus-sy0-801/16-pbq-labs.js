@@ -27,7 +27,7 @@ const VOL=["CPU registers and cache","RAM (system memory)","Swap/page file and t
 EXAM.labs.push(
 /* ---------- 4.1 firewall rule order (PBQ) ---------- */
 {id:"fworder",obj:"4.1",also:["3.2"],icon:"🧮",title:"PBQ: Put the Firewall Rules in Order",
- device:"FIREWALL FW2 · Rule base between LAN (10.1.0.0/16) and server subnet (172.16.1.0/24) · processed top-down, first match wins",
+ device:"Firewall FW2 · Rule base between LAN (10.1.0.0/16) and server subnet (172.16.1.0/24) · processed top-down, first match wins",
  brief:"Arrange four rules so that: the admin <b>jump host 10.1.5.10</b> can SSH to the server <b>172.16.1.10</b>; every other device in the <b>10.1.5.0/24</b> user subnet is blocked from the server subnet completely; other internal users can reach <b>172.16.1.10</b> over HTTPS only; and everything else is denied. The live results update as you change the order.",
  panels:[
   {name:"Rule base",fields:[
@@ -64,7 +64,7 @@ EXAM.labs.push(
 
 /* ---------- 4.7 order of volatility (PBQ) ---------- */
 {id:"volatility",obj:"4.7",also:["4.8"],icon:"🧊",title:"PBQ: Collect Evidence in Order of Volatility",
- device:"FORENSICS · Compromised finance server, still powered on",
+ device:"Forensics · Compromised finance server, still powered on",
  brief:"You're about to collect evidence from a running server suspected of being compromised. Put the six sources in the order you should collect them, starting with the <b>most volatile</b>.",
  panels:[
   {name:"Collection order",fields:[1,2,3,4,5,6].map(n=>({id:"v"+n,type:"select",label:"Collect #"+n+(n===1?" (first)":n===6?" (last)":""),opts:["(choose)"].concat(VOL),init:"(choose)"}))}],

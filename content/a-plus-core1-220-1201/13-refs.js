@@ -1,6 +1,6 @@
 /* ----- Reference cheat sheets (original summaries) ----- */
 EXAM.refs=(EXAM.refs||[]).concat([
-{id:"cables",t:"Cables & connectors",html:`
+{id:"cables",t:"Cables & connectors",d:"Copper, fiber, connectors, USB and video",html:`
 <h3>Copper network cable (twisted pair)</h3>
 <table class="cheat"><tr><th>Category</th><th>Typical speed</th><th>Max length</th><th>Notes</th></tr>
 <tr><td><b>Cat 5</b></td><td>100 Mbps</td><td>100 m</td><td>Legacy Fast Ethernet</td></tr>
@@ -26,7 +26,7 @@ EXAM.refs=(EXAM.refs||[]).concat([
 <tr><td><b>HDMI</b></td><td>Digital video + audio; TVs, monitors, projectors</td></tr><tr><td><b>DisplayPort</b></td><td>Digital video + audio; daisy-chaining (MST); common on PCs</td></tr>
 <tr><td><b>DVI</b></td><td>Digital (DVI-D), analog (DVI-A) or both (DVI-I); no audio</td></tr><tr><td><b>VGA</b></td><td>Analog DE-15; older projectors; quality drops with length</td></tr>
 <tr><td><b>SATA / eSATA</b></td><td>SATA III = 6 Gbps internal; eSATA = external version</td></tr></table>`},
-{id:"raid",t:"RAID & storage",html:`
+{id:"raid",t:"RAID & storage",d:"RAID levels, drive types and failing-drive signs",html:`
 <table class="cheat"><tr><th>Level</th><th>Method</th><th>Min drives</th><th>Usable capacity</th><th>Survives</th></tr>
 <tr><td><b>RAID 0</b></td><td>Striping</td><td>2</td><td>100%</td><td>No drive failure (fastest, no redundancy)</td></tr>
 <tr><td><b>RAID 1</b></td><td>Mirroring</td><td>2</td><td>50%</td><td>1 drive</td></tr>
@@ -43,7 +43,7 @@ EXAM.refs=(EXAM.refs||[]).concat([
 <tr><td><b>Flash</b></td><td>USB drives, SD/microSD cards</td></tr></table>
 <h3>Drive and RAID trouble signs</h3>
 <ul><li>S.M.A.R.T. warnings, clicking, slow reads and bootable-device-not-found errors point at the drive.</li><li>A degraded array still serves data: replace the failed member and let it rebuild before a second drive fails.</li><li>Check cables and the controller/BIOS mode (AHCI vs RAID) when a new drive or array isn't detected.</li></ul>`},
-{id:"printer",t:"Printers",html:`
+{id:"printer",t:"Printers",d:"The laser process, and which part causes which defect",html:`
 <h3>Laser printing process (in order)</h3>
 <table class="cheat"><tr><td>1</td><td><b>Processing</b></td><td>The page is rendered into a bitmap in memory</td></tr>
 <tr><td>2</td><td><b>Charging</b></td><td>The primary charge roller/corona gives the drum a uniform negative charge</td></tr>
@@ -62,7 +62,7 @@ EXAM.refs=(EXAM.refs||[]).concat([
 <h3>Other printer types</h3>
 <ul><li><b>Inkjet:</b> clogged nozzles → run cleaning and alignment; replace cartridges or printhead.</li><li><b>Thermal:</b> heated printhead on heat-sensitive paper (receipts); clean the head, replace the paper roll.</li><li><b>Impact:</b> pins strike a ribbon for multipart forms; replace the ribbon and printhead.</li>
 <li><b>Maintenance kits</b> (laser) replace the fuser, rollers and pads at the page count the vendor specifies.</li></ul>`},
-{id:"wifi",t:"Wi-Fi & internet connections",html:`
+{id:"wifi",t:"Wi-Fi & internet connections",d:"Wi-Fi standards, internet connections, network types",html:`
 <table class="cheat"><tr><th>Standard</th><th>Name</th><th>Bands</th><th>Notes</th></tr>
 <tr><td>802.11a</td><td></td><td>5 GHz</td><td>Up to 54 Mbps</td></tr><tr><td>802.11b</td><td></td><td>2.4 GHz</td><td>Up to 11 Mbps</td></tr>
 <tr><td>802.11g</td><td></td><td>2.4 GHz</td><td>Up to 54 Mbps</td></tr><tr><td>802.11n</td><td>Wi-Fi 4</td><td>2.4 / 5 GHz</td><td>MIMO, up to 600 Mbps</td></tr>
@@ -75,7 +75,7 @@ EXAM.refs=(EXAM.refs||[]).concat([
 <tr><td><b>DSL</b></td><td>Phone line; speed drops with distance from the provider</td></tr><tr><td><b>Satellite</b></td><td>Rural reach; high latency for geostationary, lower for LEO constellations; weather sensitive</td></tr>
 <tr><td><b>Cellular</b></td><td>4G/5G hotspots and fixed wireless</td></tr><tr><td><b>WISP</b></td><td>Fixed wireless from a local provider's tower</td></tr></table>
 <h3>Network types</h3><p><b>PAN</b> (personal) · <b>LAN</b> (building) · <b>WLAN</b> (wireless LAN) · <b>MAN</b> (city) · <b>WAN</b> (wide area) · <b>SAN</b> (storage network)</p>`},
-{id:"tshoot",t:"Troubleshooting & hardware quick facts",html:`
+{id:"tshoot",t:"Troubleshooting & hardware quick facts",d:"The methodology, RAM, power, POST and virtualization",html:`
 <h3>CompTIA troubleshooting methodology</h3>
 <table class="cheat"><tr><td>1</td><td><b>Identify the problem</b>: gather information from the user, identify changes, duplicate the problem, back up data before making changes</td></tr>
 <tr><td>2</td><td><b>Establish a theory of probable cause</b>: question the obvious; research if needed</td></tr>

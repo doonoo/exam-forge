@@ -152,7 +152,7 @@ function tbfScreen(){if(!TBF)return labList();const {B,st}=TBF,ch=labChecks(B,st
   labFrame({id:"tbf",title:esc(B.title),obj:B.obj,tag:tagText(B.tag),jobName:"The ticket",count:labCount(ch,how),leds:reqLeds(ch,how),
    job:`${B.brief}<p class="note"><b>Real-gear rules.</b> No checkmarks while you work. Run a command that shows the fault before you change anything, and fix only what's broken. When you close the ticket you explain the root cause in your own words.</p>`,tasks:reqHtml(ch,how),
    dev:`<div id="tbfdev">${termCon("b",B,st,"tbfElevate")}</div>`,
-   acts:`<button class="btn" onclick="tbfVerify()">Close the ticket</button><button class="btn ghost" onclick="tbfHint()">${ic("bulb")}Hint</button><button class="btn ghost" onclick="tbfShowSol()">${ic("eye")}Solution</button><button class="btn ghost" onclick="tbfStart('${B.id}')">${ic("review")}Another fault</button>`});
+   acts:labActs({over:["Another fault",`tbfStart('${B.id}')`],sol:"tbfShowSol()",hint:"tbfHint()",main:["Close the ticket","tbfVerify()"]})});
   conDownTo("b")}
 function tbfElevate(){if(!TBF||TBF.done)return;termSwitch(TBF.st);put("tbfdev",termCon("b",TBF.B,TBF.st,"tbfElevate"));conFocus("b")}
 function tbfExec(line){
@@ -198,9 +198,9 @@ function tbfFinish(){
   if(clean){if(!S.tbfReal[B.id])xp+=20;S.tbfReal[B.id]=Date.now();if(TBF_LABS.every(x=>S.tbfReal[x.id]))award("breakfix")}
   if(labsCleared()>=5)award("tech");markActive();emit("lab",{id:"tbf:"+B.id});if(xp)addXp(xp);save();hud();sfx(stars===3?"level":"ok");if(stars===3)confetti(110);
   tbfMarks();put("tbfhint","");
-  put("tbfdone",ticketReport({stars,clean,rc:TBF.rc,picked:esc(TBF.rcPicked||""),cause:esc(f.cause),look:{proofed:lk.proofed,any:lk.anyDiag,proof:esc(lk.proof)},why:TBF.why,model:cap(esc(f.t))+".",self:["tbfWhySelf","tbfwhyself"],tries:TBF.ver,xp,
-    diff:did.length?`<h2>What you changed</h2><div class="diff mono">${did.map(c=>`<div class="add">${esc(c)}</div>`).join("")}</div>`:"",about:faultNote(f,B.wrap?`<div>${B.wrap}</div>`:"",B.faults.length),again:`tbfStart('${B.id}')`,next:"labList()"}));
-  showPart("tbfdone")}
+  const nx=TBF_LABS.slice(TBF_LABS.indexOf(B)+1).concat(TBF_LABS).find(x=>x!==B&&!S.tbfReal[x.id]);
+  labEnd("tbf",ticketReport({stars,clean,rc:TBF.rc,picked:esc(TBF.rcPicked||""),cause:esc(f.cause),look:{proofed:lk.proofed,any:lk.anyDiag,proof:esc(lk.proof)},why:TBF.why,model:cap(esc(f.t))+".",self:["tbfWhySelf","tbfwhyself"],tries:TBF.ver,xp,
+    diff:did.length?`<h2>What you changed</h2><div class="diff mono">${did.map(c=>`<div class="add">${esc(c)}</div>`).join("")}</div>`:"",about:faultNote(f,B.wrap?`<div>${B.wrap}</div>`:"",B.faults.length)}),["Another fault",`tbfStart('${B.id}')`],nx&&["Next ticket",`tbfStart('${nx.id}')`])}
 
 if(CL_LABS.length)ACH.push(["baremetal","Bare Metal","Clear 5 Config Labs in real-gear mode with no hints"]);
 if(CL_BF.length||TBF_LABS.length)ACH.push(["breakfix","Break/Fix Tech","Clear every Break/Fix ticket in real-gear mode with no hints"],["explainer","Explain It","Write 5 Break/Fix explanations that hit every key point"]);

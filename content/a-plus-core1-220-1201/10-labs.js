@@ -9,7 +9,7 @@ const pre=x=>`<pre style="margin:0;white-space:pre-wrap">${x}</pre>`;
 EXAM.labs=[
 /* ---------- 3.5 UEFI setup ---------- */
 {id:"uefi",obj:"3.5",icon:"🧬",title:"UEFI Setup: Windows 11 + Hyper-V",
- device:"FIRMWARE SETUP UTILITY · B760 desktop board · BIOS 1.08",
+ device:"Firmware setup · B760 desktop board · BIOS 1.08",
  brief:"A new shop-floor PC will run Windows 11 and a Hyper-V test VM. It came configured for an old OS. Prepare the firmware: Windows 11 needs UEFI boot, Secure Boot and a TPM; Hyper-V needs CPU virtualization. Users must not be able to boot from flash drives or change these settings.",
  panels:[
   {name:"Main",fields:[{type:"info",html:"<table><tr><td>CPU</td><td>Intel Core i5 (14th gen)</td></tr><tr><td>Memory</td><td>16 GB DDR5</td></tr><tr><td>Storage</td><td>1 TB NVMe SSD (GPT, Windows Boot Manager)</td></tr><tr><td>System time</td><td>synced</td></tr></table>"}]},
@@ -40,7 +40,7 @@ EXAM.labs=[
 
 /* ---------- 3.5 PC build (also 3.3, 3.4, 3.6) ---------- */
 {id:"build",obj:"3.5",also:["3.3","3.4","3.6"],icon:"🧩",title:"Build a Video-Editing Workstation",
- device:"PARTS PICKER · customer build ticket #4471",
+ device:"Parts picker · customer build ticket #4471",
  brief:"A customer already owns a graphics card rated at 285 W that needs one 16-pin 12V-2x6 power connector. Pick compatible parts for a full-size ATX tower: a modern 8+ core CPU, 64 GB of RAM, fast NVMe storage, and a power supply with healthy headroom. Plan on about 75 W for everything besides the CPU and GPU.",
  panels:[
   {name:"CPU & board",fields:[
@@ -65,7 +65,7 @@ EXAM.labs=[
 
 /* ---------- 2.6 SOHO router ---------- */
 {id:"soho",obj:"2.6",icon:"📶",title:"Secure a SOHO Router",
- device:"SOHO ROUTER · admin console · http://192.168.1.1",
+ device:"SOHO router · admin console · http://192.168.1.1",
  brief:"A small dental office just plugged in a new wireless router with factory settings. Secure it: change the defaults, patch it, use strong Wi-Fi security, turn off risky convenience features, give patients an isolated guest network, and keep the shared printer on a fixed address.",
  panels:[
   {name:"System",fields:[
@@ -102,7 +102,7 @@ EXAM.labs=[
 
 /* ---------- 1.3 company phone ---------- */
 {id:"phone",obj:"1.3",icon:"📱",title:"Set Up a Company Phone",
- device:"COMPANY PHONE · Settings",
+ device:"Company phone · Settings",
  brief:"Configure a new hire's phone. User: Jordan Rivera, domain account <b>jrivera</b>, email <b>j.rivera@contoso.com</b>, mail server <b>mail.contoso.com</b> (Exchange). Join the corporate Wi-Fi (CORP-SECURE). The MDM policy requires a 6-digit or longer screen lock. Jordan travels abroad next week with no international plan, uses a JBR work headset, and wants the maps app to see location only while it's open.",
  panels:[
   {name:"Network",fields:[
@@ -136,7 +136,7 @@ EXAM.labs=[
 
 /* ---------- 3.7 multifunction printer ---------- */
 {id:"mfp",obj:"3.7",icon:"🖨️",title:"Deploy an Office Multifunction Printer",
- device:"MULTIFUNCTION PRINTER · embedded web server",
+ device:"Multifunction printer · embedded web server",
  brief:"Deploy a new MFP for a design studio. Network: 192.168.20.0/24, router 192.168.20.1, DHCP pool .100–.199. Designers need consistent graphics output. Save paper by default. HR prints confidential documents. Scans must go to the file share <b>\\\\fs01\\scans</b> using the <b>svc-scan</b> account. Lock down the printer's settings and keep a record of who prints what.",
  panels:[
   {name:"Network",fields:[
@@ -169,7 +169,7 @@ EXAM.labs=[
 
 /* ---------- 4.1 sandbox VM ---------- */
 {id:"vm",obj:"4.1",icon:"🧪",title:"Build a Malware Sandbox VM",
- device:"HYPERVISOR · New virtual machine · host: 16 GB RAM, 8 cores, VT-x on",
+ device:"Hypervisor · New virtual machine · host: 16 GB RAM, 8 cores, VT-x on",
  brief:"A security analyst needs a Windows 11 VM to open suspicious email attachments safely. It must meet Windows 11's requirements, leave the host enough memory, keep malware away from every real network and from the host, and be easy to roll back to a clean state after each test.",
  panels:[
   {name:"Hardware",fields:[
@@ -200,7 +200,7 @@ EXAM.labs=[
 
 /* ---------- 3.4 RAID array ---------- */
 {id:"raid",obj:"3.4",also:["5.2"],icon:"💽",title:"Configure a RAID Array",
- device:"RAID CONTROLLER SETUP · 6 bays · 4 TB SAS drive in each",
+ device:"RAID controller setup · 6 bays · 4 TB SAS drive in each",
  brief:"Build the file server's array. It must keep running if <b>any two</b> drives fail at the same time, provide at least <b>12 TB</b> usable, and keep one drive as a <b>dedicated hot spare</b> so a rebuild starts automatically. Use all six drives.",
  panels:[
   {name:"Create array",fields:[
@@ -225,7 +225,7 @@ EXAM.labs=[
 
 /* ---------- 5.5 TCP/IP fix (also 2.6) ---------- */
 {id:"ipfix",obj:"5.5",also:["2.6"],icon:"🌐",title:"Fix a PC's IPv4 Settings",
- device:"WINDOWS · Internet Protocol Version 4 (TCP/IPv4) Properties",
+ device:"Windows · Internet Protocol Version 4 (TCP/IPv4) Properties",
  brief:"Ticket: \"The accounting PC can't reach the internet or the file server, and sometimes Payroll's PC drops off the network too.\" The network team says this VLAN is <b>10.20.30.0/24</b> with <b>no DHCP</b>. Gateway <b>10.20.30.1</b>. Internal DNS <b>10.20.30.10</b> and <b>10.20.30.11</b>. Static range <b>.20–.49</b>; addresses .20–.27 are already in use (Payroll's PC is .25). Fix this PC's settings.",
  panels:[
   {name:"General",fields:[

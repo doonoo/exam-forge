@@ -22,7 +22,7 @@ const WIN=(extra)=>merge({
 EXAM.tbf=(EXAM.tbf||[]).concat([
 {id:"tbf_c1_ip",obj:"5.5",also:["2.6"],icon:"🌐",term:"win",elev:true,
  title:"Front-Desk PC Can't Reach the Office Network",tag:"Break/Fix · static IPv4",
- device:"COMMAND PROMPT · FRONT-DESK · Windows 11 Pro · Ethernet",
+ device:"Command Prompt · FRONT-DESK · Windows 11 Pro · Ethernet",
  decoy:"The Ethernet cable at the wall jack is unplugged",
  brief:"<i>\"The front-desk PC stopped working right after someone re-typed its static IP settings. Office subnet is <b>192.168.10.0/24</b>, gateway <b>192.168.10.1</b>, internal DNS <b>192.168.10.5</b>, static range <b>.20–.49</b>. Printer is <b>.30</b> and time clock is <b>.21</b>.\"</i><br>Check the config first, fix only the bad setting with <b>netsh</b>, and close the ticket.",
  base:()=>WIN({}),
@@ -69,7 +69,7 @@ EXAM.tbf=(EXAM.tbf||[]).concat([
 
 {id:"tbf_c1_dns",obj:"5.5",also:["2.3","2.4"],icon:"🧭",term:"win",elev:true,
  title:"Users Can't Open Sites by Name",tag:"Break/Fix · DHCP & DNS",
- device:"COMMAND PROMPT · FRONT-DESK · Windows 11 Pro · DHCP",
+ device:"Command Prompt · FRONT-DESK · Windows 11 Pro · DHCP",
  decoy:"The intranet web server is powered off",
  brief:"<i>\"This PC can't open <b>intranet</b> by name. Check its IP lease, DNS servers (internal DNS servers are <b>192.168.10.5</b> and <b>192.168.10.6</b>), and local resolver cache. Fix what's wrong without switching away from DHCP unless needed.\"</i>",
  base:()=>WIN({net:{dhcp:true,ip:"192.168.10.140",mask:"255.255.255.0",gw:"192.168.10.1",dns:["192.168.10.5","192.168.10.6"]}}),
@@ -116,7 +116,7 @@ EXAM.tbf=(EXAM.tbf||[]).concat([
 
 {id:"tbf_c1_office",obj:"5.6",also:["5.5","2.2"],icon:"🖨️",term:"win",elev:true,
  title:"Conference Room Laptop Can't Print or Stay Connected",tag:"Break/Fix · Wi-Fi & printing",
- device:"COMMAND PROMPT · CONF-ROOM-LAPTOP · Windows 11 Pro · Wi-Fi",
+ device:"Command Prompt · CONF-ROOM-LAPTOP · Windows 11 Pro · Wi-Fi",
  decoy:"The toner cartridge is empty on the floor printer",
  brief:"<i>\"The conference room laptop drops off Wi-Fi or refuses to print. Check the Wi-Fi interface, the Print Spooler service, and the spool folder (<b>C:\\Windows\\System32\\spool\\PRINTERS</b>). Never join <b>Cafe-Guest</b>.\"</i>",
  base:()=>WIN({

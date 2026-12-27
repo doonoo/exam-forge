@@ -6,6 +6,7 @@
 
 /* ---------- icons: 24 × 24 line drawings in the current text color ---------- */
 const ICONS={
+ undo:'<path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
  home:'<path d="M3 11.5 12 4l9 7.5M5.5 10v9.5h13V10"/>',
  learn:'<path d="M12 6.5C10 5 7 4.5 4 5v13.5c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zm0 0V20"/>',
  practice:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".6"/>',

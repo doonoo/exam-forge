@@ -38,6 +38,7 @@ html.light{--bg:#f3f6fb;--panel:#ffffff;--panel2:#eef2f8;--line:#d3dbe9;--text:#
 html.light :is(.log,.fwacl,.nlterm){--bg:#0a0f1d;--panel:#111a2e;--panel2:#17223b;--line:#2b3a59;--text:#e7ecf5;--muted:#93a1bd;--accent:#3ee6c4;--accent2:#7cbcff;--amber:#ffb547;--red:#ff8585;--green:#3ee68a;color:var(--text)}
 
 *{box-sizing:border-box;margin:0}
+html:has(.focus){scroll-padding:70px 0 92px}
 html{background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:dark}
 html.light{color-scheme:light}
 body{min-height:100dvh;background:var(--bg);color:var(--text);font:400 16px/1.55 var(--sans);-webkit-font-smoothing:antialiased;overflow-wrap:break-word}
@@ -239,7 +240,7 @@ button.pp-h{min-height:34px;margin-bottom:3px;align-items:center}button.pp-h:hov
 .focus .wrap{max-width:820px;padding-top:0;padding-bottom:0}
 .focus #app{display:flex;flex-direction:column;min-height:calc(100dvh/var(--fs))}
 .rh{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;margin-inline:calc(var(--side)*-1);padding:7px 8px 7px 6px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 93%,transparent);backdrop-filter:blur(10px)}
-.rh-m{flex:1;min-width:0;display:grid;gap:7px}
+.rh-m{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
 .rh-t{display:flex;align-items:baseline;justify-content:space-between;gap:12px;line-height:1.2}.rh-t b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15.5px}.rh-t span{flex:none;color:var(--muted);font-size:13.5px;font-variant-numeric:tabular-nums}
 .rh-s{flex:none;min-width:46px;font-size:18px;text-align:right}.rh-s.low{color:var(--red)}
 .ib.wide{display:none}
@@ -252,7 +253,7 @@ button.pp-h{min-height:34px;margin-bottom:3px;align-items:center}button.pp-h:hov
 .choose{display:inline-block;margin-top:8px;padding:3px 10px;border-radius:7px;background:color-mix(in srgb,var(--accent2) 18%,transparent);color:var(--accent2);font-size:14.5px;font-weight:600}
 .log{padding:13px 14px;border:1px solid var(--line);border-radius:11px;background:var(--term);font:400 13.5px/1.6 var(--mono);white-space:pre-wrap;overflow-x:auto;overflow-wrap:anywhere}
 /* an exhibit with columns keeps them: the text shrinks to fit the screen instead of wrapping. --c = its longest line */
-.xw{container-type:inline-size}.log.fit{white-space:pre;overflow-wrap:normal;font-size:clamp(10.5px,calc((100cqw - 30px)/(var(--c)*.603)),13.5px)}
+@media (max-width:559px){.xw{margin-inline:-9px}}.xw{container-type:inline-size}.log.fit{padding-inline:12px;white-space:pre;overflow-wrap:normal;font-size:clamp(10px,calc((100cqw - 27px)/(var(--c)*.603)),13.5px)}
 .xh{margin:-3px 0 9px;color:var(--muted);font:500 13px/1.3 var(--sans);white-space:normal}
 .opts{display:grid;gap:9px}
 .opt{display:flex;align-items:flex-start;gap:12px;width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--panel);line-height:1.42;transition:border-color .1s,background .1s}
@@ -282,7 +283,10 @@ p.wt,div.wt{padding:11px 14px;border-left:3px solid var(--amber);border-radius:0
 .actbar .btn{flex:0 1 auto;white-space:nowrap}
 .cbs{display:flex;gap:8px}.actbar .cb{padding-inline:15px}
 @media (max-width:559px){.actbar:has(.cbs){flex-wrap:wrap;gap:7px 8px}.actbar:has(.cbs) .hint{flex:1 1 60%}.cbs{flex:1 1 auto}.cbs .cb{flex:1 1 auto}}
-.actbar.nav .btn{flex:1}
+.actbar.nav .btn{flex:1}.actbar .sp{flex:1}
+/* on a phone the side buttons of a bar are icons; the words stay for screen readers and wider screens */
+@media (max-width:559px){.actbar .btn:not(.ico){white-space:normal}.acts .btn:not(.ico),.nwacts .btn:not(.ico){padding-inline:13px}:is(.acts,.nwacts) .btn:not(.ico) .i{display:none}:is(.acts,.nwacts) .btn:not(.ghost){flex:1}:is(.acts,.nwacts) .sp:not(:nth-last-child(2)){display:none}
+ .ico{flex:none!important;width:48px;padding:0}.ico>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 .vd{flex:1;min-width:0;line-height:1.25}.vd b{display:block;font-size:17.5px;font-weight:700}.vd span{color:var(--muted);font-size:14.5px}.vd span b{display:inline;font-size:inherit;color:var(--text)}
 .vd.ok>b{color:var(--green)}.vd.no>b{color:var(--red)}
 .pad{padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
@@ -398,7 +402,7 @@ svg.boss.dead{opacity:.45;transform:rotate(180deg)}svg.boss.tame{filter:grayscal
 .cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}.cal-g>i{color:var(--muted);font-size:13px;font-style:normal}
 .cd{position:relative;display:grid;place-items:center;align-content:center;min-height:44px;border-radius:8px;line-height:1.1;font-variant-numeric:tabular-nums}.cd:hover:not(:disabled){background:var(--panel2)}.cd:disabled{color:color-mix(in srgb,var(--muted) 55%,transparent)}
 .cd small{font-size:12px;font-weight:600}.cd.now{box-shadow:inset 0 0 0 2px var(--accent)}.cd.g{background:color-mix(in srgb,var(--green) 24%,var(--panel))}.cd.a{background:color-mix(in srgb,var(--amber) 22%,var(--panel))}.cd.r{background:color-mix(in srgb,var(--red) 20%,var(--panel))}
-.set{display:grid;gap:8px}.set>.lbl2{margin:0}.set+.set{margin-top:18px}.ph~.set{padding:0}
+.set{display:grid;gap:8px}.set>.lbl2{margin:0}.set+.set{margin-top:18px}
 h2+.set{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}.set span>b{display:block;font-weight:500}.set span>small{color:var(--muted)}
 .fld{display:grid;gap:7px;font-weight:500}
 
@@ -431,7 +435,7 @@ ul.keys{list-style:none;padding:0!important;display:grid;gap:1px;border:1px soli
 ul.traps{list-style:none;padding:0!important}ul.traps li{padding:11px 14px;border-left:3px solid var(--amber);border-radius:0 10px 10px 0;background:color-mix(in srgb,var(--amber) 8%,var(--panel))}
 .lt{margin-top:18px!important}
 .ptabs{position:sticky;top:56px;z-index:12;display:flex;gap:4px;margin-top:0!important;margin-inline:calc(var(--side)*-1);padding:7px var(--side);border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 95%,transparent);overflow-x:auto;scrollbar-width:none}
-.ptabs button{flex:none;min-height:36px;padding:5px 12px;border-radius:8px;color:var(--muted);font-size:14.5px;font-weight:500;white-space:nowrap}.ptabs button:hover{color:var(--text)}.ptabs .on,.ptabs [aria-current]{background:var(--panel2);color:var(--text)}
+.ptabs button{flex:none;min-height:36px;padding:5px 12px;border-radius:8px;color:var(--muted);font-size:14.5px;font-weight:500;white-space:nowrap}.ptabs button:hover{color:var(--text)}.ptabs :is(.on,[aria-current],[aria-selected=true]){background:var(--panel2);color:var(--text)}
 .part{scroll-margin-top:112px;padding-top:16px}.part+.part{margin-top:18px;border-top:1px solid var(--line)}.part>*+*{margin-top:14px}
 .ck{margin-top:18px;padding:14px 16px;border:1.5px dashed var(--line);border-radius:12px}.ck>*+*{margin-top:11px}
 .sc-q{border:1px solid var(--line);border-radius:12px;background:var(--panel)}.sc-q>*+*{margin-top:0}
@@ -458,7 +462,7 @@ table.cheat,.lesson table{width:100%;border-collapse:collapse;font-size:15px;lin
 .lesson.sheetx{max-width:none}.sheetx.cover td:nth-child(n+2){color:transparent;background:repeating-linear-gradient(135deg,var(--panel2) 0 6px,var(--panel) 6px 12px);cursor:pointer;user-select:none}.sheetx.cover td:nth-child(n+2) *{visibility:hidden}.sheetx.cover tr.peek td{color:inherit;background:none}.sheetx.cover tr.peek td *{visibility:visible}
 .map{display:grid;gap:1px;border:1px solid var(--line);border-radius:14px;background:var(--line);overflow:hidden}.mp{display:flex;align-items:center;gap:13px;width:100%;padding:10px 14px;background:var(--panel)}.mp:hover{background:var(--panel2)}.mp:focus-visible{outline-offset:-3px}
 .mp-t{flex:1;min-width:0;display:block;line-height:1.35}.mp-t b{display:block;font-weight:500}.mp-t u{display:inline-block;min-width:32px;color:var(--muted);text-decoration:none;font-variant-numeric:tabular-nums}.mp-t small{display:block;color:var(--muted);font-size:13.5px}
-.cr{border-bottom:1px solid var(--line)}.cr>summary{padding-inline:2px}.cr .lesson{padding-bottom:16px}
+.cr{border-bottom:1px solid var(--line)}.cr:first-of-type{border-top:1px solid var(--line)}.cr>summary{padding-inline:2px}.cr .lesson{padding-bottom:16px}
 .cqs{display:grid;gap:10px}.cq{padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}.cq>*+*{margin-top:6px}.ca{color:var(--green);font-weight:600}
 
 /* ---------- home ---------- */
@@ -499,23 +503,23 @@ figure{margin:0}
 .lhero{border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 9%,var(--panel)),var(--panel) 55%)}.lhero .rw{border:1px solid var(--line);border-radius:12px}
 .lhnum{display:grid;gap:7px;color:var(--muted);font-size:14.5px}
 #lhdoms{margin-top:22px}#lhbody>*+*{margin-top:10px}#lhbody>h2+*{margin-top:4px}#lhbody>h2:not(:first-child){margin-top:32px}#lhbody>.note+.rows{margin-top:12px}
-.wb{display:grid;gap:14px;padding-bottom:26px}.wb-a,.wb-b{display:grid;align-content:start;gap:12px;min-width:0}
+.wb{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding-bottom:10px}.wb-a,.wb-b{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:12px}
 .job{border:1px solid var(--line);border-radius:12px;background:var(--panel)}.job>summary{font-weight:600}.job>summary small{color:var(--muted);font-weight:400;font-size:13.5px}.job>.lesson{padding:0 14px 14px;font-size:16px}.job:not([open])>summary::after{margin-top:-4px}
 .req{display:grid;gap:9px;padding:0;list-style:none}.cltask{display:flex;gap:11px;line-height:1.42}.cltask .led{margin-top:8px}.cltask .i{width:18px;height:18px;margin-top:3px;stroke-width:2.5}.cltask.ok{color:var(--muted)}.cltask.ok .i{color:var(--green)}.cltask.no .i{color:var(--red)}
 .con{border:1px solid var(--line);border-radius:12px;background:var(--term);overflow:hidden}
-.con-h{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--panel);overflow-x:auto;scrollbar-width:none}.con-h>span{flex:1;color:var(--muted);font-size:14px}
+.con-h{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--panel);overflow-x:auto;scrollbar-width:none}.con-h>span{flex:1;font-size:14.5px;line-height:1.35}.con-h small,.lbdev small{color:var(--muted);font-size:13.5px}
 .nlterm{height:min(46vh,400px);min-height:210px;padding:11px 13px;background:var(--term);color:#dfe6f3;font:400 13px/1.55 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;overflow-y:auto}.nlterm .e+.e{margin-top:7px}.nlterm .pr{color:var(--accent)}.nlterm:focus-visible{outline-offset:-2px}
 .nlin.clin{display:flex;align-items:center;gap:8px;padding:8px;border-top:1px solid var(--line);background:var(--panel)}.clin label{flex:none;max-width:44%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--accent);font-size:13.5px}.clin .ans{flex:1;min-width:0;min-height:42px;padding:6px 10px;font:400 15px var(--mono)}
 .con-k{display:flex;gap:6px;padding:8px;background:var(--panel);overflow-x:auto;scrollbar-width:none}.con-k button{flex:none;display:grid;place-items:center;min-width:40px;min-height:36px;padding:4px 10px;border:1px solid var(--line);border-radius:7px;background:var(--panel2);font:500 13px var(--mono);white-space:nowrap}.con-k button:hover{border-color:var(--accent2)}.con-k .i{width:16px;height:16px}.con-k .cmd{color:var(--accent)}
 .play ol,.hintc ol{padding-left:22px;display:grid;gap:6px}.play li{color:var(--muted)}.play li small{display:block;color:var(--muted)}.play li.done code{color:var(--green)}.play li.now code{outline:1.5px solid var(--accent)}.play li.now::marker{color:var(--accent)}
-.hintc{border-color:color-mix(in srgb,var(--amber) 45%,var(--line))}.miss{color:var(--amber)}
-.acts .btn{flex:0 1 auto}
+.hintc,.card.miss{border-color:color-mix(in srgb,var(--amber) 45%,var(--line))}.miss:not(.card),.card.miss>h3{color:var(--amber)}
+
 .cls{display:flex;gap:6px;padding:0!important;list-style:none}.cls li{flex:1;padding-top:8px;border-top:4px solid var(--line);color:var(--muted);font-size:13.5px;line-height:1.3}.cls .done{border-color:var(--green)}.cls .now{border-color:var(--accent2);color:var(--text);font-weight:600}
 .close{padding:16px;border:1.5px solid var(--accent2);border-radius:14px;background:var(--panel)}.close>*+*{margin-top:12px}
 .rep{padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}.rep>*+*{margin-top:12px}.rep blockquote,blockquote{padding:9px 14px;border-left:3px solid var(--line);color:var(--muted)}
 .diff{padding:10px 0;border:1px solid var(--line);border-radius:10px;background:var(--term);color:#dfe6f3;font-size:13px;overflow-x:auto}.diff div{padding:2px 13px;white-space:pre}.diff b{display:block;padding:7px 13px 3px;color:#8a98b4;font:500 13px var(--sans)}.diff .add{background:rgba(62,230,138,.13);color:#9af3c0}.diff .del{background:rgba(255,107,107,.13);color:#ffb3b3}
-.lbscreen{display:grid;gap:12px}.lbtabs{display:flex;gap:3px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}.lbtab{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:8px 13px;border-radius:9px 9px 0 0;color:var(--muted);font-weight:500;white-space:nowrap}.lbtab:hover{color:var(--text)}.lbtab[aria-selected=true]{background:var(--panel);color:var(--text);box-shadow:inset 0 3px 0 var(--accent)}
-.lbdev{border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}.lbform{display:grid;gap:13px;padding:15px 14px}.lbdev .lbtabs{padding:6px 8px 0;background:var(--panel2)}
+.lbscreen{border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}.lbtabs{display:flex;gap:3px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}.lbtab{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:8px 13px;border-radius:9px 9px 0 0;color:var(--muted);font-weight:500;white-space:nowrap}.lbtab:hover{color:var(--text)}.lbtab[aria-selected=true]{background:var(--panel);color:var(--text);box-shadow:inset 0 3px 0 var(--accent)}
+.lbdev{padding:10px 14px;background:var(--panel2);font-size:14.5px;line-height:1.35}.lbform{display:grid;gap:13px;padding:15px 14px 17px}.lbscreen .lbtabs{padding:0 8px;background:var(--panel2)}.con .lbtabs{padding:6px 8px 0;background:var(--panel2)}
 .lbf{display:grid;gap:6px}.lbl{font-size:14.5px;font-weight:500}.lbl small{color:var(--muted);font-weight:400}.lbinfo{color:var(--muted);font-size:14.5px}.lbcalc{padding:10px 13px;border-radius:9px;background:var(--panel2);font-variant-numeric:tabular-nums}.ans.sm{min-height:44px}
 .toggle{display:inline-flex;align-items:center;gap:11px;justify-self:start;min-height:42px;padding:6px 14px 6px 9px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel2);font-weight:500}.toggle::before{content:"";width:16px;height:16px;border-radius:4px;border:2px solid var(--muted)}.toggle.on{border-color:var(--accent)}.toggle.on::before{border-color:var(--accent);background:var(--accent)}
 .solt{display:grid;gap:1px;border:1px solid var(--line);border-radius:10px;background:var(--line);overflow:hidden}.solt div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 16px;padding:8px 12px;background:var(--panel)}.solt dt{color:var(--muted)}.solt dd{font-weight:600}
@@ -535,7 +539,7 @@ figure{margin:0}
 /* ---------- calculator ---------- */
 .calcbox .calcdisp{padding:9px 14px 10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);text-align:right}.calcexpr{min-height:20px;color:var(--muted);font-size:14px;overflow-wrap:anywhere}.calcval{font-size:32px;font-weight:600;line-height:1.2;overflow-wrap:anywhere}.calcmeta{min-height:19px;color:var(--muted);font-size:12.5px;overflow-wrap:anywhere}
 .calckeys{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.calckeys.fn{grid-template-columns:repeat(5,1fr)}.calckeys+.calckeys{margin-top:7px!important}
-.calckey{min-height:50px;border-radius:10px;background:var(--panel2);font-size:20px;font-weight:500;text-align:center;font-variant-numeric:tabular-nums}.calckey:hover{filter:brightness(1.18)}.calckey:active{transform:scale(.96)}.calckey.n{background:color-mix(in srgb,var(--panel2) 55%,var(--bg))}.fn .calckey{min-height:42px;font-size:17px}.calckey.op{color:var(--accent2)}.calckey.clr{color:var(--red)}.calckey.eq{background:var(--accent);color:var(--on);font-weight:700}
+.calckey{min-height:50px;border-radius:10px;background:var(--panel2);font-size:20px;font-weight:500;text-align:center;font-variant-numeric:tabular-nums}.calckey:hover{filter:brightness(1.18)}.calckey:active{transform:scale(.96)}.calckey.n{background:color-mix(in srgb,var(--panel2) 55%,var(--bg))}.fn .calckey{min-height:42px;font-size:17px}.calckey.op{color:var(--accent2)}.calckey.clr{color:var(--red)}.calckey.go{background:var(--accent);color:var(--on);font-weight:700}
 .calckey sup{font-size:.65em;line-height:0}
 .scin{display:grid;grid-template-columns:1fr 92px;gap:10px}.scin .lbf:first-child{grid-column:1/-1}.scin .lbf:nth-child(2){order:3}.calcbox .ans{font-family:var(--mono);font-size:16px}
 #sc_out>*+*{margin-top:11px}
@@ -583,76 +587,110 @@ figure{margin:0}
 @media print{:root,html.light{--bg:#fff;--panel:#fff;--panel2:#f3f3f3;--line:#bbb;--text:#000;--muted:#444;--accent:#000;--accent2:#000;--green:#000;--amber:#000;--red:#000}
  .top,.foot,.actbar,.noprint,#fxbg,#toast,.backb,.ph-r{display:none!important}body{font-size:11pt}.wrap{max-width:none;padding:0;zoom:1}.cq,.pinfo,tr{break-inside:avoid}details.cr::details-content{content-visibility:visible;display:block}}
 
-/* ticket lab: the map, the working panel and the debrief. Shared by every simulated world */
-.nwtop{margin:14px 0 6px}
-.nwsteps{margin:0 0 6px}.nwstep{margin:0 0 12px;font-size:14px}
-.nwby{color:var(--muted);font-size:14px;margin-top:6px}
-.nwa{border-top:1px solid var(--line);margin-top:12px;padding-top:9px;font-size:15px}.nwa div+div{margin-top:5px}
-.nwaq{display:block;color:var(--muted);font-size:13px}
-.nwask{margin-top:12px;gap:7px}.nwask .qt{font:500 14px var(--sans);background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:6px 13px}.nwask .qt:hover,.nwask .qt.on{border-color:var(--accent)}.nwask .qt.on{color:var(--muted)}
-.nwmap{position:relative;margin:4px 0 8px}
+/* =====================================================================
+   TICKET LAB — the ticket, the map, the device you work on and the debrief.
+   Shared by every simulated world: the network, the repair bench, the help desk
+   and the incident desk. Colors and small parts come from forge.css.
+   ===================================================================== */
+/* the seven steps, in the round header */
+#nwstrip{display:grid;gap:5px;min-width:0}.nwsteps{display:flex;gap:3px}.nwsteps i{flex:1;max-width:44px;height:5px;border-radius:2px;background:var(--line)}.nwsteps .on{background:var(--green)}.nwsteps .cur{background:var(--accent2);box-shadow:0 0 8px color-mix(in srgb,var(--accent2) 55%,transparent)}
+.nwstep{overflow:hidden;color:var(--muted);font-size:13.5px;line-height:1.25;text-overflow:ellipsis;white-space:nowrap}
+/* the list of tickets */
+.nwtop{display:grid;gap:10px;justify-items:start}.nwtop>div{display:grid;gap:7px;width:min(100%,420px);color:var(--muted);font-size:14.5px}
+
+/* ---------- the ticket ---------- */
+#nwtk{padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.nwsay{max-width:64ch;font-size:17px;line-height:1.5}.nwby{margin-top:5px;color:var(--muted);font-size:14px}
+.nwa{margin-top:11px;padding-top:10px;border-top:1px solid var(--line);font-size:15.5px;line-height:1.45}.nwa div+div{margin-top:5px}.nwaq{display:block;margin-bottom:2px;color:var(--muted);font-size:13.5px}
+.nwask{margin-top:12px}.nwask .qt{min-height:38px;padding:7px 12px;border:1.5px solid var(--line);border-radius:9px;background:var(--panel2);font-size:14.5px;font-weight:500;line-height:1.3}.nwask .qt:hover{border-color:var(--accent2)}.nwask .qt.on{display:none}.nwask:not(:has(.qt:not(.on))){display:none}
+
+/* ---------- the map ---------- */
+#nwmapbox{container:nwmap/inline-size;margin-top:16px}
+.nwmap{position:relative}
 .nwmap>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .nwmap polyline{fill:none;stroke:var(--muted);stroke-width:2;stroke-linejoin:round;vector-effect:non-scaling-stroke;opacity:.6}
 .nwmap polyline.air{stroke-dasharray:3 5}.nwmap polyline.off{stroke:var(--red);stroke-dasharray:2 5;opacity:.9}
 .nwmap polyline.hot{stroke:var(--accent);stroke-width:3;opacity:1}
 .nwic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
-.nwn,.nwsw{position:absolute;z-index:1;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:10px;font-size:13px;line-height:1.25}
-.nwn{height:50px;transform:translate(-50%,-50%);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;padding:0 6px;overflow:hidden}
-.nwn .nwsm{display:none}.nwn b{display:flex;align-items:center;gap:6px;max-width:100%;font-weight:600}.nwn b .nwic{color:var(--accent2)}
-.nwn em,.nwn span{font-style:normal;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nwn,.nwsw{position:absolute;z-index:1;border:1.5px solid var(--line);border-radius:9px;background:var(--panel);font-size:13px;line-height:1.25}
+.nwn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:50px;padding:0 6px;transform:translate(-50%,-50%);overflow:hidden}
+.nwn .nwsm{display:none}.nwn b{display:flex;align-items:center;gap:6px;max-width:100%}.nwn b .nwic,.nwsw .nwic{color:var(--accent2)}
+.nwn em,.nwn span{max-width:100%;overflow:hidden;font-style:normal;text-overflow:ellipsis;white-space:nowrap}
 .nwn span,.nwsw span{color:var(--muted);font-size:11.5px}
-.nwsw{height:54px;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;gap:7px;background:var(--panel2);border-radius:6px}.nwsw .nwic{color:var(--accent2)}
+.nwsw{display:flex;align-items:center;justify-content:center;gap:7px;height:54px;border-radius:6px;background:var(--panel2);transform:translateY(-50%)}
 .nwn:hover,.nwsw:hover{border-color:var(--accent2)}
 .nwn.on,.nwsw.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .nwn.dead b .nwic{color:var(--muted)}.nwn.warn b .nwic{color:var(--amber)}.nwn.bad b .nwic{color:var(--red)}
 .nwn.hurt,.nwsw.hurt{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
-.nwn:focus-visible,.nwsw:focus-visible,.nwtabs button:focus-visible,.nwchips button:focus-visible,.nwsec>button:focus-visible,.nwbook button:focus-visible,.nwterm:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
-.nwj,.nwpl{position:absolute;z-index:2;transform:translate(-50%,-50%);font:500 9.5px/1 var(--mono);color:var(--muted);pointer-events:none;white-space:nowrap}
-.nwpl{background:var(--bg);padding:1px 3px}
-.nwj{display:flex;flex-direction:column;align-items:center;gap:2px}.nwj i,.nwled{display:block;width:9px;height:6px;border-radius:1px;background:var(--line);flex:none}
-.nwj.up i,.nwled.up{background:var(--green)}.nwj.err i{background:var(--red)}.nwj.blk i{background:var(--amber)}.nwj.off i,.nwled.off{background:none;border:1px solid var(--muted)}
+.nwj,.nwpl{position:absolute;z-index:2;color:var(--muted);font:500 9.5px/1 var(--mono);white-space:nowrap;transform:translate(-50%,-50%);pointer-events:none}
+.nwpl{padding:1px 3px;background:var(--bg)}
+.nwj{display:flex;flex-direction:column;align-items:center;gap:2px}.nwj i,.nwled{display:block;flex:none;width:9px;height:6px;border-radius:1px;background:var(--line)}
+.nwj.up i,.nwled.up{background:var(--green)}.nwj.err i{background:var(--red)}.nwj.blk i{background:var(--amber)}.nwj.off i,.nwled.off{border:1px solid var(--muted);background:none}
 .nwj.storm i{animation:nwblink .22s steps(2) infinite}@keyframes nwblink{50%{opacity:.15}}
-.nwleg{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;font-size:12.5px;color:var(--muted);margin:0 0 12px}.nwleg .nwj{position:static;transform:none;margin-left:10px}.nwleg .nwj:first-child{margin-left:0}
-.nwpk{position:absolute;z-index:3;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px rgba(62,230,196,.28)}.nwpk.no{background:var(--red);box-shadow:0 0 0 4px rgba(255,107,107,.28)}
-.nwnotes{margin:4px 0 14px}.nwnotes summary{font-size:14px}.nwdoc{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}.nwdoc td,.nwdoc th{border-bottom:1px solid var(--line);padding:6px 10px 6px 0;text-align:left;vertical-align:top}.nwdoc th{color:var(--muted);font-weight:500}
-#nwcard:not(:empty){margin-bottom:14px}#nwcard>.fb{margin-top:0}.nwcause .fb{margin-top:12px}
-.nwph{display:flex;align-items:center;gap:12px}.nwph .nwic{width:28px;height:28px;color:var(--accent2)}.nwph>div{flex:1;min-width:0}.nwup{flex:none;align-self:flex-start}.nwph b{display:block;font-size:17px;line-height:1.3}.nwph span{display:block;color:var(--muted);font-size:13.5px}
-.nwtabs{display:flex;gap:20px;border-bottom:1px solid var(--line);margin-top:10px}.nwtabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);padding:8px 0;margin-bottom:-1px;font-size:15px}.nwtabs button.on{color:var(--text);border-color:var(--accent);font-weight:600}
-.nwpane{padding-top:14px}
-.nwterm.nlterm{height:auto;min-height:104px;max-height:340px}.nwterm{container-type:inline-size}.nwterm.wide{overflow-x:auto}.nwterm.wide .tbl{white-space:pre}.nwterm .dim{color:#8a98b4;white-space:pre-wrap}
+.nwleg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:8px;color:var(--muted);font-size:13px}.nwleg .nwj{position:static;margin-left:10px;transform:none}.nwleg .nwj:first-child{margin-left:0}
+.nwpk{position:absolute;z-index:3;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 28%,transparent)}.nwpk.no{background:var(--red);box-shadow:0 0 0 4px color-mix(in srgb,var(--red) 28%,transparent)}
+.nwnotes{margin-top:14px}
+.nwdoc{font-size:14.5px;line-height:1.45}table.nwdoc{width:100%;border-collapse:collapse}.nwdoc :is(td,th){padding:7px 10px 7px 0;border-top:1px solid var(--line);text-align:left;vertical-align:top}.nwdoc th,.nwdoc dt{color:var(--muted);font-weight:500}.nwdoc dt{padding-top:8px;border-top:1px solid var(--line)}.nwdoc dd{padding-bottom:8px}
+
+/* ---------- the device you're working on ---------- */
+.nwright{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:14px;min-width:0;margin-top:14px;padding-bottom:10px}#nwcard:empty{display:none}
+.nwpan.card{padding:14px}.nwpan.card>*+*{margin-top:0}
+.nwph{display:flex;align-items:flex-start;gap:12px}.nwph .nwic{width:28px;height:28px;margin-top:2px;color:var(--accent2)}.nwph>div{flex:1;min-width:0}.nwph b{display:block;font-size:17px;line-height:1.3}.nwph span{display:block;color:var(--muted);font-size:14px;line-height:1.4}.nwup{flex:none}
+.nwtabs{display:flex;gap:20px;margin-top:9px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}.nwtabs button{flex:none;min-height:42px;padding:8px 0;border-bottom:2.5px solid transparent;color:var(--muted);font-weight:500}.nwtabs button:hover{color:var(--text)}.nwtabs button.on{border-color:var(--accent);color:var(--text);font-weight:600}
+.nwpane{padding-top:13px}
+.nwterm.nlterm{height:auto;min-height:104px;max-height:340px;border:1px solid var(--line);border-radius:10px}.nwterm{container-type:inline-size}.nwterm.wide{overflow-x:auto}.nwterm.wide .tbl{white-space:pre}.nwterm .dim{color:#8a98b4;white-space:pre-wrap}
 .nwh{display:block;padding-left:min(var(--h),45cqw);text-indent:calc(-1*min(var(--h),45cqw))}.wide .tbl .nwh{padding-left:0;text-indent:0}
-.nwin{margin-top:10px}.nwin label{display:block;font-size:13px;color:var(--accent);margin-bottom:4px;overflow-wrap:anywhere}
-.nwinr{display:flex;gap:8px;align-items:flex-end}.nwinr .ans{display:block;flex:1;width:auto;min-width:0;font:400 16px/1.5 var(--mono);background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;resize:none;padding:8px 12px;outline:none}.nwinr .ans:focus{border-color:var(--accent)}.nwinr .ans::placeholder{color:var(--muted);opacity:1}.nwinr .btn{padding:10px 18px}
-.nwchips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.nwchips button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 11px;font-size:13.5px;text-align:left}.nwchips button:hover{border-color:var(--accent2)}.nwchips .cmd{font-family:var(--mono);font-size:12.5px}
-.nwbook{margin:12px 0 0}.nwbook>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:8px}.nwbook button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px 11px;text-align:left;font-size:13px}.nwbook button:hover{border-color:var(--accent2)}.nwbook button b{display:block}.nwbook button span{display:block;color:var(--muted);font-size:11.5px;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:3px}
-.nwtip{margin:10px 0 0;font-size:14px}.nwtip:empty{display:none}
-.nwres{background:rgba(62,230,138,.09);border-radius:8px;padding:9px 12px;margin-bottom:12px;font-size:14px;overflow-wrap:anywhere}.nwres b{display:block}.nwres.bad{background:rgba(255,107,107,.10)}
-.nwsec{border-bottom:1px solid var(--line)}.nwsec:last-child{border-bottom:0}.nwsec>button{display:flex;justify-content:space-between;align-items:baseline;gap:14px;width:100%;background:none;border:0;color:var(--text);padding:11px 0;text-align:left;font-size:15px}.nwsec>button b{font-weight:600;flex:none}.nwsec>button span{color:var(--muted);font-size:13.5px;text-align:right;overflow-wrap:anywhere}.nwsec.open>button b{color:var(--accent)}.nwsec>div{padding:2px 0 16px}
-.nwf{display:grid;grid-template-columns:minmax(110px,210px) 1fr;gap:10px;align-items:center;margin:8px 0;font-size:14px}.nwf .ans,.nwf select.ans{width:100%;min-width:0;font:400 16px var(--mono);background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
-.nwli{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0;font-size:14px}.nwli>span{min-width:0;overflow-wrap:anywhere}.nwli .btn{flex:none;padding:7px 14px;font-size:14px}.nwled{display:inline-block;margin-right:8px}
-.nwdo{border-bottom:1px solid var(--line);padding:9px 0}.nwdo:last-child{border-bottom:0}.nwdo>div{display:flex;gap:8px;align-items:center;flex:none;max-width:62%}.nwdo select.ans{min-width:0;flex:1 1 auto;font:400 15px var(--sans);background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 9px}
-.nwpart{font-style:normal;font-size:12px;color:var(--amber);white-space:nowrap}
-.nwview:empty{display:none}.nwview{display:flex;justify-content:center;margin-bottom:12px}
-.nbscr{width:min(100%,360px);aspect-ratio:16/9;border:6px solid #1c2740;border-radius:8px;background:#000;color:#dfe7f5;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13.5px;line-height:1.5;padding:12px;overflow:hidden;overflow-wrap:anywhere}.nbscr.desk{background:linear-gradient(160deg,#1d5fa8,#0c2c57)}.nbscr.dim{color:#2b3140;background:#07090d}.nbscr.blue{background:#0a5bb5;text-align:left}.nbscr.txt{font-family:var(--mono);font-size:12px;text-align:left;justify-content:flex-start;align-items:flex-start;white-space:pre-wrap}.nbscr.white{background:#f3f5f9;color:#18202f}.nbscr.ph{width:150px;aspect-ratio:10/17;border-width:7px;border-radius:20px;background:linear-gradient(170deg,#233a66,#0c1730);font-size:15px}.nbscr small{font-size:12px;opacity:.85}
-.nbpg{width:148px;height:190px;background:#fff;border-radius:2px;box-shadow:0 2px 10px rgba(0,0,0,.45)}
-.nwcab{border-bottom:1px solid var(--line);padding:6px 0 10px}.nwcab .row,.nwsec .row{margin-top:8px;gap:8px}.nwcab .btn,.nwsec .btn{padding:8px 14px;font-size:14px}
-.nwq{margin:8px 0;padding:10px 12px;background:#050810;color:#b9c6de;border-radius:8px;font-size:12.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
-.nwx{margin:8px 0}.nwxl+.nwxl{margin-top:12px}.nwxl>b{display:block;font-size:14.5px}.nwxl.ok>b{color:var(--green)}.nwxl.no>b{color:var(--red)}
-.nwxl ol{list-style:none;margin:6px 0 0;padding:0;border-left:2px solid var(--line)}.nwxl li{position:relative;padding:3px 0 3px 14px;margin:0!important;font-size:14px}.nwxl li::before{content:"";position:absolute;left:-5px;top:10px;width:8px;height:8px;border-radius:50%;background:var(--accent2)}.nwxl li.back::before{background:var(--muted)}.nwxl li.bad{color:var(--red)}.nwxl li.bad::before{background:var(--red)}.nwxl li{display:grid;grid-template-columns:92px 1fr;gap:0 10px}.nwxl li span:first-child{color:var(--muted);font-size:13px;line-height:21px;overflow-wrap:anywhere}
-.nwhint ol{margin:8px 0;padding-left:20px}.nwhint>ol>li{margin:8px 0}.nwhint code,.nwcmp code,.nwcause code,.nwdone~.lesson code{font-family:var(--mono);font-size:.9em;color:var(--accent)}
-.nwdid{font-size:13px;margin-top:3px;overflow-wrap:anywhere}
-.nwrev ul,.nwdone ul{list-style:none;margin:10px 0;padding:0}.nwrev li,.nwdone li{position:relative;padding:4px 0 4px 26px}.nwrev li::before,.nwdone li::before{position:absolute;left:2px;font-weight:700}.nwrev li.ok::before,.nwdone li.ok::before{content:"✔";color:var(--green)}.nwrev li.no::before,.nwdone li.no::before{content:"✘";color:var(--red)}.nwdone li.tip::before{content:"☆";color:var(--amber)}
-.nwnb{white-space:nowrap}.nwdone>ul{margin-bottom:0}.nwdone~.lesson>p:first-child{margin-top:0}.nwdone~.lesson>p:last-child{margin-bottom:0}
-.nwend{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 24px}.nwend p,.nwend h1{margin:0}.nwend h1{font-size:24px;line-height:1.25}.nwend>div+div{display:flex;align-items:baseline;gap:14px}.nwdone .big{font-size:30px;line-height:1;margin:0;transform-origin:left center;width:max-content}.nwcause h3{margin:0 0 2px;font-size:18px}.nwcause .opts{margin-top:12px}
-.nwcmp{display:grid;gap:10px;margin-top:10px}.nwcmp>div{border-left:3px solid var(--line);padding:2px 0 2px 14px}.nwcmp>div.me{border-color:var(--green)}.nwcmp p{margin:3px 0 0;font-size:14.5px;color:var(--muted)}.nwcmp .me p{color:var(--text)}
-.nwacts{margin:14px 0 24px}.nwacts .sure{border-color:var(--red);color:var(--red)}
-html.light .nwterm .dim{color:#8a98b4}
-#nwmapbox{container:nwmap/inline-size}@container nwmap (max-width:640px){.nwn .nwlg{display:none}.nwn .nwsm{display:inline}}
+.nwin{margin-top:10px}.nwin label{display:block;margin-bottom:5px;color:var(--accent);font-size:13.5px;overflow-wrap:anywhere}
+.nwinr{display:flex;align-items:flex-end;gap:8px}.nwinr .ans{flex:1;min-width:0;min-height:46px;padding:9px 12px;font:400 16px/1.5 var(--mono);resize:none}
+.nwchips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.nwchips button{min-height:36px;padding:6px 11px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);font-size:14.5px;line-height:1.35}.nwchips button:hover{border-color:var(--accent2)}.nwchips .cmd{font:500 13px/1.4 var(--mono)}
+.nwbook{margin-top:12px;background:none}.nwbook>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}.nwbook button{padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);line-height:1.4}.nwbook button:hover{border-color:var(--accent2)}.nwbook button b{display:block;font-size:14.5px}.nwbook button span{display:block;margin-top:2px;color:var(--muted);font-size:12.5px;white-space:pre-wrap;overflow-wrap:anywhere}
+.nwtip{margin-top:10px}.nwtip:empty{display:none}
+.nwres{margin-bottom:12px;padding:10px 13px;border-left:3px solid var(--green);border-radius:0 10px 10px 0;background:color-mix(in srgb,var(--green) 9%,var(--panel));font-size:15px;line-height:1.45;overflow-wrap:anywhere}.nwres b{display:block}.nwres.bad{border-color:var(--red);background:color-mix(in srgb,var(--red) 9%,var(--panel))}
+/* settings, one section open at a time */
+.nwsec{border-bottom:1px solid var(--line)}.nwsec:last-child{border-bottom:0}.nwsec>button{display:flex;align-items:baseline;justify-content:space-between;gap:14px;width:100%;min-height:46px;padding:11px 0}.nwsec>button b{flex:none}.nwsec>button span{color:var(--muted);font-size:14px;line-height:1.35;text-align:right;overflow-wrap:anywhere}.nwsec>button:hover b{text-decoration:underline;text-underline-offset:3px}.nwsec.open>button b{color:var(--accent)}.nwsec>div{padding:2px 0 14px}
+.nwf{display:grid;grid-template-columns:minmax(110px,210px) 1fr;gap:10px;align-items:center;margin:8px 0;font-size:14.5px;font-weight:500}.nwf .ans,.nwf select.ans{min-width:0;min-height:44px;padding:8px 11px;font:400 16px var(--mono)}
+.nwrc{margin-top:16px}.nwrc .ans,.nwrc select.ans{font-family:var(--sans)}
+.nwli{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0;font-size:14.5px;line-height:1.4}.nwli>span{min-width:0;overflow-wrap:anywhere}.nwli .btn,.nwcab .btn,.nwsec .btn{flex:none;min-height:40px;padding:7px 14px;border-radius:9px;font-size:14.5px}.nwled{display:inline-block;margin-right:8px}
+.nwdo{padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}.nwdo:last-child{border-bottom:0}.nwdo>div{display:flex;flex:none;align-items:center;gap:8px;max-width:62%}.nwdo select.ans{flex:1 1 auto;min-width:0;min-height:40px;padding:7px 10px;font:400 15px var(--sans)}
+.nwpart{padding:1px 7px;border-radius:5px;background:color-mix(in srgb,var(--amber) 18%,transparent);color:var(--amber);font-size:12.5px;font-style:normal;white-space:nowrap}
+.nwcab{padding:6px 0 11px;border-bottom:1px solid var(--line)}.nwcab .row,.nwsec .row{gap:8px;margin-top:8px}
+.nwq{margin:8px 0;padding:10px 12px;border-radius:9px;background:var(--term);color:#c4d0e6;font-size:12.5px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+/* what is on the screen, or what came out of the printer */
+.nwview{display:flex;justify-content:center;margin-bottom:12px}.nwview:empty{display:none}
+.nbscr{display:flex;align-items:center;justify-content:center;width:min(100%,360px);aspect-ratio:16/9;padding:12px;border:6px solid #1c2740;border-radius:9px;background:#000;color:#dfe7f5;font-size:13.5px;line-height:1.5;text-align:center;overflow:hidden;overflow-wrap:anywhere}.nbscr small{font-size:12px;opacity:.85}
+.nbscr.desk{background:linear-gradient(160deg,#1d5fa8,#0c2c57)}.nbscr.dim{background:#07090d;color:#2b3140}.nbscr.blue{background:#0a5bb5;text-align:left}.nbscr.txt{align-items:flex-start;justify-content:flex-start;font-family:var(--mono);font-size:12px;text-align:left;white-space:pre-wrap}.nbscr.white{background:#f3f5f9;color:#18202f}.nbscr.ph{width:150px;aspect-ratio:10/17;border-width:7px;border-radius:20px;background:linear-gradient(170deg,#233a66,#0c1730);font-size:15px}
+.nbpg{width:148px;height:190px;border-radius:2px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.45)}
+
+/* ---------- hints, checks and the root cause ---------- */
+#nwcard h3{font-size:17px}
+.req li{display:flex;gap:10px;line-height:1.45}.req li>.i{width:18px;height:18px;margin-top:3px;stroke-width:2.5;color:var(--amber)}.req .ok>.i{color:var(--green)}.req .no>.i{color:var(--red)}
+.nwx{margin-top:10px}.nwxl+.nwxl{margin-top:12px}.nwxl>b{display:flex;align-items:center;gap:8px;font-size:15px}.nwxl>b .i{width:17px;height:17px;stroke-width:2.6}.nwxl.ok>b .i{color:var(--green)}.nwxl.no>b .i{color:var(--red)}
+.nwxl ol{margin:7px 0 0 7px;padding:0!important;border-left:2px solid var(--line);list-style:none;gap:0}.nwxl li{position:relative;display:grid;grid-template-columns:minmax(74px,120px) 1fr;gap:10px;padding:4px 0 4px 15px;font-size:14.5px;line-height:1.4}.nwxl li::before{content:"";position:absolute;left:-5px;top:10px;width:8px;height:8px;border-radius:50%;background:var(--accent2)}.nwxl li.back::before{background:var(--muted)}.nwxl li.bad{color:var(--red)}.nwxl li.bad::before{background:var(--red)}.nwxl li span:first-child{color:var(--muted);overflow-wrap:anywhere}.nwxl li.bad span:first-child{color:inherit}
+.nwhint>ol>li+li{margin-top:9px}.nwhint .row{margin-top:14px}.nwdid{font-size:13.5px;overflow-wrap:anywhere}.nwdid+.nwdid{margin-top:4px}
+.nwhint .toggle{min-height:32px;margin-left:4px;padding:3px 10px;font-size:14px}.nwhint .toggle::before{display:none}
+.nwunl{color:var(--muted)}
+
+/* ---------- the debrief ---------- */
+.nwdone .stars{font-size:32px}.nwdone h1{font-size:25px}.nwdone .h2r>b{color:var(--accent);font-size:17px}
+.nwcmp{display:grid;gap:1px;border:1px solid var(--line);border-radius:14px;background:var(--line);overflow:hidden}.nwcmp>div{padding:12px 15px;background:var(--panel)}.nwcmp>.me{background:color-mix(in srgb,var(--green) 8%,var(--panel));box-shadow:inset 3px 0 0 var(--green)}.nwcmp p{margin-top:3px;color:var(--muted);font-size:15px}.nwcmp .me p{color:var(--text)}.nwcmp .tag{margin-left:6px;padding:1px 7px;border-radius:5px;background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--green);font-size:12.5px;font-weight:500}
+.nwnb{white-space:nowrap}
+
+/* ---------- the action bar ---------- */
+.nwacts .sure{border-color:var(--red);color:var(--red)}
+.nwacts:empty{display:none}
+
+@container nwmap (max-width:640px){.nwn .nwlg{display:none}.nwn .nwsm{display:inline}}
 /* a wide window shows the ticket and the map next to the device, so nothing has to scroll back and forth */
-@media (min-width:1100px){.wrap:has(#app>.nwlay){max-width:1320px}#app>.nwlay{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 24px;align-items:start}#app>.nwlay .nwright{position:sticky;top:14px}#app>.nwlay .nwup{display:none}#app>.nwlay .nwterm.nlterm{max-height:min(420px,44vh)}}
-@media (max-width:560px){.nwn .nwlg{display:none}.nwn .nwsm{display:inline}.nwdo.pick{flex-direction:column;align-items:stretch;gap:6px}.nwdo.pick>div{max-width:none;justify-content:flex-start}.nwn{padding:0 3px;font-size:12px}.nwn b{gap:3px}.nwn .nwic,.nwsw .nwic{width:15px;height:15px}.nwn span,.nwsw span{font-size:10.5px}.nwj,.nwpl{font-size:9px}.nwf{grid-template-columns:1fr;gap:3px}.nwpan{padding:14px 12px}.nwacts .btn{flex:1 1 44%;padding:11px 10px}.nwacts .btn:first-child{flex-basis:100%}.nwterm.nlterm{font-size:12px;max-height:280px;padding:10px 11px}.nwterm.wide{font-size:11px}.nwxl li{grid-template-columns:1fr}.nwxl li span:first-child{line-height:1.4}}
+@media (min-width:1100px){.focus .wrap:has(.nwlay){max-width:1360px}.nwlay{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 26px;align-items:start}.nwlay .nwright{position:sticky;top:72px;margin-top:0}.nwlay .nwup{display:none}.nwlay .nwterm.nlterm{max-height:min(420px,44vh)}}
+@media (max-width:559px){
+ .nwn{padding:0 3px;font-size:12px}.nwn b{gap:3px}.nwn .nwic,.nwsw .nwic{width:15px;height:15px}.nwn span,.nwsw span{font-size:10.5px}.nwj,.nwpl{font-size:9px}
+ .nwdo.pick{flex-direction:column;align-items:stretch;gap:7px}.nwdo.pick>div{max-width:none}.nwf{grid-template-columns:1fr;gap:4px}
+ .nwterm.nlterm{max-height:280px;padding:10px 11px;font-size:12px}.nwterm.wide{font-size:11px}
+ .nwxl li{grid-template-columns:1fr;gap:0}
+ .nwask .qt{padding:7px 10px;font-size:14px}.nwchips.typed{display:grid;grid-auto-flow:column;grid-template-rows:repeat(3,auto);justify-content:start;margin-inline:-14px;padding-inline:14px;overflow-x:auto;scrollbar-width:none}.nwchips.typed button{white-space:nowrap}}
 /* very small phones: comes last, it has to win over the phone rules above */
-@container nwmap (max-width:345px){.nwn{font-size:11.5px}.nwn b{gap:2px}.nwn span{font-size:9.6px}.nwn .nwic{width:13px;height:13px}}@container nwmap (max-width:300px){.nwn .nwic{display:none}.nwn span{white-space:normal;text-align:center;line-height:1.1}}
+@container nwmap (max-width:345px){.nwn{font-size:11.5px}.nwn b{gap:2px}.nwn span{font-size:9.6px}.nwn .nwic{width:13px;height:13px}}
+@container nwmap (max-width:300px){.nwn .nwic{display:none}.nwn span{white-space:normal;text-align:center;line-height:1.1}}
 
 </style>
 </head>
@@ -2198,7 +2236,7 @@ const bit=(id,label,init)=>({id,type:"toggle",label,init,on:"Allowed",off:"Not a
 EXAM.labs=[
 /* ---------- 2.7 / 2.2 Windows hardening ---------- */
 {id:"winsec",obj:"2.7",also:["2.2"],icon:"🛡️",title:"Lock Down a Shared Office PC",
- device:"WINDOWS 11 PRO · Settings, Local Security Policy and Computer Management",
+ device:"Windows 11 Pro · Settings, Local Security Policy and Computer Management",
  brief:"A front-office PC was set up carelessly. Harden it: the Guest account and the default Administrator name are both still in use. Maria uses the PC daily and should not be an admin. A contractor, <b>tlee</b>, must lose access when the contract ends on <b>December 31, 2026</b>. Passwords need at least 12 characters, accounts should lock after 5 bad attempts, and the screen should lock after 10 idle minutes. Keep UAC on, stop USB media from auto-running, and protect the data if the PC is stolen.",
  panels:[
   {name:"Accounts",fields:[
@@ -2231,7 +2269,7 @@ EXAM.labs=[
 
 /* ---------- 2.2 share + NTFS permissions ---------- */
 {id:"ntfs",obj:"2.2",icon:"🗂️",title:"Set Share and NTFS Permissions",
- device:"FILE SERVER FS01 · D:\\Finance · shared as \\\\fs01\\Finance",
+ device:"File server FS01 · D:\\Finance · shared as \\\\fs01\\Finance",
  brief:"Set permissions on the Finance folder so that, over the network: members of <b>Finance</b> can create, edit and delete files but can't change permissions; <b>Managers</b> can only read; <b>every other domain user</b> has no access. Everyone is a member of Domain Users. Remember: over the network, the more restrictive of share and NTFS permissions wins.",
  panels:[
   {name:"Share permissions",fields:[
@@ -2254,7 +2292,7 @@ EXAM.labs=[
 
 /* ---------- 2.6 malware removal order ---------- */
 {id:"malware",obj:"2.6",also:["2.4"],icon:"🦠",title:"Clean Up a Malware Infection",
- device:"HOME PC · Windows 11 Home · pop-ups, a fake antivirus alert and a slow browser",
+ device:"Home PC · Windows 11 Home · pop-ups, a fake antivirus alert and a slow browser",
  brief:"A customer's Windows 11 Home PC shows constant pop-ups and a fake 'virus detected' window. Put CompTIA's SOHO malware removal steps in the correct order (assume reimaging won't be needed), and choose how to scan so the malware can't defend itself.",
  panels:[
   {name:"Steps 1–4",fields:[
@@ -2281,7 +2319,7 @@ EXAM.labs=[
 
 /* ---------- 1.7 Windows client networking ---------- */
 {id:"winnet",obj:"1.7",icon:"🌐",title:"Configure a Traveling Laptop's Networking",
- device:"WINDOWS 11 · Network & internet settings, File Explorer and Defender Firewall",
+ device:"Windows 11 · Network & internet settings, File Explorer and Defender Firewall",
  brief:"Set up a sales rep's laptop. At the hotel tonight it will be on untrusted Wi-Fi. It sometimes tethers to a phone with a small data cap. At the office, web traffic must go through <b>proxy.contoso.com</b> on port <b>8080</b>, except local addresses. It needs the company VPN (<b>vpn.contoso.com</b>), the <b>S:</b> drive mapped to <b>\\\\fs01\\shared</b> at every sign-in, and the PayrollClient app may only accept connections on the domain network.",
  panels:[
   {name:"Wi-Fi & cellular",fields:[
@@ -2312,7 +2350,7 @@ EXAM.labs=[
 
 /* ---------- 2.8 mobile device policy ---------- */
 {id:"mdm",obj:"2.8",also:["3.3"],icon:"📲",title:"Build a Mobile Security Policy",
- device:"MDM CONSOLE · Policy: 'All company and BYOD phones'",
+ device:"MDM console · Policy: 'All company and BYOD phones'",
  brief:"Write the MDM policy for company and personal (BYOD) phones. Phones must use a real passcode or biometric and be encrypted, lock quickly when idle, wipe after 10 wrong passcodes, install OS updates within a week, block sideloaded apps and rooted/jailbroken devices, be locatable and remotely wipeable, and keep personal data on BYOD phones untouched by IT.",
  panels:[
   {name:"Device lock",fields:[
@@ -2340,7 +2378,7 @@ EXAM.labs=[
 
 /* ---------- 2.11 browser ---------- */
 {id:"browser",obj:"2.11",also:["3.4"],icon:"🧭",title:"Harden a Web Browser",
- device:"BROWSER SETTINGS · company laptop",
+ device:"Browser settings · company laptop",
  brief:"A user's browser has been redirecting searches since a 'PDF Helper Pro' extension appeared. Clean it up and harden it: patch it, remove anything untrusted, use the company password manager instead of saving passwords in the browser, block pop-ups, encrypt DNS lookups with the company resolver, and stop syncing company browsing data to the user's personal account.",
  panels:[
   {name:"About",fields:[
@@ -2367,7 +2405,7 @@ EXAM.labs=[
 
 /* ---------- 4.3 backups ---------- */
 {id:"backup",obj:"4.3",icon:"💾",title:"Plan a Backup Schedule",
- device:"BACKUP CONSOLE · Accounting office file server",
+ device:"Backup console · Accounting office file server",
  brief:"Design backups for a small accounting office. Nightly backups must finish quickly and capture each day's changes; a full backup is fine once a week on Sunday. Follow the 3-2-1 rule (the NAS counts as the second onsite copy), keep daily, weekly and monthly restore points, and prove the backups actually work.",
  panels:[
   {name:"Schedule",fields:[
@@ -2392,7 +2430,7 @@ EXAM.labs=[
 
 /* ---------- 1.9 Linux ---------- */
 {id:"linux",obj:"1.9",icon:"🐧",title:"Fix Linux Permissions and Name Resolution",
- device:"UBUNTU DESKTOP · Terminal (as user jsmith, a sudoer)",
+ device:"Ubuntu desktop · Terminal (as user jsmith, a sudoer)",
  brief:"The deployment script <b>/opt/app/deploy.sh</b> must be owned by user <b>deploy</b> and group <b>webteam</b>. The owner can read, write and run it; the group can read and run it; everyone else gets nothing. Also make <b>intranet.corp</b> resolve to <b>10.0.5.20</b> on this PC before DNS is updated, and do the admin work the safe way.",
  panels:[
   {name:"Ownership",fields:[
@@ -2451,7 +2489,7 @@ const L=o=>()=>merge(LIN(),clone(o));
 EXAM.labs.push(
 /* ---------- Windows ---------- */
 {id:"t-apipa",obj:"1.5",also:["1.7","3.1"],icon:"⌨️",term:"win",title:"Command Line: Get a PC Back on the Network",
- device:"COMMAND PROMPT · ACCT-PC07 · Windows 11 Pro",
+ device:"Command Prompt · ACCT-PC07 · Windows 11 Pro",
  brief:"A user's network cable was loose. It's plugged back in, but the PC still can't reach anything and shows a 169.254.x.x address. Use the command line to get a new address, prove the gateway answers, confirm DNS works, and reach the file server <b>fs01</b> by name.",
  init:W({net:{ip:"169.254.71.9",mask:"255.255.0.0",gw:"",dns:["10.0.0.10"]}}),
  tasks:[["Get a DHCP lease",s=>s.net.ip==="10.0.20.57"],["Prove the default gateway (10.0.20.1) answers",s=>(s.flags.pingOk||[]).includes("10.0.20.1")],["Confirm DNS resolves fs01",s=>(s.flags.nslookup||[]).some(n=>/fs01/.test(n))&&s.net.ip==="10.0.20.57"],["Reach fs01 by name",s=>(s.flags.pingOk||[]).includes("10.0.0.20")]],
@@ -2459,7 +2497,7 @@ EXAM.labs.push(
  solution:["ipconfig","ipconfig /renew","ping 10.0.20.1","nslookup fs01","ping fs01"],
  wrap:"ipconfig shows the address; /release and /renew request a new DHCP lease; ping tests reachability; nslookup tests DNS on its own. Work bottom-up: address → gateway → DNS → destination."},
 {id:"t-dns",obj:"1.5",also:["3.1"],icon:"⌨️",term:"win",title:"Command Line: Clear a Stale DNS Cache",
- device:"COMMAND PROMPT · ACCT-PC07 · Windows 11 Pro",
+ device:"Command Prompt · ACCT-PC07 · Windows 11 Pro",
  brief:"The intranet server moved from 10.0.0.30 to <b>10.0.0.31</b> last night and DNS was updated. Other PCs reach <b>intranet</b> fine, but this one still can't. Look at the local DNS cache, fix it, confirm DNS gives the new address, and reach the intranet by name.",
  init:W({dnsCache:{"intranet.contoso.local":"10.0.0.30"}}),
  tasks:[["Look at the cached DNS entries",s=>ran(s,/^ipconfig\s+\/displaydns/i)],["Clear the stale DNS cache",s=>!!s.flags.flushed],["Confirm DNS returns the new address",s=>(s.flags.nslookup||[]).some(n=>/intranet/.test(n))],["Reach intranet by name",s=>(s.flags.pingOk||[]).includes("10.0.0.31")]],
@@ -2467,7 +2505,7 @@ EXAM.labs.push(
  solution:["ping intranet","ipconfig /displaydns","ipconfig /flushdns","nslookup intranet","ping intranet"],
  wrap:"Windows caches DNS answers. After a record changes, a PC can keep using the old address until the cache entry expires. ipconfig /flushdns clears it. nslookup bypasses the cache, which is why it can disagree with ping."},
 {id:"t-sfc",obj:"1.5",also:["3.1"],icon:"⌨️",term:"win",elev:true,title:"Command Line: Repair Windows System Files",
- device:"COMMAND PROMPT · ACCT-PC07 · Windows 11 Pro",
+ device:"Command Prompt · ACCT-PC07 · Windows 11 Pro",
  brief:"Windows on this PC is unstable and Settings crashes. Repair the protected system files. If System File Checker can't finish the job, repair the component store first and run it again. Finally, schedule a full disk check of C: for the next restart.",
  init:W({sys:{corrupt:true,storeCorrupt:true}}),
  tasks:[["Work from an elevated prompt",s=>s.admin===true],["Repair the component store (DISM)",s=>!!s.flags.dism],["System files repaired by sfc",s=>s.sys.corrupt===false],["A disk check of C: is scheduled for restart",s=>!!s.sys.chkdskSched]],
@@ -2475,7 +2513,7 @@ EXAM.labs.push(
  solution:["@elevate","sfc /scannow","DISM /Online /Cleanup-Image /RestoreHealth","sfc /scannow","chkdsk C: /f"],
  wrap:"sfc /scannow repairs protected Windows files from the component store; DISM /RestoreHealth repairs that store when sfc can't. chkdsk /f fixes file system errors (and /r also scans for bad sectors); on C: it runs at the next restart."},
 {id:"t-gpo",obj:"1.5",also:["2.2","1.7"],icon:"⌨️",term:"win",title:"Command Line: Apply Group Policy and Map Drives",
- device:"COMMAND PROMPT · ACCT-PC07 · domain CONTOSO",
+ device:"Command Prompt · ACCT-PC07 · domain CONTOSO",
  brief:"An admin just linked two new GPOs, <b>Contoso-ScreenLock</b> and <b>Contoso-DriveMaps</b>, to the Accounting OU. Apply policy now and confirm ScreenLock applied. Drive maps only apply at the next sign-in, so map <b>S:</b> to <b>\\\\fs01\\shared</b> now so it reconnects later. Remove the old <b>P:</b> drive that points to a retired server.",
  init:W({gp:{pending:["Contoso-ScreenLock","Contoso-DriveMaps"],logonOnly:true},drives:{"P:":"\\\\oldfs\\shared"}}),
  tasks:[["Policy refreshed with a forced update",s=>s.flags.gpupdate==="force"],["gpresult run after the update shows Contoso-ScreenLock",s=>lastIdx(s,/^gpresult\s+\/r/i)>lastIdx(s,/^gpupdate/i)&&lastIdx(s,/^gpupdate/i)>=0&&s.gp.applied.includes("Contoso-ScreenLock")],["S: maps to \\\\fs01\\shared and is persistent",s=>/^\\\\fs01\\shared$/i.test(s.drives["S:"]||"")&&s.persist&&s.persist["S:"]],["The old P: mapping is removed",s=>!s.drives["P:"]]],
@@ -2483,7 +2521,7 @@ EXAM.labs.push(
  solution:["gpupdate /force","gpresult /r","net use","net use P: /delete","net use S: \\\\fs01\\shared /persistent:yes"],
  wrap:"gpupdate /force applies Group Policy immediately (some settings such as drive maps wait for the next logon); gpresult /r shows the Resultant Set of Policy. net use maps, lists and deletes network drives; /persistent:yes reconnects them at sign-in."},
 {id:"t-netstat",obj:"2.4",also:["3.4","1.5"],icon:"⌨️",term:"win",elev:true,title:"Command Line: Hunt a Suspicious Connection",
- device:"COMMAND PROMPT · ACCT-PC07 · Windows 11 Pro",
+ device:"Command Prompt · ACCT-PC07 · Windows 11 Pro",
  brief:"The firewall team sees this PC talking to <b>198.51.100.66</b> on port <b>4444</b> every few minutes. Find the process behind that connection, identify it by name, end it, and disable the Guest account the malware turned on. (After this, the PC still needs the full malware removal process.)",
  init:W({procs:[{pid:912,name:"svchost.exe",system:true},{pid:1888,name:"chrome.exe"},{pid:4321,name:"updsvc32.exe"},{pid:2204,name:"OUTLOOK.EXE"}],
   conns:[{proto:"TCP",local:"0.0.0.0:135",remote:"0.0.0.0:0",state:"LISTENING",pid:912},{proto:"TCP",local:"10.0.20.57:51210",remote:"142.250.72.14:443",state:"ESTABLISHED",pid:1888},{proto:"TCP",local:"10.0.20.57:51544",remote:"198.51.100.66:4444",state:"ESTABLISHED",pid:4321}],
@@ -2493,7 +2531,7 @@ EXAM.labs.push(
  solution:["netstat -ano","tasklist /fi \"PID eq 4321\"","taskkill /PID 4321 /F","@elevate","net user Guest /active:no"],
  wrap:"netstat -ano maps connections to PIDs; tasklist turns a PID into a program name; taskkill ends it. Killing the process is containment, not a cure: quarantine the PC and follow the full malware removal steps."},
 {id:"t-diskpart",obj:"1.5",also:["1.1","1.2"],icon:"⌨️",term:"win",elev:true,title:"Command Line: Prepare a USB Drive with diskpart",
- device:"COMMAND PROMPT · ACCT-PC07 · three disks attached",
+ device:"Command Prompt · ACCT-PC07 · three disks attached",
  brief:"Prepare the user's <b>29 GB USB flash drive</b> so it can carry 10 GB video files between this PC and a Mac. Wipe it, create one partition, format it with the right file system, and give it the letter <b>U</b>. Don't touch the system or data disks.",
  init:W({disks:[{n:0,size:"476 GB",desc:"NVMe system disk (C:)",system:true,part:true,fs:"ntfs",letter:"C"},{n:1,size:"931 GB",desc:"Data disk (D:)",part:true,fs:"ntfs",letter:"D"},{n:2,size:"29 GB",desc:"USB flash drive (E:)",part:true,fs:"fat32",letter:"E"}]}),
  tasks:[["Selected the USB disk (Disk 2)",s=>(s.flags.selected||[]).includes(2)],["Cleaned it and created a primary partition",s=>s.disks[2].cleaned&&s.disks[2].part],["Formatted exFAT for Windows and macOS",s=>s.disks[2].fs==="exfat"],["Assigned letter U",s=>s.disks[2].letter==="U"],["The system and data disks were not wiped",s=>!s.flags.wipedSystem&&!s.disks[1].cleaned]],
@@ -2501,7 +2539,7 @@ EXAM.labs.push(
  solution:["@elevate","diskpart","list disk","select disk 2","clean","create partition primary","format fs=exfat quick","assign letter=U","exit"],
  wrap:"diskpart: list disk → select disk N → clean → create partition primary → format fs=... quick → assign letter=X. clean erases the selected disk with no confirmation, so verify the disk number by its size first."},
 {id:"t-robocopy",obj:"1.5",icon:"⌨️",term:"win",title:"Command Line: Move Files with robocopy",
- device:"COMMAND PROMPT · ACCT-PC07 · Windows 11 Pro",
+ device:"Command Prompt · ACCT-PC07 · Windows 11 Pro",
  brief:"Before this PC is replaced, copy everything in <b>C:\\Data</b>, including all subfolders, to the archive share <b>\\\\fs02\\archive</b>. Create <b>C:\\Data\\Incoming</b> for new scans, delete the leftover folder <b>C:\\Temp\\old</b> and everything in it, and note the exact Windows version for the ticket.",
  init:W({dirs:["C:\\","C:\\Users","C:\\Users\\jdoe","C:\\Windows","C:\\Windows\\system32","C:\\Data","C:\\Data\\Projects","C:\\Data\\Projects\\2026","C:\\Temp","C:\\Temp\\old"],
   files:{"C:\\Data\\budget.xlsx":22000,"C:\\Data\\Projects\\2026\\plan.docx":48000,"C:\\Data\\Projects\\2026\\notes.txt":3000,"C:\\Temp\\old\\setup.log":900000},cwd:"C:\\"}),
@@ -2511,7 +2549,7 @@ EXAM.labs.push(
  wrap:"robocopy is the robust way to copy folder trees (retries, logging, /E for subfolders, /MIR to mirror). md and rmdir /s manage folders, and winver reports the exact build for documentation."},
 /* ---------- Linux ---------- */
 {id:"t-perms",obj:"1.9",icon:"🐧",term:"linux",title:"Linux Terminal: Fix Script Ownership and Permissions",
- device:"TERMINAL · jsmith@ws-ubuntu (member of sudo and webteam)",
+ device:"Terminal · jsmith@ws-ubuntu (member of sudo and webteam)",
  brief:"The deploy script <b>/opt/app/deploy.sh</b> must be owned by user <b>deploy</b> and group <b>webteam</b>, with permissions <b>rwxr-x---</b>. Verify the result, then run the script yourself (you're in webteam) to prove the group can execute it.",
  init:L({files:{"/opt/app":{t:"d",owner:"root",group:"root",mode:"755"},"/opt/app/deploy.sh":{t:"f",owner:"jsmith",group:"jsmith",mode:"644",size:2048,content:"#!/bin/bash\necho Deploying build 4.2...",run:"Deploying build 4.2... done."}}}),
  tasks:[["Owned by deploy, group webteam",s=>{const f=s.files["/opt/app/deploy.sh"];return f&&f.owner==="deploy"&&f.group==="webteam"}],["Permissions are 750",s=>(s.files["/opt/app/deploy.sh"]||{}).mode==="750"],["Checked with ls -l",s=>(s.flags.lsl||[]).includes("/opt/app/deploy.sh")&&(s.files["/opt/app/deploy.sh"]||{}).mode==="750"],["Ran the script as a webteam member",s=>(s.flags.ran||[]).includes("/opt/app/deploy.sh")]],
@@ -2519,7 +2557,7 @@ EXAM.labs.push(
  solution:["cd /opt/app","sudo chown deploy:webteam deploy.sh","sudo chmod 750 deploy.sh","ls -l","./deploy.sh"],
  wrap:"chown user:group sets ownership (root only); chmod sets permissions numerically or symbolically; ls -l verifies. Execute permission must be granted to the class you fall into: owner, group or others."},
 {id:"t-diskfull",obj:"1.9",also:["3.1"],icon:"🐧",term:"linux",title:"Linux Terminal: Free Up a Full Disk",
- device:"TERMINAL · jsmith@ws-ubuntu",
+ device:"Terminal · jsmith@ws-ubuntu",
  brief:"Apps on this workstation are failing because <b>/var</b> is almost full. Confirm it, find what's taking the space under <b>/var/log</b>, and delete the runaway debug log. Don't delete the application log or the system log.",
  init:L({mounts:{"/":{dev:"/dev/sda2",size:50e9,base:18e9},"/var":{dev:"/dev/sda3",size:20e9,base:1.6e9}},
   files:{"/var/log":{t:"d",owner:"root",group:"syslog",mode:"775"},"/var/log/syslog":{t:"f",owner:"syslog",group:"adm",mode:"640",size:0.31e9,content:"Dec  3 09:12:01 ws-ubuntu app[4410]: debug logging enabled"},"/var/log/app":{t:"d",owner:"root",group:"root",mode:"755"},"/var/log/app/app.log":{t:"f",owner:"root",group:"root",mode:"644",size:0.22e9,content:"INFO started"},"/var/log/app/debug.log":{t:"f",owner:"root",group:"root",mode:"644",size:16.9e9,content:"DEBUG ..."}}}),
@@ -2528,7 +2566,7 @@ EXAM.labs.push(
  solution:["df -h","sudo du -sh /var/log/*","sudo du -sh /var/log/app/*","sudo rm /var/log/app/debug.log","df -h"],
  wrap:"df answers 'how full is each file system?'; du answers 'what is using the space?'. Remove only what you've identified, and fix the cause (here, debug logging left on) so it doesn't fill up again."},
 {id:"t-nginx",obj:"1.9",also:["1.10"],icon:"🐧",term:"linux",title:"Linux Terminal: Install and Start a Service",
- device:"TERMINAL · jsmith@ws-ubuntu · Ubuntu 24.04",
+ device:"Terminal · jsmith@ws-ubuntu · Ubuntu 24.04",
  brief:"Install the <b>nginx</b> web server on this Ubuntu machine, start it now, make it start at every boot, and test it locally. The package lists haven't been refreshed in months.",
  init:L({pkgs:{inst:["bash","coreutils"],needUpdate:true,avail:{nginx:{svc:"nginx",web:"<!DOCTYPE html><h1>Welcome to nginx!</h1>"}}}}),
  tasks:[["Package lists refreshed",s=>!!s.pkgs.updated],["nginx installed",s=>s.pkgs.inst.includes("nginx")],["nginx running and enabled at boot",s=>s.svc.nginx&&s.svc.nginx.active&&s.svc.nginx.enabled],["Tested locally with curl",s=>(s.flags.curl||[]).some(u=>/localhost|127\.0\.0\.1/.test(u))&&s.svc.nginx&&s.svc.nginx.active]],
@@ -2536,7 +2574,7 @@ EXAM.labs.push(
  solution:["sudo apt update","sudo apt install nginx","sudo systemctl enable --now nginx","systemctl status nginx","curl http://localhost"],
  wrap:"Package managers: apt (Debian/Ubuntu), dnf (Fedora/RHEL). systemd controls services: start/stop/restart for now, enable/disable for boot, status to check. Test the service itself, not just whether it installed."},
 {id:"t-hosts",obj:"1.9",icon:"🐧",term:"linux",title:"Linux Terminal: Add a Hosts File Entry",
- device:"TERMINAL · jsmith@ws-ubuntu",
+ device:"Terminal · jsmith@ws-ubuntu",
  brief:"<b>intranet.corp</b> isn't in DNS yet, but this workstation needs to reach it at <b>10.0.5.20</b> today. Add the entry to <b>/etc/hosts</b>, confirm it's there, prove the name works, and check which DNS server the PC uses so you can tell the DNS team.",
  init:L({env:{names:{"www.contoso.com":"203.0.113.10"},up:["10.0.5.20","203.0.113.10"]}}),
  tasks:[["/etc/hosts maps intranet.corp to 10.0.5.20",s=>/(^|\n)\s*10\.0\.5\.20\s+intranet\.corp(\s|$)/.test(s.files["/etc/hosts"].content)],["Confirmed the entry with cat or grep",s=>(s.flags.cat||[]).includes("/etc/hosts")||(s.flags.grep||[]).length>0],["ping intranet.corp succeeds",s=>(s.flags.pingOk||[]).includes("intranet.corp")],["Checked the DNS server in /etc/resolv.conf",s=>(s.flags.cat||[]).includes("/etc/resolv.conf")]],
@@ -2636,7 +2674,7 @@ const tog=(id,label,init,on,off)=>({id,type:"toggle",label,init,on:on||"Yes",off
 EXAM.labs.push(
 /* ---------- 2.2 Active Directory onboarding ---------- */
 {id:"ad",obj:"2.2",also:["4.1"],icon:"🏢",title:"Onboard a User in Active Directory",
- device:"ACTIVE DIRECTORY USERS AND COMPUTERS · contoso.local · new user Ana Ruiz (aruiz)",
+ device:"Active Directory Users and Computers · contoso.local · new user Ana Ruiz (aruiz)",
  brief:"Set up the new accountant <b>Ana Ruiz (aruiz)</b>. Put her account where the Accounting Group Policies apply. She needs the <b>Accounting-Staff</b> and <b>VPN-Users</b> groups only, home folder <b>H:</b> at <b>\\\\fs01\\home\\aruiz</b>, the logon script <b>map.bat</b>, and her Documents redirected to the server. She must choose her own password at first sign-in.",
  panels:[
   {name:"Account",fields:[
@@ -2666,7 +2704,7 @@ EXAM.labs.push(
 
 /* ---------- 4.1 ticket documentation ---------- */
 {id:"ticket",obj:"4.1",icon:"🎫",title:"Write a Good Ticket",
- device:"HELP DESK · new ticket #58213",
+ device:"Help desk · new ticket #58213",
  brief:"The CFO calls at 8:20 AM: from home, the VPN fails with 'certificate expired' on laptop <b>CT-04471</b>; other users connect fine. The board meeting starts at 9:00. You confirm the client certificate expired and needs to be reissued by the network team. Fill in the ticket using the help desk's priority matrix.",
  panels:[
   {name:"Classification",fields:[
@@ -2690,7 +2728,7 @@ EXAM.labs.push(
 
 /* ---------- 4.2 change request ---------- */
 {id:"change",obj:"4.2",also:["4.3"],icon:"📋",title:"Submit a Change Request",
- device:"CHANGE MANAGEMENT · request CHG-2291 · upgrade file server FS01's OS",
+ device:"Change management · request CHG-2291 · upgrade file server FS01's OS",
  brief:"You're planning to upgrade the OS on file server <b>FS01</b> (200 users, about 45 minutes of downtime, reboots required). It isn't urgent and isn't a pre-approved routine task. Complete the request so the change advisory board will approve it, and so the change can be undone safely.",
  panels:[
   {name:"Request",fields:[
@@ -2716,7 +2754,7 @@ EXAM.labs.push(
 
 /* ---------- 4.9 remote access security ---------- */
 {id:"remote",obj:"4.9",icon:"🛰️",title:"Secure Remote Access",
- device:"SECURITY REVIEW · remote access settings for a 60-person office",
+ device:"Security review · remote access settings for a 60-person office",
  brief:"An audit found risky remote access. Fix it: Remote Desktop must not be reachable straight from the internet and should require Network Level Authentication; the VPN needs MFA; switches still accept Telnet; Linux servers allow SSH passwords; VNC is used across the internet unencrypted; techs share one RMM login; and the support tool lets anyone with a link connect.",
  panels:[
   {name:"Windows & VPN",fields:[
@@ -3185,7 +3223,7 @@ EXAM.qs.push(
 
 /* ----- Reference cheat sheets (original summaries) ----- */
 EXAM.refs=(EXAM.refs||[]).concat([
-{id:"wincmd",t:"Windows command line",html:`
+{id:"wincmd",t:"Windows command line",d:"Commands to type and the consoles to open",html:`
 <table class="cheat"><tr><th>Command</th><th>What it does</th></tr>
 <tr><td class="mono">ipconfig /all · /release · /renew · /flushdns</td><td>Show IP settings; drop and request a DHCP lease; clear the DNS cache</td></tr>
 <tr><td class="mono">ping · tracert · pathping</td><td>Test reachability; list the hops; hops plus per-hop loss statistics</td></tr>
@@ -3210,7 +3248,7 @@ EXAM.refs=(EXAM.refs||[]).concat([
 <tr><td class="mono">certmgr.msc</td><td>User certificates</td></tr><tr><td class="mono">compmgmt.msc</td><td>Computer Management (many tools in one)</td></tr>
 <tr><td class="mono">msconfig · msinfo32</td><td>Boot options/safe boot; full system information</td></tr><tr><td class="mono">regedit</td><td>Registry editor (back up first)</td></tr>
 <tr><td class="mono">cleanmgr · dfrgui</td><td>Disk Cleanup; optimize/defragment drives</td></tr><tr><td class="mono">dxdiag</td><td>DirectX and display/sound diagnostics</td></tr></table>`},
-{id:"linux",t:"Linux & macOS",html:`
+{id:"linux",t:"Linux & macOS",d:"Commands, permission math, paths and macOS tools",html:`
 <table class="cheat"><tr><th>Command</th><th>Purpose</th></tr>
 <tr><td class="mono">ls -l · pwd · cd</td><td>List with permissions; current directory; change directory</td></tr>
 <tr><td class="mono">cp · mv · rm (-r)</td><td>Copy; move/rename; delete (recursively)</td></tr>
@@ -3231,7 +3269,7 @@ EXAM.refs=(EXAM.refs||[]).concat([
 <table class="cheat"><tr><td><b>Time Machine</b></td><td>Built-in backup</td></tr><tr><td><b>FileVault</b></td><td>Full-disk encryption</td></tr><tr><td><b>Keychain</b></td><td>Stores passwords and certificates</td></tr>
 <tr><td><b>Spotlight</b></td><td>Search</td></tr><tr><td><b>Disk Utility</b></td><td>Repair and erase disks (First Aid)</td></tr><tr><td><b>Terminal</b></td><td>Command line (zsh)</td></tr>
 <tr><td><b>Force Quit</b></td><td>Cmd+Option+Esc</td></tr><tr><td><b>.dmg / .pkg / .app</b></td><td>Disk image; installer package; application bundle</td></tr></table>`},
-{id:"security",t:"Security & malware removal",html:`
+{id:"security",t:"Security & malware removal",d:"Removal steps, malware types, wireless security, data destruction",html:`
 <h3>Malware removal steps (in order)</h3>
 <table class="cheat"><tr><td>1</td><td><b>Investigate and verify</b> malware symptoms</td></tr>
 <tr><td>2</td><td><b>Quarantine</b> the infected system (disconnect from the network)</td></tr>
@@ -3250,7 +3288,7 @@ EXAM.refs=(EXAM.refs||[]).concat([
 <tr><td><b>Enterprise</b></td><td>802.1X with RADIUS/TACACS+ instead of a shared password</td></tr><tr><td><b>Avoid</b></td><td>WEP, WPA/TKIP, WPS</td></tr></table>
 <h3>Social engineering</h3><p><b>Phishing</b> (email) · <b>vishing</b> (voice) · <b>smishing</b> (SMS) · <b>whaling</b> (executives) · <b>tailgating</b> (follows you in without consent) · <b>piggybacking</b> (with consent) · <b>shoulder surfing</b> · <b>impersonation</b> · <b>dumpster diving</b> · <b>evil twin</b> (fake access point)</p>
 <h3>Data destruction</h3><p>Physical: shredding, drilling, degaussing (magnetic media only), incineration. Logical: secure erase/wipe before reuse. Get a <b>certificate of destruction</b> from third parties.</p>`},
-{id:"backup",t:"Backups, file systems & editions",html:`
+{id:"backup",t:"Backups, file systems & editions",d:"Backup types, file systems and Windows editions",html:`
 <h3>Backup types</h3>
 <table class="cheat"><tr><th>Type</th><th>Copies</th><th>Restore needs</th></tr>
 <tr><td><b>Full</b></td><td>Everything</td><td>The one full backup</td></tr>
@@ -3267,7 +3305,7 @@ EXAM.refs=(EXAM.refs||[]).concat([
 <tr><td>Join a domain / Entra ID management</td><td>✘</td><td>✔</td></tr><tr><td>BitLocker</td><td>✘ (device encryption only on some hardware)</td><td>✔</td></tr>
 <tr><td>Group Policy Editor (gpedit.msc)</td><td>✘</td><td>✔</td></tr><tr><td>Remote Desktop host</td><td>✘ (client only)</td><td>✔</td></tr><tr><td>Hyper-V</td><td>✘</td><td>✔</td></tr></table>
 <p class="sub">Upgrade paths, minimum hardware (TPM 2.0, UEFI Secure Boot for Windows 11) and license types (OEM, retail, volume) are covered in 1.2–1.3.</p>`},
-{id:"ops",t:"Operational procedures",html:`
+{id:"ops",t:"Operational procedures",d:"Change management, tickets, safety and remote access",html:`
 <h3>Change management</h3>
 <table class="cheat"><tr><td>1</td><td>Request with <b>purpose</b>, <b>scope</b> and business reason</td></tr><tr><td>2</td><td><b>Risk analysis</b> (risk level) and test in a sandbox</td></tr>
 <tr><td>3</td><td>Written <b>plan</b> with a <b>rollback/backout plan</b></td></tr><tr><td>4</td><td><b>Change advisory board (CAB)</b> approval; schedule a maintenance window</td></tr>
@@ -4777,7 +4815,7 @@ const LIN=(extra)=>merge({
 EXAM.tbf=(EXAM.tbf||[]).concat([
 {id:"tbf_c2_win",obj:"3.1",also:["1.5","2.4"],icon:"🖥️",term:"win",elev:true,
  title:"Accounting Workstation Triage",tag:"Break/Fix · Windows triage",
- device:"COMMAND PROMPT · ACCT-PC07 · Windows 11 Pro",
+ device:"Command Prompt · ACCT-PC07 · Windows 11 Pro",
  decoy:"The monitor cable needs reseating",
  brief:"<i>\"The accounting workstation triggered a helpdesk health alert. Check active network connections, the <b>Guest</b> account status, and Windows system file integrity. Fix only the broken item without killing normal apps.\"</i>",
  base:()=>WIN({}),
@@ -4827,7 +4865,7 @@ EXAM.tbf=(EXAM.tbf||[]).concat([
 
 {id:"tbf_c2_lin",obj:"1.9",also:["3.1"],icon:"🐧",term:"linux",
  title:"Ubuntu Web Workstation Down",tag:"Break/Fix · Linux admin",
- device:"TERMINAL · jsmith@ws-ubuntu · Ubuntu 24.04",
+ device:"Terminal · jsmith@ws-ubuntu · Ubuntu 24.04",
  decoy:"The workstation's NIC lost its IPv4 lease",
  brief:"<i>\"The local dev workstation stopped serving pages or fails deploy checks. Inspect <b>nginx</b>, disk usage on <b>/var</b>, and ownership/mode of <b>/opt/app/deploy.sh</b> (must be <b>deploy:webteam</b> and <b>750</b>). Keep <b>app.log</b> and <b>syslog</b> intact.\"</i>",
  base:()=>LIN({}),
@@ -4874,7 +4912,7 @@ EXAM.tbf=(EXAM.tbf||[]).concat([
 
 {id:"tbf_c2_dom",obj:"1.5",also:["1.7","3.1"],icon:"🏢",term:"win",elev:false,
  title:"Domain Policy & Share Access Broken",tag:"Break/Fix · GPO, drives & DNS",
- device:"COMMAND PROMPT · ACCT-PC07 · domain CONTOSO",
+ device:"Command Prompt · ACCT-PC07 · domain CONTOSO",
  decoy:"The user account password expired in Active Directory",
  brief:"<i>\"Accounting user <b>jdoe</b> reports something isn't right after last night's domain changes: check applied GPOs (<b>Contoso-ScreenLock</b> should be applied), mapped drives (<b>S:</b> should point to <b>\\\\fs01\\shared</b> persistently; retired <b>P:</b> must be gone), and the local DNS cache for <b>intranet</b>.\"</i>",
  base:()=>WIN({}),
@@ -5089,7 +5127,7 @@ EXAM.kits.win={first:"desk",cols:4,map:"The PC and your tools",trace:"Follow it 
    work:[["free","Move the old virtual machines to the archive share",wo(s=>{const a=s.disk;s.disk=Math.max(s.disk,304);return a<8?"292 GB moved, after asking the user. 304 GB are free.":"There's nothing big to move."}),{min:30}],["prof","Move the videos to FS01 and redirect the Desktop folder",wo(s=>{const a=s.prof;s.prof=Math.min(s.prof,.4);return a>5?"The videos are on the team share. The profile is down to 0.4 GB.":"The Desktop is already redirected."}),{min:20}],["set","Rename the settings file, so ShiftPlan makes a new one",wo(s=>{const a=s.app.cfg;s.app.cfg=0;return a?"settings.xml is now settings.old. ShiftPlan writes a fresh one at the next start.":"ShiftPlan makes a new one. The user has to choose the colors again."})]]},
   cmd:{ic:"cmd",n:"Command Prompt",m:"Console",b:"as admin",d:"Command Prompt, run as administrator",con:{pr:"C:\\>",ph:"sfc /verifyonly",hello:"Command Prompt as administrator. Type a command or tap one.",
     run:(s,l)=>{if(!hdUp(s))return HD_OFF;const c=l.trim().toLowerCase().replace(/\s+/g," ");return /^sfc \/scannow$/.test(c)?hdSfc(s):/^dism( \/online)?( \/cleanup-image)? \/restorehealth$/.test(c)?hdDism(s):/^w32tm \/resync/.test(c)?hdSync(s).replace(/^% /,""):/^gpupdate/.test(c)?"Updating policy...\n\nComputer Policy update has completed successfully.\nUser Policy update has completed successfully.":/^hostname$/.test(c)?"PC-0412":/^ping /.test(c)?`Reply from ${c.split(" ")[1]}: bytes=32 time=1ms TTL=128`:null}},
-   look:[["sfc /verifyonly","sfc /verifyonly",hdOn(s=>s.files?"Windows Resource Protection did not find any integrity violations.":"Windows Resource Protection found integrity violations. Details are in C:\\Windows\\Logs\\CBS\\CBS.log"),{min:8}],["DISM /Online /Cleanup-Image /ScanHealth","DISM /ScanHealth",hdOn(s=>s.upd.store?"No component store corruption detected.":"The component store is repairable."),{min:6,re:/^dism( \/online)?( \/cleanup-image)? \/(scan|check)health$/i,tip:"sfc repairs Windows files from the component store. If the store itself is damaged, DISM has to go first."}],["ipconfig /all","ipconfig /all",on(hdIp)],
+   look:[["sfc /verifyonly","sfc /verifyonly",hdOn(s=>s.files?"Windows Resource Protection did not find any integrity violations.":"Windows Resource Protection found integrity violations. Details are in C:\\Windows\\Logs\\CBS\\CBS.log"),{min:8}],["DISM /Online /Cleanup-Image /ScanHealth","DISM /ScanHealth",hdOn(s=>s.upd.store?"No component store corruption detected.":"The component store is repairable."),{min:6,re:/^dism( \/online)?( \/cleanup-image)? \/(scan|check)health$/i,tip:"sfc repairs Windows files from the component store. If the store itself is damaged, DISM has to go first."}],["ipconfig /all","ipconfig /all",hdOn(hdIp)],
     ["w32tm /query /status","w32tm /query /status",hdOn(s=>s.time.svc?`Stratum: ${s.time.off?"0 (unspecified)":"4"}\nLast Successful Sync Time: ${s.time.off?"unspecified":"11/30/2026 9:01:12 AM"}\nSource: ${s.time.off?(s.time.src!=="DC01"?s.time.src:"Local CMOS Clock"):"DC01.corp.example"}`:"The following error occurred: The service has not been started. (0x80070426)")],
     ["w32tm /stripchart /computer:DC01 /samples:2","w32tm /stripchart /computer:DC01",hdOn(s=>s.time.fw?`Tracking DC01 [10.30.1.10:123].\n09:12:04, ${s.time.zone?"+18000.1":s.time.off?"+"+s.time.off*60+".4":"+00.1"} s\n09:12:06, ${s.time.zone?"+18000.1":s.time.off?"+"+s.time.off*60+".4":"+00.1"} s`:"Tracking DC01 [10.30.1.10:123].\n09:12:04, error: 0x800705B4\n09:12:06, error: 0x800705B4"),{re:/^w32tm \/stripchart/i,tip:"It asks the server directly and shows the difference in seconds. 0x800705B4 is a timeout: the question or the answer gets lost."}],
     ["netstat -ano | findstr 9100","netstat -ano | findstr 9100",hdOn(s=>s.lbl.port?"  TCP    0.0.0.0:9100    0.0.0.0:0    LISTENING    7312     (tasklist: LabelDemo.exe)":s.lbl.run&&!hdLblErr(s)?"  TCP    0.0.0.0:9100    0.0.0.0:0    LISTENING    2208     (tasklist: LabelSvc.exe)":"(nothing is listening)"),{re:/^netstat/i}],
@@ -5766,6 +5804,7 @@ function dailyQs(day){const rnd=seeded(EXAM.id+(day||dayKey()));return sShuffle(
 
 /* ---------- icons: 24 × 24 line drawings in the current text color ---------- */
 const ICONS={
+ undo:'<path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
  home:'<path d="M3 11.5 12 4l9 7.5M5.5 10v9.5h13V10"/>',
  learn:'<path d="M12 6.5C10 5 7 4.5 4 5v13.5c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zm0 0V20"/>',
  practice:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".6"/>',
@@ -6727,7 +6766,16 @@ function labFrame(o){const p=o.id;
   focusView(`<div class="rh"><button class="ib" onclick="${o.back||"labList()"}" aria-label="Back to Labs">${ic("x")}</button><div class="rh-m"><div class="rh-t"><b>${o.title}</b><span id="${p}count">${o.count||""}</span></div><span id="${p}leds">${o.leds||""}</span></div>${o.menu?`<button class="ib" onclick="${o.menu}" aria-label="Tools and settings">${ic("more")}</button>`:""}</div>
    <div id="${p}done" aria-live="polite"></div>
    <div class="wb"><section class="wb-a"><details class="job" id="${p}job" open><summary>${o.jobName||"The job"}<small>${o.obj}${o.tag?`, ${o.tag}`:""}</small></summary><div class="lesson">${o.job}</div></details><div id="${p}tasks">${o.tasks}</div></section>
-    <section class="wb-b">${o.dev}<div id="${p}hint" aria-live="polite"></div><div class="row acts" id="${p}acts">${o.acts}</div></section></div>`,{nav:o.nav||["labList"],scene:"study",stay:o.stay})}
+    <section class="wb-b">${o.dev}<div id="${p}hint" aria-live="polite"></div></section></div>
+   <div class="actbar acts" id="${p}acts">${o.acts}</div>`,{nav:o.nav||["labList"],scene:"study",stay:o.stay})}
+/* the bar under a lab: start over and the solution on the left, help and the main step on the right.
+   o: {over: [label, go], sol, hint, main: [label, go]} */
+const icoBtn=(i,t,go)=>`<button class="btn ghost ico" onclick="${go}" title="${t}">${ic(i)}<span>${t}</span></button>`;
+const labActs=o=>`${icoBtn("review",o.over[0],o.over[1])}${icoBtn("eye","Solution",o.sol)}<span class="sp"></span><button class="btn ghost" onclick="${o.hint}">${ic("bulb")}Hint</button>${o.main?`<button class="btn" onclick="${o.main[1]}">${o.main[0]}</button>`:""}`;
+/* the end of a lab: the report goes on top and the bar offers what comes next. again, next: [label, go] */
+function labEnd(p,html,again,next){put(p+"done",html);put(p+"acts",`${icoBtn("list","All labs","labList()")}<span class="sp"></span><button class="btn ${next?"ghost":""}" onclick="${again[1]}">${again[0]}</button>${next?`<button class="btn" onclick="${next[1]}">${next[0]}</button>`:""}`);showPart(p+"done")}
+/* "Command Prompt · FRONT-DESK · Windows 11 Pro": the device, then what to know about it */
+const devTitle=t=>{const [a,...r]=String(t).split(" · ");return `<b>${a}</b>${r.length?` <small>${r.join(", ")}</small>`:""}`};
 /* on a phone the job folds away once you start typing, so the console has the screen */
 function jobFold(p){const d=document.getElementById(p+"job");if(d&&d.open&&(window.innerWidth||900)<700)d.open=false}
 /* bring a part into view when it isn't already */
@@ -6782,7 +6830,7 @@ const causeForm=(opts,go,explained)=>`<section class="card close">${closeSteps(2
 function cfgLines(run){let at="";const out=[];for(const l of String(run).split("\n")){if(!l.trim()||/^\s*(!|end$|Building|Current)/.test(l))continue;if(/^\s/.test(l))out.push([at,l.trim()]);else{at=l.trim();out.push(["",at])}}return out}
 function cfgDiff(a,b){const k=x=>x[0]+"|"+x[1],A=cfgLines(a),B=cfgLines(b),SA=new Set(A.map(k)),SB=new Set(B.map(k));return A.filter(x=>!SB.has(k(x))).map(x=>["−",...x]).concat(B.filter(x=>!SA.has(k(x))).map(x=>["+",...x]))}
 const diffHtml=D=>D.some(d=>d[1].length)?`<h2>What you changed</h2><div class="diff mono">${D.filter(d=>d[1].length).map(([n,L])=>`<b>${esc(n)}</b>${L.slice(0,24).map(([s,at,l])=>`<div class="${s==="+"?"add":"del"}">${s} ${at?`<i>${esc(at)}</i> `:""}${esc(l)}</div>`).join("")}`).join("")}</div>`:"";
-/* o: {stars, clean, rc, picked, cause, look: {proofed, any, proof}, why, points, model, self, tries, xp, diff, about, again, next}; every text is ready HTML */
+/* o: {stars, clean, rc, picked, cause, look: {proofed, any, proof}, why, points, model, self, tries, xp, diff, about}; every text is ready HTML */
 function ticketReport(o){const li=(ok,h)=>`<li class="${ok?"ok":"no"}">${ic(ok?"check":"x")}<span>${h}</span></li>`,w=o.why,low=s=>s.charAt(0).toLowerCase()+s.slice(1);
   return `<section class="res rep"><div class="res-n">${starsHtml(o.stars)}</div><div class="h2r"><h1>${o.clean?"Real-gear clear":"Closed, but not clean"}</h1><b class="num">${o.xp?`+${o.xp} XP`:""}</b></div>
    <p>${o.clean?"No help, the right cause, and proof before you touched anything.":"A clean clear needs no help, the right root cause, and a command that shows the fault before you change anything."} ${o.tries===1?"Closed on the first try.":`Closed after ${o.tries} tries.`}</p>
@@ -6791,12 +6839,10 @@ function ticketReport(o){const li=(ok,h)=>`<li class="${ok?"ok":"no"}">${ic(ok?"
    ${w?`<h2>Your explanation</h2><p>${w.skip?"You skipped it, so it scored 0 points.":`<b>${w.hit} of ${w.tot} key points.</b>`}</p>${w.skip?"":`<blockquote>${esc(w.text)}</blockquote>`}<ul class="req">${w.res.map(([l,ok])=>li(ok,l)).join("")}</ul>
     <p><b>Model answer.</b> ${o.model} <code>${o.look.proof}</code> shows it before you change anything.</p>
     <p class="note">A keyword check can't read meaning. Compare the two and be honest:</p><div class="row" id="${o.self[1]}">${[["y","Nailed it"],["p","Partly"],["n","Missed it"]].map(([k,l])=>`<button class="btn ghost sm" onclick="${o.self[0]}('${k}')">${l}</button>`).join("")}</div>`:""}
-   ${o.diff||""}<h2>The fault this time</h2><div class="lesson">${o.about}</div>
-   <div class="row"><button class="btn" onclick="${o.again}">Another fault</button><button class="btn ghost" onclick="${o.next}">All labs</button></div></section>`}
+   ${o.diff||""}<h2>The fault this time</h2><div class="lesson">${o.about}</div></section>`}
 const selfSaid=k=>`<p class="note">Saved: ${{y:"nailed it",p:"partly",n:"missed it"}[k]}. ${k==="y"?"":"Read the model answer once more and say it out loud. That's what makes it stick."}</p>`;
-/* the end of any other lab. o: {stars, title, say, xp, meta, wrap, diff, again, next: [label, go]} */
-const labDone=o=>`<section class="res rep"><div class="res-n">${starsHtml(o.stars)}</div><div class="h2r"><h1>Lab complete</h1><b class="num">${o.xp?`+${o.xp} XP`:""}</b></div><p>${o.say}${o.meta?` <span class="num">${o.meta}</span>`:""}</p>${o.diff||""}${o.wrap?`<h2>What to take away</h2><div class="lesson">${o.wrap}</div>`:""}
-   <div class="row"><button class="btn" onclick="${o.next[1]}">${o.next[0]}</button><button class="btn ghost" onclick="${o.again}">Do it again</button><button class="btn ghost" onclick="labList()">All labs</button></div></section>`;
+/* the end of any other lab. o: {stars, say, xp, meta, wrap, diff} */
+const labDone=o=>`<section class="res rep"><div class="res-n">${starsHtml(o.stars)}</div><div class="h2r"><h1>Lab complete</h1><b class="num">${o.xp?`+${o.xp} XP`:""}</b></div><p>${o.say}${o.meta?` <span class="num">${o.meta}</span>`:""}</p>${o.diff||""}${o.wrap?`<h2>What to take away</h2><div class="lesson">${o.wrap}</div>`:""}</section>`;
 const starsSay=n=>n===3?"No hints, no solution.":n===2?"You used a hint. Do it once more without one for three stars.":"You looked at the solution. Do it again from memory for three stars.";
 
 /* =====================================================================
@@ -7116,7 +7162,7 @@ function labFieldHtml(f,st,k){const v=st[f.id];
   if(f.type==="toggle")return `<div class="lbf">${lab}<button class="toggle ${v?"on":""}" role="switch" aria-checked="${!!v}" id="lf_${f.id}" onclick="labSet('${f.id}',${!v})">${v?(f.on||"Enabled"):(f.off||"Disabled")}</button></div>`;
   return `<div class="lbf">${lab}<input id="lf_${f.id}" class="ans sm" value="${esc(v)}" placeholder="${esc(f.ph||"")}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" oninput="labSet('${f.id}',this.value,true)"></div>`}
 function labPanelHtml(c){const L=c.L;if(L.term)return termCon("t",L,c.st,"termElevate");const p=L.panels[c.tab]||L.panels[0];
-  return `<div class="lbscreen"><div class="lbdev">${L.device}</div>${L.panels.length>1?`<div class="lbtabs" role="tablist">${L.panels.map((x,i)=>`<button class="lbtab" role="tab" aria-selected="${i===c.tab}" onclick="labTab(${i})">${esc(x.name)}${c.off&&c.off.includes(i)?'<i class="led r"></i>':""}</button>`).join("")}</div>`:""}
+  return `<div class="lbscreen"><div class="lbdev">${devTitle(L.device)}</div>${L.panels.length>1?`<div class="lbtabs" role="tablist">${L.panels.map((x,i)=>`<button class="lbtab" role="tab" aria-selected="${i===c.tab}" onclick="labTab(${i})">${esc(x.name)}${c.off&&c.off.includes(i)?'<i class="led r"></i>':""}</button>`).join("")}</div>`:""}
    <div class="lbform">${p.fields.map((f,k)=>labFieldHtml(f,c.st,k)).join("")}</div></div>`}
 function labCalc(){const c=LCTX;if(!c||c.L.term)return;c.L.panels[c.tab].fields.forEach((f,k)=>{if(f.type==="calc")try{put("lc_"+k,f.fn(c.st))}catch(e){}})}
 /* quiet: while typing, so the field keeps its cursor and only the calculated lines change */
@@ -7131,7 +7177,7 @@ function taskTouched(q){q.touched=true;const t=document.getElementById("topinfo"
 function labScreen(){const c=LB;if(!c)return labList();const L=c.L,ch=labChecks(L,c.st),how=labHow(c);
   labFrame({id:"lab",title:esc(bareTitle(L.title)),obj:L.obj,tag:L.term?(L.term==="win"?"Command Prompt":"Linux terminal"):"settings",count:labCount(ch,how),leds:reqLeds(ch,how),job:L.brief,tasks:reqHtml(ch,how),
    dev:`<div id="labdev">${labPanelHtml(c)}</div>`,
-   acts:`${L.term?"":`<button class="btn" onclick="labCheck()">Check my work</button>`}<button class="btn ghost" onclick="labHint()">${ic("bulb")}Hint</button><button class="btn ghost" onclick="labShowSol()">${ic("eye")}Solution</button><button class="btn ghost" onclick="startLab('${L.id}')">${ic("review")}Start over</button>`})}
+   acts:labActs({over:["Start over",`startLab('${L.id}')`],sol:"labShowSol()",hint:"labHint()",main:L.term?null:["Check my work","labCheck()"]})})}
 const labHow=c=>c.done?"all":c.L.term?"live":c.checked?"all":"hide";
 const labCount=(ch,how)=>how==="hide"?plural(ch.length,"requirement"):`${ch.filter(x=>x[1]).length} of ${ch.length} met`;
 function labMarks(){const c=LB,ch=labChecks(c.L,c.st),how=labHow(c);put("labtasks",reqHtml(ch,how));put("labcount",labCount(ch,how));put("lableds",reqLeds(ch,how));return ch}
@@ -7143,7 +7189,7 @@ function labFinish(){const c=LB,L=c.L,stars=c.used>=2?1:c.used?2:3,prev=S.labs[L
     if(labsCleared()>=5)award("tech");markActive();emit("lab",{id:L.id});if(xp)addXp(xp);save();hud();sfx(stars===3?"level":"ok");if(stars===3)confetti(90)}
   labMarks();put("labhint","");
   const i=LABS.indexOf(L),n=LABS.slice(i+1).concat(LABS.slice(0,i)).find(x=>!S.labs[x.id]);
-  put("labdone",labDone({stars,xp,say:starsSay(stars),wrap:L.wrap,again:`startLab('${L.id}')`,next:n?["Next lab",`startLab('${n.id}')`]:["All labs","labList()"]}));showPart("labdone")}
+  labEnd("lab",labDone({stars,xp,say:starsSay(stars),wrap:L.wrap}),["Do it again",`startLab('${L.id}')`],n&&["Next lab",`startLab('${n.id}')`])}
 /* the last hint of a settings lab points at the tabs that aren't right yet */
 function labHint(){const c=LB;if(!c||c.done)return;const L=c.L,H=L.hints,n=H.length+(L.term?0:1);c.used=Math.max(c.used,1);c.hint=Math.min(c.hint+1,n);let last="";
   if(c.hint>H.length){const F=labFields(L);c.off=[...new Set(L.solution.filter(([id,v])=>String(c.st[id])!==String(v)).map(([id])=>(F.find(f=>f.id===id)||{}).pi))].sort();labRender();
@@ -7162,7 +7208,7 @@ function labPlay(all){const c=LB,P=c&&c.play;if(!P||c.done)return;do{const x=P.s
 const TERM_KEYS={win:[["\\","\\"],["/","/"],['"','"'],["-","-"],[":",":"],["help","help",1]],linux:[["/","/"],["-","-"],["|"," | "],["~","~/"],["sudo","sudo "],["help","help",1]]};
 const termCon=(p,L,st,elev)=>conHtml(p,{prompt:termPrompt(st),ph:"Type a command",keys:TERM_KEYS[st.shell==="linux"?"linux":"win"],
   log:(st.log||[]).length?conLog(st.log):`<div class="e sub">Type a command and press Enter. <b>help</b> lists the commands. ${L.term==="win"?"Add <b>/?</b> to a command to see how to use it.":"<b>man</b> and a command shows how to use it."} Tab finishes a word for you.</div>`,
-  head:`<div class="con-h"><span>${L.device}</span>${L.term==="win"&&L.elev?`<button class="btn ghost sm" aria-pressed="${!!st.admin}" onclick="${elev}()">${ic("shield")}${st.admin?"Administrator":"Run as administrator"}</button>`:""}</div>`});
+  head:`<div class="con-h"><span>${devTitle(L.device)}</span>${L.term==="win"&&L.elev?`<button class="btn ghost sm" aria-pressed="${!!st.admin}" onclick="${elev}()">${ic("shield")}${st.admin?"Administrator":"Run as administrator"}</button>`:""}</div>`});
 function termLog(st,line,out,prompt){if(/^(cls|clear)$/i.test(line.trim()))return;st.log=st.log||[];st.log.push(conLine(prompt,line,out));if(st.log.length>80)st.log=st.log.slice(-80)}
 /* switches between a normal and an elevated window, which starts with an empty screen */
 function termSwitch(st){st.admin=!st.admin;st.dp=null;
@@ -7542,7 +7588,7 @@ const clRules=L=>`<p class="note"><b>Real-gear rules.</b> No checkmarks while yo
 function clShow(){const L=CL.L,ch=clChecks(),how=clHow(),bf=L.bf;
   labFrame({id:"cl",title:esc(L.title),obj:L.obj,tag:tagText(L.tag)+(CL.real&&!bf?", real gear":""),jobName:bf?"The ticket":"The job",count:labCount(ch,how),leds:reqLeds(ch,how),job:L.brief+(CL.real?clRules(L):""),tasks:reqHtml(ch,how),
    dev:`<div id="clbox">${clBox("cl",CL,"clPickDev")}</div>`,
-   acts:`${CL.real?`<button class="btn" onclick="clVerify()">${bf?"Close the ticket":"Hand it in"}</button>`:""}<button class="btn ghost" onclick="clHint()">${ic("bulb")}Hint</button><button class="btn ghost" onclick="clSolution()">${ic("eye")}Solution</button><button class="btn ghost" onclick="clStart('${L.id}')">${ic("review")}${bf?"Another fault":"Start over"}</button>`});
+   acts:labActs({over:[bf?"Another fault":"Start over",`clStart('${L.id}')`],sol:"clSolution()",hint:"clHint()",main:CL.real?[bf?"Close the ticket":"Hand it in","clVerify()"]:null})});
   conDownTo("cl")}
 function clMarks(){const ch=clChecks(),how=clHow();put("cltasks",reqHtml(ch,how));put("clcount",labCount(ch,how));put("clleds",reqLeds(ch,how));return ch}
 function clCmd(c){if(!CL||!String(c||"").trim())return "";const out=clType(CL,c);clDraw("cl",CL);jobFold("cl");const ch=clMarks();if(!CL.done&&!CL.real&&ch.every(x=>x[1]))clFinish();return out}
@@ -7561,9 +7607,8 @@ function clFinish(){if(CL.done||(CL.real&&!CL.verifying))return;const L=CL.L,f=L
   markActive();emit("lab",{id:L.id});addXp(xp);save();hud();sfx(stars===3?"level":"ok");if(stars===3)confetti(110);
   clMarks();put("clhint","");
   const nx=CL_LABS.slice(CL_LABS.indexOf(L)+1).concat(CL_LABS).find(x=>!S.clab[x.id]&&!x.bf===!L.bf);
-  put("cldone",lk?ticketReport({stars,clean,rc:CL.rc,picked:esc(CL.rcPicked||""),cause:esc(f.cause),look:{proofed:lk.proofed,any:lk.anyShow,proof:lk.proof},why:CL.why,model:cap(f.t)+".",self:["whySelf","clwhyself"],tries:CL.ver,xp,diff,about:L.wrap,again:`clStart('${L.id}')`,next:"labList()"})
-   :labDone({stars,xp,say:(clean?"Real-gear clear. ":CL.real?"Finished, but a real-gear clear needs no hints, no solution and no peek at the checks. ":"")+starsSay(stars),meta:plural(CL.cmds,"command"),diff,wrap:L.wrap,again:`clStart('${L.id}')`,next:nx?["Next lab",`clStart('${nx.id}')`]:["All labs","labList()"]}));
-  showPart("cldone")}
+  labEnd("cl",lk?ticketReport({stars,clean,rc:CL.rc,picked:esc(CL.rcPicked||""),cause:esc(f.cause),look:{proofed:lk.proofed,any:lk.anyShow,proof:lk.proof},why:CL.why,model:cap(f.t)+".",self:["whySelf","clwhyself"],tries:CL.ver,xp,diff,about:L.wrap})
+   :labDone({stars,xp,say:(clean?"Real-gear clear. ":CL.real?"Finished, but a real-gear clear needs no hints, no solution and no peek at the checks. ":"")+starsSay(stars),meta:plural(CL.cmds,"command"),diff,wrap:L.wrap}),[L.bf?"Another fault":"Do it again",`clStart('${L.id}')`],nx&&[L.bf?"Next ticket":"Next lab",`clStart('${nx.id}')`])}
 const clHome=()=>labList();
 if(CL_LABS.length)ACH.push(["cfgpro","Config Pro","Clear 5 Config Labs with 3 stars"]);
 
@@ -7738,7 +7783,7 @@ function tbfScreen(){if(!TBF)return labList();const {B,st}=TBF,ch=labChecks(B,st
   labFrame({id:"tbf",title:esc(B.title),obj:B.obj,tag:tagText(B.tag),jobName:"The ticket",count:labCount(ch,how),leds:reqLeds(ch,how),
    job:`${B.brief}<p class="note"><b>Real-gear rules.</b> No checkmarks while you work. Run a command that shows the fault before you change anything, and fix only what's broken. When you close the ticket you explain the root cause in your own words.</p>`,tasks:reqHtml(ch,how),
    dev:`<div id="tbfdev">${termCon("b",B,st,"tbfElevate")}</div>`,
-   acts:`<button class="btn" onclick="tbfVerify()">Close the ticket</button><button class="btn ghost" onclick="tbfHint()">${ic("bulb")}Hint</button><button class="btn ghost" onclick="tbfShowSol()">${ic("eye")}Solution</button><button class="btn ghost" onclick="tbfStart('${B.id}')">${ic("review")}Another fault</button>`});
+   acts:labActs({over:["Another fault",`tbfStart('${B.id}')`],sol:"tbfShowSol()",hint:"tbfHint()",main:["Close the ticket","tbfVerify()"]})});
   conDownTo("b")}
 function tbfElevate(){if(!TBF||TBF.done)return;termSwitch(TBF.st);put("tbfdev",termCon("b",TBF.B,TBF.st,"tbfElevate"));conFocus("b")}
 function tbfExec(line){
@@ -7784,9 +7829,9 @@ function tbfFinish(){
   if(clean){if(!S.tbfReal[B.id])xp+=20;S.tbfReal[B.id]=Date.now();if(TBF_LABS.every(x=>S.tbfReal[x.id]))award("breakfix")}
   if(labsCleared()>=5)award("tech");markActive();emit("lab",{id:"tbf:"+B.id});if(xp)addXp(xp);save();hud();sfx(stars===3?"level":"ok");if(stars===3)confetti(110);
   tbfMarks();put("tbfhint","");
-  put("tbfdone",ticketReport({stars,clean,rc:TBF.rc,picked:esc(TBF.rcPicked||""),cause:esc(f.cause),look:{proofed:lk.proofed,any:lk.anyDiag,proof:esc(lk.proof)},why:TBF.why,model:cap(esc(f.t))+".",self:["tbfWhySelf","tbfwhyself"],tries:TBF.ver,xp,
-    diff:did.length?`<h2>What you changed</h2><div class="diff mono">${did.map(c=>`<div class="add">${esc(c)}</div>`).join("")}</div>`:"",about:faultNote(f,B.wrap?`<div>${B.wrap}</div>`:"",B.faults.length),again:`tbfStart('${B.id}')`,next:"labList()"}));
-  showPart("tbfdone")}
+  const nx=TBF_LABS.slice(TBF_LABS.indexOf(B)+1).concat(TBF_LABS).find(x=>x!==B&&!S.tbfReal[x.id]);
+  labEnd("tbf",ticketReport({stars,clean,rc:TBF.rc,picked:esc(TBF.rcPicked||""),cause:esc(f.cause),look:{proofed:lk.proofed,any:lk.anyDiag,proof:esc(lk.proof)},why:TBF.why,model:cap(esc(f.t))+".",self:["tbfWhySelf","tbfwhyself"],tries:TBF.ver,xp,
+    diff:did.length?`<h2>What you changed</h2><div class="diff mono">${did.map(c=>`<div class="add">${esc(c)}</div>`).join("")}</div>`:"",about:faultNote(f,B.wrap?`<div>${B.wrap}</div>`:"",B.faults.length)}),["Another fault",`tbfStart('${B.id}')`],nx&&["Next ticket",`tbfStart('${nx.id}')`])}
 
 if(CL_LABS.length)ACH.push(["baremetal","Bare Metal","Clear 5 Config Labs in real-gear mode with no hints"]);
 if(CL_BF.length||TBF_LABS.length)ACH.push(["breakfix","Break/Fix Tech","Clear every Break/Fix ticket in real-gear mode with no hints"],["explainer","Explain It","Write 5 Break/Fix explanations that hit every key point"]);
@@ -7849,7 +7894,8 @@ function nwShow(){const t=NL.t;
 /* people and map come first, then the device you work on. Next to each other when the window is wide enough */
 const nwSeen=()=>`<div class="ticket" id="nwtk">${nwTkHtml()}</div><div id="nwmapbox">${nwMapHtml()}</div>`;
 function nwHtml(){const K=NL.K;return `<div class="nwlay"><div class="nwleft">${nwSeen()}<details class="fold nwnotes"><summary>${K.notes}</summary>${K.docs(NL.H,NL.t)}</details></div>
-  <div class="nwright"><div id="nwcard" aria-live="polite">${nwCardHtml()}</div><div class="card nwpan" id="nwpan">${nwPanHtml()}</div><div class="row nwacts" id="nwacts">${nwActsHtml()}</div></div></div>`}
+  <div class="nwright"><div id="nwcard" aria-live="polite">${nwCardHtml()}</div><div class="card nwpan" id="nwpan">${nwPanHtml()}</div>${NL.mock?nwActBar("row"):""}</div></div>${NL.mock?"":nwActBar("actbar")}`}
+const nwActBar=c=>`<div class="${c} nwacts" id="nwacts">${nwActsHtml()}</div>`;
 function nwDraw(){/* redraw every part without leaving the screen */if(NL.stage==="done"&&!NL.mock)return nwShow();nwLight();nwPut("nwtk",nwTkHtml());nwPut("nwcard",nwCardHtml());nwPut("nwpan",nwPanHtml());nwDown()}
 function nwLight(){/* the parts that follow the world, without touching what the user is typing in */const c=nwEl("nwclock");if(c)c.textContent=nwClock();nwPut("nwstrip",nwStripHtml());nwPut("nwmapbox",nwMapHtml());nwPut("nwacts",nwActsHtml())}
 const nwGo=id=>{const e=nwEl(id);if(!e||!e.getBoundingClientRect||!e.scrollIntoView)return;const r=e.getBoundingClientRect(),h=window.innerHeight||800;if(r&&(r.top<0||r.top>h*.55))nwTop(id)};
@@ -7864,13 +7910,15 @@ const nwWord=(k,d)=>(NL.K.words||{})[k]||d;                 /* a kit can phrase 
 /* ----- talking to people ----- */
 const nwAsks=()=>Object.assign({chg:"What changed?",see:"What do you see now?",oth:"Who else has it?"},NL.K.asks||{});
 function nwTkHtml(){const t=NL.t,c=NL.chat,A=nwAsks(),by=NL.K.by(NL.W,t);
-  return `<div class="nwsay">${t.ticket}</div><div class="nwby">${by[0]}${by[1]?", "+by[1]:""}</div>
+  return `<div class="nwsay">${nwNb(t.ticket)}</div><div class="nwby">${by[0]}${by[1]?", "+by[1]:""}</div>
   ${["chg","see","oth"].filter(k=>c[k]).map(k=>`<div class="nwa"><span class="nwaq">${A[k]}</span>${c[k].map(x=>`<div>${x[0]?`<b>${tEsc(x[0])}:</b> `:""}${tEsc(x[1])}</div>`).join("")}</div>`).join("")}
   ${NL.stage==="done"?"":`<div class="chips nwask">${["chg","see","oth"].map(k=>`<button class="qt ${c[k]?"on":""}" onclick="nwAsk('${k}')">${A[k]}</button>`).join("")}</div>`}`}
 function nwAsk(k){const K=NL.K,by=K.by(NL.W,NL.t)[0];NL.chat[k]=k==="chg"?[[by,NL.f.chg]]:k==="see"?K.goals(NL.W,NL.t).map(g=>[g.lab||g.who,g.say]):K.others(NL.W,NL.t,NL.f);nwKeep();nwPut("nwtk",nwTkHtml());nwPut("nwstrip",nwStripHtml());nwTouched()}
 
 /* ----- the map ----- */
 const NW_IC={};                                         /* 20 x 20 line symbols, filled in by the kits */
+/* desk and PC numbers like 3-07 stay on one line */
+const nwNb=h=>String(h).replace(/\b(?:[A-Z]{2,}-)?\d-\d\d\b/g,'<span class="nwnb">$&</span>');
 const nwIc=k=>`<svg class="nwic" viewBox="0 0 20 20" aria-hidden="true">${NW_IC[k]||NW_IC.box||""}</svg>`;
 function nwGrid(cols,at,links,o){/* geometry for a map laid out on a grid: at = {id:[column,row]}, links = [[a,b,class]] */
   o=o||{};const h=o.h||50,gap=o.gap||24,rows=1+Math.max(...Object.values(at).map(p=>p[1])),cx=c=>(c+.5)*100/cols,cy=r=>r*(h+gap)+h/2,P={},L=[];
@@ -7898,7 +7946,7 @@ function nwSel(id){if(!NL||NL.stage==="done")return;NL.sel=id;NL.tab=null;NL.sec
 function nwTab(k){NL.tab=k;NL.sec=null;nwKeep();nwPut("nwpan",nwPanHtml());nwDown()}
 function nwSec(k){NL.sec=NL.sec===k?null:k;nwPut("nwpan",nwPanHtml());nwDown()}
 function nwPanHtml(){const {K,W,sel}=NL,c=K.face(W,sel),T=K.tabs(W,sel);let tab=NL.tab;if(!T.some(x=>x[0]===tab))tab=NL.tab=T[0][0];
-  return `<div class="nwph">${nwIc(c.ic)}<div><b>${tEsc(c.a)}</b><span>${c.d}</span></div><button class="toggle nwup" onclick="nwTop('nwmapbox')" aria-label="Back to the map">${ic("up")}Map</button></div>
+  return `<div class="nwph">${nwIc(c.ic)}<div><b>${tEsc(c.a)}</b><span>${nwNb(c.d)}</span></div><button class="btn ghost sm nwup" onclick="nwTop('nwmapbox')" aria-label="Back to the map">${ic("up")}Map</button></div>
   ${T.length>1?`<div class="nwtabs" role="tablist">${T.map(([k,l])=>`<button role="tab" aria-selected="${k===tab}" class="${k===tab?"on":""}" onclick="nwTab('${k}')">${l}</button>`).join("")}</div>`:""}
   <div class="nwpane">${tab==="con"?nwConHtml():K.pane(W,sel,tab)}</div>`}
 const nwFit=o=>(window.innerWidth||800)<600?String(o).replace(/(?: ?\.){5,} ?:/g," . . :"):String(o);   /* ipconfig's rows of dots push the values off a phone screen */
@@ -7909,7 +7957,7 @@ const nwLogHtml=x=>`<div class="e ${nwTable(x.o)?"tbl":""}">${x.c!=null?`<span c
 function nwConHtml(){const {K,W,sel}=NL,c=nwCon(sel),C=K.con(W,sel);
   return `<div class="nwview" id="nwview">${C.view||""}</div><div class="nlterm nwterm ${K.wide?"wide":""}" id="nwterm" tabindex="0" role="log" aria-label="Output">${c.log.map(nwLogHtml).join("")||`<div class="e dim">${C.hello}</div>`}</div>
   ${C.typed?`<div class="nwin"><label class="mono" id="nwpr" for="nwcmd">${tEsc(K.prompt(W,sel,c.s))}</label><div class="nwinr"><textarea id="nwcmd" class="ans" rows="1" placeholder="${C.ph||"type a command"}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" onkeydown="nwKey(event)" oninput="nwGrow(this)"></textarea><button class="btn" onclick="nwRun()">Run</button></div></div>`:""}
-  <div class="nwchips" role="group" aria-label="${C.typed?"Common commands":"What you can check"}">${C.chips.map(x=>{const [cmd,lab]=[].concat(x);return `<button class="${C.typed?"cmd":""}" onclick="nwRun(${tEsc(JSON.stringify(cmd))})">${tEsc(lab||cmd)}</button>`}).join("")}</div>
+  <div class="nwchips ${C.typed&&C.chips.length>6?"typed":""}" role="group" aria-label="${C.typed?"Common commands":"What you can check"}">${C.chips.map(x=>{const [cmd,lab]=[].concat(x);return `<button class="${C.typed?"cmd":""}" onclick="nwRun(${tEsc(JSON.stringify(cmd))})">${tEsc(lab||cmd)}</button>`}).join("")}</div>
   ${C.book?`<details class="fold nwbook"><summary>Configuration snippets</summary><div>${C.book.map(([n,s],k)=>`<button onclick="nwSnip(${k})"><b>${n}</b><span class="mono">${tEsc(s)}</span></button>`).join("")}</div></details>`:""}
   <p class="note nwtip" id="nwtip">${NL.tip}</p>`}
 const nwGrow=e=>{const n=String(e.value).split("\n").length;e.rows=Math.min(7,Math.max(1,n))};
@@ -7954,7 +8002,10 @@ function nwAuto(){/* carry out the documented fix */if(!NL||NL.stage==="done")re
 /* ----- proving it: the user first, then everybody else ----- */
 function nwCardHtml(){if(NL.stage==="done")return nwDoneHtml();if(NL.stage==="cause")return nwCauseHtml();if(NL.stage==="review")return nwRevHtml();const m=NL.msg;return !m?"":m.k==="hint"?nwHintHtml():m.h}
 function nwActsHtml(){if(NL.stage==="done")return "";if(NL.stage==="cause")return "";const u=NL.undo.length;
-  return `${NL.mock?"":`<button class="btn" onclick="nwVerify()">${NL.K.ask||"Ask them to try again"}</button><button class="btn ghost" onclick="${NL.hint&&!(NL.msg&&NL.msg.k==="hint")?"nwHintShow()":"nwHint()"}" ${NL.hint>=NW_HINT&&NL.msg&&NL.msg.k==="hint"?"disabled":""}>${ic("bulb")}Hint${NL.hint?` (${NL.hint}/${NW_HINT})`:""}</button>`}<button class="btn ghost" onclick="nwUndo()" ${u?"":"disabled"}>${ic("left")}Undo</button><button class="btn ghost ${NL.sure?"sure":""}" onclick="nwOver()">${NL.sure?"Tap again to start over":ic("review")+"Start over"}</button>`}
+  const undo=`<button class="btn ghost ico" onclick="nwUndo()" ${u?"":"disabled"} title="Undo the last change">${ic("undo")}<span>Undo</span></button>`,
+    over=NL.sure?`<button class="btn ghost sure" onclick="nwOver()">Tap again to start over</button>`:icoBtn("review","Start over","nwOver()");
+  if(NL.mock||NL.sure)return undo+over;
+  return `${undo}${over}<span class="sp"></span><button class="btn ghost" onclick="${NL.hint&&!(NL.msg&&NL.msg.k==="hint")?"nwHintShow()":"nwHint()"}" ${NL.hint>=NW_HINT&&NL.msg&&NL.msg.k==="hint"?"disabled":""}>${ic("bulb")}Hint${NL.hint?` ${NL.hint}/${NW_HINT}`:""}</button><button class="btn ask" onclick="nwVerify()">${NL.K.ask||"Ask them to try again"}</button>`}
 function nwVerify(){if(!NL||NL.stage==="done"||NL.mock)return;const K=NL.K,W=NL.W;nwCool();K.wait(W);NL.n++;NL.sure=false;const G=K.goals(W,NL.t);
   if(G.some(g=>!g.ok)){NL.tries++;NL.stage="work";sfx("bad");NL.msg={k:"test",h:`<section class="card miss" role="status"><h3>${NL.changed?nwWord("no","Not fixed yet."):nwWord("same","Nothing has changed yet, so nothing works better.")}</h3><ul class="req">${G.map(g=>nwLi(g.ok,`<b>${tEsc(g.lab||g.who)}:</b> ${tEsc(g.say)}`)).join("")}</ul></section>`}}
   else{NL.rev=Object.assign(K.review(W,NL.H,NL.t),{goals:G.map(g=>({who:g.who,lab:g.lab,say:g.say}))});NL.msg=null;if(nwClean()){NL.stage="cause";sfx("ok")}else{NL.stage="review";NL.slip++}}
@@ -7968,7 +8019,7 @@ function nwRevHtml(){const r=NL.rev,bad=r.rest.filter(x=>!x.ok);
   <div class="row"><button class="btn ghost" onclick="NL.stage='cause';NL.dirty=true;nwKeep();nwLight();nwPut('nwcard',nwCardHtml());nwGo('nwcard')">Close it anyway</button></div></section>`}
 function nwCauseHtml(){const t=NL.t;if(!NL.co)NL.co=shuffle(t.pool.map(x=>x.id));const w=NL.wrong,last=w.length?t.pool.find(x=>x.id===w[w.length-1]):null;
   return `<section class="card close nwcause"><h3>${NL.dirty?nwWord("some","It works for the user."):nwWord("all","It works, for everybody.")} What was the root cause?</h3><p>A fix you can't explain comes back. Pick what was really wrong.</p>
-  <div class="opts">${NL.co.map((id,k)=>{const f=t.pool.find(x=>x.id===id),x=w.includes(id);return `<button class="opt ${x?"bad":""}" ${x?"disabled":""} onclick="nwCause('${id}')"><span class="k">${LET[k]}</span><span class="ot">${f.cause}</span></button>`}).join("")}</div>
+  <div class="opts">${NL.co.map((id,k)=>{const f=t.pool.find(x=>x.id===id),x=w.includes(id);return `<button class="opt ${x?"bad":""}" ${x?"disabled":""} onclick="nwCause('${id}')"><span class="k">${x?ic("x"):LET[k]}</span><span class="ot">${f.cause}</span></button>`}).join("")}</div>
   ${last?`<div class="wt"><b>Not that one.</b> ${nwUnlike(last)}</div>`:""}</section>`}
 function nwUnlike(f){/* what that cause would have shown, and what this world showed instead */const K=NL.K,a=K.tellAt(f.tell,NL.W0),got=K.tellLine(NL.W0,f.tell);return `With that cause, ${a[2]} would have shown ${f.tell[3]}.${got?` Here it showed:<pre class="mono nwq">${tEsc(got)}</pre>`:" Here there was nothing like that."}`}
 function nwCause(id){if(!NL||NL.stage!=="cause"||NL.mock)return;if(id!==NL.fid){if(!NL.wrong.includes(id))NL.wrong.push(id);sfx("bad");nwKeep();nwPut("nwcard",nwCardHtml());return}nwFinish()}
@@ -7992,7 +8043,7 @@ function nwDoneHtml(){const t=NL.t,f=NL.f,E=NL.end,K=NL.K,W0=NL.W0,got=(S.nlab[t
   <details class="fold"><summary>${K.traceName}: where it stopped</summary>${nwTraceHtml(nwTraceOf(W0))}</details>
   <details class="fold"><summary>The ticket and the map again</summary>${nwSeen()}</details>
   <h2>Next</h2><div class="rows">${rowBtn({icon:"practice",t:`Questions on ${t.obj}`,d:esc(OBJ_T[t.obj]||""),go:`startRound('obj','${t.obj}')`})}${rowBtn({icon:"learn",t:`Read the lesson for ${t.obj}`,go:`studyObj('${t.obj}')`})}</div>
-  <div class="actbar"><button class="btn ghost" onclick="nlHome()">All tickets</button><button class="btn ghost" onclick="nlRandom()">Another ticket</button><button class="btn" onclick="nlStart(${NL.i})">${left?`Next cause (${left} left)`:"Play it again"}</button></div>`}
+  <div class="actbar">${icoBtn("list","All tickets","nlHome()")}<span class="sp"></span><button class="btn ghost" onclick="nlRandom()">Another ticket</button><button class="btn" onclick="nlStart(${NL.i})">${left?`Next cause (${left} left)`:"Play it again"}</button></div>`}
 function nwTraceOf(W){const K=NL.K,g=K.goals(W,NL.t).find(x=>!x.ok);return g?K.trace(W,g.g):[]}
 /* ---------- a ticket inside the mock exam: no hints and no "try again", graded when the exam is submitted ---------- */
 const NW_ROWS=["The problem in the ticket is solved","Nothing else is broken, and the change is saved","The root cause is named"];
@@ -8195,7 +8246,7 @@ let sn=null;
 function startSubnet(){sn={streak:0,n:0,ok:0,cheat:false};nextSubnet()}
 function nextSubnet(){sn.q=genSubnet(SNF.t,SNF.easy);sn.done=false;sn.help=0;sn.ok1=null;snShow()}
 function snShow(){const q=sn.q;
-  focusView(`<div class="rh"><button class="ib" onclick="labList()" aria-label="Back to Labs">${ic("x")}</button><div class="rh-m"><div class="rh-t"><b>Subnetting Trainer</b><span>${sn.ok} of ${sn.n} right</span></div><small>${SN_T[SNF.t][0]}${SNF.easy?", 4th octet only":""}</small></div><b class="rh-s num" title="Right answers in a row">${sn.streak} in a row</b><button class="ib" onclick="snSet()" aria-label="Choose what to practice" title="Choose what to practice">${ic("custom")}</button></div>
+  focusView(`<div class="rh"><button class="ib" onclick="labList()" aria-label="Back to Labs">${ic("x")}</button><div class="rh-m"><div class="rh-t"><b>Subnetting Trainer</b><span>${sn.n?`${sn.ok} of ${sn.n} right`:""}</span></div><small class="nwstep">${SN_T[SNF.t][0]}${SNF.easy?", 4th octet only":""}${sn.streak>1?`, <b class="good">${sn.streak} in a row</b>`:""}</small></div><button class="ib" onclick="snSet()" aria-label="Choose what to practice" title="Choose what to practice">${ic("custom")}</button></div>
    <div class="prompt">${q.prompt}</div>
    <div class="typed"><input class="ans" id="snin" placeholder="${q.ph}" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="decimal" aria-label="Your answer"><button class="btn" id="snbtn" onclick="checkSubnet()">Check</button></div>
    <div id="snafter" aria-live="polite">${snHelpHtml()}</div>
@@ -8833,7 +8884,7 @@ function calcSetTab(tab) {
 
 const CALC_KEYS = [["(", "("], [")", ")"], ["^", "x<sup>y</sup>"], ["2X", "2<sup>x</sup>"], ["SQRT", "√"],
   ["C", "C", "clr"], ["BKSP", "⌫"], ["%", "%"], ["/", "÷"], ["7", "7", "n"], ["8", "8", "n"], ["9", "9", "n"], ["*", "×"],
-  ["4", "4", "n"], ["5", "5", "n"], ["6", "6", "n"], ["-", "−"], ["1", "1", "n"], ["2", "2", "n"], ["3", "3", "n"], ["+", "+"], ["NEG", "±"], ["0", "0", "n"], [".", ".", "n"], ["=", "=", "eq"]];
+  ["4", "4", "n"], ["5", "5", "n"], ["6", "6", "n"], ["-", "−"], ["1", "1", "n"], ["2", "2", "n"], ["3", "3", "n"], ["+", "+"], ["NEG", "±"], ["0", "0", "n"], [".", ".", "n"], ["=", "=", "go"]];
 const CALC_SAY = { "^": "to the power of", "2X": "2 to the power of", SQRT: "square root", C: "clear", BKSP: "delete", "/": "divided by", "*": "times", "-": "minus", "+": "plus", NEG: "plus or minus", "=": "equals" };
 
 function calcRender() {
@@ -9515,7 +9566,7 @@ function refHome(){const L=refList(),r=(id,icon,d)=>{const x=L.find(y=>y.id===id
   view(`${pageHead("Reference","Sheets to read, cover up and drill.",{back:["Learn","studyHome()"]})}
    <label class="find">${ic("search")}<input class="ans" type="search" placeholder="Find a term, port or command" oninput="refSearch(this.value)" aria-label="Find a term, port or command"></label><div id="rfound"></div>
    <div id="rlist"><div class="rows two">${r("_ports","net",`${(EXAM.ports||[]).length} ports to know by heart`)}${r("_portref","shield","What each one does, and its secure version")}${r("_tools","fix",`${(EXAM.tools||[]).length} commands and what they're for`)}${r("_acr","list",`${EXAM.acr.length} terms`)}${r("_facts","bulb",`${(EXAM.facts||[]).length} one-liners`)}
-    ${(EXAM.refs||[]).map(x=>rowBtn({icon:"note",t:esc(x.t),d:refHint(x.html),go:`refShow('${x.id}')`})).join("")}</div>
+    ${(EXAM.refs||[]).map(x=>rowBtn({icon:"note",t:esc(x.t),d:x.d?esc(x.d):refHint(x.html),go:`refShow('${x.id}')`})).join("")}</div>
    <h2>More</h2><div class="rows two">${rowBtn({icon:"path",t:"Objectives Map",d:"Every objective, what covers it and how you're doing",go:"objMap()"})}${rowBtn({icon:"cram",t:"Cram Sheet",d:"One printable page of your weak spots",go:"cramSheet()"})}${rowBtn({icon:"calc",t:"Calculator",d:EXAM.subnet?"Standard, subnetting and VLSM":"Standard and subnetting",go:"openCalc()"})}${rowBtn({icon:"cards",t:"Flashcards",d:"The same material on a schedule",go:"fcHome()"})}</div></div>`,{tab:"learn",nav:["refHome"],scene:"study"})}
 /* the first headings of a sheet, as its description */
 const refHint=h=>{const H=[...String(h).matchAll(/<(?:h3|th)[^>]*>(.*?)<\/(?:h3|th)>/g)].map(m=>plain(m[1])).filter((x,i,A)=>x.length>2&&A.indexOf(x)===i).slice(0,3);return esc(H.join(", "))};
@@ -9555,7 +9606,7 @@ function cramSheet(stay){const weak=coachWeak(5),rp=readiness().pct,sc=seenCount
    ${CRAM.num&&nums.length?`<h2>Numbers to know cold</h2>${nums.map(r=>`<details class="fold cr"><summary>${esc(r.t)}</summary><div class="lesson">${r.html}</div></details>`).join("")}`:""}
    ${CRAM.miss?`<h2>Tricky missed questions (${missQs.length})</h2>${missQs.length?`<div class="cqs">${missQs.map(q=>qc(q)).join("")}</div>`:`<p class="lead">Nothing in Review right now.</p>`}`:""}
    ${CRAM.bm?`<h2>Bookmarked questions (${bmQs.length})</h2>${bmQs.length?`<div class="cqs">${bmQs.slice(0,30).map(q=>qc(q,`<button class="lk noprint" onclick="toggleBookmark('${q.key}');cramSheet(true)">${ic("x")}Remove</button>`)).join("")}</div>`:`<p class="lead">Save a question with the star and it shows up here.</p>`}`:""}
-   <div class="actbar noprint"><span class="hint">Read it, then test it</span>${bmQs.length?`<button class="btn ghost" onclick="startRound('quick',{dom:'all',obj:'',drills:false,type:'bookmarked',n:${Math.min(20,bmQs.length)}})">Saved</button>`:""}<button class="btn" onclick="startRound('coach')">Practice weak spots</button></div>`,{tab:"learn",nav:["cramSheet"],scene:"study",stay})}
+   <div class="actbar noprint"><span class="hint"></span>${bmQs.length?`<button class="btn ghost" onclick="startRound('quick',{dom:'all',obj:'',drills:false,type:'bookmarked',n:${Math.min(20,bmQs.length)}})">Saved questions</button>`:""}<button class="btn" onclick="startRound('coach')">Practice weak spots</button></div>`,{tab:"learn",nav:["cramSheet"],scene:"study",stay})}
 /* print every section, also the closed ones */
 try{if(window.addEventListener){let shut=[];window.addEventListener("beforeprint",()=>{shut=[...document.querySelectorAll("details.cr:not([open])")];shut.forEach(d=>d.open=true)});window.addEventListener("afterprint",()=>{shut.forEach(d=>d.open=false);shut=[]})}}catch(e){}
 

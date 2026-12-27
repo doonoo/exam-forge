@@ -26,7 +26,7 @@ const LIN=(extra)=>merge({
 EXAM.tbf=(EXAM.tbf||[]).concat([
 {id:"tbf_sec_web",obj:"4.8",also:["2.4","4.4"],icon:"🔥",term:"linux",
  title:"Web Server Security Alert",tag:"Break/Fix · Linux containment",
- device:"TERMINAL · jsmith@web01 · Ubuntu Server (10.10.5.40)",
+ device:"Terminal · jsmith@web01 · Ubuntu Server (10.10.5.40)",
  decoy:"The TLS certificate on nginx expired last night",
  brief:"<i>\"The SOC raised a high-severity alert on <b>web01</b>: something changed overnight. Investigate sockets, scheduled jobs for <b>deploy</b>, running processes, and host firewall status. Remediate the single issue without disturbing SSH or nginx.\"</i>",
  base:()=>LIN({}),
@@ -83,7 +83,7 @@ EXAM.tbf=(EXAM.tbf||[]).concat([
 
 {id:"tbf_sec_ssh",obj:"4.8",also:["2.5","4.7"],icon:"🔐",term:"linux",
  title:"Overnight SSH Intrusion Response",tag:"Break/Fix · incident response",
- device:"TERMINAL · jsmith@web01 · Ubuntu Server",
+ device:"Terminal · jsmith@web01 · Ubuntu Server",
  decoy:"A kernel update filled up /var/log",
  brief:"<i>\"An overnight brute-force attack came from <b>45.83.12.9</b> and briefly hit the <b>deploy</b> account. Finish containment: verify the attacker is blocked by <b>ufw</b>, <b>deploy</b> is locked, and no cryptominer is running.\"</i>",
  base:()=>LIN({
@@ -139,7 +139,7 @@ EXAM.tbf=(EXAM.tbf||[]).concat([
 
 {id:"tbf_sec_hard",obj:"1.3",also:["4.1","4.3"],icon:"🛡️",term:"linux",
  title:"Production Integrity & Key Audit Failure",tag:"Break/Fix · integrity & hardening",
- device:"TERMINAL · jsmith@web01 · ~/Downloads",
+ device:"Terminal · jsmith@web01 · ~/Downloads",
  decoy:"The internal DNS server timed out on reverse lookups",
  brief:"<i>\"The nightly compliance scan flagged <b>web01</b>. Check download integrity in <b>~/Downloads</b> against <b>SHA256SUMS</b>, check private key permissions on <b>/etc/ssl/web/shop.key</b>, and verify <b>nginx</b> is enabled and running. Fix only what fails the audit.\"</i>",
  base:()=>LIN({

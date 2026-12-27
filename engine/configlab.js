@@ -338,7 +338,7 @@ const clRules=L=>`<p class="note"><b>Real-gear rules.</b> No checkmarks while yo
 function clShow(){const L=CL.L,ch=clChecks(),how=clHow(),bf=L.bf;
   labFrame({id:"cl",title:esc(L.title),obj:L.obj,tag:tagText(L.tag)+(CL.real&&!bf?", real gear":""),jobName:bf?"The ticket":"The job",count:labCount(ch,how),leds:reqLeds(ch,how),job:L.brief+(CL.real?clRules(L):""),tasks:reqHtml(ch,how),
    dev:`<div id="clbox">${clBox("cl",CL,"clPickDev")}</div>`,
-   acts:`${CL.real?`<button class="btn" onclick="clVerify()">${bf?"Close the ticket":"Hand it in"}</button>`:""}<button class="btn ghost" onclick="clHint()">${ic("bulb")}Hint</button><button class="btn ghost" onclick="clSolution()">${ic("eye")}Solution</button><button class="btn ghost" onclick="clStart('${L.id}')">${ic("review")}${bf?"Another fault":"Start over"}</button>`});
+   acts:labActs({over:[bf?"Another fault":"Start over",`clStart('${L.id}')`],sol:"clSolution()",hint:"clHint()",main:CL.real?[bf?"Close the ticket":"Hand it in","clVerify()"]:null})});
   conDownTo("cl")}
 function clMarks(){const ch=clChecks(),how=clHow();put("cltasks",reqHtml(ch,how));put("clcount",labCount(ch,how));put("clleds",reqLeds(ch,how));return ch}
 function clCmd(c){if(!CL||!String(c||"").trim())return "";const out=clType(CL,c);clDraw("cl",CL);jobFold("cl");const ch=clMarks();if(!CL.done&&!CL.real&&ch.every(x=>x[1]))clFinish();return out}
@@ -357,9 +357,8 @@ function clFinish(){if(CL.done||(CL.real&&!CL.verifying))return;const L=CL.L,f=L
   markActive();emit("lab",{id:L.id});addXp(xp);save();hud();sfx(stars===3?"level":"ok");if(stars===3)confetti(110);
   clMarks();put("clhint","");
   const nx=CL_LABS.slice(CL_LABS.indexOf(L)+1).concat(CL_LABS).find(x=>!S.clab[x.id]&&!x.bf===!L.bf);
-  put("cldone",lk?ticketReport({stars,clean,rc:CL.rc,picked:esc(CL.rcPicked||""),cause:esc(f.cause),look:{proofed:lk.proofed,any:lk.anyShow,proof:lk.proof},why:CL.why,model:cap(f.t)+".",self:["whySelf","clwhyself"],tries:CL.ver,xp,diff,about:L.wrap,again:`clStart('${L.id}')`,next:"labList()"})
-   :labDone({stars,xp,say:(clean?"Real-gear clear. ":CL.real?"Finished, but a real-gear clear needs no hints, no solution and no peek at the checks. ":"")+starsSay(stars),meta:plural(CL.cmds,"command"),diff,wrap:L.wrap,again:`clStart('${L.id}')`,next:nx?["Next lab",`clStart('${nx.id}')`]:["All labs","labList()"]}));
-  showPart("cldone")}
+  labEnd("cl",lk?ticketReport({stars,clean,rc:CL.rc,picked:esc(CL.rcPicked||""),cause:esc(f.cause),look:{proofed:lk.proofed,any:lk.anyShow,proof:lk.proof},why:CL.why,model:cap(f.t)+".",self:["whySelf","clwhyself"],tries:CL.ver,xp,diff,about:L.wrap})
+   :labDone({stars,xp,say:(clean?"Real-gear clear. ":CL.real?"Finished, but a real-gear clear needs no hints, no solution and no peek at the checks. ":"")+starsSay(stars),meta:plural(CL.cmds,"command"),diff,wrap:L.wrap}),[L.bf?"Another fault":"Do it again",`clStart('${L.id}')`],nx&&[L.bf?"Next ticket":"Next lab",`clStart('${nx.id}')`])}
 const clHome=()=>labList();
 if(CL_LABS.length)ACH.push(["cfgpro","Config Pro","Clear 5 Config Labs with 3 stars"]);
 

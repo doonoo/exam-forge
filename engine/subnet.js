@@ -64,7 +64,7 @@ let sn=null;
 function startSubnet(){sn={streak:0,n:0,ok:0,cheat:false};nextSubnet()}
 function nextSubnet(){sn.q=genSubnet(SNF.t,SNF.easy);sn.done=false;sn.help=0;sn.ok1=null;snShow()}
 function snShow(){const q=sn.q;
-  focusView(`<div class="rh"><button class="ib" onclick="labList()" aria-label="Back to Labs">${ic("x")}</button><div class="rh-m"><div class="rh-t"><b>Subnetting Trainer</b><span>${sn.ok} of ${sn.n} right</span></div><small>${SN_T[SNF.t][0]}${SNF.easy?", 4th octet only":""}</small></div><b class="rh-s num" title="Right answers in a row">${sn.streak} in a row</b><button class="ib" onclick="snSet()" aria-label="Choose what to practice" title="Choose what to practice">${ic("custom")}</button></div>
+  focusView(`<div class="rh"><button class="ib" onclick="labList()" aria-label="Back to Labs">${ic("x")}</button><div class="rh-m"><div class="rh-t"><b>Subnetting Trainer</b><span>${sn.n?`${sn.ok} of ${sn.n} right`:""}</span></div><small class="nwstep">${SN_T[SNF.t][0]}${SNF.easy?", 4th octet only":""}${sn.streak>1?`, <b class="good">${sn.streak} in a row</b>`:""}</small></div><button class="ib" onclick="snSet()" aria-label="Choose what to practice" title="Choose what to practice">${ic("custom")}</button></div>
    <div class="prompt">${q.prompt}</div>
    <div class="typed"><input class="ans" id="snin" placeholder="${q.ph}" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="decimal" aria-label="Your answer"><button class="btn" id="snbtn" onclick="checkSubnet()">Check</button></div>
    <div id="snafter" aria-live="polite">${snHelpHtml()}</div>
