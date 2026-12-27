@@ -328,7 +328,7 @@ button.db:hover .db-n{text-decoration:underline;text-underline-offset:3px}
 .bd{display:grid;gap:9px}
 .bd-r{border:1.5px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}.bd-r.on{border-color:var(--accent)}.bd-r.ok{border-color:color-mix(in srgb,var(--green) 60%,var(--line))}.bd-r.bad{border-color:color-mix(in srgb,var(--red) 60%,var(--line))}
 .bd-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 14px;width:100%;min-height:52px;padding:11px 14px}
-.bd-l{flex:1 1 220px;min-width:0;display:flex;align-items:baseline;gap:8px;line-height:1.4}.bd-l small{color:var(--muted)}.bd-n{flex:none;color:var(--muted)}
+.bd-l{flex:1 1 190px;min-width:0;display:flex;align-items:baseline;gap:8px;line-height:1.4}.bd-l small{color:var(--muted)}.bd-n{flex:none;color:var(--muted)}
 .bd-v{padding:4px 11px;border-radius:7px;background:color-mix(in srgb,var(--accent) 15%,transparent);font-weight:600;font-size:15px;line-height:1.35}.bd-v.none{background:none;border:1.5px dashed var(--line);color:var(--muted);font-weight:400}
 .bd-c{display:flex;flex-wrap:wrap;gap:7px;padding:3px 14px 14px}
 .bd-c button{min-height:40px;padding:7px 13px;border:1.5px solid var(--line);border-radius:9px;background:var(--panel2);line-height:1.3}.bd-c button:hover{border-color:var(--accent2)}
@@ -337,7 +337,7 @@ button.db:hover .db-n{text-decoration:underline;text-underline-offset:3px}
 .bd-a{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:4px;font-size:16px}.bd-a b{color:var(--green)}.bd-a s{color:var(--red);font-size:14.5px}.bd-a em{color:var(--muted);font-size:14.5px;font-style:normal}.bd-a code{padding:0;background:none}
 .bd-r.bad{color:inherit}.bd-r.done .i{align-self:center;width:18px;height:18px;stroke-width:2.6}.bd-r.ok .i{color:var(--green)}.bd-r.bad .i{color:var(--red)}
 .bd-w{margin-top:5px;color:color-mix(in srgb,var(--text) 80%,var(--muted));font-size:15px;line-height:1.5}
-.bd.bins:has(.seg){gap:16px}.bins>.bd-r:not(.done){overflow:visible;border:0;border-radius:0;background:none}.bins>.bd-r:not(.done)>.bd-l{margin-bottom:7px}
+.bd.bins:has(.seg){gap:16px}.bins>.bd-r:not(.done){overflow:visible;border:0;border-radius:0;background:none}.bins>.bd-r:not(.done)>.bd-l{margin-bottom:7px}.bins .seg{overflow:visible}.bins .seg button{flex:1 1 0;min-width:0;padding:6px 4px;white-space:normal;line-height:1.25}.bins .seg.four{display:grid;grid-template-columns:1fr 1fr}
 .od{display:flex;align-items:center;gap:13px;width:100%;min-height:54px;padding:10px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--panel);line-height:1.4}.od:hover{border-color:var(--accent2)}
 .od-n{flex:none;display:grid;place-items:center;width:32px;height:32px;border:2px dashed var(--line);border-radius:8px;font-weight:700}.od.on{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}.od.on .od-n{border:0;background:var(--accent);color:var(--on)}
 .prompt ul{margin:6px 0;padding-left:20px}.prompt+.pm{margin-top:14px}
@@ -577,7 +577,7 @@ figure{margin:0}
  .actbar{margin-inline:0;padding-inline:0;justify-content:flex-end}.actbar .hint{text-align:left}
  .focus .actbar,.focus .rh,.focus .arena,.focus .ptabs{margin-inline:calc(var(--side)*-1);padding-inline:var(--side)}.focus .rh{padding-inline:14px}
  .ready{grid-template-columns:1fr 1fr}.set{grid-template-columns:200px 1fr;align-items:center}h2+.set{grid-template-columns:none}
- .pp-row{flex:0 1 auto}.seg{max-width:560px}.wide-only{display:block}.small-only{display:none}.home2>.half+.half{margin-top:0}.hero{display:flex;align-items:center;justify-content:space-between;gap:24px}
+ .pp-row{flex:0 1 auto}.seg{max-width:560px}.bins .seg.four{grid-template-columns:repeat(4,1fr);max-width:none}.wide-only{display:block}.small-only{display:none}.home2>.half+.half{margin-top:0}.hero{display:flex;align-items:center;justify-content:space-between;gap:24px}
  .hero h1{font-size:36px}.modes{grid-template-columns:repeat(8,1fr)}
  .port{width:50px}.port svg{width:30px}}
 @media (min-width:760px) and (max-width:900px){.lvl{display:none}.tab{padding:0 8px}}
@@ -6380,6 +6380,26 @@ function simIpKinds(inst){const o=()=>rr(1,254),x=()=>rr(0,255),near=pick([[172,
    [`169.254.${rr(1,254)}.${o()}`,"APIPA","The host gave itself this address because no DHCP server answered."],[pick(["127.0.0.1",`127.${x()}.${x()}.${o()}`]),"Loopback","Everything that starts with 127 means \"this computer\"."],
    [`${near[0]}.${near[1]}.${x()}.${o()}`,"Public",near[2]],[`${rr(20,99)}.${x()}.${x()}.${o()}`,"Public","It is in none of the reserved blocks, so it can be used on the internet."]];
   return {inst,kind:"bins",rows:shuffle(all).map(([l,a,w])=>({l:`<code>${l}</code>`,a,w})),choices:["Public","Private","APIPA","Loopback"]}}
+/* an access list with its policy, new for every set, and six connections to follow through it (Network+ and Security+) */
+function fwIn(ip,[net,p]){if(net==="any")return true;const m=maskOf(p);return ((ip2i(ip.split(".").map(Number))&m)>>>0)===((ip2i(net.split(".").map(Number))&m)>>>0)}
+function fwSet(){const a=rr(2,9),s=rr(10,30),q=rr(90,99),svc=pick([["SSH",22],["RDP",3389]]);
+  const R=[{act:"DENY",proto:"ip",src:[`10.0.${a}.${q}`,32],dst:["any",0],t:`DENY ip host 10.0.${a}.${q} → any`},
+   {act:"PERMIT",proto:"tcp",src:[`10.0.${a}.0`,24],dst:[`10.0.${s}.0`,24],port:svc[1],t:`PERMIT tcp 10.0.${a}.0/24 → 10.0.${s}.0/24 eq ${svc[1]}`},
+   {act:"DENY",proto:"tcp",src:["10.0.0.0",16],dst:[`10.0.${s}.0`,24],port:svc[1],t:`DENY tcp 10.0.0.0/16 → 10.0.${s}.0/24 eq ${svc[1]}`},
+   {act:"PERMIT",proto:"ip",src:["10.0.0.0",16],dst:[`10.0.${s}.0`,24],t:`PERMIT ip 10.0.0.0/16 → 10.0.${s}.0/24`},
+   {act:"DENY",proto:"ip",src:["any",0],dst:["any",0],t:"DENY ip any → any"}];
+  return {a,s,q,svc,R}}
+function fwMatch(R,f){for(let i=0;i<R.length;i++){const r=R[i];if(r.proto==="tcp"&&f.proto!=="tcp")continue;if(r.port&&r.port!==f.port)continue;
+  if(fwIn(f.src,r.src)&&fwIn(f.dst,r.dst))return i}return -1}
+function fwLabel(R,i){return i<0?"Denied by the implicit deny":`${R[i].act==="PERMIT"?"Permitted":"Denied"} by rule ${i+1}`}
+function fwFlowSet(inst){const F=fwSet(),R=F.R,o=rr(31,60),srv=`10.0.${F.s}.${rr(10,200)}`,P=F.svc[1];
+  const flows=[{src:`10.0.${F.a}.${F.q}`,dst:srv,proto:"tcp",port:P},{src:`10.0.${F.a}.${F.q}`,dst:srv,proto:"tcp",port:443},{src:`10.0.${F.a}.${rr(10,80)}`,dst:srv,proto:"tcp",port:P},
+    {src:`10.0.${o}.${rr(10,200)}`,dst:srv,proto:"tcp",port:P},{src:`10.0.${o}.${rr(10,200)}`,dst:srv,proto:"tcp",port:443},{src:`10.0.${F.a}.${rr(10,80)}`,dst:srv,proto:"tcp",port:443},
+    {src:"203.0.113.50",dst:srv,proto:"tcp",port:443},{src:`10.0.${o}.${rr(10,200)}`,dst:"8.8.8.8",proto:"udp",port:53},{src:`10.0.${o}.${rr(10,200)}`,dst:srv,proto:"udp",port:161}];
+  const why=f=>{const i=fwMatch(R,f),r=R[i],skip=[];for(let k=0;k<i;k++){const x=R[k];skip.push(!fwIn(f.src,x.src)?`rule ${k+1} is for another source`:!fwIn(f.dst,x.dst)?`rule ${k+1} is for another destination`:x.proto==="tcp"&&f.proto!=="tcp"?`rule ${k+1} is only for TCP`:`rule ${k+1} is only for port ${x.port}`)}
+    return `${skip.length?cap(skip.join(", "))+". ":""}Rule ${i+1} fits, and it says ${r.act.toLowerCase()}.`};
+  return {inst,kind:"match",xname:"Access list",exhibit:R.map((r,i)=>`${i+1}  ${r.t}`).join("\n"),
+    rows:sample(flows,6).map(f=>({l:`<code>${f.src} → ${f.dst} ${f.proto.toUpperCase()} ${f.port}</code>`,a:fwLabel(R,fwMatch(R,f)),w:why(f)})),choices:R.map((r,i)=>fwLabel(R,i))}}
 const boardAsk=d=>`<div class="prompt sm">${d.inst}</div>${d.exhibit?logHtml(d.exhibit,d.xname||"Exhibit"):""}`;
 /* ---------- the board: x is {data, ans, act, done}; set and open are the names of the functions a tap calls ---------- */
 function boardHtml(x,set,open){const d=x.data,k=d.kind||"match";
@@ -6389,7 +6409,7 @@ const oneEach=d=>new Set(d.rows.map(r=>r.a)).size===d.rows.length;
 function rowHtml(x,i,set,open){const d=x.data,r=d.rows[i],v=x.ans[i]||"",on=x.act===i&&!x.done,no=d.kind==="place"?`<b class="bd-n">${i+1}</b>`:"";
   const say=t=>d.mono?`<code>${esc(t)}</code>`:esc(t);
   if(x.done){const g=v===r.a;return `<div class="bd-r done ${g?"ok":"bad"}"><div class="bd-l">${ic(g?"check":"x")}${no}<span>${r.l}</span></div><div class="bd-a"><b>${say(r.a)}</b>${g?"":v?`<s>${say(v)}</s>`:"<em>left empty</em>"}</div>${r.w?`<p class="bd-w">${r.w}</p>`:""}</div>`}
-  if(d.kind==="bins")return `<div class="bd-r"><div class="bd-l"><span>${r.l}</span></div><div class="seg" role="group" aria-label="${esc(plain(r.l))}">${d.choices.map((c,k)=>`<button aria-pressed="${c===v}" onclick="${set}(${i},${k},1)">${esc(c)}</button>`).join("")}</div></div>`;
+  if(d.kind==="bins")return `<div class="bd-r"><div class="bd-l"><span>${r.l}</span></div><div class="seg${d.choices.length===4&&Math.max(...d.choices.map(c=>c.length))>10?" four":""}" role="group" aria-label="${esc(plain(r.l))}">${d.choices.map((c,k)=>`<button aria-pressed="${c===v}" onclick="${set}(${i},${k},1)">${esc(c)}</button>`).join("")}</div></div>`;
   return `<div class="bd-r ${on?"on":""}"><button class="bd-h" id="bd${i}" aria-expanded="${on}" onclick="${open}(${i})"><span class="bd-l">${no}<span>${r.l}</span></span><span class="bd-v ${v?"":"none"}">${v?esc(v):"Choose"}</span></button>
    ${on?`<div class="bd-c">${d.choices.map((c,k)=>{const used=x.ans.indexOf(c),once=oneEach(d);return `<button class="${c===v?"on":""}${used>=0&&used!==i&&once?" used":""}" onclick="${set}(${i},${k},1)">${esc(c)}</button>`}).join("")}${v?`<button class="clr" onclick="${set}(${i},'')">Clear</button>`:""}</div>`:""}</div>`}
 /* order: tap the steps in the order they happen; tap one again to take it out */

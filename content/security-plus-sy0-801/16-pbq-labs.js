@@ -76,13 +76,4 @@ EXAM.labs.push(
  solution:VOL.map((v,i)=>["v"+(i+1),v]),
  wrap:"Order of volatility: registers and cache, RAM, swap/page and temp files, disk, remote logs and monitoring data, then archives and backups. Pulling the plug first loses memory-resident malware, keys and network connections. Hash everything and record chain of custody as you go."}
 );
-
-EXAM.sims.push(
- {id:"irphase",obj:"4.7",title:"Incident Response Phases",inst:"Match each action to the incident response phase it belongs to.",pairs:[
-  ["Run a tabletop exercise on a ransomware scenario","Preparation"],["Triage a SIEM alert and confirm it's a real incident","Identification"],["Image the disk and record chain of custody","Investigation"],["EDR isolates the infected laptop from the network","Containment"],["Remove persistence and restore from clean backups","Eradication/recovery"],["Report the breach to the regulator within the legal deadline","Notification/external reporting"],["Hold a root cause analysis and update the playbook","Post-incident"]],n:6},
- {id:"secproto",obj:"3.2",title:"Secure Replacements",inst:"Pick the secure replacement for each insecure protocol or practice.",pairs:[
-  ["Telnet for remote administration","SSH"],["FTP for file transfers","SFTP"],["HTTP for the customer portal","HTTPS"],["SNMPv2c with community strings","SNMPv3"],["LDAP queries in cleartext","LDAPS"],["POP3 for mail retrieval","POP3S"],["Syslog over UDP 514","Syslog over TLS (TCP 6514)"]],n:6},
- {id:"datasrc",obj:"4.8",title:"Pick the Data Source",inst:"Choose the data source that BEST answers each investigation question.",pairs:[
-  ["Who entered the server room at 2 AM?","Badge access logs and surveillance footage"],["How much data left the network, and to where?","NetFlow/IPFIX records"],["What exactly was inside the transfer?","Packet capture"],["What malware was running only in memory?","Memory dump"],["Which accounts had failed sign-ins?","Authentication logs"],["Was this host vulnerable last month?","Vulnerability scan history"],["Who changed the firewall rule?","Audit logs"]],n:6}
-);
 }

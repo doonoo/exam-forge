@@ -5,7 +5,7 @@
    Keep the ids: best scores are saved by id.
    ===================================================================== */
 (function(){
-const c=t=>`<code>${t}</code>`,KNOW="Something you know",HAVE="Something you have",ARE="Something you are";
+const c=t=>`<code>${t}</code>`,KNOW="Know",HAVE="Have",ARE="Are";
 EXAM.sims=[
 
 /* ---------- 1.0 Operating systems ---------- */
@@ -168,7 +168,7 @@ EXAM.sims=[
  ["A filter that stops card numbers in outgoing mail","Logical","Data loss prevention."],
  ["Every request is checked, even from the office","Logical","Zero trust."]]},
 
-{id:"factors",obj:"2.1",title:"Know, Have or Are?",n:7,desc:"Sort 7 ways to sign in by their factor.",inst:"Sort each one by its authentication factor.",
+{id:"factors",obj:"2.1",title:"Know, Have or Are?",n:7,desc:"Sort 7 ways to sign in by their factor.",inst:"Is it something you know, something you have or something you are?",
  note:"MFA needs two different factors. A password and a PIN are both things you know, so together they're still one factor.",pairs:[
  ["A password",KNOW,"It can be guessed, stolen or told to somebody."],
  ["The PIN of a bank card",KNOW,"The card is one factor, the PIN the other."],

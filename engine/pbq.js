@@ -30,6 +30,26 @@ function simIpKinds(inst){const o=()=>rr(1,254),x=()=>rr(0,255),near=pick([[172,
    [`169.254.${rr(1,254)}.${o()}`,"APIPA","The host gave itself this address because no DHCP server answered."],[pick(["127.0.0.1",`127.${x()}.${x()}.${o()}`]),"Loopback","Everything that starts with 127 means \"this computer\"."],
    [`${near[0]}.${near[1]}.${x()}.${o()}`,"Public",near[2]],[`${rr(20,99)}.${x()}.${x()}.${o()}`,"Public","It is in none of the reserved blocks, so it can be used on the internet."]];
   return {inst,kind:"bins",rows:shuffle(all).map(([l,a,w])=>({l:`<code>${l}</code>`,a,w})),choices:["Public","Private","APIPA","Loopback"]}}
+/* an access list with its policy, new for every set, and six connections to follow through it (Network+ and Security+) */
+function fwIn(ip,[net,p]){if(net==="any")return true;const m=maskOf(p);return ((ip2i(ip.split(".").map(Number))&m)>>>0)===((ip2i(net.split(".").map(Number))&m)>>>0)}
+function fwSet(){const a=rr(2,9),s=rr(10,30),q=rr(90,99),svc=pick([["SSH",22],["RDP",3389]]);
+  const R=[{act:"DENY",proto:"ip",src:[`10.0.${a}.${q}`,32],dst:["any",0],t:`DENY ip host 10.0.${a}.${q} → any`},
+   {act:"PERMIT",proto:"tcp",src:[`10.0.${a}.0`,24],dst:[`10.0.${s}.0`,24],port:svc[1],t:`PERMIT tcp 10.0.${a}.0/24 → 10.0.${s}.0/24 eq ${svc[1]}`},
+   {act:"DENY",proto:"tcp",src:["10.0.0.0",16],dst:[`10.0.${s}.0`,24],port:svc[1],t:`DENY tcp 10.0.0.0/16 → 10.0.${s}.0/24 eq ${svc[1]}`},
+   {act:"PERMIT",proto:"ip",src:["10.0.0.0",16],dst:[`10.0.${s}.0`,24],t:`PERMIT ip 10.0.0.0/16 → 10.0.${s}.0/24`},
+   {act:"DENY",proto:"ip",src:["any",0],dst:["any",0],t:"DENY ip any → any"}];
+  return {a,s,q,svc,R}}
+function fwMatch(R,f){for(let i=0;i<R.length;i++){const r=R[i];if(r.proto==="tcp"&&f.proto!=="tcp")continue;if(r.port&&r.port!==f.port)continue;
+  if(fwIn(f.src,r.src)&&fwIn(f.dst,r.dst))return i}return -1}
+function fwLabel(R,i){return i<0?"Denied by the implicit deny":`${R[i].act==="PERMIT"?"Permitted":"Denied"} by rule ${i+1}`}
+function fwFlowSet(inst){const F=fwSet(),R=F.R,o=rr(31,60),srv=`10.0.${F.s}.${rr(10,200)}`,P=F.svc[1];
+  const flows=[{src:`10.0.${F.a}.${F.q}`,dst:srv,proto:"tcp",port:P},{src:`10.0.${F.a}.${F.q}`,dst:srv,proto:"tcp",port:443},{src:`10.0.${F.a}.${rr(10,80)}`,dst:srv,proto:"tcp",port:P},
+    {src:`10.0.${o}.${rr(10,200)}`,dst:srv,proto:"tcp",port:P},{src:`10.0.${o}.${rr(10,200)}`,dst:srv,proto:"tcp",port:443},{src:`10.0.${F.a}.${rr(10,80)}`,dst:srv,proto:"tcp",port:443},
+    {src:"203.0.113.50",dst:srv,proto:"tcp",port:443},{src:`10.0.${o}.${rr(10,200)}`,dst:"8.8.8.8",proto:"udp",port:53},{src:`10.0.${o}.${rr(10,200)}`,dst:srv,proto:"udp",port:161}];
+  const why=f=>{const i=fwMatch(R,f),r=R[i],skip=[];for(let k=0;k<i;k++){const x=R[k];skip.push(!fwIn(f.src,x.src)?`rule ${k+1} is for another source`:!fwIn(f.dst,x.dst)?`rule ${k+1} is for another destination`:x.proto==="tcp"&&f.proto!=="tcp"?`rule ${k+1} is only for TCP`:`rule ${k+1} is only for port ${x.port}`)}
+    return `${skip.length?cap(skip.join(", "))+". ":""}Rule ${i+1} fits, and it says ${r.act.toLowerCase()}.`};
+  return {inst,kind:"match",xname:"Access list",exhibit:R.map((r,i)=>`${i+1}  ${r.t}`).join("\n"),
+    rows:sample(flows,6).map(f=>({l:`<code>${f.src} → ${f.dst} ${f.proto.toUpperCase()} ${f.port}</code>`,a:fwLabel(R,fwMatch(R,f)),w:why(f)})),choices:R.map((r,i)=>fwLabel(R,i))}}
 const boardAsk=d=>`<div class="prompt sm">${d.inst}</div>${d.exhibit?logHtml(d.exhibit,d.xname||"Exhibit"):""}`;
 /* ---------- the board: x is {data, ans, act, done}; set and open are the names of the functions a tap calls ---------- */
 function boardHtml(x,set,open){const d=x.data,k=d.kind||"match";
@@ -39,7 +59,7 @@ const oneEach=d=>new Set(d.rows.map(r=>r.a)).size===d.rows.length;
 function rowHtml(x,i,set,open){const d=x.data,r=d.rows[i],v=x.ans[i]||"",on=x.act===i&&!x.done,no=d.kind==="place"?`<b class="bd-n">${i+1}</b>`:"";
   const say=t=>d.mono?`<code>${esc(t)}</code>`:esc(t);
   if(x.done){const g=v===r.a;return `<div class="bd-r done ${g?"ok":"bad"}"><div class="bd-l">${ic(g?"check":"x")}${no}<span>${r.l}</span></div><div class="bd-a"><b>${say(r.a)}</b>${g?"":v?`<s>${say(v)}</s>`:"<em>left empty</em>"}</div>${r.w?`<p class="bd-w">${r.w}</p>`:""}</div>`}
-  if(d.kind==="bins")return `<div class="bd-r"><div class="bd-l"><span>${r.l}</span></div><div class="seg" role="group" aria-label="${esc(plain(r.l))}">${d.choices.map((c,k)=>`<button aria-pressed="${c===v}" onclick="${set}(${i},${k},1)">${esc(c)}</button>`).join("")}</div></div>`;
+  if(d.kind==="bins")return `<div class="bd-r"><div class="bd-l"><span>${r.l}</span></div><div class="seg${d.choices.length===4&&Math.max(...d.choices.map(c=>c.length))>10?" four":""}" role="group" aria-label="${esc(plain(r.l))}">${d.choices.map((c,k)=>`<button aria-pressed="${c===v}" onclick="${set}(${i},${k},1)">${esc(c)}</button>`).join("")}</div></div>`;
   return `<div class="bd-r ${on?"on":""}"><button class="bd-h" id="bd${i}" aria-expanded="${on}" onclick="${open}(${i})"><span class="bd-l">${no}<span>${r.l}</span></span><span class="bd-v ${v?"":"none"}">${v?esc(v):"Choose"}</span></button>
    ${on?`<div class="bd-c">${d.choices.map((c,k)=>{const used=x.ans.indexOf(c),once=oneEach(d);return `<button class="${c===v?"on":""}${used>=0&&used!==i&&once?" used":""}" onclick="${set}(${i},${k},1)">${esc(c)}</button>`}).join("")}${v?`<button class="clr" onclick="${set}(${i},'')">Clear</button>`:""}</div>`:""}</div>`}
 /* order: tap the steps in the order they happen; tap one again to take it out */

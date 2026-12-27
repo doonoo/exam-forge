@@ -467,14 +467,7 @@ EXAM.sims=[
  ["The rule says ip and the packet is TCP","The protocol fits","ip covers TCP, UDP and ICMP."],
  ["The rule has no port","Every port fits","Without \"eq\" the port doesn't matter."],
  ["No rule fits","Denied","Every access list ends with an implicit deny."]],
- build(){const F=fwSet(),R=F.R,o=rr(31,60),srv=`10.0.${F.s}.${rr(10,200)}`,P=F.svc[1];
-   const flows=[{src:`10.0.${F.a}.${F.q}`,dst:srv,proto:"tcp",port:P},{src:`10.0.${F.a}.${F.q}`,dst:srv,proto:"tcp",port:443},{src:`10.0.${F.a}.${rr(10,80)}`,dst:srv,proto:"tcp",port:P},
-    {src:`10.0.${o}.${rr(10,200)}`,dst:srv,proto:"tcp",port:P},{src:`10.0.${o}.${rr(10,200)}`,dst:srv,proto:"tcp",port:443},{src:`10.0.${F.a}.${rr(10,80)}`,dst:srv,proto:"tcp",port:443},
-    {src:"203.0.113.50",dst:srv,proto:"tcp",port:443},{src:`10.0.${o}.${rr(10,200)}`,dst:"8.8.8.8",proto:"udp",port:53},{src:`10.0.${o}.${rr(10,200)}`,dst:srv,proto:"udp",port:161}];
-   const why=f=>{const i=fwMatch(R,f),r=R[i],skip=[];for(let k=0;k<i;k++){const x=R[k];skip.push(!fwIn(f.src,x.src)?`rule ${k+1} is for another source`:!fwIn(f.dst,x.dst)?`rule ${k+1} is for another destination`:x.proto==="tcp"&&f.proto!=="tcp"?`rule ${k+1} is only for TCP`:`rule ${k+1} is only for port ${x.port}`)}
-    return `${skip.length?cap(skip.join(", "))+". ":""}Rule ${i+1} fits, and it says ${r.act.toLowerCase()}.`};
-   return {inst:`This access list protects the server subnet. The first match wins. For each connection, pick the result and the rule that decides it.`,xname:"Access list",exhibit:R.map((r,i)=>`${i+1}  ${r.t}`).join("\n"),
-    rows:sample(flows,6).map(f=>({l:c(`${f.src} → ${f.dst} ${f.proto.toUpperCase()} ${f.port}`),a:fwLabel(R,fwMatch(R,f)),w:why(f)})),choices:R.map((r,i)=>fwLabel(R,i))}}},
+ build(){return fwFlowSet("This access list protects the server subnet. The first match wins. For each connection, pick the result and the rule that decides it.")}},
 
 /* ---------- 5.0 Network troubleshooting ---------- */
 {id:"tsteps",obj:"5.1",title:"Troubleshooting Steps in Order",desc:"Put CompTIA's 7 troubleshooting steps in order.",inst:"Put the CompTIA troubleshooting steps in order.",
@@ -557,15 +550,3 @@ EXAM.sims=[
  [c("show interfaces trunk: Gi0/24, VLANs allowed 1,10,20")+" while VLAN 30 users are cut off","A VLAN is missing on the trunk","Only the VLANs on the list get across. Add 30, and don't overwrite the rest."]]}
 ];
 })();
-/* ----- An access list with its policy, new for every set: used by the two firewall boards ----- */
-function fwIn(ip,[net,p]){if(net==="any")return true;const m=maskOf(p);return ((ip2i(ip.split(".").map(Number))&m)>>>0)===((ip2i(net.split(".").map(Number))&m)>>>0)}
-function fwSet(){const a=rr(2,9),s=rr(10,30),q=rr(90,99),svc=pick([["SSH",22],["RDP",3389]]);
-  const R=[{act:"DENY",proto:"ip",src:[`10.0.${a}.${q}`,32],dst:["any",0],t:`DENY ip host 10.0.${a}.${q} → any`},
-   {act:"PERMIT",proto:"tcp",src:[`10.0.${a}.0`,24],dst:[`10.0.${s}.0`,24],port:svc[1],t:`PERMIT tcp 10.0.${a}.0/24 → 10.0.${s}.0/24 eq ${svc[1]}`},
-   {act:"DENY",proto:"tcp",src:["10.0.0.0",16],dst:[`10.0.${s}.0`,24],port:svc[1],t:`DENY tcp 10.0.0.0/16 → 10.0.${s}.0/24 eq ${svc[1]}`},
-   {act:"PERMIT",proto:"ip",src:["10.0.0.0",16],dst:[`10.0.${s}.0`,24],t:`PERMIT ip 10.0.0.0/16 → 10.0.${s}.0/24`},
-   {act:"DENY",proto:"ip",src:["any",0],dst:["any",0],t:"DENY ip any → any"}];
-  return {a,s,q,svc,R}}
-function fwMatch(R,f){for(let i=0;i<R.length;i++){const r=R[i];if(r.proto==="tcp"&&f.proto!=="tcp")continue;if(r.port&&r.port!==f.port)continue;
-  if(fwIn(f.src,r.src)&&fwIn(f.dst,r.dst))return i}return -1}
-function fwLabel(R,i){return i<0?"Denied by the implicit deny":`${R[i].act==="PERMIT"?"Permitted":"Denied"} by rule ${i+1}`}
