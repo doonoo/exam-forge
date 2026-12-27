@@ -315,7 +315,7 @@ button.db:hover .db-n{text-decoration:underline;text-underline-offset:3px}
 .bd-a{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:4px;font-size:16px}.bd-a b{color:var(--green)}.bd-a s{color:var(--red);font-size:14.5px}.bd-a em{color:var(--muted);font-size:14.5px;font-style:normal}.bd-a code{padding:0;background:none}
 .bd-r.bad{color:inherit}.bd-r.done .i{align-self:center;width:18px;height:18px;stroke-width:2.6}.bd-r.ok .i{color:var(--green)}.bd-r.bad .i{color:var(--red)}
 .bd-w{margin-top:5px;color:color-mix(in srgb,var(--text) 80%,var(--muted));font-size:15px;line-height:1.5}
-.bd.bins{gap:14px}
+.bd.bins:has(.seg){gap:16px}.bins>.bd-r:not(.done){overflow:visible;border:0;border-radius:0;background:none}.bins>.bd-r:not(.done)>.bd-l{margin-bottom:7px}
 .od{display:flex;align-items:center;gap:13px;width:100%;min-height:54px;padding:10px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--panel);line-height:1.4}.od:hover{border-color:var(--accent2)}
 .od-n{flex:none;display:grid;place-items:center;width:32px;height:32px;border:2px dashed var(--line);border-radius:8px;font-weight:700}.od.on{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}.od.on .od-n{border:0;background:var(--accent);color:var(--on)}
 .prompt ul{margin:6px 0;padding-left:20px}.prompt+.pm{margin-top:14px}

@@ -69,7 +69,7 @@ code{padding:1px 5px;border-radius:5px;background:var(--panel2)}
 :where(#app>h2,#app>.h2r,.half>h2,.half>.h2r){margin-top:30px}
 :where(#app>h2+*,#app>.h2r+*,.half>h2+*,.half>.h2r+*){margin-top:10px}
 :where(.half>*+*,#lbody>*+*){margin-top:14px}
-:where(#lbody>.h2r,#rlist>h2){margin-top:30px}:where(#lbody>.h2r+*,#rlist>h2+*){margin-top:10px}
+:where(#lbody>.h2r,#rlist>h2,#slbody>h2){margin-top:30px}:where(#lbody>.h2r+*,#rlist>h2+*,#slbody>h2+*){margin-top:10px}
 .foot{margin-top:44px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px;line-height:1.6}
 .foot span{display:block;margin-top:4px}
 .focus .foot{display:none}
@@ -133,7 +133,7 @@ html.light .btn.danger:not(.ghost){color:#fff}
 .seg [aria-pressed=true]{background:var(--bg);color:var(--text);font-weight:600;box-shadow:inset 0 -2px 0 var(--accent)}
 .chips{display:flex;flex-wrap:wrap;gap:7px}
 .chips.slide{flex-wrap:nowrap;margin-inline:calc(var(--side)*-1);padding:2px var(--side);overflow-x:auto;scrollbar-width:none}
-.chips.slide+.seg{margin-top:10px}
+.chips.slide+.seg{margin-top:10px}#slchips{margin-top:18px}
 .chipt{flex:none;max-width:100%;min-height:38px;padding:7px 12px;border:1.5px solid var(--line);border-radius:9px;color:var(--text);font-size:14.5px;line-height:1.3}
 .chipt:hover{border-color:var(--accent2)}.chipt.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,transparent);font-weight:500}
 .chipt.own{border-style:dashed}
@@ -328,23 +328,26 @@ button.db:hover .db-n{text-decoration:underline;text-underline-offset:3px}
 .bd{display:grid;gap:9px}
 .bd-r{border:1.5px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}.bd-r.on{border-color:var(--accent)}.bd-r.ok{border-color:color-mix(in srgb,var(--green) 60%,var(--line))}.bd-r.bad{border-color:color-mix(in srgb,var(--red) 60%,var(--line))}
 .bd-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 14px;width:100%;min-height:52px;padding:11px 14px}
-.bd-l{flex:1 1 220px;min-width:0;display:flex;align-items:baseline;gap:8px;line-height:1.4}.bd-l small{color:var(--muted)}
+.bd-l{flex:1 1 220px;min-width:0;display:flex;align-items:baseline;gap:8px;line-height:1.4}.bd-l small{color:var(--muted)}.bd-n{flex:none;color:var(--muted)}
 .bd-v{padding:4px 11px;border-radius:7px;background:color-mix(in srgb,var(--accent) 15%,transparent);font-weight:600;font-size:15px;line-height:1.35}.bd-v.none{background:none;border:1.5px dashed var(--line);color:var(--muted);font-weight:400}
 .bd-c{display:flex;flex-wrap:wrap;gap:7px;padding:3px 14px 14px}
 .bd-c button{min-height:40px;padding:7px 13px;border:1.5px solid var(--line);border-radius:9px;background:var(--panel2);line-height:1.3}.bd-c button:hover{border-color:var(--accent2)}
 .bd-c .on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,var(--panel2));font-weight:600}.bd-c .used{color:var(--muted);background:transparent}.bd-c .clr{border-style:dashed;color:var(--muted)}
 .bd-r.done{padding:12px 14px}.bd-r.done .bd-l{color:var(--muted);font-size:15px}
-.bd-a{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:4px;font-size:16px}.bd-a .i{width:19px;height:19px;stroke-width:2.4}.ok>.bd-a .i{color:var(--green)}.bad>.bd-a .i{color:var(--red)}.bd-a s{color:var(--muted);font-size:14.5px}
+.bd-a{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:4px;font-size:16px}.bd-a b{color:var(--green)}.bd-a s{color:var(--red);font-size:14.5px}.bd-a em{color:var(--muted);font-size:14.5px;font-style:normal}.bd-a code{padding:0;background:none}
+.bd-r.bad{color:inherit}.bd-r.done .i{align-self:center;width:18px;height:18px;stroke-width:2.6}.bd-r.ok .i{color:var(--green)}.bd-r.bad .i{color:var(--red)}
 .bd-w{margin-top:5px;color:color-mix(in srgb,var(--text) 80%,var(--muted));font-size:15px;line-height:1.5}
-.bd.bins{gap:14px}
+.bd.bins:has(.seg){gap:16px}.bins>.bd-r:not(.done){overflow:visible;border:0;border-radius:0;background:none}.bins>.bd-r:not(.done)>.bd-l{margin-bottom:7px}
 .od{display:flex;align-items:center;gap:13px;width:100%;min-height:54px;padding:10px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--panel);line-height:1.4}.od:hover{border-color:var(--accent2)}
 .od-n{flex:none;display:grid;place-items:center;width:32px;height:32px;border:2px dashed var(--line);border-radius:8px;font-weight:700}.od.on{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}.od.on .od-n{border:0;background:var(--accent);color:var(--on)}
-.pm{position:relative;border:1px solid var(--line);border-radius:12px;background:var(--panel)}.pm svg{position:absolute;inset:0;width:100%;height:100%}.pm path{stroke:var(--muted);stroke-width:2;fill:none;opacity:.6}
+.prompt ul{margin:6px 0;padding-left:20px}.prompt+.pm{margin-top:14px}
+.pm{position:relative;width:100%;max-width:540px;margin:0 auto 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}.pm svg{position:absolute;inset:0;width:100%;height:100%}.pm rect{fill:color-mix(in srgb,var(--muted) 9%,transparent);stroke:color-mix(in srgb,var(--muted) 62%,transparent);stroke-width:1.5;vector-effect:non-scaling-stroke}.pm path{stroke:var(--muted);stroke-width:2.5;fill:none;opacity:.6;vector-effect:non-scaling-stroke}
 .pm-n,.pm-s{position:absolute;transform:translate(-50%,-50%);text-align:center;font-size:13px;line-height:1.2}
-.pm-n{max-width:24%;padding:4px 7px;border-radius:6px;background:var(--panel);color:var(--muted)}
-.pm-s{display:grid;place-items:center;gap:2px;min-width:52px;max-width:31%;min-height:42px;padding:4px 8px;border:2px dashed var(--accent2);border-radius:9px;background:var(--panel2);font-weight:600}.pm-s b{font-size:12px;color:var(--muted)}
+.pm-n{white-space:nowrap;padding:4px 7px;border-radius:6px;background:var(--panel);color:var(--muted)}
+.pm-s{display:grid;place-items:center;gap:2px;min-width:42px;max-width:31%;min-height:38px;padding:4px 8px;border:2px dashed var(--accent2);border-radius:9px;background:var(--panel2);font-weight:600}.pm-s b{font-size:12px;color:var(--muted)}
 .pm-s.on{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}.pm-s.set{border-style:solid;border-color:var(--accent)}.pm-s.ok{border-style:solid;border-color:var(--green)}.pm-s.bad{border-style:solid;border-color:var(--red)}
 .tbl,.swscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+dl.tbl{display:grid;gap:0;margin:0}dl.tbl>div{display:grid;gap:2px 22px;padding:11px 0;border-top:1px solid var(--line)}dl.tbl dt{color:color-mix(in srgb,var(--text) 72%,var(--muted));font-size:15px;line-height:1.45}dl.tbl dd{margin:0}dl.tbl dd span{display:block;color:var(--muted);font-size:14.5px;line-height:1.45}
 .note-b{padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 
 /* ---------- bosses ---------- */
@@ -446,6 +449,7 @@ mark{padding:0 2px;border-radius:3px;background:color-mix(in srgb,var(--amber) 4
 table.cheat,.lesson table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.45}
 :is(.cheat,.lesson table) :is(th,td){padding:8px 11px;border:1px solid var(--line);text-align:left;vertical-align:top}:is(.cheat,.lesson table) th{background:var(--panel2);font-size:14px}
 :is(.cheat,.lesson table) :is(td,th) .mono,td.mono{font-size:13.5px}
+@media (max-width:559px){table.cheat,.lesson table{font-size:14.5px}:is(.cheat,.lesson table) :is(th,td){padding:7px 8px}:is(.cheat,.lesson table) :is(td,th) .mono,td.mono{font-size:13px}}
 .lesson:has(table),.part .lesson{overflow-x:auto}
 .lesson pre,pre.cmds,pre{padding:12px 14px;border-radius:10px;background:var(--term);color:#e7ecf5;font:400 13.5px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
 
@@ -560,6 +564,7 @@ figure{margin:0}
 @media (min-width:560px){.tiles,.thm{grid-template-columns:repeat(4,1fr)}.tile{grid-template-columns:1fr;gap:3px}.tile .i{grid-row:auto;margin-bottom:5px}
  .ib.wide{display:inline-grid}.actbar .hint{font-size:15px}.meth span{display:block}
  .modal{align-items:center;padding:20px}.sheet{max-width:520px;max-height:88dvh;border-radius:16px;box-shadow:0 24px 70px rgba(0,0,0,.5)}.sheet.wide{max-width:660px}.sheet-f .btn{flex:0 1 auto;min-width:112px}
+ dl.tbl>div{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}
  .vl{grid-template-columns:minmax(0,1.5fr) 116px minmax(0,1.2fr);align-items:center}.vl>:nth-child(n+4){grid-column:1/-1}}
 @media (min-width:760px){:root{--side:24px;--bar:0px}
  h1{font-size:33px}h2{font-size:21px}.prompt{font-size:22px}.prompt.sm{font-size:18.5px}
@@ -5475,7 +5480,7 @@ function genPort(){const p=pick(EXAM.ports),I=EXAM.portInfo||{},rev=Math.random(
       why:others.map(o=>EXAM.portInfo?`${o[2]} uses ${o[1]?o[1]+" ":""}${o[0]}, not this port. ${what(o)}`:`${o[2]} uses port ${o[0]}.`),gen:true})}
 function genAcr(pool=EXAM.acr){const a=pick(pool),others=sample(EXAM.acr.filter(x=>x!==a),3);
   return mk({key:"ac"+a[0],obj:a[2]||EXAM.portObj,prompt:`On the exam, what does the acronym <b>${esc(a[0])}</b> stand for?`,c:a[1],w:others.map(o=>o[1]),ex:`${a[0]} = ${a[1]}.${a[3]?" "+a[3]:""}`,why:others.map(o=>`That's ${o[0]}.${o[3]?" "+portFirst(o[3]):""}`),gen:true})}
-function genTool(pool=EXAM.tools){const T=EXAM.tools,t=pick(pool),rev=Math.random()<.5,others=sample(T.filter(x=>x!==t&&x[1]!==t[1]&&x[0]!==t[0]),3),ex=`${t[0]}: ${t[1]}. ${t[3]||""}`;
+function genTool(pool=EXAM.tools){const T=EXAM.tools,t=pick(pool),rev=Math.random()<.5,others=sample(T.filter(x=>x!==t&&x[1]!==t[1]&&x[0]!==t[0]&&!kin(x[0],t[0])),3),ex=`${t[0]}: ${t[1]}. ${t[3]||""}`;
   return rev?mk({key:"tl"+t[0],obj:t[2],prompt:`A technician needs to <b>${t[1]}</b>. Which tool or command should be used?`,c:t[0],w:others.map(o=>o[0]),ex,why:others.map(o=>`${o[0]} is used to ${o[1]}.`),gen:true})
    :mk({key:"tn"+t[0],obj:t[2],prompt:`What is <b>${esc(t[0])}</b> used for?`,c:cap(t[1]),w:others.map(o=>cap(o[1])),ex,why:others.map(o=>`That's ${o[0]}.${o[3]?" "+portFirst(o[3]):""}`),gen:true})}
 /* OSI layers (EXAM.osi) and address classes (EXAM.ipclass) */
@@ -6019,33 +6024,48 @@ function reviewRow(q,open){if(q.pbq)return pbqReview(q,open);const none=!(q.pick
    2. Sim Lab: practice them one at a time, with the reason for every row.
    3. TASK: how boards, labs and tickets behave inside a mock exam.
 
-   Sim: {id, title, desc, obj, inst, pairs:[[row, answer, why?]], n?, kind?, note?, build?}
-     kind "match" (default) · "bins" few answers, many rows · "order" rows are positions 1, 2, 3…
-          "place" rows are slots of a diagram: map:{w,h,links:[[x1,y1,x2,y2]],nodes:[[x,y,label]],slots:{row:[x,y]}}
-   A set in play is {inst, rows:[{l,a,w}], choices, kind, map}; ans[i] holds what the player put in row i.
+   Sim: {id, title, desc, obj, inst, pairs:[[row, answer, why]], n?, kind?, more?, note?, build?}
+     kind "match" (default) · "bins" few answers, many rows
+          "order" is written as steps:[[step, why, label?]] in the right order; the rows are the positions
+          "place" rows are slots of a diagram: map:{w,h,links:[[x1,y1,x2,y2]],boxes:[[x,y,w,h,radius]],nodes:[[x,y,html]],slots:{row:[x,y]}}
+     more: wrong answers that belong to no row. build() makes a fresh set and may leave pairs as examples for the study table.
+   A set in play is {inst, rows:[{l,a,w}], choices, kind, map, exhibit?, xname?, mono?}; ans[i] holds what the player put in row i.
    ===================================================================== */
+EXAM.sims.forEach(s=>{if(s.steps){s.kind="order";s.n=s.steps.length;s.pairs=s.steps.map(([t,w,l],i)=>[l||"Step "+(i+1),t,w])}});
 function simKind(s,choices){if(s.kind)return s.kind;return choices.length<=4&&s.pairs.length>choices.length&&choices.every(c=>c.length<=22)?"bins":"match"}
 function simBuild(s){
   const d=s.build?s.build():null,why=Object.fromEntries((s.pairs||[]).map(p=>[p[0]+"|"+p[1],p[2]]));
   if(d){d.rows.forEach(r=>{if(!r.w)r.w=why[r.l+"|"+r.a]});d.kind=d.kind||s.kind||"match";return d}
-  const all=[...new Set(s.pairs.map(p=>p[1]))],kind=simKind(s,all),whole=kind==="order"||kind==="place";
+  const all=[...new Set(s.pairs.map(p=>p[1]).concat(s.more||[]))],kind=simKind(s,all),whole=kind==="order"||kind==="place";
   const rows=(whole?s.pairs:sample(s.pairs,Math.min(s.n||5,s.pairs.length))).map(([l,a,w])=>({l,a,w}));
-  return {inst:s.inst,rows,choices:kind==="bins"?all:shuffle(all),kind,map:s.map}}
+  return {inst:s.inst,rows,choices:kind==="bins"?all:kind==="match"?simChoices(all,rows):shuffle(all),kind,map:s.map}}
+/* a match board offers the right answers plus a few others. Short ones (port numbers) can all stay, long ones would fill a phone screen */
+function simChoices(all,rows){const need=[...new Set(rows.map(r=>r.a))],rest=all.filter(a=>!need.includes(a)),long=Math.max(...all.map(a=>a.length))>10;
+  return shuffle(need.concat(sample(rest,long?Math.max(3,8-need.length):20)))}
 
+/* seven fresh IPv4 addresses to sort: three private, APIPA, loopback, and two public ones, of which one looks private */
+function simIpKinds(inst){const o=()=>rr(1,254),x=()=>rr(0,255),near=pick([[172,pick([15,32,33,rr(34,99)]),"The private block runs from 172.16 to 172.31, so this one is outside."],[192,pick([167,169,186]),"Look at the second number: only 192.168 is private."],[pick([9,11]),x(),"Only addresses that start with 10 belong to 10.0.0.0/8."]]);
+  const all=[[`10.${x()}.${x()}.${o()}`,"Private","Everything that starts with 10 is private."],[`172.${rr(16,31)}.${x()}.${o()}`,"Private","The private block runs from 172.16 to 172.31."],[`192.168.${x()}.${o()}`,"Private","192.168.0.0/16 is private, the usual range of home routers."],
+   [`169.254.${rr(1,254)}.${o()}`,"APIPA","The host gave itself this address because no DHCP server answered."],[pick(["127.0.0.1",`127.${x()}.${x()}.${o()}`]),"Loopback","Everything that starts with 127 means \"this computer\"."],
+   [`${near[0]}.${near[1]}.${x()}.${o()}`,"Public",near[2]],[`${rr(20,99)}.${x()}.${x()}.${o()}`,"Public","It is in none of the reserved blocks, so it can be used on the internet."]];
+  return {inst,kind:"bins",rows:shuffle(all).map(([l,a,w])=>({l:`<code>${l}</code>`,a,w})),choices:["Public","Private","APIPA","Loopback"]}}
+const boardAsk=d=>`<div class="prompt sm">${d.inst}</div>${d.exhibit?logHtml(d.exhibit,d.xname||"Exhibit"):""}`;
 /* ---------- the board: x is {data, ans, act, done}; set and open are the names of the functions a tap calls ---------- */
 function boardHtml(x,set,open){const d=x.data,k=d.kind||"match";
   if(!x.done&&k==="order")return orderHtml(x,set);
   return `${k==="place"&&d.map?placeHtml(x,open):""}<div class="bd ${k}">${d.rows.map((r,i)=>rowHtml(x,i,set,open)).join("")}</div>`}
-function rowHtml(x,i,set,open){const d=x.data,r=d.rows[i],v=x.ans[i]||"",on=x.act===i&&!x.done;
-  if(x.done){const g=v===r.a;return `<div class="bd-r done ${g?"ok":"bad"}"><div class="bd-l">${ic(g?"check":"x")}<span>${r.l}</span></div><div class="bd-a">${g?`<b>${esc(v)}</b>`:`<b>${esc(r.a)}</b>${v?`<s>${esc(v)}</s>`:"<em>left empty</em>"}`}</div>${r.w?`<p class="bd-w">${r.w}</p>`:""}</div>`}
+const oneEach=d=>new Set(d.rows.map(r=>r.a)).size===d.rows.length;
+function rowHtml(x,i,set,open){const d=x.data,r=d.rows[i],v=x.ans[i]||"",on=x.act===i&&!x.done,no=d.kind==="place"?`<b class="bd-n">${i+1}</b>`:"";
+  const say=t=>d.mono?`<code>${esc(t)}</code>`:esc(t);
+  if(x.done){const g=v===r.a;return `<div class="bd-r done ${g?"ok":"bad"}"><div class="bd-l">${ic(g?"check":"x")}${no}<span>${r.l}</span></div><div class="bd-a"><b>${say(r.a)}</b>${g?"":v?`<s>${say(v)}</s>`:"<em>left empty</em>"}</div>${r.w?`<p class="bd-w">${r.w}</p>`:""}</div>`}
   if(d.kind==="bins")return `<div class="bd-r"><div class="bd-l"><span>${r.l}</span></div><div class="seg" role="group" aria-label="${esc(plain(r.l))}">${d.choices.map((c,k)=>`<button aria-pressed="${c===v}" onclick="${set}(${i},${k},1)">${esc(c)}</button>`).join("")}</div></div>`;
-  return `<div class="bd-r ${on?"on":""}"><button class="bd-h" id="bd${i}" aria-expanded="${on}" onclick="${open}(${i})"><span class="bd-l"><span>${r.l}</span></span><span class="bd-v ${v?"":"none"}">${v?esc(v):"Choose"}</span></button>
-   ${on?`<div class="bd-c">${d.choices.map((c,k)=>{const used=x.ans.indexOf(c);return `<button class="${c===v?"on":""}${used>=0&&used!==i&&d.rows.length>=d.choices.length?" used":""}" onclick="${set}(${i},${k},1)">${esc(c)}</button>`}).join("")}${v?`<button class="clr" onclick="${set}(${i},'')">Clear</button>`:""}</div>`:""}</div>`}
+  return `<div class="bd-r ${on?"on":""}"><button class="bd-h" id="bd${i}" aria-expanded="${on}" onclick="${open}(${i})"><span class="bd-l">${no}<span>${r.l}</span></span><span class="bd-v ${v?"":"none"}">${v?esc(v):"Choose"}</span></button>
+   ${on?`<div class="bd-c">${d.choices.map((c,k)=>{const used=x.ans.indexOf(c),once=oneEach(d);return `<button class="${c===v?"on":""}${used>=0&&used!==i&&once?" used":""}" onclick="${set}(${i},${k},1)">${esc(c)}</button>`}).join("")}${v?`<button class="clr" onclick="${set}(${i},'')">Clear</button>`:""}</div>`:""}</div>`}
 /* order: tap the steps in the order they happen; tap one again to take it out */
-function orderHtml(x,set){const d=x.data;return `<div class="bd order">${d.choices.map((c,k)=>{const at=x.ans.indexOf(c);return `<button class="od ${at>=0?"on":""}" aria-pressed="${at>=0}" onclick="${set}(null,${k},1)"><span class="od-n">${at>=0?at+1:""}</span><span>${esc(c)}</span></button>`}).join("")}</div>`}
+function orderHtml(x,set){const d=x.data;return `<div class="bd order">${d.choices.map((c,k)=>{const at=x.ans.indexOf(c);return `<button class="od ${at>=0?"on":""}" aria-pressed="${at>=0}" onclick="${set}(null,${k},1)"><span class="od-n">${at>=0?at+1:""}</span>${d.mono?`<code>${esc(c)}</code>`:`<span>${esc(c)}</span>`}</button>`}).join("")}</div>`}
 function placeHtml(x,open){const m=x.data.map,X=v=>(v/m.w*100).toFixed(2)+"%",Y=v=>(v/m.h*100).toFixed(2)+"%";
-  return `<div class="pm" style="aspect-ratio:${m.w}/${m.h}"><svg viewBox="0 0 ${m.w} ${m.h}" aria-hidden="true">${m.links.map(([a,b,c,d])=>`<path d="M${a} ${b}L${c} ${d}"/>`).join("")}</svg>
-   ${(m.nodes||[]).map(([a,b,t])=>`<span class="pm-n" style="left:${X(a)};top:${Y(b)}">${esc(t)}</span>`).join("")}
+  return `<div class="pm" style="aspect-ratio:${m.w}/${m.h}"><svg viewBox="0 0 ${m.w} ${m.h}" aria-hidden="true">${(m.boxes||[]).map(([x,y,w,h,r])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r||0}"/>`).join("")}${m.links.map(([a,b,c,d])=>`<path d="M${a} ${b}L${c} ${d}"/>`).join("")}</svg>
+   ${(m.nodes||[]).map(([a,b,t])=>`<span class="pm-n" style="left:${X(a)};top:${Y(b)}">${t}</span>`).join("")}
    ${x.data.rows.map((r,i)=>{const p=m.slots[r.l]||[0,0],v=x.ans[i];return `<button class="pm-s ${x.done?(v===r.a?"ok":"bad"):x.act===i?"on":v?"set":""}" style="left:${X(p[0])};top:${Y(p[1])}" onclick="${open}(${i})" ${x.done?"disabled":""} aria-label="${esc(plain(r.l))}: ${esc(v||"empty")}"><b>${i+1}</b>${v?esc(v):""}</button>`}).join("")}</div>`}
 /* put a choice in a row. With byIndex, v is the position in the list of choices */
 function boardSet(x,i,v,byIndex){const d=x.data;if(byIndex)v=d.choices[v];
@@ -6058,19 +6078,25 @@ const boardFilled=x=>x.data.rows.filter((r,i)=>x.ans[i]).length;
 let SM=null;
 const SIM_KIND={match:["pbq","Match"],bins:["list","Sort"],order:["path","Put in order"],place:["net","Place on a diagram"]};
 const simKindOf=s=>s.build?s.kind||"match":simKind(s,[...new Set(s.pairs.map(p=>p[1]))]);
-function simList(){const done=EXAM.sims.filter(s=>S.simBest[s.id]===100).length;
-  view(`${pageHead("Sim Lab","The performance-based part of the exam, one task at a time: match, sort, put in order. Every row tells you why.",{back:["Practice","playHub()"]})}
+let SL={dom:"",y:0};
+const slRow=s=>{const b=S.simBest[s.id],k=SIM_KIND[simKindOf(s)]||SIM_KIND.match;return rowBtn({icon:k[0],t:esc(s.title),d:esc(s.desc),go:`SL.y=window.scrollY||0;startSim('${s.id}')`,m:b!=null?b+"%":"new",mc:b===100?"g":b!=null?ledOf(b/100):""})};
+const slOf=d=>EXAM.sims.filter(s=>String(domOf(s.obj))===d),slDone=L=>L.filter(s=>S.simBest[s.id]===100).length;
+const slChips=()=>`<div class="chips slide">${[["","All domains"],...Object.entries(DOMS).filter(([d])=>slOf(d).length).map(([d,v])=>[d,esc(v[0])])].map(([d,n])=>`<button class="chipt ${SL.dom===d?"on":""}" aria-pressed="${SL.dom===d}" onclick="slPick('${d}')">${n}</button>`).join("")}</div>`;
+const slBody=()=>Object.entries(DOMS).filter(([d])=>!SL.dom||SL.dom===d).map(([d,v])=>{const L=slOf(d);return L.length?`<h2 class="h2r">${esc(v[0])}<span class="h-n">${slDone(L)} of ${L.length} at 100%</span></h2><div class="rows two">${L.map(slRow).join("")}</div>`:""}).join("");
+function slPick(d){SL.dom=d;put("slchips",slChips());put("slbody",slBody())}
+function simList(){const y=SL.y,n=slDone(EXAM.sims);SL.y=0;
+  view(`${pageHead("Sim Lab","The performance-based part of the exam, one task at a time: match, sort, put in order, place on a diagram. Every row tells you why.",{back:["Practice","playHub()"],right:`<span class="ph-n num">${n} of ${EXAM.sims.length} at 100%</span>`})}
    <div class="rows">${rowBtn({icon:"clock",t:"Timed set of 6 tasks",d:"Boards, labs and tickets together, graded at the end like the real thing",go:"startRound('tasks')",cls:"hot"})}</div>
-   ${Object.entries(DOMS).map(([d,v])=>{const L=EXAM.sims.filter(s=>String(domOf(s.obj))===d);return L.length?`<h2>${esc(v[0])}</h2><div class="rows">${L.map(s=>{const b=S.simBest[s.id],k=SIM_KIND[simKindOf(s)]||SIM_KIND.match;return rowBtn({icon:k[0],t:esc(s.title),d:esc(s.desc),go:`startSim('${s.id}')`,m:b!=null?b+"%":"new",mc:b===100?"g":b!=null?ledOf(b/100):""})}).join("")}</div>`:""}).join("")}
-   <p class="note">${done} of ${EXAM.sims.length} tasks at 100%. A new set draws different rows.</p>`,{tab:"practice",nav:["simList"]})}
+   <div id="slchips">${slChips()}</div><div id="slbody">${slBody()}</div>
+   <p class="note">Most tasks draw new rows every time, so 100% once isn't the end.</p>`,{tab:"practice",nav:["simList"],stay:!!y});if(y)window.scrollTo(0,y)}
 function startSim(id){const s=EXAM.sims.find(x=>x.id===id);if(!s)return simList();const data=simBuild(s);SM={s,data,ans:[],act:data.kind==="bins"?-1:0,done:false,tries:0};simDraw()}
 function simDraw(stay){const x=SM,s=x.s,n=x.data.rows.length,f=boardFilled(x),ok=x.data.rows.filter((r,i)=>x.ans[i]===r.a).length;
   focusView(`<div class="rh"><button class="ib" onclick="simList()" aria-label="Back to Sim Lab">${ic("x")}</button><div class="rh-m"><div class="rh-t"><b>${esc(s.title)}</b><span>${x.done?`${ok} of ${n} right`:`${f} of ${n} set`}</span></div>${leds(x.data.rows.map((r,i)=>x.done?(x.ans[i]===r.a?"g":"r"):x.ans[i]?"n":""),"Rows")}</div><button class="ib" onclick="simTable('${s.id}')" aria-label="Study the full table" title="Study the full table">${ic("list")}</button></div>
    <div class="qmeta"><span class="qobj">${s.obj} ${esc(OBJ_T[s.obj]||"")}</span></div>
-   <div class="prompt sm">${x.data.inst}</div>${boardHtml(x,"simSet","simOpen")}
+   ${boardAsk(x.data)}${boardHtml(x,"simSet","simOpen")}
    ${x.done&&s.note?`<div class="lesson note-b">${s.note}</div>`:""}
-   ${x.done?`<div class="actbar"><div class="vd ${ok===n?"ok":"no"}" role="status"><b>${x.pct}%</b><span>${ok===n?(x.tries>1?"All right now":`+${ok*5} XP`):`${plural(n-ok,"row")} to fix`}</span></div>${ok<n?`<button class="btn ghost" onclick="simFix()">Fix the wrong rows</button>`:""}<button class="btn" onclick="startSim('${s.id}')">New set</button></div>`
-     :`<div class="actbar"><span class="hint">${x.data.kind==="order"?"Tap the steps in the order they happen":f<n?`${plural(n-f,"row")} left`:"Ready to check"}</span><button class="btn" onclick="submitSim()" ${f<n?"disabled":""}>Check answers</button></div>`}`,{stay,nav:["simList"],scene:"exam"})}
+   ${x.done?`<div class="actbar"><div class="vd ${ok===n?"ok":"no"}" role="status"><b>${x.pct}%</b><span>${x.tries>1?ok===n?"All right now":"":`+${ok*5} XP`}</span></div>${ok<n?`<button class="btn ghost" onclick="simFix()">Fix ${plural(n-ok,"row")}</button>`:""}<button class="btn" onclick="startSim('${s.id}')">New set</button></div>`
+     :`<div class="actbar"><span class="hint">${x.data.kind==="order"?"Tap them in the right order":f<n?`${plural(n-f,"row")} left`:"Ready to check"}</span><button class="btn" onclick="submitSim()" ${f<n?"disabled":""}>Check answers</button></div>`}`,{stay,nav:["simList"],scene:"exam"})}
 function simSet(i,v,byIndex){if(!SM||SM.done)return;boardSet(SM,i,v,byIndex);sfx("click");simDraw(true)}
 function simOpen(i){if(!SM||SM.done)return;SM.act=SM.act===i?-1:i;simDraw(true)}
 /* the first check of a set counts; after that you can repair it as often as you like */
@@ -6094,8 +6120,8 @@ const taskOf=q=>TASK[taskKey(q)];
 function mkPbq(s){const data=simBuild(s);return {pbq:true,key:"pbq_"+s.id,s,data,act:data.kind==="bins"?-1:0,d:domOf(s.obj),obj:s.obj,ans:[],prompt:s.title}}
 TASK.sim={
   tried:q=>q.ans.some(Boolean),done:q=>q.data.rows.every((r,i)=>q.ans[i]),
-  body:q=>`<div class="prompt sm">${q.data.inst}</div>${boardHtml(q,"pbqSet","pbqOpen")}<p class="note">You get credit for every correct row.</p>`,
-  grade(q){let ok=0;q.rowRes=q.data.rows.map((r,i)=>{const g=q.ans[i]===r.a;if(g)ok++;record(q.obj,g);return {l:q.data.kind==="order"?`Step ${i+1}`:r.l,good:g,mine:q.ans[i]||"Left empty",ans:r.a,w:r.w}});R.xp+=ok*4;return ok/q.data.rows.length},
+  body:q=>`${boardAsk(q.data)}${boardHtml(q,"pbqSet","pbqOpen")}<p class="note">You get credit for every correct row.</p>`,
+  grade(q){let ok=0;q.rowRes=q.data.rows.map((r,i)=>{const g=q.ans[i]===r.a;if(g)ok++;record(q.obj,g);return {l:r.l,good:g,mine:q.ans[i]||"Left empty",ans:r.a,w:r.w}});R.xp+=ok*4;return ok/q.data.rows.length},
   pack:q=>({t:"sim",sid:q.s.id,data:q.data,ans:q.ans||[]}),
   unpack(o){const s=EXAM.sims.find(x=>x.id===o.sid);if(!s||!o.data||!Array.isArray(o.data.rows)||!Array.isArray(o.data.choices))return null;
     return {pbq:true,key:"pbq_"+s.id,s,data:o.data,act:o.data.kind==="bins"?-1:0,d:domOf(s.obj),obj:s.obj,ans:Array.isArray(o.ans)?o.ans.map(x=>x||undefined):[],prompt:s.title}},
@@ -8727,7 +8753,7 @@ on("answer",({q,r,ok})=>{
 /* ---------- Fact or Fake: statements built from the exam's own lists ----------
    A fake borrows the meaning of something else. Related items (SMTP and SMTPS, dig and nslookup) are never
    swapped, because the statement could be true. */
-const KIN=[["netstat","netstat / ss","nmap","resmon.exe","vulnerability scanner"],["tracert","tracert / traceroute","pathping"],["dig","nslookup","dig / nslookup"],["tcpdump","Wireshark","NetFlow analyzer","SIEM","Wi-Fi analyzer"],["diskmgmt.msc","diskpart","Disk Utility","dfrgui.exe","cleanmgr.exe"],["chkdsk","fsck","Disk Utility","sfc /scannow"],
+const KIN=[["netstat","netstat / ss","nmap","resmon.exe","vulnerability scanner"],["tracert","tracert / traceroute","pathping"],["dig","nslookup","dig / nslookup"],["tcpdump","Wireshark","Protocol analyzer","Network tap","NetFlow analyzer","SIEM","Wi-Fi analyzer"],["Wi-Fi analyzer","Spectrum analyzer"],["Visual fault locator","OTDR","Optical power meter"],["arp -a","show arp","show mac address-table"],["diskmgmt.msc","diskpart","Disk Utility","dfrgui.exe","cleanmgr.exe"],["chkdsk","fsck","Disk Utility","sfc /scannow"],
   ["resmon.exe","perfmon.msc","top","msinfo32.exe"],["lusrmgr.msc","net user","whoami"],["gpedit.msc","gpupdate /force","gpresult /r","gpupdate / gpresult"],["eventvwr.msc","Event Viewer","SIEM","grep"],["EDR","SOAR","SIEM","sandbox"],["static code analysis","secrets scanner","vulnerability scanner","CSPM"],["openssl","gpg","sha256sum"],["chmod","chown","chmod / chown"],["certmgr.msc","Keychain"],["md","robocopy"],["winver","msinfo32.exe"],["Spotlight","grep"],["show interface","show power inline","show vlan"],["show mac address-table","show lldp neighbors"],["ipconfig /all","netstat"]];
 const kin=(a,b)=>/^Kali/.test(a+b)||/^Kali/.test(b)||KIN.some(g=>g.includes(a)&&g.includes(b));
 const related=(a,b)=>{const x=a.toLowerCase(),y=b.toLowerCase(),w=s=>s.split(/[ /(]/)[0];return x.includes(y)||y.includes(x)||(w(x)!=="http"&&w(y)!=="https"&&(w(x).startsWith(w(y))||w(y).startsWith(w(x))))};
@@ -9257,7 +9283,7 @@ let DECKS=null;
 function decks(){if(DECKS)return DECKS;const alt=s=>String(s).split(/\s*\/\s*/).concat(s);
   const D={ports:{t:"Ports",cards:(EXAM.ports||[]).map(p=>({k:"p"+p[0],f:`Port ${p[0]} ${p[1]||""}`,b:`<b>${p[2]}</b><br>${p[3]}`,q:`Which port does <b>${p[2]}</b> use?`,a:alt(p[0]),c:p[0],o:EXAM.portObj}))},
    acr:{t:"Acronyms",cards:EXAM.acr.map(a=>({k:"a"+a[0],f:a[0],b:`<b>${esc(a[1])}</b>${a[3]?"<br>"+a[3]:""}`,q:`Which acronym is <b>${esc(a[1])}</b>?`,a:[a[0]],c:a[0],o:a[2]||EXAM.portObj}))},
-   tools:{t:EXAM.toolsTitle||"Tools and commands",cards:(EXAM.tools||[]).map(t=>({k:"t"+t[0],f:t[0],b:`<b>${cap(t[1])}</b>${t[3]?"<br>"+t[3]:""}`,q:`What do you use to <b>${t[1]}</b>?`,a:alt(t[0]).concat(t[0].replace(/\.(msc|exe)$/,"")),c:t[0],o:t[2]}))},
+   tools:{t:EXAM.toolsTitle||"Tools and commands",cards:(EXAM.tools||[]).map(t=>({k:"t"+t[0],f:t[0],b:`<b>${cap(t[1])}</b>${t[3]?"<br>"+t[3]:""}`,q:`What do you use to <b>${t[1]}</b>?`,a:alt(t[0]).concat(t[0].replace(/\.(msc|exe)$/,""),t[4]||[]),c:t[0],o:t[2]}))},
    facts:{t:"Key facts",cards:(EXAM.facts||[]).map((x,i)=>({k:"f"+i,f:plain(x[0]),b:x[1]}))},
    chk:{t:"Exam checklist",cards:OBJS.flatMap(([o])=>(lessonOf(o).chk||[]).map(([t,d])=>({k:chkKey(o,t),f:plain(t),b:d,o})))}};
   for(const k in D)if(!D[k].cards.length)delete D[k];return DECKS=D}
