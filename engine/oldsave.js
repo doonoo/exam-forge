@@ -47,12 +47,12 @@ const OLD=(()=>{
     s.cf=Object.fromEntries(["sure","unsure","guess"].map(k=>{const x=tally((r.cf||{})[k]);return [k,{n:x.a,ok:x.c}]}));
     s.seen=remap(r.seen,k=>keyIn(k)&&[keyIn(k),1]);
     s.bm=remap(r.bm,(k,t)=>keyIn(k)&&[keyIn(k),whole(t)||1]);
-    /* flashcards keep their box and date. The old OSI deck is gone: its cards are key facts and drills now */
-    for(const k of Object.keys(r.fc||{})){const m=/^f([pa])(.+)$/.exec(k),x=r.fc[k];if(!m||!x)continue;const c=m[1]+m[2],b=whole(x.b,4),due=whole(x.due),was=s.fc[c];if(!was||was.b!==b||was.due!==due)s.fc[c]={b,due,iv:FC_INT[b]}}
-    /* Review holds written questions. A port or acronym you missed becomes a flashcard that is due now */
+    /* flashcards keep their box and date */
+    for(const k of Object.keys(r.fc||{})){const m=/^f([pao])(.+)$/.exec(k),x=r.fc[k];if(!m||!x)continue;const c=m[1]+m[2],b=whole(x.b,4),due=whole(x.due),was=s.fc[c];if(!was||was.b!==b||was.due!==due)s.fc[c]={b,due,iv:FC_INT[b]}}
+    /* Review holds written questions. A port, acronym or layer you missed becomes a flashcard that is due now */
     const pile=new Map(s.miss.map(m=>[m.key,m]));
     for(const m of r.miss||[]){const q=keyIn(m&&m.key);if(q){pile.set(q,{key:q,box:whole(m.box,GRAD-1),due:whole(m.due)});continue}
-      const g=/^(p|a|m)[pnma](.+)$/.exec(m&&m.key||"");if(g){const c=(g[1]==="p"?"p":"a")+g[2];s.fc[c]={b:0,due:at,iv:0}}}
+      const g=/^(?:(p|a|m)[pnma]|(o)s)(.+)$/.exec(m&&m.key||"");if(g){const c=(g[2]||(g[1]==="p"?"p":"a"))+g[3];s.fc[c]={b:0,due:at,iv:0}}}
     s.miss=[...pile.values()].slice(-80);
     /* lessons and labs */
     s.studied=remap(r.studied,o=>OBJ_T[o]&&[o,s.studied[o]||at||1]);
@@ -88,7 +88,7 @@ const OLD=(()=>{
     if(!["dark","light"].includes(look))s.unl[look]=1;   /* the look you were using stays unlocked */
     if(r.unl&&r.unl.ice)s.unl.royal=1;if(r.unl&&r.unl.redteam)s.unl.neon=1;
     const one=TRACKS.some(t=>t.id===a.track);
-    Object.assign(s.audio,{on:a.music!==false,vol:Math.min(1,Math.round((a.mv==null?.35:+a.mv||0)*18)/10),mode:one?"track":TUNES[a.track]||"mix",track:one?a.track:"",rot:({16:.5,32:1,64:2,128:4})[a.bars]||1,fav:remap(a.fav,k=>a.fav[k]&&[k,1]),off:remap(a.off,k=>a.off[k]&&[k,1])});
+    Object.assign(s.audio,{on:a.music!==false,vol:Math.min(1,Math.round((a.mv==null?.35:+a.mv||0)*18)/10),fxv:Math.min(1,Math.max(.05,+a.sv||.6)),mode:one?"track":TUNES[a.track]||"mix",track:one?a.track:"",rot:({16:.5,32:1,64:2,128:4})[a.bars]||1,fav:remap(a.fav,k=>a.fav[k]&&[k,1]),off:remap(a.off,k=>a.off[k]&&[k,1])});
     for(const k of ["fx","arcade","shake","bg","announce","intense"])if(typeof a[k]==="boolean")s.audio[k]=a[k];
     return s}
 
@@ -102,7 +102,7 @@ const OLD=(()=>{
   function write(s,was){
     const o=Object.assign({},was),stats=o.stats||{},ts=o.ts||{},tut=o.tutor||{},cards=remap(o.fc,(k,x)=>/^fo/.test(k)&&[k,x]);
     const luck=Object.assign({1:0,2:0,3:0,4:0,5:0},o.luck),most=Object.keys(DOMS).sort((a,b)=>((s.dom[b]||{}).a||0)-((s.dom[a]||{}).a||0))[0];luck[most]=Math.max(0,whole(luck[most])+s.luck-sum(luck));
-    for(const k of Object.keys(s.fc)){const m=/^[pa]/.test(k);if(m)cards["f"+k]={b:s.fc[k].b,due:s.fc[k].due}}
+    for(const k of Object.keys(s.fc)){if(/^[pao]/.test(k))cards["f"+k]={b:s.fc[k].b,due:s.fc[k].due}}
     const known=k=>+k.slice(1)<KNOWN,track=s.audio.mode==="track"?s.audio.track:TUNES_OUT[s.audio.mode]||"automix";
     Object.assign(o,{epoch:s.epoch||0,xp:s.xp,lastXp:s.xp,t:s.t,snBest:s.snBest,spBest:s.spBest,freezes:s.freezes,conf:s.conf,examDate:s.examDate,sw:s.sw,q:null,unl:s.unl,ui:{fs:s.ui.fs},clab:s.clab,nlab:s.nlab,luck,fc:cards,
       dom:Object.fromEntries(Object.keys(DOMS).map(d=>[d,s.dom[d]||{c:0,a:0}])),obj:s.obj,
@@ -122,7 +122,7 @@ const OLD=(()=>{
       ach:Object.assign({},o.ach,remap(s.ach,k=>[TROPHY_OUT[k]||k,1])),
       theme:THEME[o.theme]===s.theme?o.theme:THEME_OUT[s.theme]||"default",
       stats:Object.assign({},stats,{ans:Math.max(whole(stats.ans),answered(s)),chests:s.chests,card:Math.max(whole(stats.card),s.fcCount)}),
-      audio:Object.assign({},o.audio,{v20:1,v26:1,music:s.audio.on,track,mv:Math.round(s.audio.vol/1.8*100)/100,sfx:s.snd,bars:({.5:16,1:32,2:64,4:128})[s.audio.rot]||32,fav:s.audio.fav,off:s.audio.off},Object.fromEntries(["fx","arcade","shake","bg","announce","intense"].map(k=>[k,s.audio[k]])))});
+      audio:Object.assign({},o.audio,{v20:1,v26:1,music:s.audio.on,track,mv:Math.round(s.audio.vol/1.8*100)/100,sv:s.audio.fxv,sfx:s.snd,bars:({.5:16,1:32,2:64,4:128})[s.audio.rot]||32,fav:s.audio.fav,off:s.audio.off},Object.fromEntries(["fx","arcade","shake","bg","announce","intense"].map(k=>[k,s.audio[k]])))});
     o.forge=s;return o}
 
   /* a mock exam the old game paused. Written questions, drills, Config Labs and tickets carry over; the old matching tasks don't exist any more */

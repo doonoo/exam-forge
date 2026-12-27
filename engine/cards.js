@@ -7,12 +7,13 @@
 const FC_INT=[0,1,3,7,14],FC_MAX=20;
 const hash6=s=>{let h=5381;for(const c of String(s))h=(Math.imul(h,33)^c.charCodeAt(0))>>>0;return h.toString(36)};
 const chkKey=(o,t)=>`k${o}-${hash6(t)}`;
-/* q asks for the answer to type or choose; a lists what counts as right */
+/* q asks for the answer to type or choose; a lists what counts as right; u: answers that look alike are still different */
 let DECKS=null;
 function decks(){if(DECKS)return DECKS;const alt=s=>String(s).split(/\s*\/\s*/).concat(s);
   const D={ports:{t:"Ports",cards:(EXAM.ports||[]).map(p=>({k:"p"+p[0],f:`Port ${p[0]} ${p[1]||""}`,b:`<b>${p[2]}</b><br>${p[3]}`,q:`Which port does <b>${p[2]}</b> use?`,a:alt(p[0]),c:p[0],o:EXAM.portObj}))},
    acr:{t:"Acronyms",cards:EXAM.acr.map(a=>({k:"a"+a[0],f:a[0],b:`<b>${esc(a[1])}</b>${a[3]?"<br>"+a[3]:""}`,q:`Which acronym is <b>${esc(a[1])}</b>?`,a:[a[0]],c:a[0],o:a[2]||EXAM.portObj}))},
    tools:{t:EXAM.toolsTitle||"Tools and commands",cards:(EXAM.tools||[]).map(t=>({k:"t"+t[0],f:t[0],b:`<b>${cap(t[1])}</b>${t[3]?"<br>"+t[3]:""}`,q:`What do you use to <b>${t[1]}</b>?`,a:alt(t[0]).concat(t[0].replace(/\.(msc|exe)$/,""),t[4]||[]),c:t[0],o:t[2]}))},
+   osi:{t:"OSI layers",cards:((EXAM.osi||{}).items||[]).map(([n,L])=>{const nm=EXAM.osi.layers[L];return {k:"o"+n,f:cap(n),b:`<b>Layer ${L}, ${nm}</b><br>${cap(EXAM.osi.desc[L].replace(/^[^:]*:\s*/,""))}`,q:`Which OSI layer goes with <b>${n}</b>?`,a:[String(L),"layer "+L,nm],c:`Layer ${L}, ${nm}`,u:1,o:"1.1"}})},
    facts:{t:"Key facts",cards:(EXAM.facts||[]).map((x,i)=>({k:"f"+i,f:plain(x[0]),b:x[1]}))},
    chk:{t:"Exam checklist",cards:OBJS.flatMap(([o])=>(lessonOf(o).chk||[]).map(([t,d])=>({k:chkKey(o,t),f:plain(t),b:d,o})))}};
   for(const k in D)if(!D[k].cards.length)delete D[k];return DECKS=D}
@@ -45,7 +46,7 @@ function spreadNew(nw,lim){const by=Object.values(decks()).map(d=>shuffle(d.card
 const fcMode=c=>FC.mode==="type"&&c.a?"type":FC.mode==="pick"&&(c.c||deckOf(c).cards.length>=8)?"pick":"flip";
 const deckOf=c=>Object.values(decks()).find(d=>d.cards.includes(c))||{cards:[]};
 /* four choices: the answer side of the same deck, same objective first */
-function fcOpts(c){if(FC.optsFor===c)return FC.opts;const D=deckOf(c).cards,val=x=>c.c?x.c:x.b,seen=new Set([val(c)]),pool=shuffle(D.filter(x=>x.o===c.o)).concat(shuffle(D)),w=[];for(const x of pool){if(w.length>=3)break;const v=val(x);if(x===c||seen.has(v)||(c.a&&x.c&&related(x.c,c.c)))continue;seen.add(v);w.push(v)}
+function fcOpts(c){if(FC.optsFor===c)return FC.opts;const D=deckOf(c).cards,val=x=>c.c?x.c:x.b,seen=new Set([val(c)]),pool=shuffle(D.filter(x=>x.o===c.o)).concat(shuffle(D)),w=[];for(const x of pool){if(w.length>=3)break;const v=val(x);if(x===c||seen.has(v)||(c.a&&x.c&&!c.u&&related(x.c,c.c)))continue;seen.add(v);w.push(v)}
   FC.optsFor=c;FC.opts=shuffle([val(c)].concat(w));FC.right=val(c);return FC.opts}
 function showFC(){const c=FC.cards[FC.i];if(!c)return fcEnd();const m=fcMode(c),n=FC.cards.length,st=S.fc[c.k],nx=FC.flip?RATE.map((r,i)=>ivWord(nextIv(st,i))):[];
   const ask=m==="flip"?`<div class="fc-f">${esc(c.f)}</div>`:c.q?`<div class="prompt">${c.q}</div>`:`<div class="prompt">${esc(c.f)}</div>`;
@@ -74,6 +75,11 @@ function rateFC(v){const r=v===true?2:v===false?0:+v,c=FC.cards[FC.i];if(!c)retu
   FC.n++;S.fcCount=(S.fcCount||0)+1;logDay("f");qev("fc",1);if(S.fcCount>=50)award("cards");FC.i++;FC.flip=false;FC.ok=null;FC.said="";markActive();save();showFC()}
 /* the Tutor puts terms you couldn't explain into the deck */
 function fcMark(k,ok){const st=S.fc[k];if(ok&&st)return;S.fc[k]=ok?{b:1,due:Date.now()+DAY,iv:1}:{b:0,due:Date.now(),iv:0};if(!st)logDay("n")}
+/* a term you missed in a drill or a game is due in its deck at once. One slip doesn't send a card you know back to the start */
+let CARD_KEYS=null;const hasCard=k=>(CARD_KEYS||(CARD_KEYS=new Set(allCards().map(c=>c.k)))).has(k);
+function cardMiss(q){const k=q.card;if(!k||!hasCard(k))return;const st=S.fc[k];S.fc[k]={b:st?Math.min(1,st.b):0,due:Date.now(),iv:0}}
+on("round:end",({r})=>{const n=new Set((r.qs||[]).filter(q=>q.gen&&q.answered&&!q.ok&&q.card&&hasCard(q.card)).map(q=>q.card)).size;
+  if(n)r.lines=(r.lines||[]).concat(n===1?"The term you missed is now due in Flashcards.":`The ${n} terms you missed are now due in Flashcards.`)});
 function fcEnd(){const F=FC,u=Object.values(F.first),kn=u.filter(r=>r>=2).length,due=fcDueAll(),left=due+Math.min(newLeft(),allCards().filter(isNew).length);
   focusView(`<div class="ph"><h1>Cards done</h1><div class="ph-r"><button class="ib" onclick="fcLeave()" aria-label="Close">${ic("x")}</button></div></div><section class="res"><div class="res-n"><b class="big num">${kn}/${u.length}</b><span>known on the first try</span></div>${leds(u.map(r=>r>=2?"g":r?"a":"r"),`${kn} of ${u.length} known`)}<p>${F.again?`${plural(F.again,"card")} needed another look and will come back soon.`:"Nothing to repeat."} ${left?`${left} more waiting today.`:"Nothing else is due today."}</p></section>
    <div class="actbar"><button class="btn ghost" onclick="fcHome()">Decks</button>${left?`<button class="btn" onclick="startFC('due')">Keep going</button>`:`<button class="btn" onclick="fcLeave()">Done</button>`}</div>`,{scene:"home"});keyHandler=null}

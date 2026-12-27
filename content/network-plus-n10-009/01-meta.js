@@ -4,3 +4,6 @@ const EXAM={"id":"network-plus-n10-009","key":"netplus-n10-009-v2","codePrefix":
    Lower this as those questions get near-miss wrong options; never raise it. Echoes of 2+ words, number tells, lone echoes (the correct
    option is the only one sharing any prompt word) and self-eliminating options are not allowed at all. */
 EXAM.maxSingleEcho=25;
+/* What every lesson has at least: sections, scenario questions, traps and characters of text. With this set, the test also checks that
+   the lesson text teaches each official item of its objective (chk). Raise it when lessons grow, never lower it. */
+EXAM.minLesson={s:4,sc:3,tr:4,chars:2700};

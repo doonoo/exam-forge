@@ -6,16 +6,19 @@
    Every game keeps your best score in S.best.
    ===================================================================== */
 const GAMES=[
- {id:"rapid",n:"Classic",icon:"bolt",d:"20 questions and quick drills, 25 seconds each plus reading time."},
+ {id:"rapid",n:"Classic",icon:"bolt",s:25,d:s=>`20 questions and quick drills, ${s} seconds each plus reading time.`},
  {id:"attack",n:"Time Attack",icon:"clock",d:"One minute. A right answer adds 6 seconds, a wrong one takes 4."},
  {id:"fact",n:"Fact or Fake",icon:"swap",d:"One minute of true-or-false statements about ports, terms and tools."},
  {id:"link",n:"Link-Up",icon:"link",d:"Pair each term with its meaning. Clear as many boards as you can in 90 seconds."},
  {id:"survival",n:"Survival",icon:"heart",d:"Exam questions, three lives, and the timer gets shorter. Ten in a row repairs a life."},
- {id:"blitz",n:"Blitz",icon:"play",d:"20 exam questions, only 15 seconds each plus reading time."},
- {id:"sprint",n:"Sprint",icon:"skip",d:"A warm-up: 25 quick drills, 10 seconds each."}];
+ {id:"blitz",n:"Blitz",icon:"play",s:15,d:s=>`20 exam questions, only ${s} seconds each plus reading time.`},
+ {id:"sprint",n:"Sprint",icon:"skip",s:10,d:s=>`A warm-up: 25 quick drills, ${s} seconds each.`}];
+/* how hard the clock pushes in Classic, Survival, Blitz and Sprint: [time, points, name]. Points follow it, so one best score stays fair */
+const RUSH={calm:[1.6,.7,"Relaxed"],normal:[1,1,"Normal"],hard:[.65,1.4,"Hard"]};
+const rushNow=()=>RUSH[S.rush]||RUSH.normal;
 
 /* ---------- question games ---------- */
-const arcRound=(o,qs)=>launch(Object.assign({rapid:true,points:0,quiet:true},o),qs);
+const arcRound=(o,qs)=>launch(Object.assign({rapid:true,points:0,quiet:true,rush:o.limit?rushNow():RUSH.normal},o),qs);
 /* short enough to read against a clock */
 const quickOk=q=>!q.exhibit&&!Array.isArray(q.c)&&plain(q.prompt).length<190;
 let QUICK=null;const quickPool=()=>QUICK||(QUICK=WRITTEN.filter(quickOk));
@@ -50,12 +53,12 @@ const related=(a,b)=>{const x=a.toLowerCase(),y=b.toLowerCase(),w=s=>s.split(/[ 
 const portKin=(a,b)=>related(a[2],b[2])||[a,b].every(x=>/SMB|NetBIOS/.test(x[2]));
 function tf(key,obj,text,fact,ex,o){return Object.assign({key,obj,prompt:text,exhibit:null,c:fact?"Fact":"Fake",w:[fact?"Fake":"Fact"],opts:["Fake","Fact"],cs:[fact?1:0],multi:false,d:domOf(obj),answered:false,sel:[],strike:[],ex,why:[""],gen:true,tf:true},o)}
 const FACT=[
- ()=>{const P=EXAM.ports||[];if(!P.length)return;const p=pick(P),fact=Math.random()<.5,o=fact?p:pick(P.filter(x=>x[0]!==p[0]&&!portKin(x,p)));return tf((fact?"fp":"xp")+p[0]+"-"+o[0],EXAM.portObj,`<b>${p[2]}</b> uses port <b>${o[0]}</b> by default.`,fact,`${p[2]} uses ${p[1]?p[1]+" ":""}${p[0]}.${fact?` ${p[3]}`:` ${o[0]} is ${o[2]}.`}`)},
+ ()=>{const P=EXAM.ports||[];if(!P.length)return;const p=pick(P),fact=Math.random()<.5,o=fact?p:pick(P.filter(x=>x[0]!==p[0]&&!portKin(x,p)));return tf((fact?"fp":"xp")+p[0]+"-"+o[0],EXAM.portObj,`<b>${p[2]}</b> uses port <b>${o[0]}</b> by default.`,fact,`${p[2]} uses ${p[1]?p[1]+" ":""}${p[0]}.${fact?` ${p[3]}`:` ${o[0]} is ${o[2]}.`}`,{card:"p"+p[0]})},
  ()=>{const a=pick(EXAM.acr),fact=Math.random()<.5,pool=EXAM.acr.filter(x=>x[0]!==a[0]&&!related(x[1],a[1])&&!related(x[0],a[0])),near=pool.filter(x=>x[0][0]===a[0][0]),o=fact?a:pick(near.length?near:pool);
-   return tf((fact?"fa":"xa")+a[0]+"-"+o[0],a[2]||EXAM.portObj,`<b>${esc(a[0])}</b> stands for <b>${esc(o[1])}</b>.`,fact,`${esc(a[0])} is ${esc(a[1])}.${a[3]?" "+a[3]:""}${fact?"":` ${esc(cap(o[1]))} is ${esc(o[0])}.`}`)},
+   return tf((fact?"fa":"xa")+a[0]+"-"+o[0],a[2]||EXAM.portObj,`<b>${esc(a[0])}</b> stands for <b>${esc(o[1])}</b>.`,fact,`${esc(a[0])} is ${esc(a[1])}.${a[3]?" "+a[3]:""}${fact?"":` ${esc(cap(o[1]))} is ${esc(o[0])}.`}`,{card:"a"+a[0]})},
  ()=>{const T=EXAM.tools||[];if(T.length<6)return;const t=pick(T),fact=Math.random()<.5,pool=T.filter(x=>x[0]!==t[0]&&!kin(x[0],t[0])),near=pool.filter(x=>x[2]===t[2]),o=fact?t:pick(near.length>3?near:pool);if(!o)return;
-   return tf((fact?"ft":"xt")+t[0]+"-"+o[0],t[2],`You'd use <b>${esc(t[0])}</b> to <b>${o[1]}</b>.`,fact,`${esc(t[0])}: ${t[1]}.${t[3]?" "+t[3]:""}${fact?"":` To ${o[1]}, use ${esc(o[0])}.`}`)},
- ()=>{const O=EXAM.osi;if(!O)return;const it=pick(O.items),fact=Math.random()<.5,L=fact?it[1]:pick([1,2,3,4,5,6,7].filter(x=>x!==it[1]&&Math.abs(x-it[1])<=2));return tf((fact?"fo":"xo")+it[0]+L,"1.1",`<b>${cap(it[0])}</b> belong${/s$/.test(it[0])||/ and /.test(it[0])?"":"s"} to <b>Layer ${L}, ${O.layers[L]}</b>.`,fact,`That's Layer ${it[1]}, ${O.layers[it[1]]}: ${O.desc[it[1]]}`)},
+   return tf((fact?"ft":"xt")+t[0]+"-"+o[0],t[2],`You'd use <b>${esc(t[0])}</b> to <b>${o[1]}</b>.`,fact,`${esc(t[0])}: ${t[1]}.${t[3]?" "+t[3]:""}${fact?"":` To ${o[1]}, use ${esc(o[0])}.`}`,{card:"t"+t[0]})},
+ ()=>{const O=EXAM.osi;if(!O)return;const it=pick(O.items),fact=Math.random()<.5,L=fact?it[1]:pick([1,2,3,4,5,6,7].filter(x=>x!==it[1]&&Math.abs(x-it[1])<=2));return tf((fact?"fo":"xo")+it[0]+L,"1.1",`<b>${cap(it[0])}</b> belong${/s$/.test(it[0])||/ and /.test(it[0])?"":"s"} to <b>Layer ${L}, ${O.layers[L]}</b>.`,fact,`That's Layer ${it[1]}, ${O.layers[it[1]]}: ${O.desc[it[1]]}`,{card:"o"+it[0]})},
  ()=>{const q=pick(shortPool());if(!q)return;const fact=Math.random()<.5,k=ri(q.w.length),a=fact?q.c:q.w[k];return tf((fact?"fq":"xq")+q.key,q.obj,`${q.prompt}<span class="tf-a">Answer: <b>${a}</b></span>`,fact,fact?q.ex:`${(q.why||[])[k]||""} The answer is <b>${q.c}</b>.`,{src:q.key})}];
 let SHORT=null;const shortPool=()=>SHORT||(SHORT=WRITTEN.filter(q=>quickOk(q)&&plain(q.prompt).length<135&&plain(q.c).length<48&&q.w.every(w=>plain(w).length<60)&&!/\bNOT\b|EXCEPT|LEAST/.test(q.prompt)));
 function factQ(not){for(let t=0;t<40;t++){const q=pick(FACT)();if(q&&!(not&&not.has(q.key)&&t<30))return q}return FACT[1]()}
@@ -87,7 +90,7 @@ function linkTap(s,i){const K=LK;if(!K||K.over)return;const x=(s==="a"?K.L:K.Rt)
     if(K.hit.size===K.L.length){K.pts+=150;K.n++;sfx("flip");linkBoard()}}
   linkDraw()}
 /* the first try of every pair counts toward your stats */
-function linkLog(x,got){const ok=!got;record(x.obj,ok);qev("ans",1);if(ok)qev("ok",1);LK.qs.push({key:"lk"+x.k,obj:x.obj,prompt:`What goes with <b>${esc(x.a)}</b>?`,exhibit:null,c:esc(x.b),w:got?[esc(got.b)]:[],opts:got?[esc(x.b),esc(got.b)]:[esc(x.b)],cs:[0],pick:[got?1:0],sel:[got?1:0],ok,answered:true,ex:x.ex,why:got?[`That belongs to ${esc(got.a)}.`]:[],gen:true,d:domOf(x.obj),strike:[]})}
+function linkLog(x,got){const ok=!got;record(x.obj,ok);qev("ans",1);if(ok)qev("ok",1);if(got)cardMiss({card:x.k});LK.qs.push({key:"lk"+x.k,card:x.k,obj:x.obj,prompt:`What goes with <b>${esc(x.a)}</b>?`,exhibit:null,c:esc(x.b),w:got?[esc(got.b)]:[],opts:got?[esc(x.b),esc(got.b)]:[esc(x.b)],cs:[0],pick:[got?1:0],sel:[got?1:0],ok,answered:true,ex:x.ex,why:got?[`That belongs to ${esc(got.a)}.`]:[],gen:true,d:domOf(x.obj),strike:[]})}
 function linkTick(){const K=LK;if(!K||K.over)return;const left=K.until-Date.now(),c=document.getElementById("clock"),b=document.getElementById("tbar");if(c)c.textContent=mmss(Math.max(0,Math.ceil(left/1000)));if(b){b.style.width=clamp(left/K.span/10,0,100)+"%";if(b.classList)b.classList.toggle("low",left<10000)}
   if(left<=0)linkEnd()}
 function linkEnd(){const K=LK;if(!K||K.over)return;K.over=true;stopTimer();if(!K.qs.length){LK=null;return rapidHub()}markActive();award("first");
@@ -97,6 +100,8 @@ function linkEnd(){const K=LK;if(!K||K.over)return;K.over=true;stopTimer();if(!K
 on("round:end",({r,n})=>{if(!r.rapid||!n)return;const b=S.best[r.kind],p=r.points||0;r.prev=b?b.p:0;r.newBest=p>r.prev;if(r.newBest)S.best[r.kind]={p,c:r.score,n,t:Date.now()};
   if(r.kind==="blitz"&&r.score>=15)award("lightning");if(r.kind==="sprint"&&r.score>=22)award("pitcrew");if(r.best>=20)award("unstoppable");if(r.kind==="survival"&&n>=25)award("survivor")});
 LAST.rapid=r=>{const {n,pct}=r.res;return `<div class="arcres"><div class="res-n"><b class="big num">${(r.points||0).toLocaleString()}</b><span>points${r.newBest?`<em class="nb">${r.prev?"New best":"First score"}</em>`:""}</span></div>${n?rankHtml(rankOf(pct)):""}</div><p>${r.score} of ${n} right, ${pct}%.${!r.newBest&&r.prev?` Your best is ${r.prev.toLocaleString()}.`:r.prev?` That beats ${r.prev.toLocaleString()}.`:""}</p>`};
-function rapidHub(){view(`${pageHead("Rapid Fire","Short games against the clock. Every answer still counts toward your stats, and every miss goes to Review.",{back:["Practice","playHub()"]})}
-   <div class="rows">${GAMES.map((g,i)=>{const b=S.best[g.id];return rowBtn({icon:g.icon,t:g.n,d:g.d,go:`startRound('${g.id}')`,m:b?b.p?b.p.toLocaleString():`${b.c} right`:"",mc:b?"g":"",cls:i?"":"hot"})}).join("")}</div>
-   <p class="note">The number is your best score. Ten right in a row starts Fever: double points until you miss.</p>`,{tab:"practice",nav:["rapidHub"]})}
+function rapidHub(stay){view(`${pageHead("Rapid Fire","Short games against the clock. Every answer counts toward your stats. A question you miss goes to Review, a term you miss is due in Flashcards.",{back:["Practice","playHub()"]})}
+   <div class="rows">${GAMES.map((g,i)=>{const b=S.best[g.id];return rowBtn({icon:g.icon,t:g.n,d:g.s?g.d(Math.round(g.s*rushNow()[0])):g.d,go:`startRound('${g.id}')`,m:b?b.p?b.p.toLocaleString():`${b.c} right`:"",mc:b?"g":"",cls:i?"":"hot"})}).join("")}</div>
+   <p class="note">The number is your best score. Ten right in a row starts Fever: double points until you miss.</p>
+   <h2>Time per question</h2>${seg("Time per question",Object.entries(RUSH).map(([k,r])=>[k,r[2]]),RUSH[S.rush]?S.rush:"normal",v=>`S.rush='${v}';save();rapidHub(true)`)}
+   <p class="note">${{calm:"More time to think, for 30% fewer points.",normal:"The usual pace.",hard:"A third less time, for 40% more points."}[RUSH[S.rush]?S.rush:"normal"]} It applies to Classic, Survival, Blitz and Sprint.</p>`,{tab:"practice",nav:["rapidHub"],stay})}

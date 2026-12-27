@@ -45,6 +45,9 @@ function muToggle(){S.audio.on=!S.audio.on;save();if(S.audio.on)muPlay(muChoose(
 function muNext(){if(!S.audio.on){S.audio.on=true;save()}if(S.audio.mode==="track"&&TRACKS.length){const i=TRACKS.findIndex(t=>t.id===S.audio.track);S.audio.track=TRACKS[(i+1)%TRACKS.length].id;save()}muPlay(muChoose(),true);fxRedraw()}
 function muPrev(){const id=MU.hist.pop(),T=TRACKS.find(t=>t.id===id);if(!T)return;S.audio.on=true;if(S.audio.mode==="track")S.audio.track=id;save();MU.back=true;muPlay(T,true);fxRedraw()}
 function muSet(k,v){S.audio[k]=v;if(k==="vol"&&MU.master)MU.master.gain.value=v*.5;if(k==="track")S.audio.mode="track";save();if((k==="mode"||k==="track")&&S.audio.on)muPlay(muChoose(),true);if(k!=="vol")fxRedraw()}
+/* letting go of the slider plays a sound at the new volume; all the way down is off */
+function fxVolume(v){S.snd=v>0;if(v>0)S.audio.fxv=v;save();sfx("ok",0);fxRedraw()}
+const fxGain=()=>(S.audio.fxv==null?.6:S.audio.fxv)*1.5;
 function muPickTrack(id){S.audio.on=true;muSet("track",id)}
 function muFav(id){if(S.audio.fav[id])delete S.audio.fav[id];else S.audio.fav[id]=1;save();fxRedraw()}
 function muOff(id,on){if(on)delete S.audio.off[id];else S.audio.off[id]=1;save();fxRedraw()}
@@ -53,7 +56,8 @@ function fxPanel(){const a=S.audio,c=MU.tr,rows=TRACKS.map(t=>`<div class="trk $
     <button class="ib ${a.fav[t.id]?"on":""}" onclick="muFav('${t.id}')" aria-pressed="${!!a.fav[t.id]}" aria-label="Favorite ${esc(t.n)}">${ic("heart")}</button><button class="ib ${a.off[t.id]?"":"on"}" onclick="muOff('${t.id}',${!!a.off[t.id]})" aria-pressed="${!a.off[t.id]}" aria-label="Play ${esc(t.n)} in shuffle">${ic(a.off[t.id]?"x":"check")}</button></div>`).join("");
   sheet("Music and sound",`<div class="nowp ${c?"on":""}"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="munow"><b>${c?esc(c.n):"Music is off"}</b><small>${c?`${GENRE_NAMES[c.genre]||""} ${c.bpm} BPM`:"16 tracks, made in your browser, no download"}</small></span></div>
    <div class="row mid"><button class="btn ghost" onclick="muPrev()" ${MU.hist.length?"":"disabled"}>Previous</button><button class="btn" onclick="muToggle()">${a.on?"Stop":"Play"}</button><button class="btn ghost" onclick="muNext()">Next</button></div>
-   <label class="vol"><span>Volume</span><input type="range" min="0" max="1" step="0.05" value="${a.vol}" oninput="muSet('vol',+this.value)"></label>
+   <label class="vol"><span>Music</span><input type="range" min="0" max="1" step="0.05" value="${a.vol}" aria-label="Music volume" oninput="muSet('vol',+this.value)"></label>
+   <label class="vol"><span>Effects</span><input type="range" min="0" max="1" step="0.05" value="${S.snd?a.fxv:0}" aria-label="Effects volume" onchange="fxVolume(+this.value)"></label>
    <p class="lbl2">What to play</p>${chipSet(MU_MODES.map(([k,l])=>[k,l]),k=>a.mode===k,k=>`muSet('mode','${k}')`)}
    ${a.mode==="track"?"":`<p class="lbl2">Change track every</p>${seg("Change track every",[[.5,"30 s"],[1,"1 min"],[2,"2 min"],[4,"4 min"]],a.rot,v=>`muSet('rot',${v})`)}`}
    <details class="fold"><summary>Playlist</summary><p class="note">Tap a track to play only that one. The heart marks favorites, the check keeps it in the shuffle.</p><div class="trks">${rows}</div></details>
@@ -64,11 +68,11 @@ const soundSwitches=()=>swToggle(S.snd,"S.snd=!S.snd;save();if(fxOpen())fxPanel(
 
 /* ---------- sound effects ---------- */
 let SFXC=null;
-function sfxTone(c,m,t,dur,o){const os=c.createOscillator(),g=c.createGain(),v=(o.vol||.1)*(S.audio.vol!=null?.4+S.audio.vol:1);os.type=o.type||"sine";os.frequency.setValueAtTime(o.f||440*Math.pow(2,(m-69)/12),t);if(o.slide)os.frequency.exponentialRampToValueAtTime(o.slide,t+dur);
+function sfxTone(c,m,t,dur,o){const os=c.createOscillator(),g=c.createGain(),v=(o.vol||.1)*fxGain();os.type=o.type||"sine";os.frequency.setValueAtTime(o.f||440*Math.pow(2,(m-69)/12),t);if(o.slide)os.frequency.exponentialRampToValueAtTime(o.slide,t+dur);
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+(o.a||.005));g.gain.setTargetAtTime(v*(o.sus!=null?o.sus:.6),t+(o.a||.005),dur*.3);g.gain.setTargetAtTime(0,t+dur,(o.r||Math.min(.3,dur))/3);
   let node=os;if(o.lp){const f=c.createBiquadFilter();f.type="lowpass";f.frequency.value=o.lp;os.connect(f);node=f}node.connect(g);g.connect(c.destination);os.start(t);os.stop(t+dur+.4)}
 function sfxNoise(c,t,dur,f,vol){const b=c.createBuffer(1,Math.max(1,Math.floor(c.sampleRate*dur)),c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
-  const s=c.createBufferSource(),bp=c.createBiquadFilter(),g=c.createGain();s.buffer=b;bp.type="bandpass";bp.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(bp);bp.connect(g);g.connect(c.destination);s.start(t);s.stop(t+dur+.05)}
+  const s=c.createBufferSource(),bp=c.createBiquadFilter(),g=c.createGain();s.buffer=b;bp.type="bandpass";bp.frequency.value=f;g.gain.setValueAtTime(vol*fxGain(),t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(bp);bp.connect(g);g.connect(c.destination);s.start(t);s.stop(t+dur+.05)}
 /* right answers climb the scale with your run */
 function sfx(k,lvl){if(!S.snd)return;try{if(!SFXC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;SFXC=new C()}const c=SFXC;if(c.state==="suspended"&&c.resume)c.resume();
   const t=c.currentTime+.01;lvl=Math.min(lvl!=null?lvl:(R&&R.streak?Math.max(0,R.streak-1):0),12);const seq=(ns,gap,o)=>ns.forEach((m,i)=>sfxTone(c,m,t+i*gap,o.dur||.12,o));

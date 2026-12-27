@@ -177,8 +177,36 @@ function egConfig(ok) {
 }
 const labOf = id => CL_LABS.find(l => l.id === id);
 
+/* ---------- 9. quick drills, their flashcards, the pace of the timed games and the volume of the effects ---------- */
+function egDrills(ok) {
+  const fc = JSON.stringify(S.fc), kinds = cgFams().map(f => f[0]), pre = { acr: /^ac/, tools: /^t[ln]/, ports: /^p[pn]/, osi: /^os/, subnet: /^s/, class: /^ic/ };
+  ok(kinds.includes("acr") && kinds.every(k => pre[k]), "kinds of drills: " + kinds); ok(kinds.includes("osi") === !!EXAM.osi && kinds.includes("subnet") === !!EXAM.subnet, "drills fit the exam");
+  // a Custom Game of drills has only the kinds you chose, and no repeats
+  for (const k of kinds) { CG = { doms: [ALL_DOMS()[0]], type: "drills", fam: [k], n: 10, qt: 10, lim: 0, end: false }; customSetup(); ok(app.innerHTML.includes("Kinds of drills") && !app.innerHTML.includes(">Topics<") && />10 questions</.test(app.innerHTML), "setup for " + k); startRound("custom", CG);
+    ok(R.qs.length === 10 && R.qlimit === 10 && R.qs.every(q => pre[k].test(q.key) && q.gen), k + " drills only: " + R.qs.map(q => q.key)); ok(new Set(R.qs.map(q => q.key)).size === 10, k + " drills don't repeat"); quitRound(); }
+  CG = { doms: ALL_DOMS(), type: "drills", n: 60, qt: 0, lim: 0, end: false }; startRound("custom", CG); ok(kinds.every(k => R.qs.some(q => pre[k].test(q.key))), "without a choice every kind comes up"); quitRound();
+  customSetup(); cgFam(kinds[0]); ok(CG.fam.length === kinds.length - 1 && !CG.fam.includes(kinds[0]), "tap a kind to leave it out"); cgFam(kinds[0]); ok(!CG.fam.length, "and again to bring it back"); for (const k of kinds) cgFam(k); ok(!CG.fam.length, "none left means all of them");
+  PRESETS.forEach((p, i) => { cgPreset(i); ok(!/undefined|NaN/.test(app.innerHTML) && app.innerHTML.includes("Start</button>"), "preset " + p[0]); const Q = customQs(CG); ok(Q.length > 0 || CG.type === "mistakes", "preset " + p[0] + " has questions"); });
+  // a term you miss is due in its deck. A card you knew well keeps a step
+  S.fc = {}; for (let i = 0; i < 300; i++) { const q = genDrill(); if (!q.card) { ok(/^(s|ic)/.test(q.key), "a drill without a flashcard: " + q.key); continue; } ok(hasCard(q.card), "the flashcard of " + q.key); }
+  CG = { doms: ALL_DOMS(), type: "drills", fam: ["acr", "tools"], n: 10, qt: 0, lim: 0, end: false }; startRound("custom", CG); const Q = R.qs, pile = S.miss.length; S.fc[Q[0].card] = { b: 4, due: Date.now() + 1e9, iv: 14 }; Q.forEach((q, i) => { egAnswer(q, i > 2); if (i < 9) nextQ(); }); endRound();
+  ok(Q.slice(0, 3).every(q => cardDue({ k: q.card })) && S.fc[Q[0].card].b === 1 && S.fc[Q[1].card].b === 0 && S.miss.length === pile, "missed drills are due in Flashcards, not in Review"); ok(Q.slice(3).every(q => !S.fc[q.card] || Q.slice(0, 3).some(x => x.card === q.card)), "right ones change nothing"); ok(/The 3 terms you missed are now due in Flashcards/.test(app.innerHTML), "and the results say so");
+  for (let i = 0; i < 150; i++) { const q = factQ(); ok(q.src || hasCard(q.card), "a statement has a flashcard or a question behind it: " + q.key); }
+  S.fc = {}; startRound("link"); { const x = LK.L[0], y = LK.Rt.findIndex(z => z.k !== x.k); linkTap("a", 0); linkTap("b", y); ok(S.fc[x.k] && cardDue(x), "a wrong pair in Link-Up, too"); linkEnd(); } quitRound();
+  // the OSI deck
+  if (EXAM.osi) { const D = decks().osi.cards; ok(D.length === EXAM.osi.items.length, "a card for every item"); S.fcm = "pick"; startFC("osi", true); for (let i = 0; i < 5; i++) { ok(/Layer \d/.test(FC.cards[FC.i].b) && !/undefined/.test(app.innerHTML), "layer card"); const o = fcOpts(FC.cards[FC.i]); ok(o.length === 4 && new Set(o).size === 4 && o.every(x => /^Layer [1-7], [A-Z]/.test(x)), "four layers to choose from: " + o); pickFC(o.indexOf(FC.right)); ok(FC.ok, "the right layer"); rateFC(2); }
+    S.fcm = "type"; startFC("osi", true); const c = FC.cards[0], L = EXAM.osi.items.find(x => "o" + x[0] === c.k)[1]; for (const say of [String(L), "layer " + L, EXAM.osi.layers[L].toLowerCase()]) ok(c.a.some(a => fcNorm(a) === fcNorm(say)), "typed: " + say); S.fcm = "flip"; fcLeave(); }
+  // the pace of the timed games
+  const ms = r => { S.rush = r; startRound("sprint"); const q = R.qs[0], m = q.ms, words = Math.min(12, Math.floor(plain(q.prompt).split(/\s+/).length / 5)) * 1000; egAnswer(q, true); const p = R.points; quitRound(); return [m - words, p]; }, calm = ms("calm"), normal = ms("normal"), hard = ms("hard");
+  ok(calm[0] === 16000 && normal[0] === 10000 && hard[0] === 6500, "time per question: " + [calm[0], normal[0], hard[0]]); ok(calm[1] <= normal[1] && normal[1] <= hard[1] + 60 && hard[1] >= 140, "points follow it: " + [calm[1], normal[1], hard[1]]);
+  S.rush = "hard"; startRound("attack"); ok(R.rush[0] === 1, "games on one clock keep it"); quitRound(); S.rush = "nonsense"; rapidHub(); ok(/20 exam questions, only 15 seconds/.test(app.innerHTML), "an unknown pace is the normal one"); S.rush = "hard"; rapidHub(); ok(/20 exam questions, only 10 seconds/.test(app.innerHTML), "the hub shows the time you chose"); S.rush = "normal";
+  // effects
+  fxVolume(0); ok(S.snd === false && S.audio.fxv > 0, "effects off"); fxVolume(.4); ok(S.snd && S.audio.fxv === .4, "effects on"); S.audio.fxv = .6; closeModal();
+  S.fc = JSON.parse(fc); return kinds.length;
+}
+
 function engineChecks(ok) {
-  const keep = JSON.stringify([S.xp, S.nlab, S.clab]), items = egContent(ok); egLevel(ok); egTools(ok); const kinds = egExam(ok); egReview(ok); egEstimate(ok); egMusic(ok); if (EXAM.subnet) egSprint(ok); if (CL_LABS.length > 20) egConfig(ok);
+  const keep = JSON.stringify([S.xp, S.nlab, S.clab]), items = egContent(ok); egLevel(ok); egTools(ok); const kinds = egExam(ok); egReview(ok); egEstimate(ok); egMusic(ok); const drills = egDrills(ok); if (EXAM.subnet) egSprint(ok); if (CL_LABS.length > 20) egConfig(ok);
   const k = JSON.parse(keep); S.nlab = k[1]; S.clab = k[2]; home();
-  return items + " official items, exam-level games, exam tools, 14 paused exams (" + [...kinds].sort().join(", ") + "), Review, estimate, music" + (EXAM.subnet ? ", 3,000 sprint answers" : "") + (CL_LABS.length > 20 ? ", wrong Config Lab setups" : "");
+  return items + " official items, exam-level games, exam tools, 14 paused exams (" + [...kinds].sort().join(", ") + "), Review, estimate, music, " + drills + " kinds of drills" + (EXAM.subnet ? ", 3,000 sprint answers" : "") + (CL_LABS.length > 20 ? ", wrong Config Lab setups" : "");
 }

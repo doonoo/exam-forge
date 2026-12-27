@@ -6320,12 +6320,12 @@ const DEFAULTS={v:1,xp:0,dom:{},obj:{},miss:[],ach:{},fc:{},studied:{},simBest:{
   conf:true,cf:{sure:{n:0,ok:0},unsure:{n:0,ok:0},guess:{n:0,ok:0}},luck:0,rh:{},examDate:"",
   q:{d:"",list:[],claimed:false},freezes:0,fzAt:0,week:{k:"",xp:0,hit:false},wgoal:1500,unl:{},ui:{fs:1},
   dchal:{last:"",streak:0,best:0},coachN:0,tut:{},
-  audio:{on:false,vol:.5,mode:"auto",track:"",fx:true,arcade:true,shake:true,bg:true,fav:{},off:{},rot:2,announce:true,intense:true},
+  audio:{on:false,vol:.5,fxv:.6,mode:"auto",track:"",fx:true,arcade:true,shake:true,bg:true,fav:{},off:{},rot:2,announce:true,intense:true},
   /* labs */
   clab:{},nlab:{},tbf:{},clReal:false,clabReal:{},tbfReal:{},bfWhy:{n:0,hit:0,tot:0,full:0,self:{y:0,p:0,n:0},last:{}},
   snBest:0,vlsmBest:0,spBest:0,sw:{one:0,plan:0},
   /* 2.0: what you did each day, best scores, bosses beaten, daily results, saved custom games, lesson parts read, one-tap answers */
-  log:{},best:{},bosses:{},dlog:{},presets:[],read:{},tap1:false,
+  log:{},best:{},bosses:{},dlog:{},presets:[],read:{},tap1:false,rush:"normal",
   /* flashcards: how you answer and new cards a day */
   fcm:"flip",fcNew:10,fcCount:0,chests:0,
   /* when the whole save was last replaced on purpose (a restore or a reset) */
@@ -6397,23 +6397,24 @@ const bmCount=()=>WRITTEN.filter(q=>S.bm[q.key]).length;
 function mk(base){const cs=[].concat(base.c),all=shuffle(cs.concat(base.w));
   return Object.assign({},base,{opts:all,cs:all.map((o,i)=>cs.includes(o)?i:-1).filter(i=>i>=0),multi:cs.length>1,d:domOf(base.obj),answered:false,sel:[],strike:[]})}
 
-/* ports, acronyms and tools become quick drills; each wrong option says what it really is */
+/* ports, acronyms and tools become quick drills; each wrong option says what it really is. card: the flashcard that
+   teaches the same fact, which is due again after a miss */
 const portFirst=s=>{const m=String(s||"").match(/^[\s\S]*?[.!?](?=\s|$)/);return m?m[0]:String(s||"")};
 function portRich(p){const i=(EXAM.portInfo||{})[p[0]];if(!i)return null;return `<b>${p[2]} uses ${p[1]?p[1]+" ":""}${p[0]}.</b> ${i.what}${i.sec?` <b>Security:</b> ${i.sec}`:""}${i.tip?` <b>Exam tip:</b> ${i.tip}`:""}`}
 function genPort(){const p=pick(EXAM.ports),I=EXAM.portInfo||{},rev=Math.random()<.5,others=sample(EXAM.ports.filter(x=>x!==p&&x[2]!==p[2]&&x[0]!==p[0]),3);
   const num=x=>x[0]+(x[1]?" ("+x[1]+")":""),what=o=>portFirst((I[o[0]]||{}).what||o[3]),ex=portRich(p);
-  return rev?mk({key:"pp"+p[0],obj:EXAM.portObj,prompt:`A technician needs to allow <b>${p[2]}</b> through a firewall. Which port does it use by default?`,c:num(p),w:others.map(num),ex:ex||`${p[2]} uses ${p[0]} ${p[1]}. ${p[3]}`,
+  return rev?mk({key:"pp"+p[0],card:"p"+p[0],obj:EXAM.portObj,prompt:`A technician needs to allow <b>${p[2]}</b> through a firewall. Which port does it use by default?`,c:num(p),w:others.map(num),ex:ex||`${p[2]} uses ${p[0]} ${p[1]}. ${p[3]}`,
       why:others.map(o=>EXAM.portInfo?`${num(o)} is ${o[2]}, not this protocol. ${what(o)}`:`${o[0]} is ${o[2]}.`),gen:true})
-   :mk({key:"pn"+p[0],obj:EXAM.portObj,prompt:`A packet capture shows traffic to port <b>${p[0]}</b>${p[1]?" ("+p[1]+")":""}. Which protocol is this most likely?`,c:p[2],w:others.map(o=>o[2]),ex:ex||`Port ${p[0]} is ${p[2]}. ${p[3]}`,
+   :mk({key:"pn"+p[0],card:"p"+p[0],obj:EXAM.portObj,prompt:`A packet capture shows traffic to port <b>${p[0]}</b>${p[1]?" ("+p[1]+")":""}. Which protocol is this most likely?`,c:p[2],w:others.map(o=>o[2]),ex:ex||`Port ${p[0]} is ${p[2]}. ${p[3]}`,
       why:others.map(o=>EXAM.portInfo?`${o[2]} uses ${o[1]?o[1]+" ":""}${o[0]}, not this port. ${what(o)}`:`${o[2]} uses port ${o[0]}.`),gen:true})}
 function genAcr(pool=EXAM.acr){const a=pick(pool),others=sample(EXAM.acr.filter(x=>x!==a),3);
-  return mk({key:"ac"+a[0],obj:a[2]||EXAM.portObj,prompt:`On the exam, what does the acronym <b>${esc(a[0])}</b> stand for?`,c:a[1],w:others.map(o=>o[1]),ex:`${a[0]} = ${a[1]}.${a[3]?" "+a[3]:""}`,why:others.map(o=>`That's ${o[0]}.${o[3]?" "+portFirst(o[3]):""}`),gen:true})}
+  return mk({key:"ac"+a[0],card:"a"+a[0],obj:a[2]||EXAM.portObj,prompt:`On the exam, what does the acronym <b>${esc(a[0])}</b> stand for?`,c:a[1],w:others.map(o=>o[1]),ex:`${a[0]} = ${a[1]}.${a[3]?" "+a[3]:""}`,why:others.map(o=>`That's ${o[0]}.${o[3]?" "+portFirst(o[3]):""}`),gen:true})}
 function genTool(pool=EXAM.tools){const T=EXAM.tools,t=pick(pool),rev=Math.random()<.5,others=sample(T.filter(x=>x!==t&&x[1]!==t[1]&&x[0]!==t[0]&&(isKit(t[0])||!kin(x[0],t[0]))),3),ex=`${t[0]}: ${t[1]}. ${t[3]||""}`;
-  return rev?mk({key:"tl"+t[0],obj:t[2],prompt:`A technician needs to <b>${t[1]}</b>. Which tool or command should be used?`,c:t[0],w:others.map(o=>o[0]),ex,why:others.map(o=>`${o[0]} is used to ${o[1]}.`),gen:true})
-   :mk({key:"tn"+t[0],obj:t[2],prompt:`What is <b>${esc(t[0])}</b> used for?`,c:cap(t[1]),w:others.map(o=>cap(o[1])),ex,why:others.map(o=>`That's ${o[0]}.${o[3]?" "+portFirst(o[3]):""}`),gen:true})}
+  return rev?mk({key:"tl"+t[0],card:"t"+t[0],obj:t[2],prompt:`A technician needs to <b>${t[1]}</b>. Which tool or command should be used?`,c:t[0],w:others.map(o=>o[0]),ex,why:others.map(o=>`${o[0]} is used to ${o[1]}.`),gen:true})
+   :mk({key:"tn"+t[0],card:"t"+t[0],obj:t[2],prompt:`What is <b>${esc(t[0])}</b> used for?`,c:cap(t[1]),w:others.map(o=>cap(o[1])),ex,why:others.map(o=>`That's ${o[0]}.${o[3]?" "+portFirst(o[3]):""}`),gen:true})}
 /* OSI layers (EXAM.osi) and address classes (EXAM.ipclass) */
 function genOsi(){const O=EXAM.osi,it=pick(O.items),L=it[1],ls=sample([1,2,3,4,5,6,7].filter(x=>x!==L),3),nm=x=>`Layer ${x} – ${O.layers[x]}`;
-  return mk({key:"os"+it[0],obj:"1.1",prompt:`Which OSI layer is most closely associated with <b>${it[0]}</b>?`,c:nm(L),w:ls.map(nm),
+  return mk({key:"os"+it[0],card:"o"+it[0],obj:"1.1",prompt:`Which OSI layer is most closely associated with <b>${it[0]}</b>?`,c:nm(L),w:ls.map(nm),
     ex:`<b>${cap(it[0])} belongs to Layer ${L}.</b> Layer ${L} is ${O.desc[L]} <b>Memory aid:</b> Please Do Not Throw Sausage Pizza Away (layers 1 to 7). Keywords: bits are Layer 1, MAC addresses and frames Layer 2, IP and packets Layer 3, ports and segments Layer 4, encryption and formatting Layer 6.`,
     why:ls.map(x=>`Layer ${x} is ${O.desc[x]}`),gen:true})}
 const IPCLASS={A:"1–126, default mask /8 (255.0.0.0), large unicast networks",B:"128–191, default mask /16 (255.255.0.0), medium unicast networks",C:"192–223, default mask /24 (255.255.255.0), small unicast networks",D:"224–239, reserved for multicast",E:"240–255, experimental/reserved"};
@@ -6435,16 +6436,17 @@ function genSubHard(){
     c:lab(p),w:[lab(p+1),lab(p-1),lab(p+2)],
     ex:`Required hosts: <b>${total}</b>. Usable hosts = 2<sup>host bits</sup> − 2. A /${p+1} gives ${hostsIn(p+1)}, which is too few. A /${p} gives ${hostsIn(p)}, which fits, so <b>/${p}</b> is the smallest subnet that works. A /${p-1} (${hostsIn(p-1)}) also fits but wastes addresses, and the question asks for the SMALLEST.`,
     why:[`A /${p+1} only gives ${hostsIn(p+1)} usable hosts, fewer than the ${total} required.`,`A /${p-1} gives ${hostsIn(p-1)} usable hosts. It works, but it's twice the size of /${p}, so it isn't the smallest.`,`A /${p+2} only gives ${hostsIn(p+2)} usable hosts, far fewer than ${total}.`],gen:true,hard:true})}
-/* which generators fit these domains; the subject is chosen first, wrong options can come from the whole bank */
-function drillFamilies(domains){
-  const allowed=o=>!domains||domains.includes(String(domOf(o))),out=[];
-  const acr=EXAM.acr.filter(a=>allowed(a[2]||EXAM.portObj)),tools=(EXAM.tools||[]).filter(t=>allowed(t[2]));
-  if(acr.length)out.push(()=>genAcr(acr));
-  if(tools.length)out.push(()=>genTool(tools));
-  if((EXAM.ports||[]).length&&allowed(EXAM.portObj))out.push(()=>genPort());
-  if(EXAM.osi&&allowed("1.1"))out.push(genOsi);
-  if(EXAM.subnet&&allowed("1.7")){out.push(genSubnetMC);if(EXAM.ipclass)out.push(genIpClass)}
-  return out}
+/* the kinds of quick drills: [id, name, make(domains)]. make returns a generator, or nothing if the exam or the topics don't have it */
+const inDoms=(domains,o)=>!domains||domains.includes(String(domOf(o)));
+const DRILLS=[
+ ["acr","Acronyms",D=>{const A=EXAM.acr.filter(a=>inDoms(D,a[2]||EXAM.portObj));return A.length&&(()=>genAcr(A))}],
+ ["tools","Tools",D=>{const T=(EXAM.tools||[]).filter(t=>inDoms(D,t[2]));return T.length&&(()=>genTool(T))}],
+ ["ports","Ports",D=>(EXAM.ports||[]).length&&inDoms(D,EXAM.portObj)&&genPort],
+ ["osi","OSI layers",D=>EXAM.osi&&inDoms(D,"1.1")&&genOsi],
+ ["subnet","Subnetting",D=>EXAM.subnet&&inDoms(D,"1.7")&&genSubnetMC],
+ ["class","Address classes",D=>EXAM.subnet&&EXAM.ipclass&&inDoms(D,"1.7")&&genIpClass]];
+/* generators for these domains, of these kinds (only). The kind is drawn first, wrong options can come from the whole bank */
+const drillFamilies=(domains,only)=>DRILLS.filter(([k])=>!only||only.includes(k)).map(([,,make])=>make(domains)).filter(Boolean);
 function genDrill(domains){const f=pick(drillFamilies(domains));return f?f():null}
 /* f: {dom, obj, type: mixed|written|exam|unseen|bookmarked|drills, drillShare}; not: keys already used this session,
    skipped until the selection runs out */
@@ -6489,7 +6491,8 @@ const GAP=[1,3],GRAD=3;
 const isDue=(m,n)=>!(m.due>(n||Date.now()));
 const missDueN=()=>S.miss.filter(m=>isDue(m)).length;
 function missPick(n,pile=S.miss){const now=Date.now();return shuffle(pile.filter(m=>isDue(m,now))).concat(pile.filter(m=>!isDue(m,now)).sort((a,b)=>a.due-b.due)).slice(0,n)}
-function addMiss(q){if(q.pbq||q.gen)return;const e=S.miss.find(m=>m.key===q.key);if(e){e.box=0;e.due=0;return}S.miss.push({key:q.key,box:0,due:0});if(S.miss.length>80)S.miss.shift()}
+/* a missed drill has no place in Review: its flashcard is due instead */
+function addMiss(q){if(q.pbq)return;if(q.gen)return cardMiss(q);const e=S.miss.find(m=>m.key===q.key);if(e){e.box=0;e.due=0;return}S.miss.push({key:q.key,box:0,due:0});if(S.miss.length>80)S.miss.shift()}
 function missHit(k){const m=S.miss.find(x=>x.key===k);if(!m||!isDue(m))return false;m.box++;logDay("r");if(m.box>=GRAD){S.miss=S.miss.filter(x=>x!==m);return "grad"}m.due=Date.now()+GAP[m.box-1]*DAY;return "step"}
 function fromMiss(m){const b=QBY[m.key];return b?mk(b):genDrill()}
 
@@ -6719,7 +6722,7 @@ function showQ(){
   if(R.left!=null&&!q.answered){R.deadline=Date.now()+R.left;R.left=null}
   drawQ();
   /* a game gives reading time on top of its limit; a limit you set yourself in a Custom Game is exact */
-  const limit=R.rapid?R.limit*(q.multi||q.exhibit?2:1)+Math.min(12,Math.floor(plain(q.prompt).split(/\s+/).length/5)):R.qlimit;
+  const limit=R.rapid?R.limit*(R.rush?R.rush[0]:1)*(q.multi||q.exhibit?2:1)+Math.min(12,Math.floor(plain(q.prompt).split(/\s+/).length/5)):R.qlimit;
   if(limit&&!q.answered)startQuestionTimer(q,limit*1000);
   if(R.deadline)tickExam();
 }
@@ -6829,7 +6832,7 @@ function grade(q,picks){if(q.answered)return;stopQuestionTimer();const r=R,conf=
   q.answered=true;q.pick=picks.slice().sort((a,b)=>a-b);q.ok=q.pick.join()===q.cs.join();q.secs=q.t0?Math.round((Date.now()-q.t0)/100)/10:0;r.ruling=false;
   record(q.obj,q.ok);markSeen(q);markActive();
   if(q.ok){r.score++;r.streak++;r.best=Math.max(r.best,r.streak);
-    if(r.rapid){const left=Math.max(0,(q.until||0)-Date.now()),pts=Math.round(100+left/100)*Math.min(4,1+Math.floor(r.streak/3));r.points+=pts*(r.fever?2:1)}else r.xp+=q.gen?5:10;
+    if(r.rapid){const left=Math.max(0,(q.until||0)-Date.now()),pts=Math.round((100+left/100)*(r.rush?r.rush[1]:1))*Math.min(4,1+Math.floor(r.streak/3));r.points+=pts*(r.fever?2:1)}else r.xp+=q.gen?5:10;
     if(missHit(q.key)==="grad")award("review");
     award("first");if(r.streak>=10)award("ten");
     if(r.rapid&&r.streak>=10&&!r.fever){r.fever=true;award("fever");emit("fever",true)}
@@ -7249,6 +7252,9 @@ function muToggle(){S.audio.on=!S.audio.on;save();if(S.audio.on)muPlay(muChoose(
 function muNext(){if(!S.audio.on){S.audio.on=true;save()}if(S.audio.mode==="track"&&TRACKS.length){const i=TRACKS.findIndex(t=>t.id===S.audio.track);S.audio.track=TRACKS[(i+1)%TRACKS.length].id;save()}muPlay(muChoose(),true);fxRedraw()}
 function muPrev(){const id=MU.hist.pop(),T=TRACKS.find(t=>t.id===id);if(!T)return;S.audio.on=true;if(S.audio.mode==="track")S.audio.track=id;save();MU.back=true;muPlay(T,true);fxRedraw()}
 function muSet(k,v){S.audio[k]=v;if(k==="vol"&&MU.master)MU.master.gain.value=v*.5;if(k==="track")S.audio.mode="track";save();if((k==="mode"||k==="track")&&S.audio.on)muPlay(muChoose(),true);if(k!=="vol")fxRedraw()}
+/* letting go of the slider plays a sound at the new volume; all the way down is off */
+function fxVolume(v){S.snd=v>0;if(v>0)S.audio.fxv=v;save();sfx("ok",0);fxRedraw()}
+const fxGain=()=>(S.audio.fxv==null?.6:S.audio.fxv)*1.5;
 function muPickTrack(id){S.audio.on=true;muSet("track",id)}
 function muFav(id){if(S.audio.fav[id])delete S.audio.fav[id];else S.audio.fav[id]=1;save();fxRedraw()}
 function muOff(id,on){if(on)delete S.audio.off[id];else S.audio.off[id]=1;save();fxRedraw()}
@@ -7257,7 +7263,8 @@ function fxPanel(){const a=S.audio,c=MU.tr,rows=TRACKS.map(t=>`<div class="trk $
     <button class="ib ${a.fav[t.id]?"on":""}" onclick="muFav('${t.id}')" aria-pressed="${!!a.fav[t.id]}" aria-label="Favorite ${esc(t.n)}">${ic("heart")}</button><button class="ib ${a.off[t.id]?"":"on"}" onclick="muOff('${t.id}',${!!a.off[t.id]})" aria-pressed="${!a.off[t.id]}" aria-label="Play ${esc(t.n)} in shuffle">${ic(a.off[t.id]?"x":"check")}</button></div>`).join("");
   sheet("Music and sound",`<div class="nowp ${c?"on":""}"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="munow"><b>${c?esc(c.n):"Music is off"}</b><small>${c?`${GENRE_NAMES[c.genre]||""} ${c.bpm} BPM`:"16 tracks, made in your browser, no download"}</small></span></div>
    <div class="row mid"><button class="btn ghost" onclick="muPrev()" ${MU.hist.length?"":"disabled"}>Previous</button><button class="btn" onclick="muToggle()">${a.on?"Stop":"Play"}</button><button class="btn ghost" onclick="muNext()">Next</button></div>
-   <label class="vol"><span>Volume</span><input type="range" min="0" max="1" step="0.05" value="${a.vol}" oninput="muSet('vol',+this.value)"></label>
+   <label class="vol"><span>Music</span><input type="range" min="0" max="1" step="0.05" value="${a.vol}" aria-label="Music volume" oninput="muSet('vol',+this.value)"></label>
+   <label class="vol"><span>Effects</span><input type="range" min="0" max="1" step="0.05" value="${S.snd?a.fxv:0}" aria-label="Effects volume" onchange="fxVolume(+this.value)"></label>
    <p class="lbl2">What to play</p>${chipSet(MU_MODES.map(([k,l])=>[k,l]),k=>a.mode===k,k=>`muSet('mode','${k}')`)}
    ${a.mode==="track"?"":`<p class="lbl2">Change track every</p>${seg("Change track every",[[.5,"30 s"],[1,"1 min"],[2,"2 min"],[4,"4 min"]],a.rot,v=>`muSet('rot',${v})`)}`}
    <details class="fold"><summary>Playlist</summary><p class="note">Tap a track to play only that one. The heart marks favorites, the check keeps it in the shuffle.</p><div class="trks">${rows}</div></details>
@@ -7268,11 +7275,11 @@ const soundSwitches=()=>swToggle(S.snd,"S.snd=!S.snd;save();if(fxOpen())fxPanel(
 
 /* ---------- sound effects ---------- */
 let SFXC=null;
-function sfxTone(c,m,t,dur,o){const os=c.createOscillator(),g=c.createGain(),v=(o.vol||.1)*(S.audio.vol!=null?.4+S.audio.vol:1);os.type=o.type||"sine";os.frequency.setValueAtTime(o.f||440*Math.pow(2,(m-69)/12),t);if(o.slide)os.frequency.exponentialRampToValueAtTime(o.slide,t+dur);
+function sfxTone(c,m,t,dur,o){const os=c.createOscillator(),g=c.createGain(),v=(o.vol||.1)*fxGain();os.type=o.type||"sine";os.frequency.setValueAtTime(o.f||440*Math.pow(2,(m-69)/12),t);if(o.slide)os.frequency.exponentialRampToValueAtTime(o.slide,t+dur);
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+(o.a||.005));g.gain.setTargetAtTime(v*(o.sus!=null?o.sus:.6),t+(o.a||.005),dur*.3);g.gain.setTargetAtTime(0,t+dur,(o.r||Math.min(.3,dur))/3);
   let node=os;if(o.lp){const f=c.createBiquadFilter();f.type="lowpass";f.frequency.value=o.lp;os.connect(f);node=f}node.connect(g);g.connect(c.destination);os.start(t);os.stop(t+dur+.4)}
 function sfxNoise(c,t,dur,f,vol){const b=c.createBuffer(1,Math.max(1,Math.floor(c.sampleRate*dur)),c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
-  const s=c.createBufferSource(),bp=c.createBiquadFilter(),g=c.createGain();s.buffer=b;bp.type="bandpass";bp.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(bp);bp.connect(g);g.connect(c.destination);s.start(t);s.stop(t+dur+.05)}
+  const s=c.createBufferSource(),bp=c.createBiquadFilter(),g=c.createGain();s.buffer=b;bp.type="bandpass";bp.frequency.value=f;g.gain.setValueAtTime(vol*fxGain(),t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(bp);bp.connect(g);g.connect(c.destination);s.start(t);s.stop(t+dur+.05)}
 /* right answers climb the scale with your run */
 function sfx(k,lvl){if(!S.snd)return;try{if(!SFXC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;SFXC=new C()}const c=SFXC;if(c.state==="suspended"&&c.resume)c.resume();
   const t=c.currentTime+.01;lvl=Math.min(lvl!=null?lvl:(R&&R.streak?Math.max(0,R.streak-1):0),12);const seq=(ns,gap,o)=>ns.forEach((m,i)=>sfxTone(c,m,t+i*gap,o.dur||.12,o));
@@ -9672,16 +9679,19 @@ function calcKey(e) {
    Every game keeps your best score in S.best.
    ===================================================================== */
 const GAMES=[
- {id:"rapid",n:"Classic",icon:"bolt",d:"20 questions and quick drills, 25 seconds each plus reading time."},
+ {id:"rapid",n:"Classic",icon:"bolt",s:25,d:s=>`20 questions and quick drills, ${s} seconds each plus reading time.`},
  {id:"attack",n:"Time Attack",icon:"clock",d:"One minute. A right answer adds 6 seconds, a wrong one takes 4."},
  {id:"fact",n:"Fact or Fake",icon:"swap",d:"One minute of true-or-false statements about ports, terms and tools."},
  {id:"link",n:"Link-Up",icon:"link",d:"Pair each term with its meaning. Clear as many boards as you can in 90 seconds."},
  {id:"survival",n:"Survival",icon:"heart",d:"Exam questions, three lives, and the timer gets shorter. Ten in a row repairs a life."},
- {id:"blitz",n:"Blitz",icon:"play",d:"20 exam questions, only 15 seconds each plus reading time."},
- {id:"sprint",n:"Sprint",icon:"skip",d:"A warm-up: 25 quick drills, 10 seconds each."}];
+ {id:"blitz",n:"Blitz",icon:"play",s:15,d:s=>`20 exam questions, only ${s} seconds each plus reading time.`},
+ {id:"sprint",n:"Sprint",icon:"skip",s:10,d:s=>`A warm-up: 25 quick drills, ${s} seconds each.`}];
+/* how hard the clock pushes in Classic, Survival, Blitz and Sprint: [time, points, name]. Points follow it, so one best score stays fair */
+const RUSH={calm:[1.6,.7,"Relaxed"],normal:[1,1,"Normal"],hard:[.65,1.4,"Hard"]};
+const rushNow=()=>RUSH[S.rush]||RUSH.normal;
 
 /* ---------- question games ---------- */
-const arcRound=(o,qs)=>launch(Object.assign({rapid:true,points:0,quiet:true},o),qs);
+const arcRound=(o,qs)=>launch(Object.assign({rapid:true,points:0,quiet:true,rush:o.limit?rushNow():RUSH.normal},o),qs);
 /* short enough to read against a clock */
 const quickOk=q=>!q.exhibit&&!Array.isArray(q.c)&&plain(q.prompt).length<190;
 let QUICK=null;const quickPool=()=>QUICK||(QUICK=WRITTEN.filter(quickOk));
@@ -9716,12 +9726,12 @@ const related=(a,b)=>{const x=a.toLowerCase(),y=b.toLowerCase(),w=s=>s.split(/[ 
 const portKin=(a,b)=>related(a[2],b[2])||[a,b].every(x=>/SMB|NetBIOS/.test(x[2]));
 function tf(key,obj,text,fact,ex,o){return Object.assign({key,obj,prompt:text,exhibit:null,c:fact?"Fact":"Fake",w:[fact?"Fake":"Fact"],opts:["Fake","Fact"],cs:[fact?1:0],multi:false,d:domOf(obj),answered:false,sel:[],strike:[],ex,why:[""],gen:true,tf:true},o)}
 const FACT=[
- ()=>{const P=EXAM.ports||[];if(!P.length)return;const p=pick(P),fact=Math.random()<.5,o=fact?p:pick(P.filter(x=>x[0]!==p[0]&&!portKin(x,p)));return tf((fact?"fp":"xp")+p[0]+"-"+o[0],EXAM.portObj,`<b>${p[2]}</b> uses port <b>${o[0]}</b> by default.`,fact,`${p[2]} uses ${p[1]?p[1]+" ":""}${p[0]}.${fact?` ${p[3]}`:` ${o[0]} is ${o[2]}.`}`)},
+ ()=>{const P=EXAM.ports||[];if(!P.length)return;const p=pick(P),fact=Math.random()<.5,o=fact?p:pick(P.filter(x=>x[0]!==p[0]&&!portKin(x,p)));return tf((fact?"fp":"xp")+p[0]+"-"+o[0],EXAM.portObj,`<b>${p[2]}</b> uses port <b>${o[0]}</b> by default.`,fact,`${p[2]} uses ${p[1]?p[1]+" ":""}${p[0]}.${fact?` ${p[3]}`:` ${o[0]} is ${o[2]}.`}`,{card:"p"+p[0]})},
  ()=>{const a=pick(EXAM.acr),fact=Math.random()<.5,pool=EXAM.acr.filter(x=>x[0]!==a[0]&&!related(x[1],a[1])&&!related(x[0],a[0])),near=pool.filter(x=>x[0][0]===a[0][0]),o=fact?a:pick(near.length?near:pool);
-   return tf((fact?"fa":"xa")+a[0]+"-"+o[0],a[2]||EXAM.portObj,`<b>${esc(a[0])}</b> stands for <b>${esc(o[1])}</b>.`,fact,`${esc(a[0])} is ${esc(a[1])}.${a[3]?" "+a[3]:""}${fact?"":` ${esc(cap(o[1]))} is ${esc(o[0])}.`}`)},
+   return tf((fact?"fa":"xa")+a[0]+"-"+o[0],a[2]||EXAM.portObj,`<b>${esc(a[0])}</b> stands for <b>${esc(o[1])}</b>.`,fact,`${esc(a[0])} is ${esc(a[1])}.${a[3]?" "+a[3]:""}${fact?"":` ${esc(cap(o[1]))} is ${esc(o[0])}.`}`,{card:"a"+a[0]})},
  ()=>{const T=EXAM.tools||[];if(T.length<6)return;const t=pick(T),fact=Math.random()<.5,pool=T.filter(x=>x[0]!==t[0]&&!kin(x[0],t[0])),near=pool.filter(x=>x[2]===t[2]),o=fact?t:pick(near.length>3?near:pool);if(!o)return;
-   return tf((fact?"ft":"xt")+t[0]+"-"+o[0],t[2],`You'd use <b>${esc(t[0])}</b> to <b>${o[1]}</b>.`,fact,`${esc(t[0])}: ${t[1]}.${t[3]?" "+t[3]:""}${fact?"":` To ${o[1]}, use ${esc(o[0])}.`}`)},
- ()=>{const O=EXAM.osi;if(!O)return;const it=pick(O.items),fact=Math.random()<.5,L=fact?it[1]:pick([1,2,3,4,5,6,7].filter(x=>x!==it[1]&&Math.abs(x-it[1])<=2));return tf((fact?"fo":"xo")+it[0]+L,"1.1",`<b>${cap(it[0])}</b> belong${/s$/.test(it[0])||/ and /.test(it[0])?"":"s"} to <b>Layer ${L}, ${O.layers[L]}</b>.`,fact,`That's Layer ${it[1]}, ${O.layers[it[1]]}: ${O.desc[it[1]]}`)},
+   return tf((fact?"ft":"xt")+t[0]+"-"+o[0],t[2],`You'd use <b>${esc(t[0])}</b> to <b>${o[1]}</b>.`,fact,`${esc(t[0])}: ${t[1]}.${t[3]?" "+t[3]:""}${fact?"":` To ${o[1]}, use ${esc(o[0])}.`}`,{card:"t"+t[0]})},
+ ()=>{const O=EXAM.osi;if(!O)return;const it=pick(O.items),fact=Math.random()<.5,L=fact?it[1]:pick([1,2,3,4,5,6,7].filter(x=>x!==it[1]&&Math.abs(x-it[1])<=2));return tf((fact?"fo":"xo")+it[0]+L,"1.1",`<b>${cap(it[0])}</b> belong${/s$/.test(it[0])||/ and /.test(it[0])?"":"s"} to <b>Layer ${L}, ${O.layers[L]}</b>.`,fact,`That's Layer ${it[1]}, ${O.layers[it[1]]}: ${O.desc[it[1]]}`,{card:"o"+it[0]})},
  ()=>{const q=pick(shortPool());if(!q)return;const fact=Math.random()<.5,k=ri(q.w.length),a=fact?q.c:q.w[k];return tf((fact?"fq":"xq")+q.key,q.obj,`${q.prompt}<span class="tf-a">Answer: <b>${a}</b></span>`,fact,fact?q.ex:`${(q.why||[])[k]||""} The answer is <b>${q.c}</b>.`,{src:q.key})}];
 let SHORT=null;const shortPool=()=>SHORT||(SHORT=WRITTEN.filter(q=>quickOk(q)&&plain(q.prompt).length<135&&plain(q.c).length<48&&q.w.every(w=>plain(w).length<60)&&!/\bNOT\b|EXCEPT|LEAST/.test(q.prompt)));
 function factQ(not){for(let t=0;t<40;t++){const q=pick(FACT)();if(q&&!(not&&not.has(q.key)&&t<30))return q}return FACT[1]()}
@@ -9753,7 +9763,7 @@ function linkTap(s,i){const K=LK;if(!K||K.over)return;const x=(s==="a"?K.L:K.Rt)
     if(K.hit.size===K.L.length){K.pts+=150;K.n++;sfx("flip");linkBoard()}}
   linkDraw()}
 /* the first try of every pair counts toward your stats */
-function linkLog(x,got){const ok=!got;record(x.obj,ok);qev("ans",1);if(ok)qev("ok",1);LK.qs.push({key:"lk"+x.k,obj:x.obj,prompt:`What goes with <b>${esc(x.a)}</b>?`,exhibit:null,c:esc(x.b),w:got?[esc(got.b)]:[],opts:got?[esc(x.b),esc(got.b)]:[esc(x.b)],cs:[0],pick:[got?1:0],sel:[got?1:0],ok,answered:true,ex:x.ex,why:got?[`That belongs to ${esc(got.a)}.`]:[],gen:true,d:domOf(x.obj),strike:[]})}
+function linkLog(x,got){const ok=!got;record(x.obj,ok);qev("ans",1);if(ok)qev("ok",1);if(got)cardMiss({card:x.k});LK.qs.push({key:"lk"+x.k,card:x.k,obj:x.obj,prompt:`What goes with <b>${esc(x.a)}</b>?`,exhibit:null,c:esc(x.b),w:got?[esc(got.b)]:[],opts:got?[esc(x.b),esc(got.b)]:[esc(x.b)],cs:[0],pick:[got?1:0],sel:[got?1:0],ok,answered:true,ex:x.ex,why:got?[`That belongs to ${esc(got.a)}.`]:[],gen:true,d:domOf(x.obj),strike:[]})}
 function linkTick(){const K=LK;if(!K||K.over)return;const left=K.until-Date.now(),c=document.getElementById("clock"),b=document.getElementById("tbar");if(c)c.textContent=mmss(Math.max(0,Math.ceil(left/1000)));if(b){b.style.width=clamp(left/K.span/10,0,100)+"%";if(b.classList)b.classList.toggle("low",left<10000)}
   if(left<=0)linkEnd()}
 function linkEnd(){const K=LK;if(!K||K.over)return;K.over=true;stopTimer();if(!K.qs.length){LK=null;return rapidHub()}markActive();award("first");
@@ -9763,9 +9773,11 @@ function linkEnd(){const K=LK;if(!K||K.over)return;K.over=true;stopTimer();if(!K
 on("round:end",({r,n})=>{if(!r.rapid||!n)return;const b=S.best[r.kind],p=r.points||0;r.prev=b?b.p:0;r.newBest=p>r.prev;if(r.newBest)S.best[r.kind]={p,c:r.score,n,t:Date.now()};
   if(r.kind==="blitz"&&r.score>=15)award("lightning");if(r.kind==="sprint"&&r.score>=22)award("pitcrew");if(r.best>=20)award("unstoppable");if(r.kind==="survival"&&n>=25)award("survivor")});
 LAST.rapid=r=>{const {n,pct}=r.res;return `<div class="arcres"><div class="res-n"><b class="big num">${(r.points||0).toLocaleString()}</b><span>points${r.newBest?`<em class="nb">${r.prev?"New best":"First score"}</em>`:""}</span></div>${n?rankHtml(rankOf(pct)):""}</div><p>${r.score} of ${n} right, ${pct}%.${!r.newBest&&r.prev?` Your best is ${r.prev.toLocaleString()}.`:r.prev?` That beats ${r.prev.toLocaleString()}.`:""}</p>`};
-function rapidHub(){view(`${pageHead("Rapid Fire","Short games against the clock. Every answer still counts toward your stats, and every miss goes to Review.",{back:["Practice","playHub()"]})}
-   <div class="rows">${GAMES.map((g,i)=>{const b=S.best[g.id];return rowBtn({icon:g.icon,t:g.n,d:g.d,go:`startRound('${g.id}')`,m:b?b.p?b.p.toLocaleString():`${b.c} right`:"",mc:b?"g":"",cls:i?"":"hot"})}).join("")}</div>
-   <p class="note">The number is your best score. Ten right in a row starts Fever: double points until you miss.</p>`,{tab:"practice",nav:["rapidHub"]})}
+function rapidHub(stay){view(`${pageHead("Rapid Fire","Short games against the clock. Every answer counts toward your stats. A question you miss goes to Review, a term you miss is due in Flashcards.",{back:["Practice","playHub()"]})}
+   <div class="rows">${GAMES.map((g,i)=>{const b=S.best[g.id];return rowBtn({icon:g.icon,t:g.n,d:g.s?g.d(Math.round(g.s*rushNow()[0])):g.d,go:`startRound('${g.id}')`,m:b?b.p?b.p.toLocaleString():`${b.c} right`:"",mc:b?"g":"",cls:i?"":"hot"})}).join("")}</div>
+   <p class="note">The number is your best score. Ten right in a row starts Fever: double points until you miss.</p>
+   <h2>Time per question</h2>${seg("Time per question",Object.entries(RUSH).map(([k,r])=>[k,r[2]]),RUSH[S.rush]?S.rush:"normal",v=>`S.rush='${v}';save();rapidHub(true)`)}
+   <p class="note">${{calm:"More time to think, for 30% fewer points.",normal:"The usual pace.",hard:"A third less time, for 40% more points."}[RUSH[S.rush]?S.rush:"normal"]} It applies to Classic, Survival, Blitz and Sprint.</p>`,{tab:"practice",nav:["rapidHub"],stay})}
 
 /* =====================================================================
    BOSS GAUNTLET — one boss per exam domain, then the final boss.
@@ -9877,7 +9889,7 @@ function pickPanel(){const whole=PF.dom==="all"&&!PF.obj;return `<div class="pp 
 function pfTopic(d,o){if(o&&PF.obj===o)o="";PF.dom=d;PF.obj=o;practiceSetup(true)}
 function practiceSetup(stay){const f=t=>poolFor(Object.assign({},PF,{type:t})).length,fit=drillsFit(PF);if(PF.type==="drills"&&!fit)PF.type="mixed";
   const n=poolFor(PF).length,sc=seenCount(),labs=(PF.obj?labsFor(PF.obj):PF.dom==="all"?[]:labsForDom(PF.dom)),what=PF.obj?`${PF.obj} ${esc(OBJ_T[PF.obj])}`:PF.dom==="all"?"Every topic":esc(domName(PF.dom));
-  const T=[["mixed",fit?"Everything":"All questions"],["unseen",`Unseen only (${f("unseen")})`],["exam",`Exam-style only (${f("exam")})`],["bookmarked",`Bookmarked (${f("bookmarked")})`]].concat(fit?[["written","No quick drills"],["drills","Only quick drills"]]:[]);
+  const T=[["mixed",fit?"Everything":"All questions"],["unseen",`Unseen only (${f("unseen")})`],["exam",`Exam-style only (${f("exam")})`],["bookmarked",`Saved (${f("bookmarked")})`]].concat(fit?[["written","No quick drills"],["drills","Only quick drills"]]:[]);
   const note={mixed:fit?"Written questions with a few quick drills on ports, terms and tools.":"Written questions.",unseen:"Questions you haven't had yet.",exam:"Exhibits and \"choose two\", the ones that take longer on the real exam.",bookmarked:"The questions you saved with the star.",written:"Written questions only.",drills:"Generated recall drills from the exam's lists. They never run out."}[PF.type];
   view(`${pageHead("Practice questions",`Bank coverage: ${sc} of ${WRITTEN.length} questions seen.`,{back:["Practice","playHub()"]})}${meter(pct0(sc,WRITTEN.length),"thin")}
    <h2>Topic</h2>${pickPanel()}
@@ -9933,12 +9945,17 @@ function dailyHub(off,stay){DCAL=off||0;const now=new Date(),M=new Date(now.getF
    <div class="actbar"><span class="hint">${done?"Playing again is just practice":"About 8 minutes"}</span><button class="btn ${done?"ghost":""}" onclick="startRound('daily')">${done?"Play today's again":"Start today's ten"}</button></div>`,{tab:"practice",nav:["dailyHub"],stay})}
 function dailyDay(k){const s=S.dlog[k];if(!s)return startRound("daily",k);sheet(dayName(k),`<div class="res-n"><b class="big num">${dlogScore(s)}/10</b></div>${leds([...s].map(c=>c==="1"?"g":"r"),`${dlogScore(s)} of 10`)}`,`<button class="btn ghost" onclick="closeModal();dailyShare('${k}')">Copy result</button><button class="btn" onclick="closeModal();startRound('daily','${k}')">Play it again</button>`)}
 
-/* ---------- Custom Game ---------- */
+/* ---------- Custom Game ----------
+   type: mixed | written | exam | unseen | mistakes | bookmarked | drills. fam: which kinds of drills, everything if there are none */
 const ALL_DOMS=()=>Object.keys(DOMS);
 let CG={doms:ALL_DOMS(),type:"mixed",n:20,qt:0,lim:0,end:false};
-const PRESETS=[["Exam simulation",{doms:ALL_DOMS(),type:"written",n:EXAM.questions,qt:0,lim:EXAM.minutes,end:true}],["Quick 10 with a timer",{doms:ALL_DOMS(),type:"mixed",n:10,qt:45,lim:0,end:false}],["Mistakes only",{doms:ALL_DOMS(),type:"mistakes",n:20,qt:0,lim:0,end:false}],["Unseen 20",{doms:ALL_DOMS(),type:"unseen",n:20,qt:0,lim:0,end:false}],["Drill warm-up",{doms:ALL_DOMS(),type:"mixed",n:30,qt:20,lim:0,end:false}]];
+const PRESETS=[["Exam simulation",{doms:ALL_DOMS(),type:"written",n:EXAM.questions,qt:0,lim:EXAM.minutes,end:true}],["Quick 10 with a timer",{doms:ALL_DOMS(),type:"mixed",n:10,qt:45,lim:0,end:false}],["Mistakes only",{doms:ALL_DOMS(),type:"mistakes",n:20,qt:0,lim:0,end:false}],["Unseen 20",{doms:ALL_DOMS(),type:"unseen",n:20,qt:0,lim:0,end:false}],["Exam-style 20",{doms:ALL_DOMS(),type:"exam",n:20,qt:90,lim:0,end:false}],
+  ["Drill warm-up",{doms:ALL_DOMS(),type:"drills",n:20,qt:20,lim:0,end:false}],["Acronym sprint",{doms:ALL_DOMS(),type:"drills",fam:["acr"],n:20,qt:10,lim:0,end:false}]].concat(EXAM.subnet?[["Subnetting 10",{doms:ALL_DOMS(),type:"drills",fam:["subnet"],n:10,qt:90,lim:0,end:false}]]:[]);
+/* the kinds of drills this exam has */
+const cgFams=()=>DRILLS.filter(([,,make])=>make(null)).map(([k,l])=>[k,l]);
 const cgPool=c=>WRITTEN.filter(q=>c.doms.map(String).includes(String(domOf(q.obj)))&&(c.type!=="unseen"||!S.seen[q.key])&&(c.type!=="bookmarked"||S.bm[q.key])&&(c.type!=="exam"||q.exhibit||Array.isArray(q.c)));
-function customQs(c){const doms=c.doms.map(String),pool=cgPool(c);
+function customQs(c){if(c.type==="drills"){const f=drillFamilies(null,c.fam&&c.fam.length?c.fam:null);return f.length?distinct(c.n,()=>pick(f)()):[]}
+  const doms=c.doms.map(String),pool=cgPool(c);
   if(c.type==="mistakes"){const keys=new Set(pool.map(q=>q.key));return missPick(c.n,S.miss.filter(m=>keys.has(m.key))).map(fromMiss)}
   if(c.type==="unseen"||c.type==="bookmarked"||c.type==="exam")return shuffle(pool).slice(0,c.n).map(mk);
   const written=shuffle(pool),out=[],draws=c.type==="mixed"?drillFamilies(doms):[];
@@ -9948,19 +9965,20 @@ KIND.custom=c=>{c=c||CG;const qs=customQs(c);if(!qs.length){toast("No questions 
   const o={kind:"custom",name:"Custom Game",custom:copyOf(c),hideObj:false};if(c.end)o.nav=true;else if(c.qt)o.qlimit=c.qt;if(c.lim){o.deadline=Date.now()+c.lim*6e4;o.total=c.lim*60}
   return launch(o,qs)};
 on("round:end",({r})=>{if(r.kind==="custom"&&r.custom)CG=copyOf(r.custom)});
-function customSetup(stay){const c=CG,av=c.type==="mistakes"?S.miss.filter(m=>QBY[m.key]&&c.doms.includes(String(domOf(QBY[m.key].obj)))).length:cgPool(c).length,n=c.type==="mixed"?c.n:Math.min(c.n,av),mins=c.lim||Math.max(1,Math.round(n*(c.qt?Math.min(c.qt,50):55)/60));
+function customSetup(stay){const c=CG,drill=c.type==="drills",fam=c.fam&&c.fam.length?c.fam:cgFams().map(f=>f[0]),av=drill?c.n:c.type==="mistakes"?S.miss.filter(m=>QBY[m.key]&&c.doms.includes(String(domOf(QBY[m.key].obj)))).length:cgPool(c).length,n=c.type==="mixed"?c.n:Math.min(c.n,av),mins=c.lim||Math.max(1,Math.round(n*(c.qt?Math.min(c.qt,50):55)/60));
   const row=(l,h)=>`<div class="set"><span class="lbl2">${l}</span>${h}</div>`,S1=(k,items)=>seg(k,items,c[k],v=>`cgSet('${k}','${v}')`);
   view(`${pageHead("Custom Game","Set the rules, or start from a preset.",{back:["Practice","playHub()"]})}
    <div class="chips">${PRESETS.map((p,i)=>`<button class="chipt" onclick="cgPreset(${i})">${p[0]}</button>`).join("")}${S.presets.map((p,i)=>`<span class="chipt own"><button onclick="cgSaved(${i})">${esc(p.n)}</button><button onclick="cgDrop(${i})" aria-label="Delete ${esc(p.n)}">${ic("x")}</button></span>`).join("")}</div>
-   ${row("Topics",chipSet(Object.entries(DOMS).map(([d,v])=>[d,esc(v[0])]),d=>c.doms.includes(d),d=>`cgDom('${d}')`))}
-   ${row("Questions from",chipSet([["mixed","Everything"],["written","Written only"],["exam","Exam-style"],["unseen","Unseen"],["mistakes","My mistakes"],["bookmarked","Saved"]],v=>c.type===v,v=>`cgSet('type','${v}')`))}
+   ${drill?row("Kinds of drills",chipSet(cgFams(),k=>fam.includes(k),k=>`cgFam('${k}')`)):row("Topics",chipSet(Object.entries(DOMS).map(([d,v])=>[d,esc(v[0])]),d=>c.doms.includes(d),d=>`cgDom('${d}')`))}
+   ${row("Questions from",chipSet([["mixed","Everything"],["written","Written only"],["exam","Exam-style"],["unseen","Unseen"],["mistakes","My mistakes"],["bookmarked","Saved"],["drills","Quick drills"]],v=>c.type===v,v=>`cgSet('type','${v}')`))}
    ${row("How many",S1("n",[5,10,20,30,60,90].map(x=>[x,x])))}
    ${row("Show answers",seg("Show answers",[[0,"After each one"],[1,"At the end"]],c.end?1:0,v=>`cgSet('end','${v}')`))}
-   ${c.end?"":row("Time per question",S1("qt",[[0,"Off"],[20,"20 s"],[45,"45 s"],[90,"90 s"]]))}
-   ${row("Time for the whole game",S1("lim",[[0,"Off"],[15,"15 min"],[30,"30 min"],[60,"60 min"],[90,"90 min"]]))}
+   ${c.end?"":row("Time per question",S1("qt",[[0,"Off"],[10,"10 s"],[20,"20 s"],[45,"45 s"],[90,"90 s"]]))}
+   ${row("Minutes for the whole game",S1("lim",[[0,"Off"],[15,"15"],[30,"30"],[60,"60"],[90,"90"]]))}
    <div class="actbar"><span class="hint"><b>${plural(n,"question")}</b><br>${av<c.n&&c.type!=="mixed"?`only ${av} match`:c.lim?`${c.lim} minutes on the clock`:`about ${mins} min`}</span><button class="btn ghost" onclick="cgSaveAsk()">Save</button><button class="btn" onclick="startRound('custom',CG)" ${n?"":"disabled"}>Start</button></div>`,{tab:"practice",nav:["customSetup"],stay})}
 function cgSet(k,v){CG[k]=k==="type"?v:k==="end"?v==="1":+v;customSetup(true)}
 function cgDom(d){CG.doms=CG.doms.includes(d)?CG.doms.filter(x=>x!==d):CG.doms.concat(d);if(!CG.doms.length)CG.doms=[d];customSetup(true)}
+function cgFam(k){const A=cgFams().map(f=>f[0]),on=CG.fam&&CG.fam.length?CG.fam:A,L=on.includes(k)?on.filter(x=>x!==k):on.concat(k);CG.fam=L.length&&L.length<A.length?L:[];customSetup(true)}
 function cgPreset(i){CG=copyOf(PRESETS[i][1]);customSetup(true)}
 function cgSaved(i){if(S.presets[i]){CG=copyOf(S.presets[i].c);customSetup(true)}}
 function cgSaveAsk(){sheet("Save these rules",`<label class="fld"><span>Name</span><input class="ans" id="cgname" maxlength="28" placeholder="Security, 20 with a timer"></label>`,`<button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn" onclick="cgSave()">Save</button>`,"ask");const e=document.getElementById("cgname");if(e&&e.focus)e.focus()}
@@ -10243,12 +10261,13 @@ function tutorLeave(){const f=TU&&TU.from;TU=null;openScreen(f&&f[0]!=="round"?f
 const FC_INT=[0,1,3,7,14],FC_MAX=20;
 const hash6=s=>{let h=5381;for(const c of String(s))h=(Math.imul(h,33)^c.charCodeAt(0))>>>0;return h.toString(36)};
 const chkKey=(o,t)=>`k${o}-${hash6(t)}`;
-/* q asks for the answer to type or choose; a lists what counts as right */
+/* q asks for the answer to type or choose; a lists what counts as right; u: answers that look alike are still different */
 let DECKS=null;
 function decks(){if(DECKS)return DECKS;const alt=s=>String(s).split(/\s*\/\s*/).concat(s);
   const D={ports:{t:"Ports",cards:(EXAM.ports||[]).map(p=>({k:"p"+p[0],f:`Port ${p[0]} ${p[1]||""}`,b:`<b>${p[2]}</b><br>${p[3]}`,q:`Which port does <b>${p[2]}</b> use?`,a:alt(p[0]),c:p[0],o:EXAM.portObj}))},
    acr:{t:"Acronyms",cards:EXAM.acr.map(a=>({k:"a"+a[0],f:a[0],b:`<b>${esc(a[1])}</b>${a[3]?"<br>"+a[3]:""}`,q:`Which acronym is <b>${esc(a[1])}</b>?`,a:[a[0]],c:a[0],o:a[2]||EXAM.portObj}))},
    tools:{t:EXAM.toolsTitle||"Tools and commands",cards:(EXAM.tools||[]).map(t=>({k:"t"+t[0],f:t[0],b:`<b>${cap(t[1])}</b>${t[3]?"<br>"+t[3]:""}`,q:`What do you use to <b>${t[1]}</b>?`,a:alt(t[0]).concat(t[0].replace(/\.(msc|exe)$/,""),t[4]||[]),c:t[0],o:t[2]}))},
+   osi:{t:"OSI layers",cards:((EXAM.osi||{}).items||[]).map(([n,L])=>{const nm=EXAM.osi.layers[L];return {k:"o"+n,f:cap(n),b:`<b>Layer ${L}, ${nm}</b><br>${cap(EXAM.osi.desc[L].replace(/^[^:]*:\s*/,""))}`,q:`Which OSI layer goes with <b>${n}</b>?`,a:[String(L),"layer "+L,nm],c:`Layer ${L}, ${nm}`,u:1,o:"1.1"}})},
    facts:{t:"Key facts",cards:(EXAM.facts||[]).map((x,i)=>({k:"f"+i,f:plain(x[0]),b:x[1]}))},
    chk:{t:"Exam checklist",cards:OBJS.flatMap(([o])=>(lessonOf(o).chk||[]).map(([t,d])=>({k:chkKey(o,t),f:plain(t),b:d,o})))}};
   for(const k in D)if(!D[k].cards.length)delete D[k];return DECKS=D}
@@ -10281,7 +10300,7 @@ function spreadNew(nw,lim){const by=Object.values(decks()).map(d=>shuffle(d.card
 const fcMode=c=>FC.mode==="type"&&c.a?"type":FC.mode==="pick"&&(c.c||deckOf(c).cards.length>=8)?"pick":"flip";
 const deckOf=c=>Object.values(decks()).find(d=>d.cards.includes(c))||{cards:[]};
 /* four choices: the answer side of the same deck, same objective first */
-function fcOpts(c){if(FC.optsFor===c)return FC.opts;const D=deckOf(c).cards,val=x=>c.c?x.c:x.b,seen=new Set([val(c)]),pool=shuffle(D.filter(x=>x.o===c.o)).concat(shuffle(D)),w=[];for(const x of pool){if(w.length>=3)break;const v=val(x);if(x===c||seen.has(v)||(c.a&&x.c&&related(x.c,c.c)))continue;seen.add(v);w.push(v)}
+function fcOpts(c){if(FC.optsFor===c)return FC.opts;const D=deckOf(c).cards,val=x=>c.c?x.c:x.b,seen=new Set([val(c)]),pool=shuffle(D.filter(x=>x.o===c.o)).concat(shuffle(D)),w=[];for(const x of pool){if(w.length>=3)break;const v=val(x);if(x===c||seen.has(v)||(c.a&&x.c&&!c.u&&related(x.c,c.c)))continue;seen.add(v);w.push(v)}
   FC.optsFor=c;FC.opts=shuffle([val(c)].concat(w));FC.right=val(c);return FC.opts}
 function showFC(){const c=FC.cards[FC.i];if(!c)return fcEnd();const m=fcMode(c),n=FC.cards.length,st=S.fc[c.k],nx=FC.flip?RATE.map((r,i)=>ivWord(nextIv(st,i))):[];
   const ask=m==="flip"?`<div class="fc-f">${esc(c.f)}</div>`:c.q?`<div class="prompt">${c.q}</div>`:`<div class="prompt">${esc(c.f)}</div>`;
@@ -10310,6 +10329,11 @@ function rateFC(v){const r=v===true?2:v===false?0:+v,c=FC.cards[FC.i];if(!c)retu
   FC.n++;S.fcCount=(S.fcCount||0)+1;logDay("f");qev("fc",1);if(S.fcCount>=50)award("cards");FC.i++;FC.flip=false;FC.ok=null;FC.said="";markActive();save();showFC()}
 /* the Tutor puts terms you couldn't explain into the deck */
 function fcMark(k,ok){const st=S.fc[k];if(ok&&st)return;S.fc[k]=ok?{b:1,due:Date.now()+DAY,iv:1}:{b:0,due:Date.now(),iv:0};if(!st)logDay("n")}
+/* a term you missed in a drill or a game is due in its deck at once. One slip doesn't send a card you know back to the start */
+let CARD_KEYS=null;const hasCard=k=>(CARD_KEYS||(CARD_KEYS=new Set(allCards().map(c=>c.k)))).has(k);
+function cardMiss(q){const k=q.card;if(!k||!hasCard(k))return;const st=S.fc[k];S.fc[k]={b:st?Math.min(1,st.b):0,due:Date.now(),iv:0}}
+on("round:end",({r})=>{const n=new Set((r.qs||[]).filter(q=>q.gen&&q.answered&&!q.ok&&q.card&&hasCard(q.card)).map(q=>q.card)).size;
+  if(n)r.lines=(r.lines||[]).concat(n===1?"The term you missed is now due in Flashcards.":`The ${n} terms you missed are now due in Flashcards.`)});
 function fcEnd(){const F=FC,u=Object.values(F.first),kn=u.filter(r=>r>=2).length,due=fcDueAll(),left=due+Math.min(newLeft(),allCards().filter(isNew).length);
   focusView(`<div class="ph"><h1>Cards done</h1><div class="ph-r"><button class="ib" onclick="fcLeave()" aria-label="Close">${ic("x")}</button></div></div><section class="res"><div class="res-n"><b class="big num">${kn}/${u.length}</b><span>known on the first try</span></div>${leds(u.map(r=>r>=2?"g":r?"a":"r"),`${kn} of ${u.length} known`)}<p>${F.again?`${plural(F.again,"card")} needed another look and will come back soon.`:"Nothing to repeat."} ${left?`${left} more waiting today.`:"Nothing else is due today."}</p></section>
    <div class="actbar"><button class="btn ghost" onclick="fcHome()">Decks</button>${left?`<button class="btn" onclick="startFC('due')">Keep going</button>`:`<button class="btn" onclick="fcLeave()">Done</button>`}</div>`,{scene:"home"});keyHandler=null}
@@ -10371,7 +10395,7 @@ function cramSheet(stay){const weak=coachWeak(5),rp=readiness().pct,sc=seenCount
    ${CRAM.weak?`<h2>Priority objectives</h2>${weak.map((x,i)=>{const L=lessonOf(x.o);return `<details class="fold cr" ${i<2?"open":""}><summary><i class="led ${ledOf(x.p)}"></i>${x.o} ${esc(x.t)}<span class="rw-m">${x.a?Math.round(x.p*100)+"%":"not tried"}</span></summary><div class="lesson"><ul class="keys">${(L.k||[]).slice(0,5).map(k=>`<li>${k}</li>`).join("")}</ul>${(L.tr||[]).length?`<h3>Don't mix these up</h3><ul class="traps">${L.tr.map(t=>`<li>${t}</li>`).join("")}</ul>`:""}<div class="row noprint"><button class="btn ghost sm" onclick="startRound('obj','${x.o}')">Practice 10</button><button class="btn ghost sm" onclick="studyObj('${x.o}')">Read the lesson</button></div></div></details>`}).join("")}`:""}
    ${CRAM.num&&nums.length?`<h2>Numbers to know cold</h2>${nums.map(r=>`<details class="fold cr"><summary>${esc(r.t)}</summary><div class="lesson">${r.html}</div></details>`).join("")}`:""}
    ${CRAM.miss?`<h2>Tricky missed questions (${missQs.length})</h2>${missQs.length?`<div class="cqs">${missQs.map(q=>qc(q)).join("")}</div>`:`<p class="lead">Nothing in Review right now.</p>`}`:""}
-   ${CRAM.bm?`<h2>Bookmarked questions (${bmQs.length})</h2>${bmQs.length?`<div class="cqs">${bmQs.slice(0,30).map(q=>qc(q,`<button class="lk noprint" onclick="toggleBookmark('${q.key}');cramSheet(true)">${ic("x")}Remove</button>`)).join("")}</div>`:`<p class="lead">Save a question with the star and it shows up here.</p>`}`:""}
+   ${CRAM.bm?`<h2>Saved questions (${bmQs.length})</h2>${bmQs.length?`<div class="cqs">${bmQs.slice(0,30).map(q=>qc(q,`<button class="lk noprint" onclick="toggleBookmark('${q.key}');cramSheet(true)">${ic("x")}Remove</button>`)).join("")}</div>`:`<p class="lead">Save a question with the star and it shows up here.</p>`}`:""}
    <div class="actbar noprint"><span class="hint"></span>${bmQs.length?`<button class="btn ghost" onclick="startRound('quick',{dom:'all',obj:'',drills:false,type:'bookmarked',n:${Math.min(20,bmQs.length)}})">Saved questions</button>`:""}<button class="btn" onclick="startRound('coach')">Practice weak spots</button></div>`,{tab:"learn",nav:["cramSheet"],scene:"study",stay})}
 /* print every section, also the closed ones */
 try{if(window.addEventListener){let shut=[];window.addEventListener("beforeprint",()=>{shut=[...document.querySelectorAll("details.cr:not([open])")];shut.forEach(d=>d.open=true)});window.addEventListener("afterprint",()=>{shut.forEach(d=>d.open=false);shut=[]})}}catch(e){}

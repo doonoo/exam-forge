@@ -27,7 +27,7 @@ function pickPanel(){const whole=PF.dom==="all"&&!PF.obj;return `<div class="pp 
 function pfTopic(d,o){if(o&&PF.obj===o)o="";PF.dom=d;PF.obj=o;practiceSetup(true)}
 function practiceSetup(stay){const f=t=>poolFor(Object.assign({},PF,{type:t})).length,fit=drillsFit(PF);if(PF.type==="drills"&&!fit)PF.type="mixed";
   const n=poolFor(PF).length,sc=seenCount(),labs=(PF.obj?labsFor(PF.obj):PF.dom==="all"?[]:labsForDom(PF.dom)),what=PF.obj?`${PF.obj} ${esc(OBJ_T[PF.obj])}`:PF.dom==="all"?"Every topic":esc(domName(PF.dom));
-  const T=[["mixed",fit?"Everything":"All questions"],["unseen",`Unseen only (${f("unseen")})`],["exam",`Exam-style only (${f("exam")})`],["bookmarked",`Bookmarked (${f("bookmarked")})`]].concat(fit?[["written","No quick drills"],["drills","Only quick drills"]]:[]);
+  const T=[["mixed",fit?"Everything":"All questions"],["unseen",`Unseen only (${f("unseen")})`],["exam",`Exam-style only (${f("exam")})`],["bookmarked",`Saved (${f("bookmarked")})`]].concat(fit?[["written","No quick drills"],["drills","Only quick drills"]]:[]);
   const note={mixed:fit?"Written questions with a few quick drills on ports, terms and tools.":"Written questions.",unseen:"Questions you haven't had yet.",exam:"Exhibits and \"choose two\", the ones that take longer on the real exam.",bookmarked:"The questions you saved with the star.",written:"Written questions only.",drills:"Generated recall drills from the exam's lists. They never run out."}[PF.type];
   view(`${pageHead("Practice questions",`Bank coverage: ${sc} of ${WRITTEN.length} questions seen.`,{back:["Practice","playHub()"]})}${meter(pct0(sc,WRITTEN.length),"thin")}
    <h2>Topic</h2>${pickPanel()}
@@ -83,12 +83,17 @@ function dailyHub(off,stay){DCAL=off||0;const now=new Date(),M=new Date(now.getF
    <div class="actbar"><span class="hint">${done?"Playing again is just practice":"About 8 minutes"}</span><button class="btn ${done?"ghost":""}" onclick="startRound('daily')">${done?"Play today's again":"Start today's ten"}</button></div>`,{tab:"practice",nav:["dailyHub"],stay})}
 function dailyDay(k){const s=S.dlog[k];if(!s)return startRound("daily",k);sheet(dayName(k),`<div class="res-n"><b class="big num">${dlogScore(s)}/10</b></div>${leds([...s].map(c=>c==="1"?"g":"r"),`${dlogScore(s)} of 10`)}`,`<button class="btn ghost" onclick="closeModal();dailyShare('${k}')">Copy result</button><button class="btn" onclick="closeModal();startRound('daily','${k}')">Play it again</button>`)}
 
-/* ---------- Custom Game ---------- */
+/* ---------- Custom Game ----------
+   type: mixed | written | exam | unseen | mistakes | bookmarked | drills. fam: which kinds of drills, everything if there are none */
 const ALL_DOMS=()=>Object.keys(DOMS);
 let CG={doms:ALL_DOMS(),type:"mixed",n:20,qt:0,lim:0,end:false};
-const PRESETS=[["Exam simulation",{doms:ALL_DOMS(),type:"written",n:EXAM.questions,qt:0,lim:EXAM.minutes,end:true}],["Quick 10 with a timer",{doms:ALL_DOMS(),type:"mixed",n:10,qt:45,lim:0,end:false}],["Mistakes only",{doms:ALL_DOMS(),type:"mistakes",n:20,qt:0,lim:0,end:false}],["Unseen 20",{doms:ALL_DOMS(),type:"unseen",n:20,qt:0,lim:0,end:false}],["Drill warm-up",{doms:ALL_DOMS(),type:"mixed",n:30,qt:20,lim:0,end:false}]];
+const PRESETS=[["Exam simulation",{doms:ALL_DOMS(),type:"written",n:EXAM.questions,qt:0,lim:EXAM.minutes,end:true}],["Quick 10 with a timer",{doms:ALL_DOMS(),type:"mixed",n:10,qt:45,lim:0,end:false}],["Mistakes only",{doms:ALL_DOMS(),type:"mistakes",n:20,qt:0,lim:0,end:false}],["Unseen 20",{doms:ALL_DOMS(),type:"unseen",n:20,qt:0,lim:0,end:false}],["Exam-style 20",{doms:ALL_DOMS(),type:"exam",n:20,qt:90,lim:0,end:false}],
+  ["Drill warm-up",{doms:ALL_DOMS(),type:"drills",n:20,qt:20,lim:0,end:false}],["Acronym sprint",{doms:ALL_DOMS(),type:"drills",fam:["acr"],n:20,qt:10,lim:0,end:false}]].concat(EXAM.subnet?[["Subnetting 10",{doms:ALL_DOMS(),type:"drills",fam:["subnet"],n:10,qt:90,lim:0,end:false}]]:[]);
+/* the kinds of drills this exam has */
+const cgFams=()=>DRILLS.filter(([,,make])=>make(null)).map(([k,l])=>[k,l]);
 const cgPool=c=>WRITTEN.filter(q=>c.doms.map(String).includes(String(domOf(q.obj)))&&(c.type!=="unseen"||!S.seen[q.key])&&(c.type!=="bookmarked"||S.bm[q.key])&&(c.type!=="exam"||q.exhibit||Array.isArray(q.c)));
-function customQs(c){const doms=c.doms.map(String),pool=cgPool(c);
+function customQs(c){if(c.type==="drills"){const f=drillFamilies(null,c.fam&&c.fam.length?c.fam:null);return f.length?distinct(c.n,()=>pick(f)()):[]}
+  const doms=c.doms.map(String),pool=cgPool(c);
   if(c.type==="mistakes"){const keys=new Set(pool.map(q=>q.key));return missPick(c.n,S.miss.filter(m=>keys.has(m.key))).map(fromMiss)}
   if(c.type==="unseen"||c.type==="bookmarked"||c.type==="exam")return shuffle(pool).slice(0,c.n).map(mk);
   const written=shuffle(pool),out=[],draws=c.type==="mixed"?drillFamilies(doms):[];
@@ -98,19 +103,20 @@ KIND.custom=c=>{c=c||CG;const qs=customQs(c);if(!qs.length){toast("No questions 
   const o={kind:"custom",name:"Custom Game",custom:copyOf(c),hideObj:false};if(c.end)o.nav=true;else if(c.qt)o.qlimit=c.qt;if(c.lim){o.deadline=Date.now()+c.lim*6e4;o.total=c.lim*60}
   return launch(o,qs)};
 on("round:end",({r})=>{if(r.kind==="custom"&&r.custom)CG=copyOf(r.custom)});
-function customSetup(stay){const c=CG,av=c.type==="mistakes"?S.miss.filter(m=>QBY[m.key]&&c.doms.includes(String(domOf(QBY[m.key].obj)))).length:cgPool(c).length,n=c.type==="mixed"?c.n:Math.min(c.n,av),mins=c.lim||Math.max(1,Math.round(n*(c.qt?Math.min(c.qt,50):55)/60));
+function customSetup(stay){const c=CG,drill=c.type==="drills",fam=c.fam&&c.fam.length?c.fam:cgFams().map(f=>f[0]),av=drill?c.n:c.type==="mistakes"?S.miss.filter(m=>QBY[m.key]&&c.doms.includes(String(domOf(QBY[m.key].obj)))).length:cgPool(c).length,n=c.type==="mixed"?c.n:Math.min(c.n,av),mins=c.lim||Math.max(1,Math.round(n*(c.qt?Math.min(c.qt,50):55)/60));
   const row=(l,h)=>`<div class="set"><span class="lbl2">${l}</span>${h}</div>`,S1=(k,items)=>seg(k,items,c[k],v=>`cgSet('${k}','${v}')`);
   view(`${pageHead("Custom Game","Set the rules, or start from a preset.",{back:["Practice","playHub()"]})}
    <div class="chips">${PRESETS.map((p,i)=>`<button class="chipt" onclick="cgPreset(${i})">${p[0]}</button>`).join("")}${S.presets.map((p,i)=>`<span class="chipt own"><button onclick="cgSaved(${i})">${esc(p.n)}</button><button onclick="cgDrop(${i})" aria-label="Delete ${esc(p.n)}">${ic("x")}</button></span>`).join("")}</div>
-   ${row("Topics",chipSet(Object.entries(DOMS).map(([d,v])=>[d,esc(v[0])]),d=>c.doms.includes(d),d=>`cgDom('${d}')`))}
-   ${row("Questions from",chipSet([["mixed","Everything"],["written","Written only"],["exam","Exam-style"],["unseen","Unseen"],["mistakes","My mistakes"],["bookmarked","Saved"]],v=>c.type===v,v=>`cgSet('type','${v}')`))}
+   ${drill?row("Kinds of drills",chipSet(cgFams(),k=>fam.includes(k),k=>`cgFam('${k}')`)):row("Topics",chipSet(Object.entries(DOMS).map(([d,v])=>[d,esc(v[0])]),d=>c.doms.includes(d),d=>`cgDom('${d}')`))}
+   ${row("Questions from",chipSet([["mixed","Everything"],["written","Written only"],["exam","Exam-style"],["unseen","Unseen"],["mistakes","My mistakes"],["bookmarked","Saved"],["drills","Quick drills"]],v=>c.type===v,v=>`cgSet('type','${v}')`))}
    ${row("How many",S1("n",[5,10,20,30,60,90].map(x=>[x,x])))}
    ${row("Show answers",seg("Show answers",[[0,"After each one"],[1,"At the end"]],c.end?1:0,v=>`cgSet('end','${v}')`))}
-   ${c.end?"":row("Time per question",S1("qt",[[0,"Off"],[20,"20 s"],[45,"45 s"],[90,"90 s"]]))}
-   ${row("Time for the whole game",S1("lim",[[0,"Off"],[15,"15 min"],[30,"30 min"],[60,"60 min"],[90,"90 min"]]))}
+   ${c.end?"":row("Time per question",S1("qt",[[0,"Off"],[10,"10 s"],[20,"20 s"],[45,"45 s"],[90,"90 s"]]))}
+   ${row("Minutes for the whole game",S1("lim",[[0,"Off"],[15,"15"],[30,"30"],[60,"60"],[90,"90"]]))}
    <div class="actbar"><span class="hint"><b>${plural(n,"question")}</b><br>${av<c.n&&c.type!=="mixed"?`only ${av} match`:c.lim?`${c.lim} minutes on the clock`:`about ${mins} min`}</span><button class="btn ghost" onclick="cgSaveAsk()">Save</button><button class="btn" onclick="startRound('custom',CG)" ${n?"":"disabled"}>Start</button></div>`,{tab:"practice",nav:["customSetup"],stay})}
 function cgSet(k,v){CG[k]=k==="type"?v:k==="end"?v==="1":+v;customSetup(true)}
 function cgDom(d){CG.doms=CG.doms.includes(d)?CG.doms.filter(x=>x!==d):CG.doms.concat(d);if(!CG.doms.length)CG.doms=[d];customSetup(true)}
+function cgFam(k){const A=cgFams().map(f=>f[0]),on=CG.fam&&CG.fam.length?CG.fam:A,L=on.includes(k)?on.filter(x=>x!==k):on.concat(k);CG.fam=L.length&&L.length<A.length?L:[];customSetup(true)}
 function cgPreset(i){CG=copyOf(PRESETS[i][1]);customSetup(true)}
 function cgSaved(i){if(S.presets[i]){CG=copyOf(S.presets[i].c);customSetup(true)}}
 function cgSaveAsk(){sheet("Save these rules",`<label class="fld"><span>Name</span><input class="ans" id="cgname" maxlength="28" placeholder="Security, 20 with a timer"></label>`,`<button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn" onclick="cgSave()">Save</button>`,"ask");const e=document.getElementById("cgname");if(e&&e.focus)e.focus()}

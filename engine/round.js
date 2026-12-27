@@ -55,7 +55,7 @@ function showQ(){
   if(R.left!=null&&!q.answered){R.deadline=Date.now()+R.left;R.left=null}
   drawQ();
   /* a game gives reading time on top of its limit; a limit you set yourself in a Custom Game is exact */
-  const limit=R.rapid?R.limit*(q.multi||q.exhibit?2:1)+Math.min(12,Math.floor(plain(q.prompt).split(/\s+/).length/5)):R.qlimit;
+  const limit=R.rapid?R.limit*(R.rush?R.rush[0]:1)*(q.multi||q.exhibit?2:1)+Math.min(12,Math.floor(plain(q.prompt).split(/\s+/).length/5)):R.qlimit;
   if(limit&&!q.answered)startQuestionTimer(q,limit*1000);
   if(R.deadline)tickExam();
 }
@@ -165,7 +165,7 @@ function grade(q,picks){if(q.answered)return;stopQuestionTimer();const r=R,conf=
   q.answered=true;q.pick=picks.slice().sort((a,b)=>a-b);q.ok=q.pick.join()===q.cs.join();q.secs=q.t0?Math.round((Date.now()-q.t0)/100)/10:0;r.ruling=false;
   record(q.obj,q.ok);markSeen(q);markActive();
   if(q.ok){r.score++;r.streak++;r.best=Math.max(r.best,r.streak);
-    if(r.rapid){const left=Math.max(0,(q.until||0)-Date.now()),pts=Math.round(100+left/100)*Math.min(4,1+Math.floor(r.streak/3));r.points+=pts*(r.fever?2:1)}else r.xp+=q.gen?5:10;
+    if(r.rapid){const left=Math.max(0,(q.until||0)-Date.now()),pts=Math.round((100+left/100)*(r.rush?r.rush[1]:1))*Math.min(4,1+Math.floor(r.streak/3));r.points+=pts*(r.fever?2:1)}else r.xp+=q.gen?5:10;
     if(missHit(q.key)==="grad")award("review");
     award("first");if(r.streak>=10)award("ten");
     if(r.rapid&&r.streak>=10&&!r.fever){r.fever=true;award("fever");emit("fever",true)}

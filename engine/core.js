@@ -78,12 +78,12 @@ const DEFAULTS={v:1,xp:0,dom:{},obj:{},miss:[],ach:{},fc:{},studied:{},simBest:{
   conf:true,cf:{sure:{n:0,ok:0},unsure:{n:0,ok:0},guess:{n:0,ok:0}},luck:0,rh:{},examDate:"",
   q:{d:"",list:[],claimed:false},freezes:0,fzAt:0,week:{k:"",xp:0,hit:false},wgoal:1500,unl:{},ui:{fs:1},
   dchal:{last:"",streak:0,best:0},coachN:0,tut:{},
-  audio:{on:false,vol:.5,mode:"auto",track:"",fx:true,arcade:true,shake:true,bg:true,fav:{},off:{},rot:2,announce:true,intense:true},
+  audio:{on:false,vol:.5,fxv:.6,mode:"auto",track:"",fx:true,arcade:true,shake:true,bg:true,fav:{},off:{},rot:2,announce:true,intense:true},
   /* labs */
   clab:{},nlab:{},tbf:{},clReal:false,clabReal:{},tbfReal:{},bfWhy:{n:0,hit:0,tot:0,full:0,self:{y:0,p:0,n:0},last:{}},
   snBest:0,vlsmBest:0,spBest:0,sw:{one:0,plan:0},
   /* 2.0: what you did each day, best scores, bosses beaten, daily results, saved custom games, lesson parts read, one-tap answers */
-  log:{},best:{},bosses:{},dlog:{},presets:[],read:{},tap1:false,
+  log:{},best:{},bosses:{},dlog:{},presets:[],read:{},tap1:false,rush:"normal",
   /* flashcards: how you answer and new cards a day */
   fcm:"flip",fcNew:10,fcCount:0,chests:0,
   /* when the whole save was last replaced on purpose (a restore or a reset) */
@@ -155,23 +155,24 @@ const bmCount=()=>WRITTEN.filter(q=>S.bm[q.key]).length;
 function mk(base){const cs=[].concat(base.c),all=shuffle(cs.concat(base.w));
   return Object.assign({},base,{opts:all,cs:all.map((o,i)=>cs.includes(o)?i:-1).filter(i=>i>=0),multi:cs.length>1,d:domOf(base.obj),answered:false,sel:[],strike:[]})}
 
-/* ports, acronyms and tools become quick drills; each wrong option says what it really is */
+/* ports, acronyms and tools become quick drills; each wrong option says what it really is. card: the flashcard that
+   teaches the same fact, which is due again after a miss */
 const portFirst=s=>{const m=String(s||"").match(/^[\s\S]*?[.!?](?=\s|$)/);return m?m[0]:String(s||"")};
 function portRich(p){const i=(EXAM.portInfo||{})[p[0]];if(!i)return null;return `<b>${p[2]} uses ${p[1]?p[1]+" ":""}${p[0]}.</b> ${i.what}${i.sec?` <b>Security:</b> ${i.sec}`:""}${i.tip?` <b>Exam tip:</b> ${i.tip}`:""}`}
 function genPort(){const p=pick(EXAM.ports),I=EXAM.portInfo||{},rev=Math.random()<.5,others=sample(EXAM.ports.filter(x=>x!==p&&x[2]!==p[2]&&x[0]!==p[0]),3);
   const num=x=>x[0]+(x[1]?" ("+x[1]+")":""),what=o=>portFirst((I[o[0]]||{}).what||o[3]),ex=portRich(p);
-  return rev?mk({key:"pp"+p[0],obj:EXAM.portObj,prompt:`A technician needs to allow <b>${p[2]}</b> through a firewall. Which port does it use by default?`,c:num(p),w:others.map(num),ex:ex||`${p[2]} uses ${p[0]} ${p[1]}. ${p[3]}`,
+  return rev?mk({key:"pp"+p[0],card:"p"+p[0],obj:EXAM.portObj,prompt:`A technician needs to allow <b>${p[2]}</b> through a firewall. Which port does it use by default?`,c:num(p),w:others.map(num),ex:ex||`${p[2]} uses ${p[0]} ${p[1]}. ${p[3]}`,
       why:others.map(o=>EXAM.portInfo?`${num(o)} is ${o[2]}, not this protocol. ${what(o)}`:`${o[0]} is ${o[2]}.`),gen:true})
-   :mk({key:"pn"+p[0],obj:EXAM.portObj,prompt:`A packet capture shows traffic to port <b>${p[0]}</b>${p[1]?" ("+p[1]+")":""}. Which protocol is this most likely?`,c:p[2],w:others.map(o=>o[2]),ex:ex||`Port ${p[0]} is ${p[2]}. ${p[3]}`,
+   :mk({key:"pn"+p[0],card:"p"+p[0],obj:EXAM.portObj,prompt:`A packet capture shows traffic to port <b>${p[0]}</b>${p[1]?" ("+p[1]+")":""}. Which protocol is this most likely?`,c:p[2],w:others.map(o=>o[2]),ex:ex||`Port ${p[0]} is ${p[2]}. ${p[3]}`,
       why:others.map(o=>EXAM.portInfo?`${o[2]} uses ${o[1]?o[1]+" ":""}${o[0]}, not this port. ${what(o)}`:`${o[2]} uses port ${o[0]}.`),gen:true})}
 function genAcr(pool=EXAM.acr){const a=pick(pool),others=sample(EXAM.acr.filter(x=>x!==a),3);
-  return mk({key:"ac"+a[0],obj:a[2]||EXAM.portObj,prompt:`On the exam, what does the acronym <b>${esc(a[0])}</b> stand for?`,c:a[1],w:others.map(o=>o[1]),ex:`${a[0]} = ${a[1]}.${a[3]?" "+a[3]:""}`,why:others.map(o=>`That's ${o[0]}.${o[3]?" "+portFirst(o[3]):""}`),gen:true})}
+  return mk({key:"ac"+a[0],card:"a"+a[0],obj:a[2]||EXAM.portObj,prompt:`On the exam, what does the acronym <b>${esc(a[0])}</b> stand for?`,c:a[1],w:others.map(o=>o[1]),ex:`${a[0]} = ${a[1]}.${a[3]?" "+a[3]:""}`,why:others.map(o=>`That's ${o[0]}.${o[3]?" "+portFirst(o[3]):""}`),gen:true})}
 function genTool(pool=EXAM.tools){const T=EXAM.tools,t=pick(pool),rev=Math.random()<.5,others=sample(T.filter(x=>x!==t&&x[1]!==t[1]&&x[0]!==t[0]&&(isKit(t[0])||!kin(x[0],t[0]))),3),ex=`${t[0]}: ${t[1]}. ${t[3]||""}`;
-  return rev?mk({key:"tl"+t[0],obj:t[2],prompt:`A technician needs to <b>${t[1]}</b>. Which tool or command should be used?`,c:t[0],w:others.map(o=>o[0]),ex,why:others.map(o=>`${o[0]} is used to ${o[1]}.`),gen:true})
-   :mk({key:"tn"+t[0],obj:t[2],prompt:`What is <b>${esc(t[0])}</b> used for?`,c:cap(t[1]),w:others.map(o=>cap(o[1])),ex,why:others.map(o=>`That's ${o[0]}.${o[3]?" "+portFirst(o[3]):""}`),gen:true})}
+  return rev?mk({key:"tl"+t[0],card:"t"+t[0],obj:t[2],prompt:`A technician needs to <b>${t[1]}</b>. Which tool or command should be used?`,c:t[0],w:others.map(o=>o[0]),ex,why:others.map(o=>`${o[0]} is used to ${o[1]}.`),gen:true})
+   :mk({key:"tn"+t[0],card:"t"+t[0],obj:t[2],prompt:`What is <b>${esc(t[0])}</b> used for?`,c:cap(t[1]),w:others.map(o=>cap(o[1])),ex,why:others.map(o=>`That's ${o[0]}.${o[3]?" "+portFirst(o[3]):""}`),gen:true})}
 /* OSI layers (EXAM.osi) and address classes (EXAM.ipclass) */
 function genOsi(){const O=EXAM.osi,it=pick(O.items),L=it[1],ls=sample([1,2,3,4,5,6,7].filter(x=>x!==L),3),nm=x=>`Layer ${x} – ${O.layers[x]}`;
-  return mk({key:"os"+it[0],obj:"1.1",prompt:`Which OSI layer is most closely associated with <b>${it[0]}</b>?`,c:nm(L),w:ls.map(nm),
+  return mk({key:"os"+it[0],card:"o"+it[0],obj:"1.1",prompt:`Which OSI layer is most closely associated with <b>${it[0]}</b>?`,c:nm(L),w:ls.map(nm),
     ex:`<b>${cap(it[0])} belongs to Layer ${L}.</b> Layer ${L} is ${O.desc[L]} <b>Memory aid:</b> Please Do Not Throw Sausage Pizza Away (layers 1 to 7). Keywords: bits are Layer 1, MAC addresses and frames Layer 2, IP and packets Layer 3, ports and segments Layer 4, encryption and formatting Layer 6.`,
     why:ls.map(x=>`Layer ${x} is ${O.desc[x]}`),gen:true})}
 const IPCLASS={A:"1–126, default mask /8 (255.0.0.0), large unicast networks",B:"128–191, default mask /16 (255.255.0.0), medium unicast networks",C:"192–223, default mask /24 (255.255.255.0), small unicast networks",D:"224–239, reserved for multicast",E:"240–255, experimental/reserved"};
@@ -193,16 +194,17 @@ function genSubHard(){
     c:lab(p),w:[lab(p+1),lab(p-1),lab(p+2)],
     ex:`Required hosts: <b>${total}</b>. Usable hosts = 2<sup>host bits</sup> − 2. A /${p+1} gives ${hostsIn(p+1)}, which is too few. A /${p} gives ${hostsIn(p)}, which fits, so <b>/${p}</b> is the smallest subnet that works. A /${p-1} (${hostsIn(p-1)}) also fits but wastes addresses, and the question asks for the SMALLEST.`,
     why:[`A /${p+1} only gives ${hostsIn(p+1)} usable hosts, fewer than the ${total} required.`,`A /${p-1} gives ${hostsIn(p-1)} usable hosts. It works, but it's twice the size of /${p}, so it isn't the smallest.`,`A /${p+2} only gives ${hostsIn(p+2)} usable hosts, far fewer than ${total}.`],gen:true,hard:true})}
-/* which generators fit these domains; the subject is chosen first, wrong options can come from the whole bank */
-function drillFamilies(domains){
-  const allowed=o=>!domains||domains.includes(String(domOf(o))),out=[];
-  const acr=EXAM.acr.filter(a=>allowed(a[2]||EXAM.portObj)),tools=(EXAM.tools||[]).filter(t=>allowed(t[2]));
-  if(acr.length)out.push(()=>genAcr(acr));
-  if(tools.length)out.push(()=>genTool(tools));
-  if((EXAM.ports||[]).length&&allowed(EXAM.portObj))out.push(()=>genPort());
-  if(EXAM.osi&&allowed("1.1"))out.push(genOsi);
-  if(EXAM.subnet&&allowed("1.7")){out.push(genSubnetMC);if(EXAM.ipclass)out.push(genIpClass)}
-  return out}
+/* the kinds of quick drills: [id, name, make(domains)]. make returns a generator, or nothing if the exam or the topics don't have it */
+const inDoms=(domains,o)=>!domains||domains.includes(String(domOf(o)));
+const DRILLS=[
+ ["acr","Acronyms",D=>{const A=EXAM.acr.filter(a=>inDoms(D,a[2]||EXAM.portObj));return A.length&&(()=>genAcr(A))}],
+ ["tools","Tools",D=>{const T=(EXAM.tools||[]).filter(t=>inDoms(D,t[2]));return T.length&&(()=>genTool(T))}],
+ ["ports","Ports",D=>(EXAM.ports||[]).length&&inDoms(D,EXAM.portObj)&&genPort],
+ ["osi","OSI layers",D=>EXAM.osi&&inDoms(D,"1.1")&&genOsi],
+ ["subnet","Subnetting",D=>EXAM.subnet&&inDoms(D,"1.7")&&genSubnetMC],
+ ["class","Address classes",D=>EXAM.subnet&&EXAM.ipclass&&inDoms(D,"1.7")&&genIpClass]];
+/* generators for these domains, of these kinds (only). The kind is drawn first, wrong options can come from the whole bank */
+const drillFamilies=(domains,only)=>DRILLS.filter(([k])=>!only||only.includes(k)).map(([,,make])=>make(domains)).filter(Boolean);
 function genDrill(domains){const f=pick(drillFamilies(domains));return f?f():null}
 /* f: {dom, obj, type: mixed|written|exam|unseen|bookmarked|drills, drillShare}; not: keys already used this session,
    skipped until the selection runs out */
@@ -247,7 +249,8 @@ const GAP=[1,3],GRAD=3;
 const isDue=(m,n)=>!(m.due>(n||Date.now()));
 const missDueN=()=>S.miss.filter(m=>isDue(m)).length;
 function missPick(n,pile=S.miss){const now=Date.now();return shuffle(pile.filter(m=>isDue(m,now))).concat(pile.filter(m=>!isDue(m,now)).sort((a,b)=>a.due-b.due)).slice(0,n)}
-function addMiss(q){if(q.pbq||q.gen)return;const e=S.miss.find(m=>m.key===q.key);if(e){e.box=0;e.due=0;return}S.miss.push({key:q.key,box:0,due:0});if(S.miss.length>80)S.miss.shift()}
+/* a missed drill has no place in Review: its flashcard is due instead */
+function addMiss(q){if(q.pbq)return;if(q.gen)return cardMiss(q);const e=S.miss.find(m=>m.key===q.key);if(e){e.box=0;e.due=0;return}S.miss.push({key:q.key,box:0,due:0});if(S.miss.length>80)S.miss.shift()}
 function missHit(k){const m=S.miss.find(x=>x.key===k);if(!m||!isDue(m))return false;m.box++;logDay("r");if(m.box>=GRAD){S.miss=S.miss.filter(x=>x!==m);return "grad"}m.due=Date.now()+GAP[m.box-1]*DAY;return "step"}
 function fromMiss(m){const b=QBY[m.key];return b?mk(b):genDrill()}
 

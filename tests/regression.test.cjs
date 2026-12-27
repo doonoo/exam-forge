@@ -642,7 +642,7 @@ async function main(){
     return [detail.credit===0 && !detail.answered && !detail.obj && !detail.dom,detail];
   });
 
-  check('14a','Seen tracking, Unseen/Bookmarked filters, and bookmarks persist and validate cleanly',()=>{
+  check('14a','Seen tracking, Unseen/Saved filters, and saved questions persist and validate cleanly',()=>{
     const g=game(1);
     const out=g.run(`(()=>{
       startRound('obj',OBJS[0][0]);
@@ -656,7 +656,7 @@ async function main(){
       const customBm=customQs({doms:Object.keys(DOMS),type:'bookmarked',n:10});
       const customUn=customQs({doms:Object.keys(DOMS),type:'unseen',n:10});
       practiceSetup();
-      const uiHasFilters=app.innerHTML.includes('Unseen only') && app.innerHTML.includes('Bookmarked (1)') && app.innerHTML.includes('Bank coverage');
+      const uiHasFilters=app.innerHTML.includes('Unseen only') && app.innerHTML.includes('Saved (1)') && app.innerHTML.includes('Bank coverage');
       let badRejected=false;
       try{checkedProgress({...S,bm:{q0:-5}})}catch{badRejected=true}
       let badSeenRejected=false;
@@ -772,12 +772,12 @@ async function main(){
     return [wMatch.every(Boolean) && cardOk && ops.nExams===2 && ops.c1Ok && ops.oneOk && ops.badOk && ops.badDomOk && ops.rolled && ops.still450 && ops.restored && ops.xp999 && ops.undone && ops.back450,{wMatch,card,ops}];
   });
 
-  check('14e','Personalized Pre-Exam Cram Sheet renders weak objectives, missed items, and bookmarks',()=>{
+  check('14e','Personalized Pre-Exam Cram Sheet renders weak objectives, missed items, and saved questions',()=>{
     const detail=exams.map((_,i)=>game(i).run(`(()=>{
       addMiss(WRITTEN[0]);toggleBookmark(WRITTEN[1].key);
       cramSheet();
       const h=app.innerHTML;
-      return [EXAM.code,h.includes('Pre-Exam Cram Sheet'),h.includes('Priority objectives'),h.includes('Tricky missed questions (1)'),h.includes('Bookmarked questions (1)'),h.includes('window.print')];
+      return [EXAM.code,h.includes('Pre-Exam Cram Sheet'),h.includes('Priority objectives'),h.includes('Tricky missed questions (1)'),h.includes('Saved questions (1)'),h.includes('window.print')];
     })()`));
     return [detail.every(x=>x.slice(1).every(Boolean)),detail];
   });
