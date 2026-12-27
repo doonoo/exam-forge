@@ -28,7 +28,7 @@ let EXT=null;
 const VER="10.0.26200.9974";
 
 /* ---------- the clock, the user and the variables ---------- */
-const T0=st=>Date.parse((st.now||"2026-12-03T09:14:00")+"Z"),now=st=>new Date(T0(st)+(st.hist||[]).length*19e3),boot=st=>new Date(T0(st)-(88*6e4+17e3));
+const T0=st=>Date.parse((st.now||"2026-12-03T09:14:00")+"Z"),now=st=>new Date(st.clock!=null?st.clock:T0(st)+(st.hist||[]).length*19e3),boot=st=>new Date(T0(st)-(88*6e4+17e3));
 const dS=d=>`${d.getUTCMonth()+1}/${d.getUTCDate()}/${d.getUTCFullYear()}`,dL=d=>`${two(d.getUTCMonth()+1)}/${two(d.getUTCDate())}/${d.getUTCFullYear()}`;
 const h12=d=>(d.getUTCHours()+11)%12+1,ap=d=>d.getUTCHours()<12?"AM":"PM",hm=d=>`${two(h12(d))}:${two(d.getUTCMinutes())} ${ap(d)}`,hms=d=>`${h12(d)}:${two(d.getUTCMinutes())}:${two(d.getUTCSeconds())} ${ap(d)}`;
 const longD=d=>`${DAYS[d.getUTCDay()]}, ${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()} ${hms(d)}`,stamp=d=>dS(d)+" "+hms(d);
