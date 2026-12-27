@@ -84,7 +84,9 @@ const causeForm=(opts,go,explained)=>`<section class="card close">${closeSteps(2
 /* what changed in a running configuration: one line per setting, with the block it belongs to */
 function cfgLines(run){let at="";const out=[];for(const l of String(run).split("\n")){if(!l.trim()||/^\s*(!|end$|Building|Current)/.test(l))continue;if(/^\s/.test(l))out.push([at,l.trim()]);else{at=l.trim();out.push(["",at])}}return out}
 function cfgDiff(a,b){const k=x=>x[0]+"|"+x[1],A=cfgLines(a),B=cfgLines(b),SA=new Set(A.map(k)),SB=new Set(B.map(k));return A.filter(x=>!SB.has(k(x))).map(x=>["−",...x]).concat(B.filter(x=>!SA.has(k(x))).map(x=>["+",...x]))}
-const diffHtml=D=>D.some(d=>d[1].length)?`<h2>What you changed</h2><div class="diff mono">${D.filter(d=>d[1].length).map(([n,L])=>`<b>${esc(n)}</b>${L.slice(0,24).map(([s,at,l])=>`<div class="${s==="+"?"add":"del"}">${s} ${at?`<i>${esc(at)}</i> `:""}${esc(l)}</div>`).join("")}`).join("")}</div>`:"";
+/* the change list: the settings of one block stand together under the name of the block */
+const diffHtml=D=>D.some(d=>d[1].length)?`<h2>What you changed</h2><div class="diff mono">${D.filter(d=>d[1].length).map(([n,L])=>{const G=new Map();for(const x of L)G.set(x[1]||x[2],(G.get(x[1]||x[2])||[]).concat([x]));let k=0,rest=0;
+  return `<b>${esc(n)}</b>${[...G].map(([at,X])=>{const Y=X.slice(0,Math.max(0,24-k));k+=X.length;rest+=X.length-Y.length;return `${Y.length&&Y[0][1]?`<div>${esc(at)}</div>`:""}${Y.map(([s,a,l])=>`<div class="${s==="+"?"add":"del"}${a?" sub":""}">${s} ${esc(l)}</div>`).join("")}`}).join("")}${rest?`<div>and ${plural(rest,"more line")}</div>`:""}`}).join("")}</div>`:"";
 /* o: {stars, clean, rc, picked, cause, look: {proofed, any, proof}, why, points, model, self, tries, xp, diff, about}; every text is ready HTML */
 function ticketReport(o){const li=(ok,h)=>`<li class="${ok?"ok":"no"}">${ic(ok?"check":"x")}<span>${h}</span></li>`,w=o.why,low=s=>s.charAt(0).toLowerCase()+s.slice(1);
   return `<section class="res rep"><div class="res-n">${starsHtml(o.stars)}</div><div class="h2r"><h1>${o.clean?"Real-gear clear":"Closed, but not clean"}</h1><b class="num">${o.xp?`+${o.xp} XP`:""}</b></div>
@@ -97,5 +99,5 @@ function ticketReport(o){const li=(ok,h)=>`<li class="${ok?"ok":"no"}">${ic(ok?"
    ${o.diff||""}<h2>The fault this time</h2><div class="lesson">${o.about}</div></section>`}
 const selfSaid=k=>`<p class="note">Saved: ${{y:"nailed it",p:"partly",n:"missed it"}[k]}. ${k==="y"?"":"Read the model answer once more and say it out loud. That's what makes it stick."}</p>`;
 /* the end of any other lab. o: {stars, say, xp, meta, wrap, diff} */
-const labDone=o=>`<section class="res rep"><div class="res-n">${starsHtml(o.stars)}</div><div class="h2r"><h1>Lab complete</h1><b class="num">${o.xp?`+${o.xp} XP`:""}</b></div><p>${o.say}${o.meta?` <span class="num">${o.meta}</span>`:""}</p>${o.diff||""}${o.wrap?`<h2>What to take away</h2><div class="lesson">${o.wrap}</div>`:""}</section>`;
+const labDone=o=>`<section class="res rep"><div class="res-n">${starsHtml(o.stars)}</div><div class="h2r"><h1>Lab complete</h1><b class="num">${o.xp?`+${o.xp} XP`:""}</b></div><p>${o.say}${o.meta?` <span class="num">${o.meta}</span>`:""}</p>${o.diff||""}${o.wrap?`<h2>What to take away</h2><div class="lesson">${rich(o.wrap)}</div>`:""}</section>`;
 const starsSay=n=>n===3?"No hints, no solution.":n===2?"You used a hint. Do it once more without one for three stars.":"You looked at the solution. Do it again from memory for three stars.";

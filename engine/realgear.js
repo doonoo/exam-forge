@@ -12,7 +12,7 @@
    At a PC's command line (EXAM.tbf): the same with term, device, base:()=>state and fix:[commands].
    ===================================================================== */
 /* ---------- Break/Fix: turn `faults` entries into normal Config Labs ---------- */
-const faultNote=(f,W,n)=>`<p>${cap(f.t)}. ${f.note}</p>${W||""}<p class="note">There are ${n} possible faults on this ticket.</p>`;
+const faultNote=(f,W,n)=>`<p>${cap(f.t)}. ${f.note}</p>${W?rich(W):""}<p class="note">There are ${n} possible faults on this ticket.</p>`;
 for(const L of CL_LABS){if(!L.faults)continue;L.bf=true;const H=L.hints.slice(),W=L.wrap;
   L.init=()=>{const i=L.force!=null?L.force:Math.floor(Math.random()*L.faults.length);L._f=i;const D=L.base();L.faults[i].apply(D);return D};
   const cur=()=>L.faults[L._f||0];

@@ -49,7 +49,7 @@ const deckOf=c=>Object.values(decks()).find(d=>d.cards.includes(c))||{cards:[]};
 function fcOpts(c){if(FC.optsFor===c)return FC.opts;const D=deckOf(c).cards,val=x=>c.c?x.c:x.b,seen=new Set([val(c)]),pool=shuffle(D.filter(x=>x.o===c.o)).concat(shuffle(D)),w=[];for(const x of pool){if(w.length>=3)break;const v=val(x);if(x===c||seen.has(v)||(c.a&&x.c&&!c.u&&related(x.c,c.c)))continue;seen.add(v);w.push(v)}
   FC.optsFor=c;FC.opts=shuffle([val(c)].concat(w));FC.right=val(c);return FC.opts}
 function showFC(){const c=FC.cards[FC.i];if(!c)return fcEnd();const m=fcMode(c),n=FC.cards.length,st=S.fc[c.k],nx=FC.flip?RATE.map((r,i)=>ivWord(nextIv(st,i))):[];
-  const ask=m==="flip"?`<div class="fc-f">${esc(c.f)}</div>`:c.q?`<div class="prompt">${c.q}</div>`:`<div class="prompt">${esc(c.f)}</div>`;
+  const ask=m==="flip"?`<div class="fc-f">${esc(c.f).replace(/([a-z])\/(?=[a-z])/gi,"$1/<wbr>")}</div>`:c.q?`<div class="prompt">${c.q}</div>`:`<div class="prompt">${esc(c.f)}</div>`;
   const back=`<div class="fc-b">${m==="flip"?"":`<p class="fc-t">${esc(c.f)}</p>`}${c.b}</div>`;
   focusView(`<div class="rh"><button class="ib" onclick="fcLeave()" aria-label="End the session">${ic("x")}</button><div class="rh-m"><div class="rh-t"><b>${esc(deckName(FC.id==="any"?"due":FC.id))}</b><span>${FC.i+1} of ${n}</span></div>${meter(FC.i/n*100,"thin")}</div></div>
    ${m==="flip"?`<button class="fc ${FC.flip?"flip":""}" onclick="flipFC()" aria-label="${FC.flip?"Show the front":"Show the answer"}">${FC.flip?`<div class="fc-s">${esc(c.f)}</div>${back}`:`${ask}<span class="fc-h">${st?"":"New card. "}Tap to flip</span>`}</button>`

@@ -13,9 +13,9 @@ const readMin=(()=>{const M={};return o=>M[o]||(M[o]=Math.max(2,Math.round(plain
 const noPic=s=>String(s).replace(/^[^\p{L}\p{N}<("“'.]+/u,"");
 /* Lesson and reference texts, made ready for any screen. A code block keeps its columns like an exhibit does. A table scrolls inside its own
    box, and one that can't fit a phone gets its headings written into every cell, so that each row can stand there as a small card (.st in forge.css) */
-const rich=h=>paras(String(h)).replace(/<table class=["']cheat["']([^>]*)>([\s\S]*?)<\/table>/g,(m,at,x)=>{const R=x.match(/<tr[\s\S]*?<\/tr>/g)||[],cells=(r,t)=>[...r.matchAll(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`,"g"))].map(c=>plain(c[1])),H=cells(R[0]||"","th"),B=R.slice(1).map(r=>cells(r,"td"));
+const rich=h=>paras(String(h)).replace(/<table(?: class=["']cheat["']([^>]*))?>([\s\S]*?)<\/table>/g,(m,at,x)=>{const R=x.match(/<tr[\s\S]*?<\/tr>/g)||[],cells=(r,t)=>[...r.matchAll(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`,"g"))].map(c=>plain(c[1])),H=cells(R[0]||"","th"),B=R.slice(1).map(r=>cells(r,"td"));
     const st=H.length>1&&B.length&&B.every(r=>r.length===H.length)&&(tableMin([H].concat(B))>265||H.length>2&&H.some((_,i)=>i&&B.reduce((t,r)=>t+r[i].length,0)/B.length>26));
-    return `<div class="tw"><table class="cheat${st?" st":""}"${at}>${st?R[0]+R.slice(1).map(r=>{let i=0;return r.replace(/<td/g,()=>`<td data-h="${esc(H[i++])}"`)}).join(""):x}</table></div>`})
+    return `<div class="tw"><table class="cheat${st?" st":""}"${at||""}>${st?R[0]+R.slice(1).map(r=>{let i=0;return r.replace(/<td/g,()=>`<td data-h="${esc(H[i++])}"`)}).join(""):x}</table></div>`})
   .replace(/<pre class=["']mono["']>([\s\S]*?)<\/pre>/g,(m,x)=>{const f=logFit(x);return `<div class="xw"><pre class="mono${f.fit?" fit":""}" style="--c:${f.c}">${x}</pre></div>`});
 /* text that stands beside a list or a table on its own becomes a paragraph, so it keeps its distance */
 const paras=h=>h.split(/(<(table|ul|ol|pre|p|div|h3)\b[\s\S]*?<\/\2>)/).filter((_,i)=>i%3!==2).map((x,i)=>i%2||!x.trim()?x:`<p>${x}</p>`).join("");

@@ -232,10 +232,10 @@ EXAM.sims=[
   const sw=[0,1,2].map(i=>({n:"SW"+(i+1),p:pr[i],m:macs[i]})),better=(x,y)=>x.p!==y.p?x.p<y.p:mid(x.m)<mid(y.m),why=(x,y)=>x.p!==y.p?`priority ${x.p} beats ${y.p}`:"the priorities are equal, and its MAC address is lower";
   const root=sw.reduce((a,b)=>better(b,a)?b:a),oth=sw.filter(s=>s!==root),win=better(oth[0],oth[1])?oth[0]:oth[1],los=win===oth[0]?oth[1]:oth[0];
   const role=(s,t)=>s===root?["Designated",`${s.n} is the root bridge, and the root forwards on all its ports.`]:t===root?["Root port",`${s.n} reaches the root directly on this port, which is its cheapest path.`]:s===win?["Designated",`${s.n} against ${t.n}: ${why(s,t)}, so ${s.n} forwards on this link.`]:["Blocked",`${t.n} wins this link: ${why(t,s)}. So ${s.n} blocks its end, which breaks the loop.`];
-  const E=[[0,1,36.5,30],[0,2,63.5,30],[1,0,25,48],[2,0,75,48],[1,2,31,90],[2,1,69,90]],lab=(i,j)=>`${sw[i].n}, port to ${sw[j].n}`;
+  const E=[[0,1,34.5,34.5],[0,2,65.5,34.5],[1,0,25.5,49],[2,0,74.5,49],[1,2,31,90],[2,1,69,90]],lab=(i,j)=>`${sw[i].n}, port to ${sw[j].n}`;
   return {inst:"Three switches are cabled in a ring with equal links. Work out the root bridge first, then label every port.",kind:"place",
    rows:E.map(([i,j])=>{const r=role(sw[i],sw[j]);return {l:lab(i,j),a:r[0],w:r[1]}}),choices:["Root port","Designated","Blocked"],
-   map:{w:100,h:100,links:[[50,10,15,64],[50,10,85,64],[15,64,15,90],[15,90,85,90],[85,90,85,64]],nodes:[[50,9],[15,66],[85,66]].map(([x,y],i)=>[x,y,`<b>${sw[i].n}</b><br>priority ${sw[i].p}<br>…${sw[i].m.slice(9)}`]),slots:Object.fromEntries(E.map(([i,j,x,y])=>[lab(i,j),[x,y]]))}}}},
+   map:{w:100,h:100,links:[[50,10,17,64],[50,10,83,64],[17,64,17,90],[17,90,83,90],[83,90,83,64]],nodes:[[50,9],[17,66],[83,66]].map(([x,y],i)=>[x,y,`<b>${sw[i].n}</b><br>priority ${sw[i].p}<br>…${sw[i].m.slice(9)}`]),slots:Object.fromEntries(E.map(([i,j,x,y])=>[lab(i,j),[x,y]]))}}}},
 
 {id:"bands",obj:"2.3",title:"2.4, 5 or 6 GHz?",n:7,desc:"Sort 7 facts by Wi-Fi band.",inst:"Sort each fact by the band it describes.",
  note:"Lower frequencies reach farther, higher ones have more room. 2.4 GHz is slow and crowded, 6 GHz is fast and short.",pairs:[
@@ -445,9 +445,9 @@ EXAM.sims=[
  ["Gets a copy of the traffic and raises alerts","IDS sensor","It hangs on a mirror port. It can warn, but it isn't in the path."],
  ["Connects the staff's laptops without cables","Access point","It bridges the Wi-Fi to the staff VLAN."],
  ["In the server VLAN, out of reach of the internet","Database server","Only the web server may ask it, through a single firewall rule."]],
- map:{w:100,h:96,links:[[50,8,50,48],[50,27,83,27],[50,48,17,48],[50,48,20,78],[50,48,80,78]],
-  nodes:[[50,7,"Internet"],[83,14,"Screened subnet"],[17,61,"Mirror port"],[20,91,"Staff VLAN"],[80,91,"Server VLAN"]],
-  slots:{"All traffic between the internet and the company passes here":[50,27],"In the screened subnet, open to the internet":[83,27],"Routes between the internal VLANs":[50,49],"Gets a copy of the traffic and raises alerts":[17,48],"Connects the staff's laptops without cables":[20,78],"In the server VLAN, out of reach of the internet":[80,78]}}},
+ map:{w:100,h:96,links:[[50,8,50,48],[50,27,79,27],[50,48,17,48],[50,48,20,78],[50,48,80,78]],
+  nodes:[[50,7,"Internet"],[79,14,"Screened subnet"],[17,61,"Mirror port"],[20,91,"Staff VLAN"],[80,91,"Server VLAN"]],
+  slots:{"All traffic between the internet and the company passes here":[50,27],"In the screened subnet, open to the internet":[79,27],"Routes between the internal VLANs":[50,49],"Gets a copy of the traffic and raises alerts":[17,48],"Connects the staff's laptops without cables":[20,78],"In the server VLAN, out of reach of the internet":[80,78]}}},
 
 {id:"fworder",obj:"4.3",kind:"order",title:"Firewall Rule Order",desc:"Put 5 rules in the only order that enforces the policy. New rules every time.",inst:"",
  note:"Exceptions first, general rules last. A rule that comes after a wider one never gets a chance.",pairs:[

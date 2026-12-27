@@ -773,7 +773,7 @@ function nlGeo(W){/* where everything goes: x in percent of the width, y in pixe
       pts=jx===x?[[x,n.y],[x,s.y]]:[[x,n.y],[x,m],[jx,m],[jx,s.y]];if(A.bar)pts.reverse()}
     else if(a==="R1"&&b==="R2"){const x=A.x-7,m=A.y+A.h/2+13;pts=[[x,A.y],[x,m],[B.x,m],[B.x,B.y]]}
     else pts=[[A.x,A.y],[B.x,B.y]];
-    [[a,ai,A,0],[b,bi,B,1]].forEach(([id,p,D,e])=>{const q=e?pts[pts.length-1]:pts[0],o=e?pts[pts.length-2]:pts[1],dy=Math.sign(o[1]-q[1]);if(D.bar){const s=nlLed(W,id,p);J.push({x:q[0],y:D.y+dy*(D.h/2-9),n:p.split("/")[1],s,t:`${id} ${p}: ${NL_LEDS[s]}`})}else if(W.devs[id].kind==="ios"&&dy)J.push({x:q[0],y:D.y+dy*(D.h/2+8),n:p,lab:true})});
+    [[a,ai,A,0],[b,bi,B,1]].forEach(([id,p,D,e])=>{const q=e?pts[pts.length-1]:pts[0],o=e?pts[pts.length-2]:pts[1],dy=Math.sign(o[1]-q[1]);if(D.bar){const s=nlLed(W,id,p);J.push({x:q[0],y:D.y+dy*(D.h/2-9),n:p.split("/")[1],s,t:`${id} ${p}: ${NL_LEDS[s]}`})}else if(W.devs[id].kind==="ios"&&dy)J.push({x:q[0],y:D.y+dy*(D.h/2+8),n:p,lab:true,lft:q[0]<D.x})});
     out.push({i,l,a,b,pts,cls:(l.air?"air":"")+(nlUp(W,a,ai)?"":" off")})});return {H:y-26,P,L:out,J}})}
 
 /* ----- settings: the same things a console can do, as forms ----- */
@@ -819,7 +819,7 @@ const nlKeys=(W,id)=>{const d=W.devs[id];if(d.kind==="host")return TERM_KEYS[d.o
 /* Tab finishes a word */
 function nlTab(W,id,s,v){const d=W.devs[id];if(d.kind==="host")return NETBOX.tab(W,id,s,v);if(d.kind==="ios")return clTab({devs:[d],dev:0,mode:s.mode||"priv",ctx:s.ctx||null,net:W,nid:id},v);const L=["show wlan summary","show client summary","show interface"].filter(x=>x.startsWith(v.toLowerCase()));return L.length?{line:shared(L),list:L.length>1?L:null}:null}
 NW_KITS.net={wide:true,notes:"Network notes: how it's supposed to be",mapName:"Network map",traceName:"Follow the packet",
- legend:`<span class="nwj up"><i></i></span>link <span class="nwj err"><i></i></span>blocked or shut by a protection <span class="nwj off"><i></i></span>no link`,
+ legend:[["up","link"],["err","blocked or shut by a protection"],["off","no link"]].map(([c,t])=>`<span><i class="nwj ${c}"><i></i></i>${t}</span>`).join(""),
  make:(t,fid)=>nlMake(t.id,fid),first:t=>t.who||t.goal[0][1],clock:W=>{const t=nlStamp(W.now);return `${NL_WD[t.wd]} ${nl2(t.h)}:${nl2(t.mi)}`},
  by(W,t){const id=t.who||t.goal[0][1],h=W.devs[id];return [nlOwn(W,id),h.guest?"on the guest Wi-Fi":h.name]},
  face:nlFace,geo:nlGeo,docs:(H,t)=>nlDocs(H,t),
