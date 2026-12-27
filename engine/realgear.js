@@ -22,29 +22,21 @@ for(const L of CL_LABS){if(!L.faults)continue;L.bf=true;const H=L.hints.slice(),
 const CL_BF=CL_LABS.filter(L=>L.bf);
 CL_BF.forEach(L=>{const W=(EXAM.bfWhy||{})[L.id];if(W)L.faults.forEach((f,i)=>{if(!f.kw&&W[i])f.kw=W[i]})});
 
-/* ---------- simulator realism used by Break/Fix (safe for every lab) ---------- */
-/* ACL entries get sequence numbers like IOS (10, 20, 30...), so "no 20" and "15 permit ..." work */
-{const _a=clAce;clAce=function(L,raw){const r=_a(L,raw);if(!r){const mx=L.aces.reduce((m,x)=>x.seq!=null?Math.max(m,x.seq):m,0);const x=L.aces.find(a=>a.seq==null);if(x)x.seq=mx+10;L.aces.sort((p,q)=>p.seq-q.seq)}return r}}
-{const e=CL_IOS.find(x=>x[0]==="priv"&&x[1]==="show access-lists");e[2]=d=>Object.entries(d.acls).map(([n,L])=>`${L.type==="std"?"Standard":"Extended"} IP access list ${n}\n`+L.aces.map((x,j)=>`    ${x.seq!=null?x.seq:(j+1)*10} ${x.raw}`).join("\n")).join("\n")||"(no access lists)"}
-/* a Layer 3 switch with routing off has no routing table, only a default gateway (real IOS behavior) */
-{const e=CL_IOS.find(x=>x[0]==="priv"&&x[1]==="show ip route");const f0=e[2];e[2]=d=>(!d.router&&!d.iprouting)?`Default gateway is ${d.dgw||"not set"}\n\nHost               Gateway           Last Use    Total Uses  Interface\nICMP redirect cache is empty`:f0(d)}
+/* ---------- how a console answers ---------- */
 /* a command that ends in ? asks for help on every device; on real gear a lone ? gives the short IOS list */
 const clAsk=(d,pre)=>{const m=/^\s*do\s+/i.exec(pre);if(!m||d.kind!=="ios"||["exec","priv"].includes(CL.mode))return rgHelp(d,pre);const keep=CL.mode;CL.mode="priv";try{return rgHelp(d,pre.slice(m[0].length))}finally{CL.mode=keep}};
 {const _x=clExec;clExec=function(raw){const d=CL&&CL.devs[CL.dev];const c=String(raw||"").trim();
-  /* "no 20" inside an ACL removes entry 20 */
-  if(d&&d.kind==="ios"&&CL.mode==="acl"){const m=c.match(/^no\s+(\d+)$/i);if(m){const L=d.acls[CL.ctx];L.aces=L.aces.filter(x=>String(x.seq)!==m[1]);return ""}}
   const real=CL&&CL.real&&d&&d.kind==="ios";
   if(d&&/\?$/.test(c)&&(real||c.length>1))return clAsk(d,c.slice(0,-1));
   if(!real)return _x(raw);
   const p=clPrompt(),out=_x(raw);
-  if(/^% Invalid input/.test(out))return rgInvalid(d,p,c);return out}}
+  return /^% Invalid input/.test(out)?rgInvalid(d,p,c):/^% Incomplete command/.test(out)?"% Incomplete command.":out}}
 
 // Device objects contain running configuration. CLI mode/history live on CL.
 // Check actual changes once per command, including abbreviated and nested "do" forms.
-function runningConfig(device){
-  const {saved,...running}=device;
-  return JSON.stringify(running);
-}
+// What saving, a cable test, debug or cleared counters leave behind is no change to the configuration.
+const RG_ASIDE=["saved","start","log","debug","flash","clock","tdr","clr","hits"];
+const runningConfig=device=>JSON.stringify(device,(k,v)=>RG_ASIDE.includes(k)?undefined:v);
 {const execute=clExec;
   clExec=function(raw){
     const device=CL&&CL.devs[CL.dev];
@@ -110,24 +102,29 @@ const tbfWhySubmit=skip=>bfSubmit("tbf",skip),tbfRcPick=i=>bfPick("tbf",i),tbfWh
 
 /* ---------- IOS-style errors and context help (real-gear mode) ---------- */
 function rgPats(d){const mode=CL.mode;return clPats(d).filter(([md,pat])=>md.split("|").includes(mode)||/^show /.test(pat)||(md==="priv"&&mode!=="exec"&&/^(write|copy)/.test(pat)))}
-function rgTokOk(p,t){if(p==="N")return /^\d+$/.test(t);if(p==="IP")return clIp(t)!=null;if(p==="W"||p==="REST")return true;return p.startsWith(t.toLowerCase())}
-/* how many leading tokens some pattern accepts */
-function rgDepth(d,toks){let best=0;for(const [,pat] of rgPats(d)){const P=pat.split(" ");let k=0;for(;k<toks.length&&k<P.length;k++){if(P[k]==="REST"){k=toks.length;break}if(!rgTokOk(P[k],toks[k]))break}best=Math.max(best,k)}return best}
-function rgInvalid(d,prompt,c){let toks=c.split(/\s+/),skip=0;if(toks[0]&&toks[0].toLowerCase()==="no"){toks=toks.slice(1);skip=1}
-  if(CL.mode==="acl")return "% Invalid input detected at '^' marker.";
-  const k=rgDepth(d,toks);if(k>=toks.length)return "% Incomplete command.";
-  const all=c.split(/\s+/);let pos=0,idx=k+skip;for(let i=0,at=0;i<all.length;i++){at=c.indexOf(all[i],at);if(i===idx){pos=at;break}at+=all[i].length}
-  return " ".repeat(prompt.length+1+pos)+"^\n% Invalid input detected at '^' marker."}
-function rgHelp(d,pre){const words=pre.trim()?pre.trim().split(/\s+/):[];const trail=/\s$/.test(pre)||!pre.trim();if(words[0]&&words[0].toLowerCase()==="no")words.shift();
-  const lab=p=>({N:"<number>",W:"WORD",IP:"A.B.C.D",REST:"LINE"}[p]||p);const out=new Set();let cr=false;
-  for(const [,pat] of rgPats(d)){const P=pat.split(" ");const fixed=trail?words:words.slice(0,-1);let ok=true;
-    for(let k=0;k<fixed.length;k++){const p=P[k];if(p==null||!rgTokOk(p,fixed[k])){ok=false;break}if(p==="REST"){ok="rest";break}}
-    if(!ok)continue;if(ok==="rest"){cr=true;continue}
-    if(trail){const nx=P[fixed.length];if(nx==null)cr=true;else out.add(lab(nx))}
-    else{const p=P[fixed.length],part=words[words.length-1];if(p&&!/^(N|W|IP|REST)$/.test(p)&&p.startsWith(part.toLowerCase()))out.add(p)}}
-  if(trail&&!words.length&&CL.mode!=="exec"){out.add("exit");if(CL.mode!=="priv")["end","no","do"].forEach(x=>out.add(x))}
+/* how many leading words some pattern accepts */
+function rgDepth(d,T){let best=0;for(const [,pat] of rgPats(d))best=Math.max(best,clFit(clTok(pat),T).i);return best}
+/* the ^ that IOS puts under the word it choked on (word k of the line) */
+function rgCaret(prompt,c,k){const T=c.split(/\s+/);let at=0;for(let i=0;i<T.length;i++){at=c.indexOf(T[i],at);if(i>=Math.min(k,T.length-1))break;at+=T[i].length}return " ".repeat(prompt.length+1+at)+"^\n% Invalid input detected at '^' marker."}
+function rgInvalid(d,prompt,c){let T=c.split(/\s+/),skip=0;if(T[0]&&T[0].toLowerCase()==="no"){T=T.slice(1);skip=1}
+  if(CL.mode==="acl"&&CL.bad!=null)return rgCaret(prompt,c,CL.bad+skip);
+  const k=rgDepth(d,T);return k>=T.length?"% Incomplete command.":rgCaret(prompt,c,k+skip)}
+/* what can come next. A word cut off by ? lists the keywords it could be, a space before ? lists the next words */
+function rgHelp(d,pre){let words=pre.trim()?pre.trim().split(/\s+/):[];const trail=/\s$/.test(pre)||!pre.trim();if(words[0]&&words[0].toLowerCase()==="no")words=words.slice(1);
+  const lab=p=>({N:"<number>",W:"WORD",IP:"A.B.C.D",IF:"INTERFACE   such as gi0/1 or vlan 10",REST:"LINE"}[p]||p),out=new Set(),fixed=trail?words:words.slice(0,-1),part=trail?"":(words[words.length-1]||"").toLowerCase();let cr=false;
+  if(CL.mode==="acl"&&fixed.length){const L=rgAceHelp(d.acls[CL.ctx],fixed);if(L)return L.filter(x=>x.startsWith(part)).map(x=>"  "+x).join("\n")||"% Unrecognized command"}
+  for(const [,pat] of rgPats(d)){const P=clTok(pat),f=clFit(P,fixed);if(f.i<fixed.length){/* half an interface name: vlan ?, gi ? */if(P[f.k]==="IF"&&trail&&f.i===fixed.length-1&&/^(g|gi|gig\w*|vl|vla|vlan|po\w*|port-channel|lo\w*)$/i.test(fixed[f.i]))out.add(/^g/i.test(fixed[f.i])?"0/<number>":"<number>");continue}
+    if(P[f.k-1]==="REST"){cr=true;continue}const nx=P[f.k];if(nx==null){if(trail)cr=true}else if(trail)out.add(lab(nx));else if(!/^(N|W|IP|IF|REST)$/.test(nx)&&nx.startsWith(part))out.add(nx)}
+  if(trail&&!words.length&&CL.mode!=="exec"){if(CL.mode==="acl"){out.delete("LINE");["<sequence>","deny","permit","remark"].forEach(x=>out.add(x))}out.add("exit");if(CL.mode!=="priv")["end","no","do"].forEach(x=>out.add(x))}
   const list=[...out].sort();if(!list.length&&!cr)return "% Unrecognized command";
   return trail?list.concat(cr?["<cr>"]:[]).map(x=>"  "+x).join("\n"):list.join("  ")}
+/* the grammar of an access list entry, one word at a time */
+function rgAceHelp(L,W){let T=W.map(x=>x.toLowerCase());if(/^\d+$/.test(T[0]))T=T.slice(1);const ext=L&&L.type==="ext",adr=["A.B.C.D","any","host"],ops=["eq","gt","lt","neq","range"];if(!T.length)return ["deny","permit","remark"];if(!/^(p|den)/.test(T[0]))return null;
+  if(!ext){const [a]=clAddr(T,1);return T.length===1?adr:T[1]==="host"&&T.length===2?["A.B.C.D"]:!a?null:/\d/.test(T[1])&&T.length===2?["A.B.C.D   wildcard bits","log","<cr>"]:["log","<cr>"]}
+  if(T.length===1)return CL_PROTO.slice();const pr=T[1],tu=pr==="tcp"||pr==="udp";let i=2;
+  for(const end of [false,true]){if(T[i]==null)return adr;if(T[i]==="host"&&T[i+1]==null)return ["A.B.C.D"];if(clIp(T[i])!=null&&T[i+1]==null)return ["A.B.C.D   wildcard bits"];const [a,j]=clAddr(T,i,true);if(!a)return null;i=j;
+    if(tu){if(T[i]==null)return end?ops.concat(pr==="tcp"?["established"]:[],["log","<cr>"]):ops.concat(adr);if(ops.includes(T[i])&&T[i+1]==null)return ["<0-65535>","domain","ftp","ntp","smtp","snmp","ssh","telnet","tftp","www"];const [s,k]=clPortOf(T,i);if(s===false)return T[i]==="range"?["<0-65535>"]:null;i=k}}
+  return T[i]==null?(pr==="icmp"?CL_ICMP:[]).concat(["log","<cr>"]):["<cr>"]}
 
 /* ---------- handing in a Config Lab in real-gear mode ---------- */
 function clVerify(){if(!CL||CL.done)return;CL.ver=(CL.ver||0)+1;const ch=clChecks(),n=ch.filter(x=>x[1]).length;

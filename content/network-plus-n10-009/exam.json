@@ -3,7 +3,7 @@
   "title": "Exam Forge — Network+ (N10-009) study game",
   "description": "Free, open-source, offline study game for the CompTIA Network+ (N10-009) exam. Unofficial; not affiliated with CompTIA.",
   "badge": "N10-009",
-  "modules": ["netsim", "netbox", "walk", "oldsave"],
+  "modules": ["netsim", "ios", "netbox", "walk", "oldsave"],
   "claude": {
     "title": "Exam Forge — Network+ N10-009 study game",
     "search": "Study game for the CompTIA Network+ N10-009 exam, like a quiz app crossed with a networking lab. Players answer practice questions and timed mock exams, fight a boss for every exam domain, read lessons with a tutor that checks typed answers, review flashcards, and find faults in simulated networks and command-line labs. Dark look built around a patch panel with link lights, with switchable themes, XP and daily quests. Also known as Net+ Game Master.",
