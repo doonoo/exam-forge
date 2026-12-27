@@ -73,6 +73,9 @@ The files are joined in the order of `ENGINE` in `scripts/build-exam.py`. A modu
 - The mono font is for commands, addresses and output only.
 - Color never carries a meaning alone. A light always has a word, a number or a label beside it.
 - Check new screens at 320, 390 and 1280 px, with extra large text (Settings) and in Daylight, with a save that has long names and big numbers. Nothing may scroll sideways except tables.
+- The text size setting zooms the page, and a media query doesn't notice that: on a 390 px phone with the largest text, a screen has 312 px. Make narrow layouts depend on their own width, with container queries, `minmax()` or wrapping, and keep `@media` for the choice between phone and computer.
+- What the player just did must stay in view. After an answer in a boss fight the arena shrinks and stays at the top (`.arena.pin`), and `showVerdict` puts the right option in the free space under it. On a board, `rowSee` lifts the open row above the action bar.
+- A class that marks a state (`.x.on`) must not share its name with a component of its own. Test `18a` in `tests/regression.test.cjs` finds these.
 - Motion stops with "reduce motion", and focus stays visible.
 
 ## Content
@@ -101,7 +104,7 @@ The game shows every reason after every answer, so the reasons have to stand on 
 
 **Terms**: `EXAM.acr` `[short, meaning, objective, note]`, `EXAM.tools` `[name, what it does, objective, note, other names?]`, `EXAM.ports` `[number, protocol, service, note]`, `EXAM.facts`. They feed drills, flashcards, reference sheets, Link-Up and Fact or Fake. A drill carries the key of its flashcard, so a term missed in a drill is due in its deck.
 
-**Task boards**, `EXAM.sims`: match rows, sort into groups, put steps in order, or place devices on a diagram. Every row has its reason. The shapes are described at the top of `pbq.js`. A board with `build()` makes new values every time.
+**Task boards**, `EXAM.sims`: match rows, sort into groups, put steps in order, or place devices on a diagram. Every row has its reason. The shapes are described at the top of `pbq.js`. The rows of a diagram stand beside it on a wide screen, and on a phone the open row moves right under it (`.plc`). A board with `build()` makes new values every time.
 
 **Troubleshooting cases**, `EXAM.cases`: `{id, obj, title, story, steps:[{q, o:[[text, good, feedback],…], m?, r?, evidence?}], wrap}` with one good option per step. `m` is the step of the troubleshooting method, `evidence` what the player sees, `r` what the right choice brings to light.
 
