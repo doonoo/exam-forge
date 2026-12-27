@@ -72,7 +72,7 @@ EXAM.tbf=(EXAM.tbf||[]).concat([
  ],
  tasks:[
   ["Port 4444 is closed, and no service called sysupd runs or starts at boot",s=>!open(s,4444)&&!runs(s,/sysupd/)&&(!s.svc.sysupd||(!s.svc.sysupd.active&&!s.svc.sysupd.enabled))],
-  ["deploy has no crontab, and no beacon runs",s=>!(s.cron||{}).deploy&&!runs(s,/beacon/)],
+  ["deploy has no crontab, and no beacon runs",s=>!LINUX.jobs(s,"deploy").length&&!runs(s,/beacon/)],
   ["The host firewall is on, refuses 198.51.100.7 and lets the admins in",s=>LINUX.blocks(s,OLD)&&!LINUX.blocks(s,ADMIN)],
   ["SSH (22) and the shop (443) still answer",s=>!!(s.svc.nginx&&s.svc.nginx.active)&&open(s,22)&&open(s,443)]
  ],

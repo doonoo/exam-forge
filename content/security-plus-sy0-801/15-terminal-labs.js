@@ -35,7 +35,7 @@ EXAM.labs.push(
   ["Found the sign-in that succeeded",s=>grepped(s,/accept/)||piped(s,/accept/i)||ran(s,/(^|[|;&]\s*)last\b|awk.*Accept/i)],
   ["The host firewall is on, refuses 45.83.12.9, and still lets the admins in",s=>LINUX.blocks(s,ATT)&&!LINUX.blocks(s,ADMIN)],
   ["The account deploy is locked",s=>!!(s.locked&&s.locked.deploy)],
-  ["Read deploy's crontab, then removed it",s=>(s.flags.cronList||[]).includes("deploy")&&!(s.cron||{}).deploy],
+  ["Read deploy's crontab, then removed it",s=>(s.flags.cronList||[]).includes("deploy")&&!LINUX.jobs(s,"deploy").length],
   ["The miner kworkerd no longer runs",s=>!(s.procs||[]).some(p=>/kworkerd/.test(p.name))]],
  hints:["grep 'Failed password' /var/log/auth.log shows every failed try. This counts them by address: grep 'Failed password' /var/log/auth.log | awk '{print $(NF-3)}' | sort | uniq -c | sort -rn. $(NF-3) is the fourth word from the end. In these lines that is always the address, however long the user name is.",
   "grep Accepted /var/log/auth.log shows who got in and from where. Compare those addresses with your list.",

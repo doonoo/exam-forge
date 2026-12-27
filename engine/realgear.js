@@ -154,17 +154,22 @@ function tbfScreen(){if(!TBF)return labList();const {B,st}=TBF,ch=labChecks(B,st
    dev:`<div id="tbfdev">${termCon("b",B,st,"tbfElevate")}</div>`,
    acts:labActs({over:["Another fault",`tbfStart('${B.id}')`],sol:"tbfShowSol()",hint:"tbfHint()",main:["Close the ticket","tbfVerify()"]})});
   conDownTo("b")}
-function tbfElevate(){if(!TBF||TBF.done)return;termSwitch(TBF.st);put("tbfdev",termCon("b",TBF.B,TBF.st,"tbfElevate"));conFocus("b")}
+function tbfElevate(){if(!TBF||TBF.done)return;termSwitch(TBF.st);tbfDraw();conFocus("b")}
 function tbfExec(line){
   const c=String(line||"").trim();if(!TBF||TBF.done||!c)return "";
-  const st=TBF.st,lin=st.shell==="linux";if(lin)LINUX.tick(st);const prompt=termPrompt(st),before=tbfSnapshot(st,c),out=termExec(st,c);termLog(st,c,out,prompt);
+  const st=TBF.st,lin=st.shell==="linux";if(lin){if(st.sh&&st.sh.ed){LINUX.close(st);tbfDraw()}LINUX.tick(st)}const prompt=termPrompt(st),before=tbfSnapshot(st,c),out=termExec(st,c);termLog(st,c,out,prompt);
   const changed=before!==tbfSnapshot(st,c);
   if(changed&&TBF.pending)bfReopen("tbf");
+  /* a file open in nano has been read, just as with cat */
+  const ed=lin&&st.sh&&st.sh.ed;if(ed){TBF.trace.push({c:ed.cron?"crontab -l -u "+ed.cron:"cat "+ed.p,changed:false,diagnostic:true});tbfDraw();nedFocus("b");jobFold("tbf");return out}
   const diagnostic=!changed&&!!out&&!/^\s*(help|cls|clear|man|whatis|apropos|type|which|history)\b|\/\?/i.test(c)&&!(lin&&st.sh&&st.sh.x>125)&&
     !/(not recognized|command not found|Usage:|missing operand|syntax of the command is incorrect|Permission denied|Access is denied|could not be found|No such file|FAILED open or read|OpenService FAILED)/i.test(out);
   TBF.trace.push({c,changed,diagnostic});termDraw("b",st);jobFold("tbf");return out;
 }
-CONS.b={hist:()=>TBF.st.hist||[],run:c=>tbfExec(c),tab:l=>termTab(TBF.st,l),say(t){TBF.st.log=(TBF.st.log||[]).concat(`<span class="sub">${esc(t)}</span>`);termDraw("b",TBF.st)}};
+const tbfDraw=()=>put("tbfdev",termCon("b",TBF.B,TBF.st,"tbfElevate"));
+/* what the editor wrote counts as a change, like a command */
+function tbfKept(line,was){const changed=was!==tbfSnapshot(TBF.st);TBF.trace.push({c:line,changed,diagnostic:false});if(changed&&TBF.pending)bfReopen("tbf")}
+CONS.b={st:()=>TBF&&TBF.st,draw:tbfDraw,kept:tbfKept,snap:()=>tbfSnapshot(TBF.st),shut:()=>TBF.done,hist:()=>TBF.st.hist||[],run:c=>tbfExec(c),tab:l=>termTab(TBF.st,l),say(t){TBF.st.log=(TBF.st.log||[]).concat(`<span class="sub">${esc(t)}</span>`);termDraw("b",TBF.st)}};
 function tbfMatchesProof(cmd,f){
   /* each command of the line on its own, without sudo */
   const parts=x=>TBF&&TBF.st.shell==="linux"?LINUX.parts(x):[String(x||"").trim()],C=parts(cmd);
