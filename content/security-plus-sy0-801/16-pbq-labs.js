@@ -35,7 +35,7 @@ EXAM.labs.push(
    {id:"p2",type:"select",label:"Rule 2",opts:RN,init:RN[1]},
    {id:"p3",type:"select",label:"Rule 3",opts:RN,init:RN[0]},
    {id:"p4",type:"select",label:"Rule 4 (evaluated last)",opts:RN,init:RN[4]},
-   {id:"res",type:"calc",label:"Test traffic",fn:s=>"<table class='cheat'>"+FLOWS.map((f,i)=>{const [a,by]=evalFlow(s,f);return `<tr><td>${f[0]}</td><td><b>${a}</b> (${by==="implicit"?"no match":"rule "+by})</td><td>${a===f[4]?"✅":"❌ should be "+f[4]}</td></tr>`}).join("")+"</table>"}]}],
+   {id:"res",type:"calc",label:"Test traffic",fn:s=>"<table class='cheat'>"+FLOWS.map((f,i)=>{const [a,by]=evalFlow(s,f);return `<tr><td>${f[0]}</td><td><b>${a}</b> (${by==="implicit"?"no match":"rule "+by})</td><td>${a===f[4]?'<i class="led g"></i> as planned':'<i class="led r"></i> should be '+f[4]}</td></tr>`}).join("")+"</table>"}]}],
  tasks:[
   ["The jump host can SSH to the server",s=>flowOk(s,0)],
   ["Other 10.1.5.0/24 users are blocked, even on HTTPS",s=>flowOk(s,1)],

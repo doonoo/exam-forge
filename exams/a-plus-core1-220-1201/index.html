@@ -9343,11 +9343,12 @@ let LK=null;
 const LINKS=[
  {t:"Ports",obj:()=>EXAM.portObj,L:()=>(EXAM.ports||[]).map(p=>({k:"p"+p[0],a:`${p[0]}`,b:p[2],obj:EXAM.portObj,ex:`${p[2]} uses ${p[1]?p[1]+" ":""}${p[0]}. ${p[3]||""}`}))},
  {t:"Acronyms",L:()=>EXAM.acr.map(a=>({k:"a"+a[0],a:a[0],b:a[1],obj:a[2]||EXAM.portObj,ex:`${esc(a[0])} is ${esc(a[1])}.${a[3]?" "+a[3]:""}`}))},
- {t:"Tools and commands",L:()=>(EXAM.tools||[]).map(t=>({k:"t"+t[0],a:t[0],b:cap(t[1]),obj:t[2],ex:`${esc(t[0])}: ${t[1]}.${t[3]?" "+t[3]:""}`,kin:t[0]}))}];
-function linkBoard(){const F=LINKS.map(f=>Object.assign({},f,{L:f.L().filter(x=>!LK.used.has(x.k))})).filter(f=>f.L.length>=5&&(LK.n===0||f.t!==LK.t||Math.random()<.4)),f=F.length?pick(F):null;
-  if(!f){LK.used.clear();LK.t="";return linkBoard()}
-  const out=[];for(const x of shuffle(f.L)){if(out.length>=5)break;if(out.some(y=>y.b===x.b||related(y.b,x.b)||(x.kin&&kin(x.kin,y.kin))))continue;out.push(x)}
-  out.forEach(x=>LK.used.add(x.k));LK.t=f.t;LK.L=out;LK.Rt=shuffle(out);LK.a=null;LK.b=null;LK.hit=new Set();LK.bad=null;LK.tries={}}
+ {t:"Tools and commands",L:()=>(EXAM.tools||[]).filter(t=>!isKit(t[0])).map(t=>({k:"t"+t[0],a:t[0],b:cap(t[1]),obj:t[2],ex:`${esc(t[0])}: ${t[1]}.${t[3]?" "+t[3]:""}`,kin:t[0]}))}];
+/* five pairs of one kind, terms you haven't had in this game first. Related terms never share a board: both could fit */
+function linkBoard(){const K=LK,F=LINKS.map(f=>({t:f.t,A:f.L()})).filter(f=>f.A.length>=8),left=f=>f.A.filter(x=>!K.used.has(x.k)).length,rich=F.filter(f=>left(f)>=5);if(!rich.length)K.used.clear();
+  const go=rich.filter(f=>f.t!==K.t||Math.random()<.4),f=pick(go.length?go:rich.length?rich:F),out=[];
+  for(const x of shuffle(f.A.filter(x=>!K.used.has(x.k))).concat(shuffle(f.A.filter(x=>K.used.has(x.k))))){if(out.length>=5)break;if(out.some(y=>y.a===x.a||y.b===x.b||related(y.b,x.b)||(x.kin&&kin(x.kin,y.kin))))continue;out.push(x)}
+  out.forEach(x=>K.used.add(x.k));K.t=f.t;K.L=out;K.Rt=shuffle(out);K.a=K.b=K.bad=null;K.hit=new Set();K.tries={}}
 KIND.link=()=>{stopTimer();R=null;LK={n:0,pts:0,run:0,best:0,used:new Set(),qs:[],until:Date.now()+9e4,span:90,from:SCREEN,t0:Date.now()};linkBoard();linkDraw();emit("round:start",{kind:"link",name:"Link-Up",rapid:true});roundTimerId=setInterval(linkTick,250)};
 function linkDraw(){const K=LK;focusView(`<div class="rh"><button class="ib" onclick="linkEnd()" aria-label="End the game">${ic("x")}</button><div class="rh-m"><div class="rh-t"><b>Link-Up</b><span>board ${K.n+1}</span></div>${leds(K.L.map(x=>K.hit.has(x.k)?(K.tries[x.k]?"a":"g"):""),"Pairs on this board")}</div><b class="rh-s num" id="rscore">${K.pts.toLocaleString()}</b><b class="rh-s num" id="clock"></b></div><div class="timer"><i id="tbar"></i></div>
    <p class="lead"><b>${K.t}.</b> Tap a term, then its meaning.</p><div class="lk2"><div>${K.L.map((x,i)=>linkBtn(x,"a",i)).join("")}</div><div>${K.Rt.map((x,i)=>linkBtn(x,"b",i)).join("")}</div></div>`,{live:true,keys:linkKeys,nav:["round"],stay:K.n>0||K.hit.size>0||K.a!=null});linkTick()}
