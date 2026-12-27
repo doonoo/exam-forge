@@ -5,33 +5,42 @@
    2. Sim Lab: practice them one at a time, with the reason for every row.
    3. TASK: how boards, labs and tickets behave inside a mock exam.
 
-   Sim: {id, title, desc, obj, inst, pairs:[[row, answer, why?]], n?, kind?, note?, build?}
-     kind "match" (default) · "bins" few answers, many rows · "order" rows are positions 1, 2, 3…
-          "place" rows are slots of a diagram: map:{w,h,links:[[x1,y1,x2,y2]],nodes:[[x,y,label]],slots:{row:[x,y]}}
-   A set in play is {inst, rows:[{l,a,w}], choices, kind, map}; ans[i] holds what the player put in row i.
+   Sim: {id, title, desc, obj, inst, pairs:[[row, answer, why]], n?, kind?, more?, note?, build?}
+     kind "match" (default) · "bins" few answers, many rows
+          "order" is written as steps:[[step, why, label?]] in the right order; the rows are the positions
+          "place" rows are slots of a diagram: map:{w,h,links:[[x1,y1,x2,y2]],nodes:[[x,y,html]],slots:{row:[x,y]}}
+     more: wrong answers that belong to no row. build() makes a fresh set and may leave pairs as examples for the study table.
+   A set in play is {inst, rows:[{l,a,w}], choices, kind, map, exhibit?, xname?, mono?}; ans[i] holds what the player put in row i.
    ===================================================================== */
+EXAM.sims.forEach(s=>{if(s.steps){s.kind="order";s.n=s.steps.length;s.pairs=s.steps.map(([t,w,l],i)=>[l||"Step "+(i+1),t,w])}});
 function simKind(s,choices){if(s.kind)return s.kind;return choices.length<=4&&s.pairs.length>choices.length&&choices.every(c=>c.length<=22)?"bins":"match"}
 function simBuild(s){
   const d=s.build?s.build():null,why=Object.fromEntries((s.pairs||[]).map(p=>[p[0]+"|"+p[1],p[2]]));
   if(d){d.rows.forEach(r=>{if(!r.w)r.w=why[r.l+"|"+r.a]});d.kind=d.kind||s.kind||"match";return d}
-  const all=[...new Set(s.pairs.map(p=>p[1]))],kind=simKind(s,all),whole=kind==="order"||kind==="place";
+  const all=[...new Set(s.pairs.map(p=>p[1]).concat(s.more||[]))],kind=simKind(s,all),whole=kind==="order"||kind==="place";
   const rows=(whole?s.pairs:sample(s.pairs,Math.min(s.n||5,s.pairs.length))).map(([l,a,w])=>({l,a,w}));
-  return {inst:s.inst,rows,choices:kind==="bins"?all:shuffle(all),kind,map:s.map}}
+  return {inst:s.inst,rows,choices:kind==="bins"?all:kind==="match"?simChoices(all,rows):shuffle(all),kind,map:s.map}}
+/* a match board offers the right answers plus a few others. Short ones (port numbers) can all stay, long ones would fill a phone screen */
+function simChoices(all,rows){const need=[...new Set(rows.map(r=>r.a))],rest=all.filter(a=>!need.includes(a)),long=Math.max(...all.map(a=>a.length))>10;
+  return shuffle(need.concat(sample(rest,long?Math.max(3,8-need.length):20)))}
 
+const boardAsk=d=>`<div class="prompt sm">${d.inst}</div>${d.exhibit?logHtml(d.exhibit,d.xname||"Exhibit"):""}`;
 /* ---------- the board: x is {data, ans, act, done}; set and open are the names of the functions a tap calls ---------- */
 function boardHtml(x,set,open){const d=x.data,k=d.kind||"match";
   if(!x.done&&k==="order")return orderHtml(x,set);
   return `${k==="place"&&d.map?placeHtml(x,open):""}<div class="bd ${k}">${d.rows.map((r,i)=>rowHtml(x,i,set,open)).join("")}</div>`}
-function rowHtml(x,i,set,open){const d=x.data,r=d.rows[i],v=x.ans[i]||"",on=x.act===i&&!x.done;
-  if(x.done){const g=v===r.a;return `<div class="bd-r done ${g?"ok":"bad"}"><div class="bd-l">${ic(g?"check":"x")}<span>${r.l}</span></div><div class="bd-a">${g?`<b>${esc(v)}</b>`:`<b>${esc(r.a)}</b>${v?`<s>${esc(v)}</s>`:"<em>left empty</em>"}`}</div>${r.w?`<p class="bd-w">${r.w}</p>`:""}</div>`}
+const oneEach=d=>new Set(d.rows.map(r=>r.a)).size===d.rows.length;
+function rowHtml(x,i,set,open){const d=x.data,r=d.rows[i],v=x.ans[i]||"",on=x.act===i&&!x.done,no=d.kind==="place"?`<b class="bd-n">${i+1}</b>`:"";
+  const say=t=>d.mono?`<code>${esc(t)}</code>`:esc(t);
+  if(x.done){const g=v===r.a;return `<div class="bd-r done ${g?"ok":"bad"}"><div class="bd-l">${ic(g?"check":"x")}${no}<span>${r.l}</span></div><div class="bd-a"><b>${say(r.a)}</b>${g?"":v?`<s>${say(v)}</s>`:"<em>left empty</em>"}</div>${r.w?`<p class="bd-w">${r.w}</p>`:""}</div>`}
   if(d.kind==="bins")return `<div class="bd-r"><div class="bd-l"><span>${r.l}</span></div><div class="seg" role="group" aria-label="${esc(plain(r.l))}">${d.choices.map((c,k)=>`<button aria-pressed="${c===v}" onclick="${set}(${i},${k},1)">${esc(c)}</button>`).join("")}</div></div>`;
-  return `<div class="bd-r ${on?"on":""}"><button class="bd-h" id="bd${i}" aria-expanded="${on}" onclick="${open}(${i})"><span class="bd-l"><span>${r.l}</span></span><span class="bd-v ${v?"":"none"}">${v?esc(v):"Choose"}</span></button>
-   ${on?`<div class="bd-c">${d.choices.map((c,k)=>{const used=x.ans.indexOf(c);return `<button class="${c===v?"on":""}${used>=0&&used!==i&&d.rows.length>=d.choices.length?" used":""}" onclick="${set}(${i},${k},1)">${esc(c)}</button>`}).join("")}${v?`<button class="clr" onclick="${set}(${i},'')">Clear</button>`:""}</div>`:""}</div>`}
+  return `<div class="bd-r ${on?"on":""}"><button class="bd-h" id="bd${i}" aria-expanded="${on}" onclick="${open}(${i})"><span class="bd-l">${no}<span>${r.l}</span></span><span class="bd-v ${v?"":"none"}">${v?esc(v):"Choose"}</span></button>
+   ${on?`<div class="bd-c">${d.choices.map((c,k)=>{const used=x.ans.indexOf(c),once=oneEach(d);return `<button class="${c===v?"on":""}${used>=0&&used!==i&&once?" used":""}" onclick="${set}(${i},${k},1)">${esc(c)}</button>`}).join("")}${v?`<button class="clr" onclick="${set}(${i},'')">Clear</button>`:""}</div>`:""}</div>`}
 /* order: tap the steps in the order they happen; tap one again to take it out */
-function orderHtml(x,set){const d=x.data;return `<div class="bd order">${d.choices.map((c,k)=>{const at=x.ans.indexOf(c);return `<button class="od ${at>=0?"on":""}" aria-pressed="${at>=0}" onclick="${set}(null,${k},1)"><span class="od-n">${at>=0?at+1:""}</span><span>${esc(c)}</span></button>`}).join("")}</div>`}
+function orderHtml(x,set){const d=x.data;return `<div class="bd order">${d.choices.map((c,k)=>{const at=x.ans.indexOf(c);return `<button class="od ${at>=0?"on":""}" aria-pressed="${at>=0}" onclick="${set}(null,${k},1)"><span class="od-n">${at>=0?at+1:""}</span>${d.mono?`<code>${esc(c)}</code>`:`<span>${esc(c)}</span>`}</button>`}).join("")}</div>`}
 function placeHtml(x,open){const m=x.data.map,X=v=>(v/m.w*100).toFixed(2)+"%",Y=v=>(v/m.h*100).toFixed(2)+"%";
   return `<div class="pm" style="aspect-ratio:${m.w}/${m.h}"><svg viewBox="0 0 ${m.w} ${m.h}" aria-hidden="true">${m.links.map(([a,b,c,d])=>`<path d="M${a} ${b}L${c} ${d}"/>`).join("")}</svg>
-   ${(m.nodes||[]).map(([a,b,t])=>`<span class="pm-n" style="left:${X(a)};top:${Y(b)}">${esc(t)}</span>`).join("")}
+   ${(m.nodes||[]).map(([a,b,t])=>`<span class="pm-n" style="left:${X(a)};top:${Y(b)}">${t}</span>`).join("")}
    ${x.data.rows.map((r,i)=>{const p=m.slots[r.l]||[0,0],v=x.ans[i];return `<button class="pm-s ${x.done?(v===r.a?"ok":"bad"):x.act===i?"on":v?"set":""}" style="left:${X(p[0])};top:${Y(p[1])}" onclick="${open}(${i})" ${x.done?"disabled":""} aria-label="${esc(plain(r.l))}: ${esc(v||"empty")}"><b>${i+1}</b>${v?esc(v):""}</button>`}).join("")}</div>`}
 /* put a choice in a row. With byIndex, v is the position in the list of choices */
 function boardSet(x,i,v,byIndex){const d=x.data;if(byIndex)v=d.choices[v];
@@ -44,19 +53,25 @@ const boardFilled=x=>x.data.rows.filter((r,i)=>x.ans[i]).length;
 let SM=null;
 const SIM_KIND={match:["pbq","Match"],bins:["list","Sort"],order:["path","Put in order"],place:["net","Place on a diagram"]};
 const simKindOf=s=>s.build?s.kind||"match":simKind(s,[...new Set(s.pairs.map(p=>p[1]))]);
-function simList(){const done=EXAM.sims.filter(s=>S.simBest[s.id]===100).length;
-  view(`${pageHead("Sim Lab","The performance-based part of the exam, one task at a time: match, sort, put in order. Every row tells you why.",{back:["Practice","playHub()"]})}
+let SL={dom:"",y:0};
+const slRow=s=>{const b=S.simBest[s.id],k=SIM_KIND[simKindOf(s)]||SIM_KIND.match;return rowBtn({icon:k[0],t:esc(s.title),d:esc(s.desc),go:`SL.y=window.scrollY||0;startSim('${s.id}')`,m:b!=null?b+"%":"new",mc:b===100?"g":b!=null?ledOf(b/100):""})};
+const slOf=d=>EXAM.sims.filter(s=>String(domOf(s.obj))===d),slDone=L=>L.filter(s=>S.simBest[s.id]===100).length;
+const slChips=()=>`<div class="chips slide">${[["","All domains"],...Object.entries(DOMS).filter(([d])=>slOf(d).length).map(([d,v])=>[d,esc(v[0])])].map(([d,n])=>`<button class="chipt ${SL.dom===d?"on":""}" aria-pressed="${SL.dom===d}" onclick="slPick('${d}')">${n}</button>`).join("")}</div>`;
+const slBody=()=>Object.entries(DOMS).filter(([d])=>!SL.dom||SL.dom===d).map(([d,v])=>{const L=slOf(d);return L.length?`<h2 class="h2r">${esc(v[0])}<span class="h-n">${slDone(L)} of ${L.length} at 100%</span></h2><div class="rows two">${L.map(slRow).join("")}</div>`:""}).join("");
+function slPick(d){SL.dom=d;put("slchips",slChips());put("slbody",slBody())}
+function simList(){const y=SL.y,n=slDone(EXAM.sims);SL.y=0;
+  view(`${pageHead("Sim Lab","The performance-based part of the exam, one task at a time: match, sort, put in order, place on a diagram. Every row tells you why.",{back:["Practice","playHub()"],right:`<span class="ph-n num">${n} of ${EXAM.sims.length} at 100%</span>`})}
    <div class="rows">${rowBtn({icon:"clock",t:"Timed set of 6 tasks",d:"Boards, labs and tickets together, graded at the end like the real thing",go:"startRound('tasks')",cls:"hot"})}</div>
-   ${Object.entries(DOMS).map(([d,v])=>{const L=EXAM.sims.filter(s=>String(domOf(s.obj))===d);return L.length?`<h2>${esc(v[0])}</h2><div class="rows">${L.map(s=>{const b=S.simBest[s.id],k=SIM_KIND[simKindOf(s)]||SIM_KIND.match;return rowBtn({icon:k[0],t:esc(s.title),d:esc(s.desc),go:`startSim('${s.id}')`,m:b!=null?b+"%":"new",mc:b===100?"g":b!=null?ledOf(b/100):""})}).join("")}</div>`:""}).join("")}
-   <p class="note">${done} of ${EXAM.sims.length} tasks at 100%. A new set draws different rows.</p>`,{tab:"practice",nav:["simList"]})}
+   <div id="slchips">${slChips()}</div><div id="slbody">${slBody()}</div>
+   <p class="note">Most tasks draw new rows every time, so 100% once isn't the end.</p>`,{tab:"practice",nav:["simList"],stay:!!y});if(y)window.scrollTo(0,y)}
 function startSim(id){const s=EXAM.sims.find(x=>x.id===id);if(!s)return simList();const data=simBuild(s);SM={s,data,ans:[],act:data.kind==="bins"?-1:0,done:false,tries:0};simDraw()}
 function simDraw(stay){const x=SM,s=x.s,n=x.data.rows.length,f=boardFilled(x),ok=x.data.rows.filter((r,i)=>x.ans[i]===r.a).length;
   focusView(`<div class="rh"><button class="ib" onclick="simList()" aria-label="Back to Sim Lab">${ic("x")}</button><div class="rh-m"><div class="rh-t"><b>${esc(s.title)}</b><span>${x.done?`${ok} of ${n} right`:`${f} of ${n} set`}</span></div>${leds(x.data.rows.map((r,i)=>x.done?(x.ans[i]===r.a?"g":"r"):x.ans[i]?"n":""),"Rows")}</div><button class="ib" onclick="simTable('${s.id}')" aria-label="Study the full table" title="Study the full table">${ic("list")}</button></div>
    <div class="qmeta"><span class="qobj">${s.obj} ${esc(OBJ_T[s.obj]||"")}</span></div>
-   <div class="prompt sm">${x.data.inst}</div>${boardHtml(x,"simSet","simOpen")}
+   ${boardAsk(x.data)}${boardHtml(x,"simSet","simOpen")}
    ${x.done&&s.note?`<div class="lesson note-b">${s.note}</div>`:""}
-   ${x.done?`<div class="actbar"><div class="vd ${ok===n?"ok":"no"}" role="status"><b>${x.pct}%</b><span>${ok===n?(x.tries>1?"All right now":`+${ok*5} XP`):`${plural(n-ok,"row")} to fix`}</span></div>${ok<n?`<button class="btn ghost" onclick="simFix()">Fix the wrong rows</button>`:""}<button class="btn" onclick="startSim('${s.id}')">New set</button></div>`
-     :`<div class="actbar"><span class="hint">${x.data.kind==="order"?"Tap the steps in the order they happen":f<n?`${plural(n-f,"row")} left`:"Ready to check"}</span><button class="btn" onclick="submitSim()" ${f<n?"disabled":""}>Check answers</button></div>`}`,{stay,nav:["simList"],scene:"exam"})}
+   ${x.done?`<div class="actbar"><div class="vd ${ok===n?"ok":"no"}" role="status"><b>${x.pct}%</b><span>${x.tries>1?ok===n?"All right now":"":`+${ok*5} XP`}</span></div>${ok<n?`<button class="btn ghost" onclick="simFix()">Fix ${plural(n-ok,"row")}</button>`:""}<button class="btn" onclick="startSim('${s.id}')">New set</button></div>`
+     :`<div class="actbar"><span class="hint">${x.data.kind==="order"?"Tap them in the right order":f<n?`${plural(n-f,"row")} left`:"Ready to check"}</span><button class="btn" onclick="submitSim()" ${f<n?"disabled":""}>Check answers</button></div>`}`,{stay,nav:["simList"],scene:"exam"})}
 function simSet(i,v,byIndex){if(!SM||SM.done)return;boardSet(SM,i,v,byIndex);sfx("click");simDraw(true)}
 function simOpen(i){if(!SM||SM.done)return;SM.act=SM.act===i?-1:i;simDraw(true)}
 /* the first check of a set counts; after that you can repair it as often as you like */
@@ -80,8 +95,8 @@ const taskOf=q=>TASK[taskKey(q)];
 function mkPbq(s){const data=simBuild(s);return {pbq:true,key:"pbq_"+s.id,s,data,act:data.kind==="bins"?-1:0,d:domOf(s.obj),obj:s.obj,ans:[],prompt:s.title}}
 TASK.sim={
   tried:q=>q.ans.some(Boolean),done:q=>q.data.rows.every((r,i)=>q.ans[i]),
-  body:q=>`<div class="prompt sm">${q.data.inst}</div>${boardHtml(q,"pbqSet","pbqOpen")}<p class="note">You get credit for every correct row.</p>`,
-  grade(q){let ok=0;q.rowRes=q.data.rows.map((r,i)=>{const g=q.ans[i]===r.a;if(g)ok++;record(q.obj,g);return {l:q.data.kind==="order"?`Step ${i+1}`:r.l,good:g,mine:q.ans[i]||"Left empty",ans:r.a,w:r.w}});R.xp+=ok*4;return ok/q.data.rows.length},
+  body:q=>`${boardAsk(q.data)}${boardHtml(q,"pbqSet","pbqOpen")}<p class="note">You get credit for every correct row.</p>`,
+  grade(q){let ok=0;q.rowRes=q.data.rows.map((r,i)=>{const g=q.ans[i]===r.a;if(g)ok++;record(q.obj,g);return {l:r.l,good:g,mine:q.ans[i]||"Left empty",ans:r.a,w:r.w}});R.xp+=ok*4;return ok/q.data.rows.length},
   pack:q=>({t:"sim",sid:q.s.id,data:q.data,ans:q.ans||[]}),
   unpack(o){const s=EXAM.sims.find(x=>x.id===o.sid);if(!s||!o.data||!Array.isArray(o.data.rows)||!Array.isArray(o.data.choices))return null;
     return {pbq:true,key:"pbq_"+s.id,s,data:o.data,act:o.data.kind==="bins"?-1:0,d:domOf(s.obj),obj:s.obj,ans:Array.isArray(o.ans)?o.ans.map(x=>x||undefined):[],prompt:s.title}},
