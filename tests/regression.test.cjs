@@ -577,7 +577,10 @@ async function main(){
       const stayRoot=wt.cwd==='C:\\\\';
       const delNoDrives=termExec(wt,'net use Z: /delete');
       termExec(wt,'cd tmp');
-      termExec(wt,'del *.*');
+      const asks=/Are you sure \\(Y\\/N\\)\\?/.test(termExec(wt,'del *.*'));
+      termExec(wt,'n');
+      const kept=Object.keys(wt.files).length===2;
+      termExec(wt,'del *.*');termExec(wt,'y');
       const emptied=Object.keys(wt.files).length===0;
       const lt={shell:'linux',cwd:'/home/tech',user:'tech',host:'host',groups:[],sudoer:true,net:{ip:'10.0.0.2',dns:[]},env:{names:{},up:[]},files:{'/':{t:'d',owner:'root',group:'root',mode:'755'},'/home':{t:'d',owner:'root',group:'root',mode:'755'},'/home/tech':{t:'d',owner:'tech',group:'tech',mode:'755'},'/var':{t:'d',owner:'root',group:'root',mode:'755'},'/var/a.log':{t:'f',owner:'tech',group:'tech',mode:'644',size:2048,content:'err one\\nok two\\nerr three'}}};
       const found=termExec(lt,'find / -name a.log 2>/dev/null');
@@ -588,7 +591,7 @@ async function main(){
       const gd=termExec(lt,'grep err /var');
       const cm=termExec(lt,'chmod 755');
       const co=termExec(lt,'chown root');
-      return {stayRoot,delNoDrives:delNoDrives.includes('could not be found'),emptied,found:found==='/var/a.log',duFile:/^4\\.0K\\s+\\/var\\/a\\.log$/.test(duFile),duRoot:/^\\d+G\\s+\\/$/.test(duRoot),gc:gc==='2',gv:gv==='ok two',gm:gm.startsWith('Usage:'),gd:gd.includes('Is a directory'),cm:cm.includes('missing operand'),co:co.includes('missing operand')};
+      return {stayRoot,delNoDrives:delNoDrives.includes('could not be found'),asks,kept,emptied,found:found==='/var/a.log',duFile:/^4\\.0K\\s+\\/var\\/a\\.log$/.test(duFile),duRoot:/^\\d+G\\s+\\/$/.test(duRoot),gc:gc==='2',gv:gv==='ok two',gm:gm.startsWith('Usage:'),gd:gd.includes('Is a directory'),cm:cm.includes('missing operand'),co:co.includes('missing operand')};
     })()`);
     return [Object.values(detail).every(Boolean),detail];
   });
@@ -797,7 +800,7 @@ async function main(){
     return [detail.every(x=>x.slice(1).every(Boolean)),detail];
   });
 
-  check('14f','All 9 Terminal Break/Fix tickets (28 faults) diagnose, explain, verify, and reject shotgun fixes',()=>{
+  check('14f','All 9 Terminal Break/Fix tickets (33 faults) diagnose, explain, verify, and reject shotgun fixes',()=>{
     const detail=[1,2,3].map(i=>game(i).run(`(()=>{
       if(TBF_LABS.length!==3)throw Error(EXAM.code+' expected 3 TBF tickets');
       let faults=0;
@@ -841,7 +844,7 @@ async function main(){
       delete T0.force;
       return {code:EXAM.code,faults,breakfix:!!S.ach.breakfix,explainer:!!S.ach.explainer,shotgunBlocked};
     })()`));
-    return [detail.every((x,i)=>x.faults===[9,9,10][i] && x.breakfix && x.explainer && x.shotgunBlocked),detail];
+    return [detail.every((x,i)=>x.faults===[12,11,10][i] && x.breakfix && x.explainer && x.shotgunBlocked),detail];
   });
 
   check('14g','Global Escape closes modals and Cases/Tutor support full keyboard navigation',()=>{

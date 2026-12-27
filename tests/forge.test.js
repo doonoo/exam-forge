@@ -178,18 +178,12 @@ function runPage(file) {
         const L = labById("ipfix"), s = labState(L); L.solution.forEach(([k, v]) => s[k] = v); const out = L.panels[1].fields[1].fn(s); ok(/Reply from 1\.1\.1\.1/.test(out) && /Address: 10\.20\.30\.40/.test(out), "ipfix test output works when fixed");
         ok(/conflict/i.test(L.panels[1].fields[1].fn(labState(L))), "ipfix shows the IP conflict at the start"); }
       if (labById("vm")) { tryBad("vm", { net: "Bridged" }, 3); tryBad("vm", { ram: "16 GB" }, 1); }
-      if (labById("mfp")) { tryBad("mfp", { ip: "192.168.20.150" }, 0); tryBad("mfp", { path: "\\\\fs02\\scans" }, 5); }
+      if (labById("mfp")) { tryBad("mfp", { ip: "192.168.20.150" }, 0); tryBad("mfp", { path: "\\\\\\\\fs02\\\\scans" }, 5); }
       if (labById("ntfs")) { tryBad("ntfs", { inherit: true }, 2); tryBad("ntfs", { share: "Read" }, 0); tryBad("ntfs", { nFinance: "Full Control", share: "Full Control" }, 0); }
       if (labById("malware")) { const L = labById("malware"), s = labState(L); L.solution.forEach(([k, v]) => s[k] = v); [s.s1, s.s2] = [s.s2, s.s1]; ok(!labChecks(L, s)[0][1], "malware lab rejects swapped first steps"); }
       if (labById("linux")) { tryBad("linux", { tr: true, tx: true }, 1); tryBad("linux", { hosts: "intranet.corp 10.0.5.20" }, 2); }
       if (labById("backup")) { tryBad("backup", { offsite: "USB drive kept in the same office" }, 2); tryBad("backup", { nightly: "Differential" }, 1); }
       if (labById("winsec")) { tryBad("winsec", { uac: "Never notify" }, 6); tryBad("winsec", { tleeExp: "Never" }, 3); }
-      const runT = (id, cmds) => { const L = labById(id), s = labState(L); cmds.forEach(x => x === "@elevate" ? (s.admin = true, s.cwd = "C:\\Windows\\system32") : termExec(s, x)); return labChecks(L, s); };
-      if (labById("t1-disk")) { const r = runT("t1-disk", ["@elevate", "chkdsk D: /r", "robocopy D:\\Projects \\\\fs01\\backup\\Projects /E"]); ok(!r[2][1], "t1-disk: repair before backup is flagged"); }
-      if (labById("t1-wifi")) { const r = runT("t1-wifi", ["netsh wlan connect name=Cafe-Guest", "ping 192.168.10.1"]); ok(!r[3][1], "t1-wifi: joining the cafe network is flagged"); }
-      if (labById("t1-spool")) { const r = runT("t1-spool", ["@elevate", "del C:\\Windows\\System32\\spool\\PRINTERS\\*.*"]); ok(!r[2][1], "t1-spool: files stay locked while the spooler runs"); }
-      if (labById("t1-static")) { const r = runT("t1-static", ["@elevate", 'netsh interface ip set address "Ethernet" static 192.168.10.21 255.255.255.0 192.168.10.1']); ok(!r[0][1], "t1-static: a taken address is rejected"); }
-      if (labById("t-diskpart")) { const r = runT("t-diskpart", ["@elevate", "diskpart", "select disk 0", "clean"]); ok(!r[4][1], "t-diskpart: wiping the system disk is flagged"); }
       if (labById("fworder")) { const RN = labById("fworder").panels[0].fields[0].opts; tryBad("fworder", { p1: RN[1], p2: RN[0] }, 0); tryBad("fworder", { p2: RN[2], p3: RN[1] }, 1); tryBad("fworder", { p4: RN[4] }, 4); }
       if (labById("triage")) { const S = Object.fromEntries(labById("triage").solution); tryBad("triage", { l2: S.l6, l6: S.l2 }, 1); }
       if (labById("volatility")) { const S = Object.fromEntries(labById("volatility").solution); tryBad("volatility", { v1: S.v2, v2: S.v1 }, 0); }

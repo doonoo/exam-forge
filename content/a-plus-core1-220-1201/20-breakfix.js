@@ -179,7 +179,7 @@ EXAM.tbf=(EXAM.tbf||[]).concat([
    fix:["@elevate","dir "+SPOOL,"net stop spooler","del /q "+SPOOL+"\\*.*","net start spooler"],
    hint:"Print jobs wait as files in "+SPOOL+". You may only look into that folder in an administrator window: dir "+SPOOL+".",
    note:"The spooler holds the files of a job open, so they can only be deleted while it's stopped: <b>net stop spooler</b>, delete the files, <b>net start spooler</b>. All waiting jobs are gone after that, so tell the users to print again.",
-   kw:[["Broken jobs in the spool folder",/\bjobs?\b|\.spl|\.shd|queue|spool (file|folder)/],["They were stuck and blocked everything behind them",/stuck|block|broken|corrupt|hang/]]},
+   kw:[["Broken jobs in the spool folder",/\bjobs?\b|\.spl|\.shd|queue|spool (file|folder)/],["They were stuck and blocked everything behind them",/stuck|block|corrupt|hang|jam|broken (print )?(jobs?|files?)/]]},
   {cause:"The Print Spooler service is stopped",
    proof:["sc query spooler","net start"],
    proofMatch:[/^sc(\.exe)?\s+query(ex)?\b/i,/^net\s+start$/i,/^(Get-Service|gsv)\b/i,/^tasklist\b.*svc/i],
