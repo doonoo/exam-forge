@@ -105,17 +105,15 @@ function termSwitch(st){st.admin=!st.admin;st.dp=null;
 function termElevate(){const c=LCTX;if(!c||(c.mock&&roundClosed()))return;termSwitch(c.st);if(c.mock)taskTouched(c);labRender();conFocus("t")}
 function termDraw(p,st){put(p+"term",conLog(st.log||[]));const e=document.getElementById(p+"prompt");if(e)e.textContent=termPrompt(st);conDownTo(p)}
 function termRun(line){const c=LCTX;if(!c||!c.L.term||(c.mock&&roundClosed())||!String(line||"").trim())return "";
-  const st=c.st,prompt=termPrompt(st),out=termExec(st,line);termLog(st,line,out,prompt);termDraw("t",st);
+  const st=c.st;if(st.shell==="linux")LINUX.tick(st);const prompt=termPrompt(st),out=termExec(st,line);termLog(st,line,out,prompt);termDraw("t",st);
   if(c.mock){taskTouched(c);return out}
   jobFold("lab");const ch=labMarks();if(!c.done&&ch.every(r=>r[1]))labFinish();return out}
 /* Tab: finishes the command, or the file or folder at the end of the line */
-const LIN_WORDS=()=>[...new Set(`${LIN_HELP}, ${SEC_HELP}`.split(", ").map(x=>x.split(/[ |]/)[0]).filter(x=>/^[a-z][a-z0-9]+$/.test(x)&&x!=="and").concat("help"))];
-function termTab(st,line){const lin=st.shell==="linux",part=/\S*$/.exec(line)[0],head=line.slice(0,line.length-part.length);let L;
-  if(st.dp)L=["list disk","select disk ","clean","create partition primary","format fs=ntfs quick","assign letter=","exit"].filter(x=>x.startsWith(line.toLowerCase())).map(x=>x.slice(head.length));
-  else if((!head.trim()||/^\s*sudo\s+$/.test(head)||/\|\s*$/.test(head))&&!/[\\/.~]/.test(part))L=(lin?LIN_WORDS():Object.keys(WIN_USAGE)).filter(x=>x.startsWith(part.toLowerCase())).map(x=>x+" ");
-  else{const cut=Math.max(part.lastIndexOf("/"),lin?-1:part.lastIndexOf("\\"))+1,dir=part.slice(0,cut),base=part.slice(cut);
-    if(lin){const at=lPath(st,dir||".");L=lF(st,at)&&lCan(st,at,4,/^\s*sudo\s/.test(line))?lKids(st,at).map(k=>[k.slice(at==="/"?1:at.length+1),lF(st,k).t==="d"]).filter(([n])=>n.startsWith(base)&&(base||n[0]!==".")).map(([n,d])=>dir+n+(d?"/":" ")):[]}
-    else{const K=wChildren(st,wNorm(dir,st));L=K.dirs.concat(K.files).map(k=>k.split("\\").pop()).filter(n=>n.toLowerCase().startsWith(base.toLowerCase())).map(n=>dir+n)}}
+function termTab(st,line){const X=st.shell==="linux"?LINUX.tab(st,line):null,part=X?X.part:/\S*$/.exec(line)[0],head=line.slice(0,line.length-part.length);let L;
+  if(X)L=X.L;
+  else if(st.dp)L=["list disk","select disk ","clean","create partition primary","format fs=ntfs quick","assign letter=","exit"].filter(x=>x.startsWith(line.toLowerCase())).map(x=>x.slice(head.length));
+  else if((!head.trim()||/[|&]\s*$/.test(head))&&!/[\\/.]/.test(part))L=Object.keys(WIN_USAGE).filter(x=>x.startsWith(part.toLowerCase())).map(x=>x+" ");
+  else{const cut=Math.max(part.lastIndexOf("/"),part.lastIndexOf("\\"))+1,dir=part.slice(0,cut),base=part.slice(cut),K=wChildren(st,wNorm(dir,st));L=K.dirs.concat(K.files).map(k=>k.split("\\").pop()).filter(n=>n.toLowerCase().startsWith(base.toLowerCase())).map(n=>dir+n)}
   if(!L.length)return null;const one=shared(L),quote=L.length===1&&/\S\s+\S/.test(one)&&!st.dp;
   return {line:head+(quote?`"${one.trim()}"`:one.length>part.length?one:part),list:L.length>1&&one.length<=part.length?L.map(x=>x.trim()):null}}
 CONS.t={hist:()=>LCTX.st.hist||[],run:c=>termRun(c),tab:l=>termTab(LCTX.st,l),say(t){LCTX.st.log=(LCTX.st.log||[]).concat(`<span class="sub">${esc(t)}</span>`);termDraw("t",LCTX.st)}};

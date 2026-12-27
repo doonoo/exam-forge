@@ -140,7 +140,7 @@ function clToggleReal(){S.clReal=!S.clReal;save();if(LH.items)labList(true)}
 const TBF_LABS=EXAM.tbf||[];
 let TBF=null;
 function tbfSnapshot(st,cmd){
-  const {log,hist,hi,flags,cwd,admin,dp,...rest}=st||{};
+  const {log,hist,hi,flags,cwd,admin,dp,sh,...rest}=st||{};
   if(!/^ipconfig\s+\/flushdns\b/i.test(String(cmd||"").trim()))delete rest.dnsCache;
   return JSON.stringify(rest);
 }
@@ -157,20 +157,21 @@ function tbfScreen(){if(!TBF)return labList();const {B,st}=TBF,ch=labChecks(B,st
 function tbfElevate(){if(!TBF||TBF.done)return;termSwitch(TBF.st);put("tbfdev",termCon("b",TBF.B,TBF.st,"tbfElevate"));conFocus("b")}
 function tbfExec(line){
   const c=String(line||"").trim();if(!TBF||TBF.done||!c)return "";
-  const st=TBF.st,prompt=termPrompt(st),before=tbfSnapshot(st,c),out=termExec(st,c);termLog(st,c,out,prompt);
+  const st=TBF.st,lin=st.shell==="linux";if(lin)LINUX.tick(st);const prompt=termPrompt(st),before=tbfSnapshot(st,c),out=termExec(st,c);termLog(st,c,out,prompt);
   const changed=before!==tbfSnapshot(st,c);
   if(changed&&TBF.pending)bfReopen("tbf");
-  const diagnostic=!changed&&!!out&&!/^\s*(help|cls|clear)\b|\/\?/i.test(c)&&
+  const diagnostic=!changed&&!!out&&!/^\s*(help|cls|clear|man|whatis|apropos|type|which|history)\b|\/\?/i.test(c)&&!(lin&&st.sh&&st.sh.x>125)&&
     !/(not recognized|command not found|Usage:|missing operand|syntax of the command is incorrect|Permission denied|Access is denied|could not be found|No such file|FAILED open or read|OpenService FAILED)/i.test(out);
   TBF.trace.push({c,changed,diagnostic});termDraw("b",st);jobFold("tbf");return out;
 }
 CONS.b={hist:()=>TBF.st.hist||[],run:c=>tbfExec(c),tab:l=>termTab(TBF.st,l),say(t){TBF.st.log=(TBF.st.log||[]).concat(`<span class="sub">${esc(t)}</span>`);termDraw("b",TBF.st)}};
 function tbfMatchesProof(cmd,f){
-  const clean=String(cmd||"").trim().replace(/^sudo\s+/i,"");
-  if(f.proofMatch&&f.proofMatch.length)return f.proofMatch.some(re=>re.test(clean));
-  return (f.proof||[]).some(p=>{
-    const P=p.toLowerCase().split(/\s+/),T=clean.toLowerCase().split(/\s+/);
-    return T.length>=P.length&&P.every((k,i)=>T[i]===k);
+  /* each command of the line on its own, without sudo */
+  const parts=x=>TBF&&TBF.st.shell==="linux"?LINUX.parts(x):[String(x||"").trim()],C=parts(cmd);
+  if(f.proofMatch&&f.proofMatch.length)return C.some(c=>f.proofMatch.some(re=>re.test(c)));
+  return (f.proof||[]).flatMap(parts).some(p=>{
+    const P=p.toLowerCase().split(/\s+/);
+    return C.some(c=>{const T=c.toLowerCase().split(/\s+/);return T.length>=P.length&&P.every((k,i)=>T[i]===k)});
   });
 }
 function tbfLooked(){

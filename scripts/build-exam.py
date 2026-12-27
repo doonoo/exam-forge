@@ -16,7 +16,7 @@ def fonts(base): return "".join(
     for f, s, ws in [("Space Grotesk", "space-grotesk", [400, 500, 600, 700]), ("JetBrains Mono", "jetbrains-mono", [400, 600, 700])] for w in ws)
 # the order matters: a module may use what an earlier one defined while the page loads. "*" = the exam's own modules (exam.json),
 # "+" = what the edition on claude.ai adds. progress.js is last because it reads the save
-ENGINE = """core kit round pbq exam audio music fx shell terminal secterm labs configlab realgear ticketlab labhub * subnet sprint calc
+ENGINE = """core kit round pbq exam audio music fx shell terminal linux labs configlab realgear ticketlab labhub * subnet sprint calc
     arcade boss practice cases coach learn cards refs home + progress""".split()
 def engine(cfg, more=()):
     return "\n".join(r(f"engine/{m}.js") for n in ENGINE for m in (cfg.get("modules", []) if n == "*" else more if n == "+" else [n]))
