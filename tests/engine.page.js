@@ -45,6 +45,12 @@ function egContent(ok) {
     if (N && (L.s.length < N.s || L.sc.length < N.sc || L.tr.length < N.tr || text.length < N.chars)) thin.push(o + " (" + [L.s.length, L.sc.length, L.tr.length, text.length].join("/") + ")");
     for (const it of L.chk || []) { items++; if (!egTaught(it, all)) missing.push(o + " " + it[0]); } }
   ok(!thin.length, "lessons thinner than " + JSON.stringify(EXAM.minLesson) + ": " + thin.join(", ")); ok(!missing.length || !EXAM.minLesson, "official items the lesson never teaches: " + missing.join("; "));
+  // what the lesson screen makes of the texts: no word lost, every tag closed, loose text in a paragraph, and in a table too wide for a phone each cell knows its heading
+  const same = s => plain(s).replace(/\s+/g, ""), html = OBJS.flatMap(([o]) => (lessonOf(o).s || []).map(s => [o + " " + s[0], s[1]])).concat(refList().map(r => ["sheet " + r.t, r.html])); let cards = 0;
+  for (const [n, b] of html) { const r = rich(b), open = t => (r.match(new RegExp("<" + t + "[ >]", "g")) || []).length - (r.match(new RegExp("</" + t + ">", "g")) || []).length;
+    ok(same(r) === same(b), "all words of " + n + " reach the screen"); ok(["p", "div", "table", "tr", "td", "ul", "ol", "li", "pre"].every(t => !open(t)), "every tag closed in " + n); ok(/^\s*<(p|ul|ol|div|h3)\b/.test(r), "no loose text in " + n); for (const m of b.matchAll(/<pre[^>]*>([\s\S]*?)<\/pre>/g)) ok(logFit(m[1]).c <= 54, "the code in " + n + " fits a phone: " + logFit(m[1]).c + " characters in a line, 54 at most");
+    for (const t of r.match(/<table class="cheat st"[\s\S]*?<\/table>/g) || []) { cards++; ok(!/<td>/.test(t), "every cell knows its heading in " + n); } }
+  { const small = '<table class="cheat"><tr><th>A</th><th>B</th></tr><tr><td>1</td><td>2</td></tr></table>', wide = small.replace(/<th>B/, "<th>Say \"hi\"</th><th>C").replace("<td>2", "<td>" + "long words ".repeat(6) + "</td><td>2"); ok(!/ st"/.test(rich(small)) && /class="cheat st"/.test(rich(wide)) && rich(wide).includes('data-h="Say &quot;hi&quot;"'), "only a table that is too wide becomes cards"); }
   ok(new Set(EXAM.acr.map(a => a[1])).size === EXAM.acr.length && EXAM.acr.every(a => a[3] && a[3].length >= 20), "every acronym has its own meaning and a note");
   ok((EXAM.ports || []).every(p => p[3] && p[3].length > 10 && (!EXAM.portInfo || EXAM.portInfo[p[0]])), "every port has a note");
   return items;

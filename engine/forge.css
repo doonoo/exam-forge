@@ -233,7 +233,7 @@ button.pp-h{min-height:34px;margin-bottom:3px;align-items:center}button.pp-h:hov
 .choose{display:inline-block;margin-top:8px;padding:3px 10px;border-radius:7px;background:color-mix(in srgb,var(--accent2) 18%,transparent);color:var(--accent2);font-size:14.5px;font-weight:600}
 .log{padding:13px 14px;border:1px solid var(--line);border-radius:11px;background:var(--term);font:400 13.5px/1.6 var(--mono);white-space:pre-wrap;overflow-x:auto;overflow-wrap:anywhere}
 /* an exhibit with columns keeps them: the text shrinks to fit the screen instead of wrapping. --c = its longest line */
-@media (max-width:559px){.xw{margin-inline:-9px}}.xw{container-type:inline-size}.log.fit{padding-inline:12px;white-space:pre;overflow-wrap:normal;font-size:clamp(10px,calc((100cqw - 27px)/(var(--c)*.603)),13.5px)}
+@media (max-width:559px){.xw{margin-inline:-9px}}.xw{container-type:inline-size}:is(.log,.lesson pre).fit{padding-inline:12px;overflow-x:auto;white-space:pre;overflow-wrap:normal;font-size:clamp(10px,calc((100cqw - 27px)/(var(--c)*.603)),13.5px)}
 .xh{margin:-3px 0 9px;color:var(--muted);font:500 13px/1.3 var(--sans);white-space:normal}
 .opts{display:grid;gap:9px}
 .opt{display:flex;align-items:flex-start;gap:12px;width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--panel);line-height:1.42;transition:border-color .1s,background .1s}
@@ -431,7 +431,9 @@ table.cheat,.lesson table{width:100%;border-collapse:collapse;font-size:15px;lin
 :is(.cheat,.lesson table) :is(th,td){padding:8px 11px;border:1px solid var(--line);text-align:left;vertical-align:top}:is(.cheat,.lesson table) th{background:var(--panel2);font-size:14px}
 :is(.cheat,.lesson table) :is(td,th) .mono,td.mono{font-size:13.5px}
 @media (max-width:559px){table.cheat,.lesson table{font-size:14.5px}:is(.cheat,.lesson table) :is(th,td){padding:7px 8px}:is(.cheat,.lesson table) :is(td,th) .mono,td.mono{font-size:13px}}
-.lesson:has(table),.part .lesson{overflow-x:auto}
+/* a table scrolls in its own box. One that would be too tight there (.st, see rich() in learn.js) turns each row into a small card on a narrow screen */
+.tw{container-type:inline-size;overflow-x:auto}.tw code{overflow-wrap:anywhere}
+@container (max-width:519px){.st,.st :is(tbody,tr,td){display:block}.st tbody{display:grid;gap:1px;border:1px solid var(--line);border-radius:12px;background:var(--line);overflow:hidden}.st tr:first-child{display:none}.st tr{padding:11px 14px;background:var(--panel)}:is(.cheat,.lesson table).st td{padding:0;border:0}.st td:first-child{font-weight:600}.st td+td{margin-top:3px}.st td+td::before{content:attr(data-h) ": ";color:var(--muted)}}
 .lesson pre,pre.cmds,pre{padding:12px 14px;border-radius:10px;background:var(--term);color:#e7ecf5;font:400 13.5px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
 
 /* ---------- flashcards ---------- */

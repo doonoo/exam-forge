@@ -11,6 +11,16 @@ const partsOf=o=>PARTS.filter(([k])=>partHas[k](lessonOf(o)));
 const readMin=(()=>{const M={};return o=>M[o]||(M[o]=Math.max(2,Math.round(plain(JSON.stringify([lessonOf(o).sum,lessonOf(o).k,lessonOf(o).s,lessonOf(o).sc,lessonOf(o).tr])).split(/\s+/).length/200)))})();
 /* headings in the content may start with a picture; the page has its own */
 const noPic=s=>String(s).replace(/^[^\p{L}\p{N}<("“'.]+/u,"");
+/* Lesson and reference texts, made ready for any screen. A code block keeps its columns like an exhibit does. A table scrolls inside its own
+   box, and one that can't fit a phone gets its headings written into every cell, so that each row can stand there as a small card (.st in forge.css) */
+const rich=h=>paras(String(h)).replace(/<table class=["']cheat["']([^>]*)>([\s\S]*?)<\/table>/g,(m,at,x)=>{const R=x.match(/<tr[\s\S]*?<\/tr>/g)||[],cells=(r,t)=>[...r.matchAll(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`,"g"))].map(c=>plain(c[1])),H=cells(R[0]||"","th"),B=R.slice(1).map(r=>cells(r,"td"));
+    const st=H.length>1&&B.length&&B.every(r=>r.length===H.length)&&(tableMin([H].concat(B))>265||H.length>2&&H.some((_,i)=>i&&B.reduce((t,r)=>t+r[i].length,0)/B.length>26));
+    return `<div class="tw"><table class="cheat${st?" st":""}"${at}>${st?R[0]+R.slice(1).map(r=>{let i=0;return r.replace(/<td/g,()=>`<td data-h="${esc(H[i++])}"`)}).join(""):x}</table></div>`})
+  .replace(/<pre class=["']mono["']>([\s\S]*?)<\/pre>/g,(m,x)=>{const f=logFit(x);return `<div class="xw"><pre class="mono${f.fit?" fit":""}" style="--c:${f.c}">${x}</pre></div>`});
+/* text that stands beside a list or a table on its own becomes a paragraph, so it keeps its distance */
+const paras=h=>h.split(/(<(table|ul|ol|pre|p|div|h3)\b[\s\S]*?<\/\2>)/).filter((_,i)=>i%3!==2).map((x,i)=>i%2||!x.trim()?x:`<p>${x}</p>`).join("");
+/* the least width of a table in pixels: the longest word of each column, plus the padding */
+const tableMin=R=>R[0].reduce((t,_,i)=>t+17+7.6*Math.max(...R.map(r=>Math.max(...r[i].split(/[\s-]+/).map(w=>w.length)))),0);
 
 /* ---------- the Learn tab ---------- */
 let LQ="";
@@ -48,7 +58,7 @@ let LS={o:"",tab:"sum",ck:null};
 function studyObj(o,tab){const L=lessonOf(o),P=partsOf(o),i=OBJS.findIndex(x=>x[0]===o);if(i<0)return studyHome();
   const at=P.some(p=>p[0]===tab)?tab:(S.read[o]&&!S.studied[o]&&P.find(([k])=>!S.read[o].includes(k))||P[0])[0];LS={o,tab:at,ck:null};
   const body={sum:()=>`<div class="lesson big1"><p>${L.sum||""}</p>${(L.k||[]).length?`<ul class="keys">${L.k.map(x=>`<li>${x}</li>`).join("")}</ul>`:""}</div><div class="rows">${rowBtn({icon:"tutor",t:"Learn it step by step",d:S.tut[o]?`Last final check ${S.tut[o].p}%`:"The Tutor teaches this one idea at a time",go:`tutorStart('${o}')`,cls:"slim"})}</div>`,
-   deep:()=>`<div class="lesson">${(L.s||[]).map(([h,b],k)=>`<section id="ds${k}"><h2>${noPic(h)}</h2>${b}</section>`).join("")}</div><div id="ck">${checkHtml()}</div>`,
+   deep:()=>`<div class="lesson">${(L.s||[]).map(([h,b],k)=>`<section id="ds${k}"><h2>${noPic(h)}</h2>${rich(b)}</section>`).join("")}</div><div id="ck">${checkHtml()}</div>`,
    chk:()=>`<p class="lead">Everything CompTIA lists for ${o}. Say what each one is before you open it.</p><div class="row"><button class="btn ghost sm" onclick="chkAll(true)">Expand all</button><button class="btn ghost sm" onclick="chkAll(false)">Collapse all</button><button class="btn ghost sm" onclick="startFC('chk:${o}')">${ic("cards")}Drill as flashcards</button></div><div class="lesson" id="chklist">${(L.chk||[]).map(([t,d])=>`<details class="fold"><summary>${t}</summary><p>${d}</p></details>`).join("")}</div>`,
    sc:()=>`<p class="lead">Decide what you'd say, then look.</p><div class="lesson">${(L.sc||[]).map(([q,a])=>`<details class="fold sc-q"><summary>${q}</summary><p>${a}</p></details>`).join("")}</div>`,
    tr:()=>`<p class="lead">These pairs and details cost people points.</p><div class="lesson"><ul class="traps">${(L.tr||[]).map(x=>`<li>${x}</li>`).join("")}</ul></div>`,
@@ -100,7 +110,7 @@ function tutorHome(){const m=OBJS.filter(([o])=>S.tut[o]).length,nx=OBJS.find(([
 const agoWord=t=>{const d=Math.floor((Date.now()-t)/DAY);return d<1?"today":d===1?"yesterday":d<60?`${d} days ago`:`${Math.round(d/30)} months ago`};
 function tutorCards(o){const L=lessonOf(o),c=[];if(L.sum)c.push({t:"card",c:{h:"The big idea",b:`<p>${L.sum}</p>`}});
   const K=L.k||[];for(let i=0;i<K.length;i+=2)c.push({t:"card",c:{h:"Key points",b:`<ul class="keys">${K.slice(i,i+2).map(k=>`<li>${k}</li>`).join("")}</ul>`}});
-  (L.s||[]).forEach((s,k)=>c.push({t:"card",k,c:{h:noPic(s[0]),b:s[1]}}));
+  (L.s||[]).forEach((s,k)=>c.push({t:"card",k,c:{h:noPic(s[0]),b:rich(s[1])}}));
   if(!c.length)c.push({t:"card",c:{h:esc(OBJ_T[o]),b:"<p>This objective has practice questions only.</p>"}});return c}
 function tutorStart(o){const L=lessonOf(o),pool=shuffle(poolFor({obj:o})),final=pool.splice(0,3),teach=tutorCards(o),rec=sample((L.chk||[]).filter(c=>plain(c[1]).length>25),Math.min(4,(L.chk||[]).length)),sc=sample(L.sc||[],2),steps=[];let q=0;
   teach.forEach((c,i)=>{steps.push(c);if(i%3===2){if(q<2&&pool.length){steps.push({t:"q",q:mk(pool.pop())});q++}else if(rec.length>1){const r=rec.pop();steps.push({t:"recall",h:r[0],b:r[1]})}}});
