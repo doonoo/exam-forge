@@ -218,3 +218,4 @@ lessons:{},qs:[]};
    Lower this as those questions get near-miss wrong options; never raise it. Echoes of 2+ words, number tells, lone echoes (the correct
    option is the only one sharing any prompt word) and self-eliminating options are not allowed at all. */
 EXAM.maxSingleEcho=9;
+EXAM.minLesson={s:4,sc:3,tr:4,chars:2700};
