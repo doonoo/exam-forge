@@ -3,7 +3,7 @@
 // Usage: node tests/claude.test.js [page.html]
 // Without a page it builds one first (scripts/build-exam.py --claude). It then runs the whole engine test on that page
 // (tests/forge.test.js) and the checks below: the build, saves of version 42 and older in both directions, the save in
-// the Claude account, backups, the Tutor that reads typed answers, and Ask Claude. A stand-in plays Claude's part, and
+// the Claude account, backups, the Tutor that reads typed answers, Ask Claude, and a republish while the page is open. A stand-in plays Claude's part, and
 // the clock is ours, so nothing here waits or needs a network. Prints ALL TESTS PASSED, or exits non-zero.
 const fs = require("fs"), os = require("os"), path = require("path"), vm = require("vm"), { spawnSync, spawn } = require("child_process");
 const here = f => path.join(__dirname, f), json = f => JSON.parse(fs.readFileSync(here("fixtures/" + f), "utf8"));
@@ -47,7 +47,7 @@ const inCloud = (s, t) => ({ s: JSON.stringify(s), t: t || s.t });
 /* ================= 1. the build ================= */
 function build() {
   const markup = html.replace(/<script>[\s\S]*?<\/script>/g, "").replace(/<style>[\s\S]*?<\/style>/g, ""), css = [...html.matchAll(/<style>([\s\S]*?)<\/style>/g)].map(m => m[1]).join("\n");
-  ok(/^<!doctype html>/i.test(html) && html.includes("<title>Net+ Game Master</title>"), "a complete page called Net+ Game Master"); ok(html.length < 8e6, "well under the size limit: " + html.length);
+  ok(/^<!doctype html>/i.test(html) && /<title>Exam Forge — Network\+ N10-009 study game<\/title>\n<meta name="claude:search" content="[^"]{200,599}">/.test(html), "a complete page with the title it has on claude.ai and a description for its search"); ok(html.length < 8e6, "well under the size limit: " + html.length);
   ok(!/<link[^>]+manifest|serviceWorker|\.\.\/\.\.\//.test(markup + css) && !/navigator\.serviceWorker/.test(script), "no manifest, service worker or path that leads outside");
   for (const [t] of markup.matchAll(/<(a|script|img|link|iframe)\b[^>]*(?:href|src)="https?:[^>]*>/g)) ok(/^<a\b/.test(t) && /target="_blank"/.test(t) && /rel="noopener"/.test(t), "nothing is loaded from the network, and links open a new tab: " + t.slice(0, 120));
   for (const [, u] of css.matchAll(/url\(["']?([^)"']+)/g)) ok(/^(data:|assets\/fonts\/[\w.-]+$)/.test(u), "styles use only the fonts beside the page: " + u);
@@ -165,10 +165,32 @@ async function ask() {
   C.ans = () => { throw code("sampling_disabled"); }; await send("Hm?"); p.run("closeModal()"); p.run("tutorLeave();studyObj('1.4')"); ok(!p.page().includes("askClaude("), "where it isn't allowed, the buttons go"); const all = C.calls.map(c => JSON.stringify(c.input)).join(" "); ok(C.calls.length > 7 && !/4711|13,?730|\bXP\b|streak|Backbone Legend/.test(all), "nothing about you or your progress is sent"); const n = await open({}); n.run("launch({kind:'quick',name:'t'},[mk(WRITTEN[9])]);answer(0)"); ok(!n.page().includes("Ask Claude"), "outside claude.ai there's no button");
 }
 
+/* ================= 7. a new version arrives while the page is open ================= */
+async function newVersion() {
+  // hands what the old page kept to a fresh page on the same device
+  const hot = (data, wait) => ({ data, f: null, snapshot(f) { this.f = f; }, ready(cb) { if (!wait) cb(this.data); } });
+  const start = async (data, store, more) => { const C = claude(more); C.api.hot = hot(data); const p = await open({ claude: C, store: store || { [KEY]: Object.assign(copy(OLDSAVE), { forge: undefined }) } }); p.hot = C.api.hot; p.C = C; p.run("S.met=1;WELCOME=false;closeModal();home()"); await settle(); return p; };
+  const reload = async (p, more) => { const data = copy(p.hot.f()), C = claude(more); C.api.hot = hot(data); const n = await open({ claude: C, store: Object.fromEntries(p.store), now: p.clock.t + 5000 }); n.hot = C.api.hot; n.C = C; await settle(); return n; };
+  let p = await start(), n; ok(p.page().includes("Today"), "without anything to go on with it opens the home page");
+  for (const go of ["studyObj('1.4')", "customSetup()", "labList()", "progressScreen()", "rapidHub()"]) { p.run(go); n = await reload(p); same(n.js("SCREEN"), p.js("SCREEN"), go + " is open again"); ok(n.page().replace(/\d+/g, "") === p.page().replace(/\d+/g, ""), go + " looks the same"); }
+  // a question round goes on where it was, answered or not, and what you've had doesn't come back
+  p.run("startRound('practice',{dom:'2',obj:'',drills:false,type:'written',n:0})"); const right = "answer(R.qs[R.i].cs[0]);if(R.qs[R.i].multi)R.qs[R.i].cs.slice(1).forEach(i=>answer(i)),submitMulti()"; for (let i = 0; i < 3; i++) p.run(right + ";nextQ()"); n = await reload(p); same(n.js("[R.i,R.score,R.streak,[...R.used],R.qs.map(q=>q.key)]"), p.js("[R.i,R.score,R.streak,[...R.used],R.qs.map(q=>q.key)]"), "a practice round");
+  ok(n.page() === p.page(), "the same question, not answered yet"); p.run("answer(R.qs[R.i].cs[0])"); n = await reload(p); const asks = x => x.page().replace(/askClaude\('q',\d+\)/g, "askClaude()"); ok(asks(n) === asks(p) && /nextQ\(\)/.test(n.page()), "or answered, with its explanation"); const a0 = n.js("Object.values(S.dom).reduce((t,x)=>t+x.a,0)"); n.run("nextQ();" + right); ok(new Set(n.js("R.qs.map(q=>q.key)")).size === 5 && n.js("Object.values(S.dom).reduce((t,x)=>t+x.a,0)") === a0 + 1, "the next one is new, and counts"); n.run("endRound()"); ok(/correct/.test(n.page()), "with results"); 
+  p = await start(); p.run("startRound('daily')"); for (let i = 0; i < 4; i++) p.run(right + ";nextQ()"); n = await reload(p); while (n.js("!R.finished")) n.run(right + ";nextQ()"); ok(n.js("Object.keys(S.dlog).length") === 1 && n.page().includes("dailyShare("), "a Daily Challenge can be finished"); n = await reload(n); ok(n.js("SCREEN[0]") !== "round" && n.js("R") === null, "results aren't shown twice");
+  // a game against the clock ends, an exam waits
+  p.run("startRound('blitz')"); same(p.js("Object.keys(CLAUDE_HOT())".replace("CLAUDE_HOT", "hotState")), ["at"], "a timed game isn't carried over"); n = await reload(p); ok(n.js("R") === null && n.page().length > 500, "it ends"); p.run("quitRound();startRound('mock',{q:45})"); p.run("navPick?0:0"); n = await reload(p); n.run("mockHub()"); ok(n.page().includes("resumeMock()"), "a mock exam is paused");
+  // the Tutor: the lesson, what you were typing, and an answer that was on its way
+  p = await start(); p.run("tutorStart('1.1')"); await settle(); p.run("while(TU.steps[TU.i].t!=='ask')tuNext()"); p.run("tyDraft('it is about layers')"); n = await reload(p); ok(n.page() === p.page().replace("></textarea>", ">it is about layers</textarea>") && n.js("TU.steps.length") === p.js("TU.steps.length"), "the Tutor goes on with your draft");
+  p.C.ans = () => new Promise(() => {}); p.els.tyin = p.document.getElementById("tyin"); p.els.tyin.value = "it is about layers"; p.run("tySend()"); await settle(); ok(p.page().includes("reading your answer"), "an answer on its way"); n = await reload(p); ok(!n.page().includes("reading your answer") && n.page().includes(">it is about layers</textarea>") && n.js("TU.steps[TU.i].ty.tries") === 0, "is back in the box");
+  // whatever arrives, the game opens
+  for (const bad of [null, {}, { tu: { o: "9.9", steps: [] } }, { tu: { o: "1.1" } }, { r: {} }, { r: { qs: [], i: 0 } }, { r: { qs: [{}], i: 0, used: 3, kind: "quick" } }, { at: ["nothing"] }, { at: 7 }, "x"]) { n = await start(bad); ok(n.page().includes("Today") && n.js("R") === null && n.js("TU") === null, "opens with " + JSON.stringify(bad)); }
+  const C = claude(); C.api.hot = hot({ at: ["labList"] }, true); n = await open({ claude: C }); ok(n.page().includes("Today"), "doesn't wait for an answer that never comes");
+}
+
 (async () => {
   // the engine test runs on the same page beside this one
   const child = spawn(process.execPath, [here("forge.test.js"), file]), engine = new Promise(done => { let out = ""; child.stdout.on("data", d => out += d); child.stderr.on("data", d => out += d); child.on("close", status => done({ status, out })); });
-  const parts = [["build", build], ["saves of version 42", async () => bothWays(await oldSaves())], ["account", cloud], ["backups", backups], ["Tutor", tutor], ["Ask Claude", ask]], lines = [];
+  const parts = [["build", build], ["saves of version 42", async () => bothWays(await oldSaves())], ["account", cloud], ["backups", backups], ["Tutor", tutor], ["Ask Claude", ask], ["a new version", newVersion]], lines = [];
   for (const [name, f] of parts) { const n = checks; try { await f(); } catch (e) { child.kill(); console.error("FAIL (" + name + "): " + e.message + "\n" + String(e.stack).split("\n").slice(1, 6).join("\n")); process.exit(1); } lines.push(name + " " + (checks - n)); }
   const r = await engine; console.log(r.out.replace(/ALL TESTS PASSED\s*$/, "").trimEnd()); if (r.status) process.exit(1);
   console.log("✔ claude.ai edition: " + lines.join(", ") + " checks"); console.log("ALL TESTS PASSED");

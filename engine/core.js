@@ -66,6 +66,7 @@ const EDITION={
   /* a way to ask about what is on the screen: ask("q",question) after an answer, ask("o",objective) in a lesson, ask("t") in the Tutor */
   ask:()=>"",
   tutorTop:()=>"",                  /* under the heading of the Tutor page */
+  print:true,                       /* the page may open the print dialog */
   step:()=>false};                  /* draws a step of a Tutor lesson its own way and says so by returning true */
 
 /* ---------- saved state ----------

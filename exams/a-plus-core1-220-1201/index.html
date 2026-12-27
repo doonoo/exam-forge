@@ -130,6 +130,7 @@ html.light .btn.danger:not(.ghost){color:#fff}
 .seg{display:flex;gap:2px;padding:3px;border-radius:11px;background:var(--panel2);overflow-x:auto;scrollbar-width:none}
 .seg button{flex:1 0 auto;min-height:38px;padding:6px 12px;border-radius:9px;color:var(--muted);font-size:14.5px;font-weight:500;text-align:center;white-space:nowrap}
 .seg button:hover{color:var(--text)}
+@media(max-width:480px){.seg button{padding:6px 7px}}
 .seg [aria-pressed=true]{background:var(--bg);color:var(--text);font-weight:600;box-shadow:inset 0 -2px 0 var(--accent)}
 .chips{display:flex;flex-wrap:wrap;gap:7px}
 .chips.slide{flex-wrap:nowrap;margin-inline:calc(var(--side)*-1);padding:2px var(--side);overflow-x:auto;scrollbar-width:none}
@@ -704,7 +705,7 @@ figure{margin:0}
 <div class="top"><header id="top" class="hud"></header><nav id="tabs" class="tabs" aria-label="Sections"></nav></div>
 <div class="wrap">
   <main id="app"></main>
-  <footer class="foot">Unofficial study game for the CompTIA A+ Core 1 (220-1201) exam. All questions are original. Not affiliated with or endorsed by CompTIA. CompTIA and A+ are trademarks of CompTIA, Inc. <span><a href="../../index.html">All exams</a>. Free and open source, version 1.25.0.</span></footer>
+  <footer class="foot">Unofficial study game for the CompTIA A+ Core 1 (220-1201) exam. All questions are original. Not affiliated with or endorsed by CompTIA. CompTIA and A+ are trademarks of CompTIA, Inc. <span><a href="../../index.html">All exams</a>. Free and open source, version 2.0.0.</span></footer>
 </div>
 <div id="modal"></div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -5947,6 +5948,7 @@ const EDITION={
   /* a way to ask about what is on the screen: ask("q",question) after an answer, ask("o",objective) in a lesson, ask("t") in the Tutor */
   ask:()=>"",
   tutorTop:()=>"",                  /* under the heading of the Tutor page */
+  print:true,                       /* the page may open the print dialog */
   step:()=>false};                  /* draws a step of a Tutor lesson its own way and says so by returning true */
 
 /* ---------- saved state ----------
@@ -9996,7 +9998,7 @@ function refHome(){const L=refList(),r=(id,icon,d)=>{const x=L.find(y=>y.id===id
    <label class="find">${ic("search")}<input class="ans" type="search" placeholder="Find a term, port or command" oninput="refSearch(this.value)" aria-label="Find a term, port or command"></label><div id="rfound"></div>
    <div id="rlist"><div class="rows two">${r("_ports","net",`${(EXAM.ports||[]).length} ports to know by heart`)}${r("_portref","shield","What each one does, and its secure version")}${r("_tools","fix",`${(EXAM.tools||[]).length} commands and what they're for`)}${r("_acr","list",`${EXAM.acr.length} terms`)}${r("_facts","bulb",`${(EXAM.facts||[]).length} one-liners`)}
     ${(EXAM.refs||[]).map(x=>rowBtn({icon:"note",t:esc(x.t),d:x.d?esc(x.d):refHint(x.html),go:`refShow('${x.id}')`})).join("")}</div>
-   <h2>More</h2><div class="rows two">${rowBtn({icon:"path",t:"Objectives Map",d:"Every objective, what covers it and how you're doing",go:"objMap()"})}${rowBtn({icon:"cram",t:"Cram Sheet",d:"One printable page of your weak spots",go:"cramSheet()"})}${rowBtn({icon:"calc",t:"Calculator",d:EXAM.subnet?"Standard, subnetting and VLSM":"Standard and subnetting",go:"openCalc()"})}${rowBtn({icon:"cards",t:"Flashcards",d:"The same material on a schedule",go:"fcHome()"})}</div></div>`,{tab:"learn",nav:["refHome"],scene:"study"})}
+   <h2>More</h2><div class="rows two">${rowBtn({icon:"path",t:"Objectives Map",d:"Every objective, what covers it and how you're doing",go:"objMap()"})}${rowBtn({icon:"cram",t:"Cram Sheet",d:EDITION.print?"One printable page of your weak spots":"Your weak spots on one page",go:"cramSheet()"})}${rowBtn({icon:"calc",t:"Calculator",d:EXAM.subnet?"Standard, subnetting and VLSM":"Standard and subnetting",go:"openCalc()"})}${rowBtn({icon:"cards",t:"Flashcards",d:"The same material on a schedule",go:"fcHome()"})}</div></div>`,{tab:"learn",nav:["refHome"],scene:"study"})}
 /* the first headings of a sheet, as its description */
 const refHint=h=>{const H=[...String(h).matchAll(/<(?:h3|th)[^>]*>(.*?)<\/(?:h3|th)>/g)].map(m=>plain(m[1])).filter((x,i,A)=>x.length>2&&A.indexOf(x)===i).slice(0,3);return esc(H.join(", "))};
 function refSearch(v){v=String(v||"").trim();const b=document.getElementById("rlist");if(b)b.hidden=!!v;put("rfound",v?findHtml(v):"")}
@@ -10029,7 +10031,7 @@ let CRAM={weak:true,num:true,miss:true,bm:true};
 function cramSheet(stay){const weak=coachWeak(5),rp=readiness().pct,sc=seenCount(),dl=daysLeft(),missQs=missPick(15).map(m=>QBY[m.key]).filter(Boolean),bmQs=WRITTEN.filter(q=>S.bm[q.key]),nums=refList().filter(r=>/^(_ports|_facts)$/.test(r.id)||/subnet|ad$|syslog|raid|cables|wincmd|controls/.test(r.id)).slice(0,4);
   const qc=(q,x)=>`<div class="cq"><p>${q.prompt}</p>${q.exhibit?exhibitHtml(q):""}<p class="ca"><b>${[].concat(q.c).join(" and ")}</b></p><p class="sub">${q.ex}</p>${x||""}</div>`;
   const stats=[rp!=null?`readiness ${rp}%`:"",`${pct0(sc,WRITTEN.length)}% of the bank seen`,`${Object.keys(S.studied).length} of ${OBJS.length} objectives studied`,dl!=null&&dl>=0?(dl?`${plural(dl,"day")} to go`:"exam day"):""].filter(Boolean).join(", ");
-  view(`${pageHead("Pre-Exam Cram Sheet",`${EXAM.code}: ${stats}.`,{back:["Learn","studyHome()"],right:`<button class="btn ghost sm noprint" onclick="if(window.print)window.print()">${ic("print")}Print</button>`})}
+  view(`${pageHead("Pre-Exam Cram Sheet",`${EXAM.code}: ${stats}.`,{back:["Learn","studyHome()"],right:EDITION.print?`<button class="btn ghost sm noprint" onclick="if(window.print)window.print()">${ic("print")}Print</button>`:""})}
    <div class="noprint">${chipSet([["weak","Weak spots"],["num","Numbers"],["miss","Missed"],["bm","Saved"]],k=>CRAM[k],k=>`CRAM.${k}=!CRAM.${k};cramSheet(true)`)}</div>
    ${CRAM.weak?`<h2>Priority objectives</h2>${weak.map((x,i)=>{const L=lessonOf(x.o);return `<details class="fold cr" ${i<2?"open":""}><summary><i class="led ${ledOf(x.p)}"></i>${x.o} ${esc(x.t)}<span class="rw-m">${x.a?Math.round(x.p*100)+"%":"not tried"}</span></summary><div class="lesson"><ul class="keys">${(L.k||[]).slice(0,5).map(k=>`<li>${k}</li>`).join("")}</ul>${(L.tr||[]).length?`<h3>Don't mix these up</h3><ul class="traps">${L.tr.map(t=>`<li>${t}</li>`).join("")}</ul>`:""}<div class="row noprint"><button class="btn ghost sm" onclick="startRound('obj','${x.o}')">Practice 10</button><button class="btn ghost sm" onclick="studyObj('${x.o}')">Read the lesson</button></div></div></details>`}).join("")}`:""}
    ${CRAM.num&&nums.length?`<h2>Numbers to know cold</h2>${nums.map(r=>`<details class="fold cr"><summary>${esc(r.t)}</summary><div class="lesson">${r.html}</div></details>`).join("")}`:""}

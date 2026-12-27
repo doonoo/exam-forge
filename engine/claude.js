@@ -71,7 +71,7 @@ async function cloudCheck(ref){
   else cloudState("cloud")}
 async function cloudStart(){
   if(window.claude&&typeof window.claude.use==="function"){
-    aiStart();cloudState("loading");
+    AI.up=aiStart();cloudState("loading");
     const slow=setTimeout(()=>{if(CLOUD.state==="loading")cloudState("local")},10000);
     try{const [db,user]=await Promise.all([window.claude.use("db"),window.claude.use("user")]),id=db&&user?await user.id():null;
       if(id)await cloudCheck(db.doc("data/users/"+id+"/progress"));else cloudState("local")}
@@ -92,7 +92,27 @@ function welcome(){WELCOME=false;if(S.met)return;S.met=Date.now();save(true);con
    <h3>Where things are now</h3><ul><li><b>Learn</b> has the Study Guide, the Tutor, flashcards and the reference sheets.</li><li><b>Practice</b> has questions by topic, Review, seven quick games, boss fights and the mock exam.</li><li><b>Labs</b> has the console labs, tickets, tasks, cases and subnetting.</li><li><b>Progress</b> has your scores and trophies. Themes, sound and backups are behind the gear.</li></ul>
    <p>Not sure where to start? The Coach on the home page plans today's session for you.</p>`,`<button class="btn" onclick="closeModal()">Got it</button>`)}
 
+/* ---------- a new version of the page ----------
+   claude.ai reloads an open page when a new version is published. snapshot() hands over what you were doing and the new page
+   goes on there: the Tutor lesson with what you typed, the question round, or the screen. Your answers are saved anyway, and a
+   mock exam and an open ticket keep themselves. Rounds against a clock or a boss are not carried over. */
+const HOT=window.claude&&window.claude.hot,HOT_KINDS=["practice","quick","obj","smart","retry","review","coach","daily","custom"];
+function hotState(){if(TU&&TU.steps[TU.i])return {tu:TU};
+  if(R&&!R.finished&&HOT_KINDS.includes(R.kind)&&!R.nav&&!R.qlimit&&R.deadline==null)return {r:Object.assign({},R,{used:[...R.used]})};
+  return {at:SCREEN[0]==="round"?R&&R.from||["home"]:SCREEN}}
+function hotBack(d){if(!d||SCREEN[0]!=="home"||R||TU||modalOpen())return;
+  try{
+    if(d.tu&&OBJ_T[d.tu.o]&&d.tu.steps[d.tu.i]){TU=d.tu;const y=TU.steps[TU.i].ty;if(y&&y.busy){if(y.busy==="answer")tyBack(y);y.busy=""}tutorShow()}
+    else if(d.r&&d.r.qs[d.r.i]){R=Object.assign({},d.r,{used:new Set(d.r.used)},d.r.kind==="daily"?{report:dailyReport}:null);showQ()}
+    else if(d.at&&d.at[0]!=="home")openScreen(d.at)}
+  catch(e){R=null;TU=null;home()}}
+function hotStart(){if(!HOT)return;
+  /* first find out whether Claude can be asked: screens draw their buttons by that */
+  const go=d=>Promise.race([AI.up,new Promise(r=>setTimeout(r,1500))]).then(()=>hotBack(d));
+  try{if(HOT.snapshot)HOT.snapshot(()=>{try{return copyOf(hotState())}catch(e){return {}}});if(HOT.ready)HOT.ready(go);else go(HOT.data)}catch(e){}}
+
 Object.assign(EDITION,{
+  print:false,
   home:`href="${SITE}" target="_blank" rel="noopener" title="All exams, on the website"`,
   light:'<i class="led" id="cloudled"></i>',
   pack:s=>OLD.write(s,samePast(s)),
@@ -104,7 +124,7 @@ Object.assign(EDITION,{
 /* ---------- asking Claude ----------
    One request at a time for each use (slot). It resolves to {v: the answer}, {err: what to tell the reader} or {stop:1}
    when it was stopped or replaced. The first request makes claude.ai ask for permission. */
-const AI={s:null,ctl:{}};
+const AI={s:null,ctl:{},up:null};      /* up: settles when it is known whether Claude can be asked */
 const AI_GONE=["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"];
 const AI_SAY={rate_limited:"Claude is busy right now. Try again in a minute.",session_expired:"Your sign-in has expired. Reload the page, then try again.",refused:"Claude can't answer that one. Try it in other words."};
 const aiOn=()=>!!AI.s;
