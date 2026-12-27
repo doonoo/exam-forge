@@ -7095,7 +7095,7 @@ function labCheck(){const c=LB;if(!c)return;c.checked=true;const ch=labMarks(),o
   sfx("bad");put("labhint",`<section class="card miss" role="status"><h3>${ok} of ${ch.length} requirements met</h3><p>The ones marked in red aren't right yet. Read each one against the settings, then check again.</p></section>`)}
 function labFinish(){const c=LB,L=c.L,stars=c.used>=2?1:c.used?2:3,prev=S.labs[L.id];let xp=0;c.done=true;
   if(!c.completed){c.completed=true;S.labs[L.id]={stars:Math.max(prev?prev.stars:0,stars),t:Date.now()};if(!prev){xp=30;record(L.obj,true)}
-    if(labsCleared()>=5)award("tech");markActive();emit("lab",{id:L.id});if(xp)addXp(xp);save();hud();sfx(stars===3?"level":"ok");if(stars===3)confetti(90)}
+    markActive();emit("lab",{id:L.id});if(xp)addXp(xp);save();hud();sfx(stars===3?"level":"ok");if(stars===3)confetti(90)}
   labMarks();put("labhint","");
   const i=LABS.indexOf(L),n=LABS.slice(i+1).concat(LABS.slice(0,i)).find(x=>!S.labs[x.id]);
   labEnd("lab",labDone({stars,xp,say:starsSay(stars),wrap:L.wrap}),["Do it again",`startLab('${L.id}')`],n&&["Next lab",`startLab('${n.id}')`])}
@@ -7156,6 +7156,7 @@ TASK.lab={
 const cmdBlock=L=>`<pre class="cmds">${L.map(x=>x==="@elevate"?"(open Command Prompt with Run as administrator)":esc(x)).join("\n")}</pre>`;
 const labSolHtml=L=>(L.term?cmdBlock(L.solution):labSolTable(L))+(L.wrap?`<div class="lesson">${L.wrap}</div>`:"");
 ACH.push(["tech","Bench Pro","Finish 5 hands-on labs"]);
+on("totals",()=>{if(labsCleared()>=5)award("tech")});
 
 /* =====================================================================
    CONFIG LAB — type real commands on simulated devices (moved from the Network+ game).
@@ -7512,7 +7513,7 @@ function clFinish(){if(CL.done||(CL.real&&!CL.verifying))return;const L=CL.L,f=L
   const clean=CL.real&&!CL.sol&&CL.hint<0&&!CL.reveal&&ok,stars=CL.sol?1:CL.hint>=0?2:3,prev=S.clab[L.id],diff=clChanged();let xp=prev?10:40;
   CL.done=true;if(!prev||stars>prev.stars)S.clab[L.id]={stars,cmds:CL.cmds};record(L.obj,true);
   if(clean){if(!S.clabReal[L.id])xp+=20;S.clabReal[L.id]=Date.now();if(Object.keys(S.clabReal).length>=5)award("baremetal");if(CL_BF.every(x=>S.clabReal[x.id]))award("breakfix")}
-  if(stars===3&&Object.values(S.clab).filter(x=>x.stars===3).length>=5)award("cfgpro");if(labsCleared()>=5)award("tech");
+  if(stars===3&&Object.values(S.clab).filter(x=>x.stars===3).length>=5)award("cfgpro");
   markActive();emit("lab",{id:L.id});addXp(xp);save();hud();sfx(stars===3?"level":"ok");if(stars===3)confetti(110);
   clMarks();put("clhint","");
   const nx=CL_LABS.slice(CL_LABS.indexOf(L)+1).concat(CL_LABS).find(x=>!S.clab[x.id]&&!x.bf===!L.bf);
@@ -7736,7 +7737,7 @@ function tbfFinish(){
   const {B,fIdx}=TBF,f=B.faults[fIdx],lk=tbfLooked(),ok=!!TBF.rc&&lk.proofed,clean=!TBF.sol&&TBF.hint<0&&!TBF.reveal&&ok,stars=TBF.sol?1:(TBF.hint>=0||TBF.reveal||!ok)?2:3,prev=S.tbf[B.id],did=TBF.trace.filter(s=>s.changed).map(s=>s.c);let xp=prev?0:30;
   TBF.done=true;S.tbf[B.id]={stars:Math.max(prev?prev.stars:0,stars),t:Date.now()};if(!prev)record(B.obj,true);
   if(clean){if(!S.tbfReal[B.id])xp+=20;S.tbfReal[B.id]=Date.now();if(TBF_LABS.every(x=>S.tbfReal[x.id]))award("breakfix")}
-  if(labsCleared()>=5)award("tech");markActive();emit("lab",{id:"tbf:"+B.id});if(xp)addXp(xp);save();hud();sfx(stars===3?"level":"ok");if(stars===3)confetti(110);
+  markActive();emit("lab",{id:"tbf:"+B.id});if(xp)addXp(xp);save();hud();sfx(stars===3?"level":"ok");if(stars===3)confetti(110);
   tbfMarks();put("tbfhint","");
   const nx=TBF_LABS.slice(TBF_LABS.indexOf(B)+1).concat(TBF_LABS).find(x=>x!==B&&!S.tbfReal[x.id]);
   labEnd("tbf",ticketReport({stars,clean,rc:TBF.rc,picked:esc(TBF.rcPicked||""),cause:esc(f.cause),look:{proofed:lk.proofed,any:lk.anyDiag,proof:esc(lk.proof)},why:TBF.why,model:cap(esc(f.t))+".",self:["tbfWhySelf","tbfwhyself"],tries:TBF.ver,xp,
@@ -7940,7 +7941,7 @@ function nwFinish(){const t=NL.t,f=NL.f,first=!NL.wrong.length,helped=NL.hint>=N
   NL.end={stars,first,clean,helped,again,bonus,X,sum:X.reduce((a,x)=>a+x[0],0)};NL.stage="done";
   record(t.obj,NL.hint<3);record(t.obj,first);
   const F=Object.assign({},oldF);F[f.id]=Math.max(F[f.id]||0,stars);S.nlab[t.id]={stars:Math.max(old?old.stars:0,stars),probes:old&&old.probes!=null?Math.min(old.probes,NL.n):NL.n,f:F};
-  markActive();qev("case");emit("lab",{id:"nl:"+NL.i});if(NL.end.sum)addXp(NL.end.sum);if(stars===3)award("netlab");if(nwHave()>=25)award("rootcause");if(NL_SCEN.every(x=>nwGot(x)))award("closedqueue");if(labsCleared()>=5)award("tech");save();hud();
+  markActive();qev("case");emit("lab",{id:"nl:"+NL.i});if(NL.end.sum)addXp(NL.end.sum);if(stars===3)award("netlab");if(nwHave()>=25)award("rootcause");if(NL_SCEN.every(x=>nwGot(x)))award("closedqueue");save();hud();
   sfx(stars===3?"level":"ok");if(stars===3)confetti(110);nwKeep();nwShow()}
 function nwDoneHtml(){const t=NL.t,f=NL.f,E=NL.end,K=NL.K,W0=NL.W0,got=(S.nlab[t.id]||{}).f||{},left=t.pool.length-nwGot(t),yes=(ok,a,b)=>nwLi(ok,ok?a:b),q=x=>{const l=K.tellLine(W0,x.tell);return l?`<pre class="mono nwq">${tEsc(l)}</pre>`:""};
   return `<section class="res rep nwdone"><div class="res-n">${starsHtml(E.stars)}</div><div class="h2r"><h1>Ticket closed</h1><b class="num">${E.sum?`+${E.sum} XP`:""}</b></div>

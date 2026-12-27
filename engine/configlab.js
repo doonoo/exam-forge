@@ -353,7 +353,7 @@ function clFinish(){if(CL.done||(CL.real&&!CL.verifying))return;const L=CL.L,f=L
   const clean=CL.real&&!CL.sol&&CL.hint<0&&!CL.reveal&&ok,stars=CL.sol?1:CL.hint>=0?2:3,prev=S.clab[L.id],diff=clChanged();let xp=prev?10:40;
   CL.done=true;if(!prev||stars>prev.stars)S.clab[L.id]={stars,cmds:CL.cmds};record(L.obj,true);
   if(clean){if(!S.clabReal[L.id])xp+=20;S.clabReal[L.id]=Date.now();if(Object.keys(S.clabReal).length>=5)award("baremetal");if(CL_BF.every(x=>S.clabReal[x.id]))award("breakfix")}
-  if(stars===3&&Object.values(S.clab).filter(x=>x.stars===3).length>=5)award("cfgpro");if(labsCleared()>=5)award("tech");
+  if(stars===3&&Object.values(S.clab).filter(x=>x.stars===3).length>=5)award("cfgpro");
   markActive();emit("lab",{id:L.id});addXp(xp);save();hud();sfx(stars===3?"level":"ok");if(stars===3)confetti(110);
   clMarks();put("clhint","");
   const nx=CL_LABS.slice(CL_LABS.indexOf(L)+1).concat(CL_LABS).find(x=>!S.clab[x.id]&&!x.bf===!L.bf);

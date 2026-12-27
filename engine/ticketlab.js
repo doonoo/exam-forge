@@ -193,7 +193,7 @@ function nwFinish(){const t=NL.t,f=NL.f,first=!NL.wrong.length,helped=NL.hint>=N
   NL.end={stars,first,clean,helped,again,bonus,X,sum:X.reduce((a,x)=>a+x[0],0)};NL.stage="done";
   record(t.obj,NL.hint<3);record(t.obj,first);
   const F=Object.assign({},oldF);F[f.id]=Math.max(F[f.id]||0,stars);S.nlab[t.id]={stars:Math.max(old?old.stars:0,stars),probes:old&&old.probes!=null?Math.min(old.probes,NL.n):NL.n,f:F};
-  markActive();qev("case");emit("lab",{id:"nl:"+NL.i});if(NL.end.sum)addXp(NL.end.sum);if(stars===3)award("netlab");if(nwHave()>=25)award("rootcause");if(NL_SCEN.every(x=>nwGot(x)))award("closedqueue");if(labsCleared()>=5)award("tech");save();hud();
+  markActive();qev("case");emit("lab",{id:"nl:"+NL.i});if(NL.end.sum)addXp(NL.end.sum);if(stars===3)award("netlab");if(nwHave()>=25)award("rootcause");if(NL_SCEN.every(x=>nwGot(x)))award("closedqueue");save();hud();
   sfx(stars===3?"level":"ok");if(stars===3)confetti(110);nwKeep();nwShow()}
 function nwDoneHtml(){const t=NL.t,f=NL.f,E=NL.end,K=NL.K,W0=NL.W0,got=(S.nlab[t.id]||{}).f||{},left=t.pool.length-nwGot(t),yes=(ok,a,b)=>nwLi(ok,ok?a:b),q=x=>{const l=K.tellLine(W0,x.tell);return l?`<pre class="mono nwq">${tEsc(l)}</pre>`:""};
   return `<section class="res rep nwdone"><div class="res-n">${starsHtml(E.stars)}</div><div class="h2r"><h1>Ticket closed</h1><b class="num">${E.sum?`+${E.sum} XP`:""}</b></div>

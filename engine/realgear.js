@@ -196,7 +196,7 @@ function tbfFinish(){
   const {B,fIdx}=TBF,f=B.faults[fIdx],lk=tbfLooked(),ok=!!TBF.rc&&lk.proofed,clean=!TBF.sol&&TBF.hint<0&&!TBF.reveal&&ok,stars=TBF.sol?1:(TBF.hint>=0||TBF.reveal||!ok)?2:3,prev=S.tbf[B.id],did=TBF.trace.filter(s=>s.changed).map(s=>s.c);let xp=prev?0:30;
   TBF.done=true;S.tbf[B.id]={stars:Math.max(prev?prev.stars:0,stars),t:Date.now()};if(!prev)record(B.obj,true);
   if(clean){if(!S.tbfReal[B.id])xp+=20;S.tbfReal[B.id]=Date.now();if(TBF_LABS.every(x=>S.tbfReal[x.id]))award("breakfix")}
-  if(labsCleared()>=5)award("tech");markActive();emit("lab",{id:"tbf:"+B.id});if(xp)addXp(xp);save();hud();sfx(stars===3?"level":"ok");if(stars===3)confetti(110);
+  markActive();emit("lab",{id:"tbf:"+B.id});if(xp)addXp(xp);save();hud();sfx(stars===3?"level":"ok");if(stars===3)confetti(110);
   tbfMarks();put("tbfhint","");
   const nx=TBF_LABS.slice(TBF_LABS.indexOf(B)+1).concat(TBF_LABS).find(x=>x!==B&&!S.tbfReal[x.id]);
   labEnd("tbf",ticketReport({stars,clean,rc:TBF.rc,picked:esc(TBF.rcPicked||""),cause:esc(f.cause),look:{proofed:lk.proofed,any:lk.anyDiag,proof:esc(lk.proof)},why:TBF.why,model:cap(esc(f.t))+".",self:["tbfWhySelf","tbfwhyself"],tries:TBF.ver,xp,

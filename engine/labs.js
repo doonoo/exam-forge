@@ -75,7 +75,7 @@ function labCheck(){const c=LB;if(!c)return;c.checked=true;const ch=labMarks(),o
   sfx("bad");put("labhint",`<section class="card miss" role="status"><h3>${ok} of ${ch.length} requirements met</h3><p>The ones marked in red aren't right yet. Read each one against the settings, then check again.</p></section>`)}
 function labFinish(){const c=LB,L=c.L,stars=c.used>=2?1:c.used?2:3,prev=S.labs[L.id];let xp=0;c.done=true;
   if(!c.completed){c.completed=true;S.labs[L.id]={stars:Math.max(prev?prev.stars:0,stars),t:Date.now()};if(!prev){xp=30;record(L.obj,true)}
-    if(labsCleared()>=5)award("tech");markActive();emit("lab",{id:L.id});if(xp)addXp(xp);save();hud();sfx(stars===3?"level":"ok");if(stars===3)confetti(90)}
+    markActive();emit("lab",{id:L.id});if(xp)addXp(xp);save();hud();sfx(stars===3?"level":"ok");if(stars===3)confetti(90)}
   labMarks();put("labhint","");
   const i=LABS.indexOf(L),n=LABS.slice(i+1).concat(LABS.slice(0,i)).find(x=>!S.labs[x.id]);
   labEnd("lab",labDone({stars,xp,say:starsSay(stars),wrap:L.wrap}),["Do it again",`startLab('${L.id}')`],n&&["Next lab",`startLab('${n.id}')`])}
@@ -136,3 +136,4 @@ TASK.lab={
 const cmdBlock=L=>`<pre class="cmds">${L.map(x=>x==="@elevate"?"(open Command Prompt with Run as administrator)":esc(x)).join("\n")}</pre>`;
 const labSolHtml=L=>(L.term?cmdBlock(L.solution):labSolTable(L))+(L.wrap?`<div class="lesson">${L.wrap}</div>`:"");
 ACH.push(["tech","Bench Pro","Finish 5 hands-on labs"]);
+on("totals",()=>{if(labsCleared()>=5)award("tech")});

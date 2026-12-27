@@ -214,7 +214,7 @@ async function main(){
       startRound('mock');navReview();endRound();
       const missed=R.qs.filter(q=>!q.ok).length;
       moreMisses(80);moreMisses(120);
-      const rendered=(document.getElementById("missedList").innerHTML.match(/class="miss"/g)||[]).length;
+      const rendered=(document.getElementById("missedList").innerHTML.match(/class="rv[ "]/g)||[]).length;
       return {missed,rendered};
     })()`);
     return [detail.rendered===detail.missed,detail];
@@ -230,7 +230,7 @@ async function main(){
         picks.forEach(answer);if(q.multi)submitMulti();nextQ();
       }
       if(R.score!==targetScore)throw Error('Unexpected score in fixture');
-      return {exam:EXAM.code,correct:R.score,defeated:GFX.boss.dead,pass:!!S.ach.boss};
+      return {exam:EXAM.code,correct:R.score,defeated:R.fight.dead,pass:!!S.ach.boss};
     })()`)));
     return [detail.every(r=>r.defeated===r.pass && r.pass===(r.correct>=24)),detail];
   });
@@ -485,7 +485,7 @@ async function main(){
           keys.add(q.key);
           const correct=keys.size%2===0;
           answer(correct?q.cs[0]:q.opts.findIndex((_,j)=>!q.cs.includes(j)));
-          const fb=document.getElementById('after').innerHTML;
+          const fb=app.innerHTML;
           if(q.ok!==correct||!fb.includes(q.ex)||!q.why.every(w=>fb.includes(w)))throw Error(c.id+' feedback');
           nextQ();
           if(!R.finished||!app.innerHTML.includes('caseNext()')||S.cases[c.id].stars!==3)throw Error(c.id+' results');
