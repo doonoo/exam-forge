@@ -94,16 +94,18 @@ function labApply(){const c=LB;if(!c||c.done)return;c.used=2;if(c.L.term)return 
 function labPlay(all){const c=LB,P=c&&c.play;if(!P||c.done)return;do{const x=P.steps[P.i++][1];if(x==="@elevate"){if(!c.st.admin)termElevate()}else termRun(x)}while(all&&P.i<P.steps.length&&!c.done);if(!c.done)put("labhint",playHtml(P,"labPlay"))}
 
 /* ---------- command-line labs ---------- */
-const TERM_KEYS={win:[["\\","\\"],["/","/"],['"','"'],["-","-"],[":",":"],["help","help",1]],linux:[["/","/"],["-","-"],["|"," | "],["~","~/"],["sudo","sudo "],["help","help",1]]};
+const TERM_KEYS={win:[["\\","\\"],["/","/"],["-","-"],["|"," | "],['"','"'],[":",":"],["help","help",1]],linux:[["/","/"],["-","-"],["|"," | "],["~","~/"],["sudo","sudo "],["help","help",1]]};
 const termCon=(p,L,st,elev)=>st.sh&&st.sh.ed?nedHtml(p,L,st):conHtml(p,{prompt:termPrompt(st),ph:"Type a command",keys:TERM_KEYS[st.shell==="linux"?"linux":"win"],
   log:(st.log||[]).length?conLog(st.log):`<div class="e sub">Type a command and press Enter. <b>help</b> lists the commands. ${L.term==="win"?"Add <b>/?</b> to a command to see how to use it.":"<b>man</b> and a command shows how to use it."} Tab finishes a word for you.</div>`,
   head:`<div class="con-h"><span>${devTitle(L.device)}</span>${L.term==="win"&&L.elev?`<button class="btn ghost sm" aria-pressed="${!!st.admin}" onclick="${elev}()">${ic("shield")}${st.admin?"Administrator":"Run as administrator"}</button>`:""}</div>`});
-/* nano, the text editor of the Linux labs. LINUX keeps the open file in st.sh.ed, and the text you type goes there at once.
-   CONS[p] says which machine it is (st), draws the console again (draw) and looks at the tasks after a change (kept) */
-const nedKeys=(p,E)=>E.ask?`<span>Save modified buffer?</span>${[["y","Yes"],["n","No"],["c","Cancel"]].map(([k,t])=>`<button id="${p}ned${k}" onclick="nedSay('${p}','${k}')"><b>${k==="c"?"^C":k.toUpperCase()}</b> ${t}</button>`).join("")}`
+/* the text editor: nano on Linux, Notepad and edit on Windows (E.win). The shell keeps the open file in st.sh.ed, and the text
+   you type goes there at once. CONS[p] says which machine it is (st), draws the console again (draw) and looks at the tasks
+   after a change (kept) */
+const nedKeys=(p,E)=>E.ask?`<span>${E.win?`Do you want to save changes to ${esc(E.name)}?`:"Save modified buffer?"}</span>${(E.win?[["y","Save"],["n","Don't save"],["c","Cancel"]]:[["y","Yes"],["n","No"],["c","Cancel"]]).map(([k,t])=>`<button id="${p}ned${k}" onclick="nedSay('${p}','${k}')">${E.win?"":`<b>${k==="c"?"^C":k.toUpperCase()}</b> `}${t}</button>`).join("")}`
+  :E.win?[["S","Save","nedSave"],["Q","Close","nedExit"]].map(([k,t,f])=>`<button onclick="${f}('${p}')"><b>Ctrl+${k}</b> ${t}</button>`).join("")
   :[["O","Write Out","nedSave"],["X","Exit","nedExit"],["K","Cut","nedCut"],["U","Paste","nedPaste"]].map(([k,t,f])=>`<button onclick="${f}('${p}')" title="Ctrl+${k}"><b>^${k}</b> ${t}</button>`).join("");
-const nedMsg=E=>E.msg?`<span>[ ${esc(E.msg)} ]</span>`:"";
-const nedHtml=(p,L,st)=>{const E=st.sh.ed;return `<div class="con ned" onkeydown="nedKey(event,'${p}')"><div class="con-h"><span>${devTitle(L.device)}</span></div><div class="ned-t"><span>GNU nano 7.2</span><b>${esc(E.name)}</b><span id="${p}nedmod">${E.t===E.orig?"":"Modified"}</span></div>
+const nedMsg=E=>E.msg?`<span>${E.win?esc(E.msg):`[ ${esc(E.msg)} ]`}</span>`:"";
+const nedHtml=(p,L,st)=>{const E=st.sh.ed;return `<div class="con ned" onkeydown="nedKey(event,'${p}')"><div class="con-h"><span>${devTitle(L.device)}</span></div><div class="ned-t"><span>${E.win?E.app:"GNU nano 7.2"}</span><b>${esc(E.name)}</b><span id="${p}nedmod">${E.t===E.orig?"":"Modified"}</span></div>
    <textarea id="${p}ned" class="ans" aria-label="The text of ${esc(E.name)}" wrap="off" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"${E.view?" readonly":""} oninput="nedType('${p}',this.value)">\n${esc(E.t)}</textarea>
    <div class="ned-m" id="${p}nedmsg" role="status">${nedMsg(E)}</div><div class="con-k ned-k" id="${p}nedkeys" role="group" aria-label="Keys of the editor">${nedKeys(p,E)}</div></div>`};
 const nedOf=p=>{const st=CONS[p]&&CONS[p].st();return st&&st.sh&&st.sh.ed?st:null},nedEl=p=>document.getElementById(p+"ned");
@@ -115,33 +117,29 @@ function nedPut(p,t,at){const e=nedEl(p);if(e){e.value=t;try{e.setSelectionRange
 /* cuts the marked text, or the line with the cursor. Lines cut one after the other stay together, as in nano */
 function nedCut(p){const st=nedOf(p),e=nedEl(p);if(!st||!e||st.sh.ed.view)return;const E=st.sh.ed,t=E.t;let a=e.selectionStart||0,b=e.selectionEnd||0;const line=a===b;if(line){a=t.lastIndexOf("\n",a-1)+1;b=t.indexOf("\n",a)+1||t.length}const run=line&&E.cutAt===a&&E.cutLen===t.length;E.cut=(run?E.cut:"")+t.slice(a,b);nedPut(p,t.slice(0,a)+t.slice(b),a);E.cutAt=a;E.cutLen=E.t.length}
 function nedPaste(p){const st=nedOf(p),e=nedEl(p);if(!st||!e||!st.sh.ed.cut||st.sh.ed.view)return;const E=st.sh.ed,a=e.selectionStart||0,b=e.selectionEnd||a;E.cutAt=null;nedPut(p,E.t.slice(0,a)+E.cut+E.t.slice(b),a+E.cut.length)}
-function nedSave(p){const st=nedOf(p);if(!st||CONS[p].shut&&CONS[p].shut())return false;const was=CONS[p].snap&&CONS[p].snap(),line=st.sh.ed.line,ok=LINUX.save(st);st.sh.ed.ask=false;nedShow(p);nedFocus(p);if(ok)CONS[p].kept(line,was);return ok}
+function nedSave(p){const st=nedOf(p);if(!st||CONS[p].shut&&CONS[p].shut())return false;const was=CONS[p].snap&&CONS[p].snap(),line=st.sh.ed.line,ok=shellOf(st).save(st);st.sh.ed.ask=false;nedShow(p);nedFocus(p);if(ok)CONS[p].kept(line,was);return ok}
 function nedExit(p){const st=nedOf(p);if(!st)return;const E=st.sh.ed;if(E.t===E.orig)return nedClose(p);E.ask=true;nedShow(p);const y=document.getElementById(p+"nedy");if(y&&y.focus)y.focus()}
 function nedSay(p,k){const st=nedOf(p);if(!st)return;if(k==="y"){if(nedSave(p))nedClose(p)}else if(k==="n")nedClose(p);else{st.sh.ed.ask=false;st.sh.ed.msg="Cancelled";nedShow(p);nedFocus(p)}}
 /* back to the prompt. crontab -e changes the table only now */
-function nedClose(p){const st=nedOf(p);if(!st)return;const C=CONS[p],was=C.snap&&C.snap(),{line,cron}=st.sh.ed,out=LINUX.close(st);if(out)st.log=(st.log||[]).concat(esc(out));C.draw();conFocus(p);if(cron&&/installing/.test(out))C.kept(line,was)}
+function nedClose(p){const st=nedOf(p);if(!st)return;const C=CONS[p],was=C.snap&&C.snap(),{line,cron}=st.sh.ed,out=shellOf(st).close(st);if(out)st.log=(st.log||[]).concat(esc(out));C.draw();conFocus(p);if(cron&&/installing/.test(out))C.kept(line,was)}
 function nedKey(e,p){const st=nedOf(p);if(!st)return;const k=String(e.key||"").toLowerCase(),el=nedEl(p),stop=()=>{if(e.preventDefault)e.preventDefault()};
   if(st.sh.ed.ask){const a={y:"y",n:"n",escape:"c"}[k]||(k==="c"&&e.ctrlKey?"c":null);if(a){stop();nedSay(p,a)}return}
-  if(!e.ctrlKey||e.altKey||e.metaKey)return;const f={o:nedSave,s:nedSave,k:nedCut,u:nedPaste}[k]||(k==="x"&&(!el||el.selectionStart===el.selectionEnd)?nedExit:null);if(f){stop();f(p)}}
+  if(!e.ctrlKey||e.altKey||e.metaKey)return;const f=st.sh.ed.win?{s:nedSave,q:nedExit}[k]:{o:nedSave,s:nedSave,k:nedCut,u:nedPaste}[k]||(k==="x"&&(!el||el.selectionStart===el.selectionEnd)?nedExit:null);if(f){stop();f(p)}}
 
 function termLog(st,line,out,prompt){if(/^(cls|clear)$/i.test(line.trim()))return;st.log=st.log||[];st.log.push(conLine(prompt,line,out));if(st.log.length>80)st.log=st.log.slice(-80)}
 /* switches between a normal and an elevated window, which starts with an empty screen */
-function termSwitch(st){st.admin=!st.admin;st.dp=null;
+function termSwitch(st){st.admin=!st.admin;st.dp=null;st.sh={};
   st.cwd=st.admin?"C:\\Windows\\system32":st.home||"C:\\Users\\"+String(st.user).split("\\").pop();st.log=[`<span class="sub">${st.admin?"Administrator: Command Prompt":"Command Prompt, standard user"}</span>`]}
 function termElevate(){const c=LCTX;if(!c||(c.mock&&roundClosed()))return;termSwitch(c.st);if(c.mock)taskTouched(c);labRender();conFocus("t")}
 function termDraw(p,st){put(p+"term",conLog(st.log||[]));const e=document.getElementById(p+"prompt");if(e)e.textContent=termPrompt(st);conDownTo(p)}
 function termRun(line){const c=LCTX;if(!c||!c.L.term||(c.mock&&roundClosed())||!String(line||"").trim())return "";
-  const st=c.st;if(st.shell==="linux"){if(st.sh&&st.sh.ed){LINUX.close(st);labRender()}LINUX.tick(st)}const prompt=termPrompt(st),out=termExec(st,line);termLog(st,line,out,prompt);if(st.sh&&st.sh.ed){labRender();nedFocus("t")}else termDraw("t",st);
+  const st=c.st;if(st.sh&&st.sh.ed){shellOf(st).close(st);labRender()}if(st.shell==="linux")LINUX.tick(st);const prompt=termPrompt(st),out=termExec(st,line);termLog(st,line,out,prompt);if(st.sh&&st.sh.ed){labRender();nedFocus("t")}else termDraw("t",st);
   jobFold("lab");termKept();return out}
 function termKept(){const c=LCTX;if(c.mock)return taskTouched(c);const ch=labMarks();if(!c.done&&ch.every(r=>r[1]))labFinish()}
 /* Tab: finishes the command, or the file or folder at the end of the line */
-function termTab(st,line){const X=st.shell==="linux"?LINUX.tab(st,line):null,part=X?X.part:/\S*$/.exec(line)[0],head=line.slice(0,line.length-part.length);let L;
-  if(X)L=X.L;
-  else if(st.dp)L=["list disk","select disk ","clean","create partition primary","format fs=ntfs quick","assign letter=","exit"].filter(x=>x.startsWith(line.toLowerCase())).map(x=>x.slice(head.length));
-  else if((!head.trim()||/[|&]\s*$/.test(head))&&!/[\\/.]/.test(part))L=Object.keys(WIN_USAGE).filter(x=>x.startsWith(part.toLowerCase())).map(x=>x+" ");
-  else{const cut=Math.max(part.lastIndexOf("/"),part.lastIndexOf("\\"))+1,dir=part.slice(0,cut),base=part.slice(cut),K=wChildren(st,wNorm(dir,st));L=K.dirs.concat(K.files).map(k=>k.split("\\").pop()).filter(n=>n.toLowerCase().startsWith(base.toLowerCase())).map(n=>dir+n)}
-  if(!L.length)return null;const one=shared(L),quote=L.length===1&&/\S\s+\S/.test(one)&&!st.dp;
-  return {line:head+(quote?`"${one.trim()}"`:one.length>part.length?one:part),list:L.length>1&&one.length<=part.length?L.map(x=>x.trim()):null}}
+function termTab(st,line){const X=shellOf(st).tab(st,line),part=X.part,head=line.slice(0,line.length-part.length),L=X.L;
+  if(!L.length)return null;const one=shared(L),quote=!X.raw&&L.length===1&&/\S\s+\S/.test(one);
+  return {line:head+(quote?`"${one.trim()}"`:one.length>part.length||L.length===1?one:part),list:L.length>1&&one.length<=part.length?L.map(x=>x.trim()):null}}
 CONS.t={st:()=>LCTX&&LCTX.st,draw:()=>labRender(),kept:()=>termKept(),shut:()=>!!LCTX.mock&&roundClosed(),hist:()=>LCTX.st.hist||[],run:c=>termRun(c),tab:l=>termTab(LCTX.st,l),say(t){LCTX.st.log=(LCTX.st.log||[]).concat(`<span class="sub">${esc(t)}</span>`);termDraw("t",LCTX.st)}};
 
 /* ---------- labs inside a mock exam: graded per requirement, without feedback on the way ---------- */

@@ -141,7 +141,9 @@ const TBF_LABS=EXAM.tbf||[];
 let TBF=null;
 function tbfSnapshot(st,cmd){
   const {log,hist,hi,flags,cwd,admin,dp,sh,...rest}=st||{};
-  if(!/^ipconfig\s+\/flushdns\b/i.test(String(cmd||"").trim()))delete rest.dnsCache;
+  if(!/ipconfig\s+\/flushdns\b|clear-dnsclientcache/i.test(String(cmd||"")))delete rest.dnsCache;
+  /* what sfc said last time is no change to the PC */
+  if(rest.sys){rest.sys=Object.assign({},rest.sys);delete rest.sys.sfcSaid}
   return JSON.stringify(rest);
 }
 function tbfStart(id){const B=TBF_LABS.find(x=>x.id===id);if(!B)return labList();
@@ -157,14 +159,15 @@ function tbfScreen(){if(!TBF)return labList();const {B,st}=TBF,ch=labChecks(B,st
 function tbfElevate(){if(!TBF||TBF.done)return;termSwitch(TBF.st);tbfDraw();conFocus("b")}
 function tbfExec(line){
   const c=String(line||"").trim();if(!TBF||TBF.done||!c)return "";
-  const st=TBF.st,lin=st.shell==="linux";if(lin){if(st.sh&&st.sh.ed){LINUX.close(st);tbfDraw()}LINUX.tick(st)}const prompt=termPrompt(st),before=tbfSnapshot(st,c),out=termExec(st,c);termLog(st,c,out,prompt);
-  const changed=before!==tbfSnapshot(st,c);
+  const st=TBF.st,lin=st.shell==="linux";if(st.sh&&st.sh.ed){shellOf(st).close(st);tbfDraw()}if(lin)LINUX.tick(st);
+  /* the answer to "Are you sure (Y/N)?" belongs to the command that asked */
+  const asked=st.sh&&st.sh.ask&&st.sh.ask.line,prompt=termPrompt(st),before=tbfSnapshot(st,asked||c),out=termExec(st,c);termLog(st,c,out,prompt);
+  const changed=before!==tbfSnapshot(st,asked||c),sh=st.sh||{},f=TBF.B.faults[TBF.fIdx];
   if(changed&&TBF.pending)bfReopen("tbf");
-  /* a file open in nano has been read, just as with cat */
-  const ed=lin&&st.sh&&st.sh.ed;if(ed){TBF.trace.push({c:ed.cron?"crontab -l -u "+ed.cron:"cat "+ed.p,changed:false,diagnostic:true});tbfDraw();nedFocus("b");jobFold("tbf");return out}
-  const diagnostic=!changed&&!!out&&!/^\s*(help|cls|clear|man|whatis|apropos|type|which|history)\b|\/\?/i.test(c)&&!(lin&&st.sh&&st.sh.x>125)&&
-    !/(not recognized|command not found|Usage:|missing operand|syntax of the command is incorrect|Permission denied|Access is denied|could not be found|No such file|FAILED open or read|OpenService FAILED)/i.test(out);
-  TBF.trace.push({c,changed,diagnostic});termDraw("b",st);jobFold("tbf");return out;
+  /* a file open in an editor has been read, just as with cat or type */
+  const ed=sh.ed;if(ed){TBF.trace.push({c:ed.cron?"crontab -l -u "+ed.cron:(lin?"cat ":"type ")+ed.p,changed:false,diagnostic:true,saw:!!f.saw&&f.saw.test(ed.t)});tbfDraw();nedFocus("b");jobFold("tbf");return out}
+  const diagnostic=!changed&&!!out&&!sh.ask&&!(lin?/^\s*(help|clear|man|whatis|apropos|type|which|history)\b/i:/^\s*(help|cls|doskey|echo|get-help|get-command)\b|\/\?/i).test(c)&&(lin?!(sh.x>125)&&!/(command not found|Usage:|missing operand|Permission denied|No such file|FAILED open or read)/i.test(out):!sh.no);
+  TBF.trace.push({c:asked||c,changed,diagnostic,saw:!!out&&!!f.saw&&f.saw.test(out)});termDraw("b",st);jobFold("tbf");return out;
 }
 const tbfDraw=()=>put("tbfdev",termCon("b",TBF.B,TBF.st,"tbfElevate"));
 /* what the editor wrote counts as a change, like a command */
@@ -172,7 +175,7 @@ function tbfKept(line,was){const changed=was!==tbfSnapshot(TBF.st);TBF.trace.pus
 CONS.b={st:()=>TBF&&TBF.st,draw:tbfDraw,kept:tbfKept,snap:()=>tbfSnapshot(TBF.st),shut:()=>TBF.done,hist:()=>TBF.st.hist||[],run:c=>tbfExec(c),tab:l=>termTab(TBF.st,l),say(t){TBF.st.log=(TBF.st.log||[]).concat(`<span class="sub">${esc(t)}</span>`);termDraw("b",TBF.st)}};
 function tbfMatchesProof(cmd,f){
   /* each command of the line on its own, without sudo */
-  const parts=x=>TBF&&TBF.st.shell==="linux"?LINUX.parts(x):[String(x||"").trim()],C=parts(cmd);
+  const parts=x=>shellOf(TBF.st).parts(x),C=parts(cmd);
   if(f.proofMatch&&f.proofMatch.length)return C.some(c=>f.proofMatch.some(re=>re.test(c)));
   return (f.proof||[]).flatMap(parts).some(p=>{
     const P=p.toLowerCase().split(/\s+/);
@@ -183,9 +186,10 @@ function tbfLooked(){
   const f=TBF.B.faults[TBF.fIdx];let anyDiag=false,proofed=false;
   for(const step of TBF.trace||[]){
     if(step.changed)break;
-    if(!step.diagnostic)continue;
+    if(!step.diagnostic&&!step.saw)continue;
     anyDiag=true;
-    if(tbfMatchesProof(step.c,f))proofed=true;
+    /* f.saw: the evidence was on the screen, whichever command showed it */
+    if(step.saw||tbfMatchesProof(step.c,f))proofed=true;
   }
   return {anyDiag,proofed,proof:(f.proof&&f.proof[0])||""};
 }
