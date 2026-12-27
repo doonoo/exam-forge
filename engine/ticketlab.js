@@ -104,7 +104,9 @@ function nwTravel(X){/* follow a trace on the map: the path lights up, and the p
 
 /* ----- the working panel: look at a device, or change something on it ----- */
 const nwCon=id=>NL.con[id]=NL.con[id]||{s:{mode:"priv"},log:[],h:[]};
-function nwSel(id){if(!NL||NL.stage==="done")return;NL.sel=id;NL.tab=null;NL.sec=null;NL.tip="";nwKeep();nwCool();nwPut("nwmapbox",nwMapHtml());nwPut("nwpan",nwPanHtml());nwDown();nwGo("nwpan")}
+/* some devices are whole computers: with files, an editor that may be open, and questions that wait for an answer */
+const nwBox=id=>{const c=NL.con[id||NL.sel];return c&&c.s.box||null},nwEd=id=>{const b=nwBox(id);return b&&b.sh&&b.sh.ed||null},nwWaits=id=>{const b=nwBox(id);return !!(b&&b.sh&&b.sh.ask)};
+function nwSel(id){if(!NL||NL.stage==="done")return;CONS.nw.hi=null;NL.sel=id;NL.tab=null;NL.sec=null;NL.tip="";nwKeep();nwCool();nwPut("nwmapbox",nwMapHtml());nwPut("nwpan",nwPanHtml());nwDown();nwGo("nwpan")}
 function nwTab(k){NL.tab=k;NL.sec=null;nwKeep();nwPut("nwpan",nwPanHtml());nwDown()}
 function nwSec(k){NL.sec=NL.sec===k?null:k;nwPut("nwpan",nwPanHtml());nwDown()}
 function nwPanHtml(){const {K,W,sel}=NL,c=K.face(W,sel),T=K.tabs(W,sel);let tab=NL.tab;if(!T.some(x=>x[0]===tab))tab=NL.tab=T[0][0];
@@ -116,37 +118,50 @@ const nwFit=o=>(window.innerWidth||800)<600?String(o).replace(/(?: ?\.){5,} ?:/g
 const nwHang=l=>{const m=/^ *\S.*?(?: {2,}|\. : )(?=\S)/.exec(l),c=m&&m[0].length<31?m[0].length:/^ */.exec(l)[0].length+2;return `<span class="nwh" style="--h:${c}ch">${tEsc(l)||" "}</span>`};
 const nwTable=o=>String(o).split("\n").filter(l=>/\S(?: {2,}\S+.*){2,}/.test(l)).length>1;
 const nwLogHtml=x=>`<div class="e ${nwTable(x.o)?"tbl":""}">${x.c!=null?`<span class="pr nwh" style="--h:2ch">${tEsc(x.p?x.p+" ":"")}${tEsc(x.c)}</span>`:""}${x.o===""?"":nwFit(x.o).split("\n").map(nwHang).join("")}</div>`;
-function nwConHtml(){const {K,W,sel}=NL,c=nwCon(sel),C=K.con(W,sel);
+function nwConHtml(){const {K,W,sel}=NL,c=nwCon(sel),C=K.con(W,sel);if(nwEd())return `${nedHtml("nw",{},c.s.box)}<p class="note nwtip" id="nwtip">${NL.tip}</p>`;
   return `<div class="nwview" id="nwview">${C.view||""}</div><div class="nlterm nwterm ${K.wide?"wide":""}" id="nwterm" tabindex="0" role="log" aria-label="Output">${c.log.map(nwLogHtml).join("")||`<div class="e dim">${C.hello}</div>`}</div>
-  ${C.typed?`<div class="nwin"><label class="mono" id="nwpr" for="nwcmd">${tEsc(K.prompt(W,sel,c.s))}</label><div class="nwinr"><textarea id="nwcmd" class="ans" rows="1" placeholder="${C.ph||"type a command"}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" onkeydown="nwKey(event)" oninput="nwGrow(this)"></textarea><button class="btn" onclick="nwRun()">Run</button></div></div>`:""}
-  <div class="nwchips ${C.typed&&C.chips.length>6?"typed":""}" role="group" aria-label="${C.typed?"Common commands":"What you can check"}">${C.chips.map(x=>{const [cmd,lab]=[].concat(x);return `<button class="${C.typed?"cmd":""}" onclick="nwRun(${tEsc(JSON.stringify(cmd))})">${tEsc(lab||cmd)}</button>`}).join("")}</div>
+  ${C.typed?`<div class="nwin"><label class="mono" id="nwpr" for="nwcmd">${tEsc(K.prompt(W,sel,c.s))}</label><div class="nwinr"><textarea id="nwcmd" class="ans" rows="1" placeholder="${C.ph||"type a command"}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" onkeydown="nwKey(event)" oninput="nwGrow(this)"></textarea><button class="btn" onclick="nwRun()">Run</button></div>${C.keys?`<div class="con-k" id="nwkeys" onmousedown="event.preventDefault()" role="group" aria-label="Quick keys">${conKeys("nw",C.keys)}</div>`:""}</div>`:""}
+  <div class="nwchips ${C.typed&&C.chips.length>6?"typed":""}" role="group" aria-label="${C.typed?"Common commands":"What you can check"}">${C.chips.map(x=>{const [cmd,lab]=[].concat(x);return `<button class="${C.typed?"cmd":""}" onclick="nwChip(${tEsc(JSON.stringify(cmd))})">${tEsc(lab||cmd)}</button>`}).join("")}</div>
   ${C.book?`<details class="fold nwbook"><summary>Configuration snippets</summary><div>${C.book.map(([n,s],k)=>`<button onclick="nwSnip(${k})"><b>${n}</b><span class="mono">${tEsc(s)}</span></button>`).join("")}</div></details>`:""}
   <p class="note nwtip" id="nwtip">${NL.tip}</p>`}
 const nwGrow=e=>{const n=String(e.value).split("\n").length;e.rows=Math.min(7,Math.max(1,n))};
 function nwSnip(k){const C=NL.K.con(NL.W,NL.sel),e=nwEl("nwcmd");if(!e)return;const c=nwCon(NL.sel),cfg=/config/.test(NL.K.prompt(NL.W,NL.sel,c.s));e.value=(cfg?"":"configure terminal\n")+C.book[k][1]+"\nend";nwGrow(e);if(e.focus)e.focus();nwPut("nwtip","Replace the capital letters with real values, then press Run.")}
 const NW_BLANK=/\b(?:gi\d+\/[XY]|A\.B\.C\.D|W\.W\.W\.W|M\.M\.M\.M|NAME|PORT)\b|(?:^|[ ,.])N(?=[ ,]|$)|gi0\/0\.N/m;
-function nwAct(label,fn){/* run something that may change the world: count the step, keep an undo point, notice changes */
-  const K=NL.K,before=JSON.stringify(NL.W),sig=K.sig(NL.W),out=fn(NL.W);K.settle(NL.W);NL.n++;
-  if(K.sig(NL.W)!==sig){NL.undo.push([before,label]);if(NL.undo.length>15)NL.undo.shift();NL.changed++;NL.stage="work";NL.rev=null;if(NL.msg&&NL.msg.k!=="hint")NL.msg=null}
+function nwAct(label,fn,id,box){/* run something that may change the world: count the step, keep an undo point (with the files of the computer it ran on), notice changes */
+  const K=NL.K,before=JSON.stringify(NL.W),sig=K.sig(NL.W);if(box==null)box=id&&nwBox(id)?JSON.stringify(nwBox(id)):"";const out=fn(NL.W);K.settle(NL.W);NL.n++;
+  if(K.sig(NL.W)!==sig){NL.undo.push([before,label,id,box]);if(NL.undo.length>15)NL.undo.shift();NL.changed++;NL.stage="work";NL.rev=null;if(NL.msg&&NL.msg.k!=="hint")NL.msg=null}
   return out}
 function nwLine(id,l){/* one line on a console, or one check on a bench */
-  const K=NL.K,c=nwCon(id);if(/^(cls|clear)$/i.test(l)){c.log=[];return}const p=K.prompt(NL.W,id,c.s),lab=K.label?K.label(NL.W,id,l):l;let o;
-  try{o=nwAct(lab,W=>K.exec(W,id,c.s,l))}catch(e){o="% The lab couldn't run that: "+e.message}
-  c.log.push({p,c:lab,o:o==null?"":String(o)});if(c.log.length>40)c.log.shift();c.h=c.h.filter(x=>x!==l);c.h.push(l);if(c.h.length>30)c.h.shift();delete c.hi;
-  if(!NL.found&&K.saw(NL.W,id,l,String(o),NL))NL.found=NL.changed?2:1;if(K.reveal)K.reveal(NL,id,String(o));NL.tip=K.tip?K.tip(id,l,NL):""}
-function nwRun(cmd){if(!NL||NL.stage==="done"||nwShut())return;const id=NL.sel,e=nwEl("nwcmd"),raw=cmd!=null?String(cmd):String(e&&e.value||""),L=raw.split("\n").map(x=>x.trim()).filter(Boolean);if(!L.length)return;
-  if(cmd==null&&NW_BLANK.test(raw)){NL.tip="Replace the capital letters (gi0/X, N, A.B.C.D, NAME) with real values first.";nwPut("nwtip",NL.tip);return}
-  const card=NL.msg||NL.stage!=="work";for(const l of L.slice(0,40))nwLine(id,l);if(e&&cmd==null){e.value="";e.rows=1}nwAfter(card);if(e&&cmd==null&&e.focus)e.focus()}
-function nwAfter(card){/* refresh after a command without rebuilding the input */const c=nwCon(NL.sel),K=NL.K;nwKeep();nwLight();nwPut("nwterm",c.log.map(nwLogHtml).join(""));if(K.con(NL.W,NL.sel).view)nwPut("nwview",K.con(NL.W,NL.sel).view);const p=nwEl("nwpr");if(p)p.textContent=K.prompt(NL.W,NL.sel,c.s);nwPut("nwtip",NL.tip);if(card)nwPut("nwcard",nwCardHtml());nwDown();nwTouched()}
-function nwKey(e){const el=nwEl("nwcmd"),c=nwCon(NL.sel);if(!el)return;const one=!String(el.value).includes("\n");
-  if(e.key==="Enter"&&!e.shiftKey){e.preventDefault&&e.preventDefault();nwRun();return}
-  if(e.key==="?"&&NL.K.help){const h=NL.K.help(NL.W,NL.sel,c.s,String(el.value));if(h!=null){e.preventDefault&&e.preventDefault();c.log.push({p:NL.K.prompt(NL.W,NL.sel,c.s),c:el.value+"?",o:h});nwPut("nwterm",c.log.map(nwLogHtml).join(""));nwDown()}return}
-  if(one&&e.key==="ArrowUp"&&c.h.length){c.hi=Math.max(0,(c.hi==null?c.h.length:c.hi)-1);el.value=c.h[c.hi]||"";e.preventDefault&&e.preventDefault()}
-  else if(one&&e.key==="ArrowDown"&&c.h.length){c.hi=Math.min(c.h.length,(c.hi==null?c.h.length:c.hi)+1);el.value=c.h[c.hi]||"";e.preventDefault&&e.preventDefault()}}
+  const K=NL.K,c=nwCon(id),ask=nwWaits(id);if(!ask&&/^(cls|clear)$/i.test(l)){c.log=[];return}const p=K.prompt(NL.W,id,c.s),lab=K.label?K.label(NL.W,id,l):l;let o;
+  try{o=nwAct(lab,W=>K.exec(W,id,c.s,l),id)}catch(e){o="% The lab couldn't run that: "+e.message}
+  c.log.push({p,c:lab,o:o==null?"":String(o)});if(c.log.length>40)c.log.shift();if(!ask){c.h=c.h.filter(x=>x!==l);c.h.push(l);if(c.h.length>30)c.h.shift()}
+  /* a file that is open in the editor has been read, just as with cat or type */const E=nwEd(id);
+  if(!NL.found&&(K.saw(NL.W,id,l,String(o),NL)||E&&K.saw(NL.W,id,"cat "+E.p,E.t,NL)))NL.found=NL.changed?2:1;if(K.reveal)K.reveal(NL,id,String(o));NL.tip=K.tip?K.tip(id,l,NL):""}
+function nwRun(cmd){if(!NL||NL.stage==="done"||nwShut())return;const id=NL.sel,e=nwEl("nwcmd"),raw=cmd!=null?String(cmd):String(e&&e.value||""),L=raw.split("\n").map(x=>x.trim()).filter(Boolean);if(!L.length){if(!nwWaits(id))return;L.push("")}
+  if(cmd==null&&NL.K.con(NL.W,id).book&&NW_BLANK.test(raw)){NL.tip="Replace the capital letters (gi0/X, N, A.B.C.D, NAME) with real values first.";nwPut("nwtip",NL.tip);return}
+  const card=NL.msg||NL.stage!=="work",ed=nwEd(id);CONS.nw.hi=null;for(const l of L.slice(0,40))nwLine(id,l);if(e&&cmd==null){e.value="";e.rows=1}nwAfter(card);if(nwEd(id)!==ed){CONS.nw.draw();nedFocus("nw")}else if(e&&cmd==null&&e.focus)e.focus()}
+/* a ready-made command starts at the normal prompt: it isn't the answer to an open question, and it leaves nslookup and diskpart */
+function nwChip(cmd){const b=NL&&nwBox();if(b){delete b.dp;if(b.sh){delete b.sh.ask;delete b.sh.nsl}}nwRun(cmd)}
+function nwAfter(card){/* refresh after a command without rebuilding the input */const c=nwCon(NL.sel),K=NL.K;nwKeep();nwLight();nwPut("nwterm",c.log.map(nwLogHtml).join(""));if(K.con(NL.W,NL.sel).view)nwPut("nwview",K.con(NL.W,NL.sel).view);const p=nwEl("nwpr");if(p)p.textContent=K.prompt(NL.W,NL.sel,c.s);const ks=K.con(NL.W,NL.sel).keys;if(ks)nwPut("nwkeys",conKeys("nw",ks));nwPut("nwtip",NL.tip);if(card)nwPut("nwcard",nwCardHtml());nwDown();nwTouched()}
+function nwKey(e){const el=nwEl("nwcmd");if(!el)return;const one=!String(el.value).includes("\n"),stop=()=>{if(e.preventDefault)e.preventDefault()};
+  if(e.key==="Enter"&&!e.shiftKey){stop();nwRun()}
+  else if(e.key==="?"&&CONS.nw.ask){if(nwHelp(String(el.value)))stop()}
+  else if(one&&(e.key==="ArrowUp"||e.key==="ArrowDown")){stop();conHist("nw",e.key==="ArrowUp"?-1:1)}
+  else if(one&&e.key==="Tab"&&!e.shiftKey&&String(el.value).trim()&&NL.K.tab){stop();conTab("nw")}}
+/* ? on a switch: what can come next. It answers at once and leaves your line as it is */
+function nwHelp(v){const {K,W,sel}=NL,s=nwCon(sel).s,h=K.help(W,sel,s,v);if(h==null)return false;nwSay({p:K.prompt(W,sel,s),c:v+"?",o:h});return true}
+function nwSay(x){const c=nwCon(NL.sel);c.log.push(x);nwPut("nwterm",c.log.map(nwLogHtml).join(""));nwDown()}
+/* the shared console keys, the word finisher and the text editor work here too */
+CONS.nw={st:()=>NL&&nwBox(),hist:()=>nwCon(NL.sel).h,draw(){nwPut("nwpan",nwPanHtml());nwDown()},shut:()=>!NL||NL.stage==="done"||nwShut(),
+  run(c){if(this.ask&&/\?$/.test(c))nwHelp(c.slice(0,-1));else nwRun(c)},get ask(){return !!(NL&&NL.K.help&&NL.K.con(NL.W,NL.sel).ask)},
+  tab:v=>NL.K.tab?NL.K.tab(NL.W,NL.sel,nwCon(NL.sel).s,v):null,say:t=>nwSay({c:null,o:t}),out:t=>nwSay({c:null,o:t}),
+  /* saving: the computer is brought up to date with the network first, and what the file changes goes back into the network */
+  snap(){const s=nwCon(NL.sel).s,was=JSON.stringify(s.box);NL.K.open(NL.W,NL.sel,s);return was},left:()=>NL.K.shut(),
+  kept(line,was){const id=NL.sel,E=nwEd(id),card=NL.msg||NL.stage!=="work";nwAct("saved "+(E?E.p:line),()=>NL.K.shut(),id,was);nwAfter(card)}};
 function nwChange(label,fn){/* a change made with a button or a form instead of a command. The result shows in the panel */
   if(!NL||NL.stage==="done"||nwShut())return;let o;try{o=nwAct(label,fn)}catch(e){o="% "+e.message}o=String(o==null?"":o);const bad=/^%/.test(o);NL.res={t:label,o:o.replace(/^% ?/,""),bad};if(NL.K.reveal)NL.K.reveal(NL,NL.sel,o);nwKeep();nwDraw();nwTouched();if(bad)sfx("bad")}
 const nwResHtml=()=>NL.res?`<div class="nwres ${NL.res.bad?"bad":""}" role="status"><b>${tEsc(NL.res.t)}</b>${tEsc(NL.res.o)}</div>`:"";
-function nwUndo(){if(!NL||!NL.undo.length)return;const [w,l]=NL.undo.pop();NL.W=JSON.parse(w);NL.changed=Math.max(0,NL.changed-1);NL.n++;NL.stage="work";NL.rev=null;NL.msg=null;NL.res={t:"Undone",o:l};for(const id in NL.con)NL.con[id].s={mode:"priv"};toast("Undone: "+tEsc(String(l).slice(0,60)));nwKeep();nwDraw();nwTouched()}
+function nwUndo(){if(!NL||!NL.undo.length)return;const [w,l,at,box]=NL.undo.pop();NL.W=JSON.parse(w);NL.changed=Math.max(0,NL.changed-1);NL.n++;NL.stage="work";NL.rev=null;NL.msg=null;NL.res={t:"Undone",o:l};/* the computer goes back too, with its files. The others keep theirs */for(const id in NL.con){const b=id===at&&box?JSON.parse(box):nwBox(id);if(b){b.re=true;delete b.dp;if(b.sh){delete b.sh.ed;delete b.sh.ask;delete b.sh.nsl}}NL.con[id].s=b?{mode:"priv",box:b}:{mode:"priv"}}CONS.nw.hi=null;toast("Undone: "+tEsc(String(l).slice(0,60)));nwKeep();nwDraw();nwTouched()}
 
 /* ----- hints: where to look, what to run, the trace, the fix ----- */
 const NW_HINT=4;

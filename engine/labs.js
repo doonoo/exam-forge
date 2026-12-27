@@ -100,12 +100,13 @@ const termCon=(p,L,st,elev)=>st.sh&&st.sh.ed?nedHtml(p,L,st):conHtml(p,{prompt:t
   head:`<div class="con-h"><span>${devTitle(L.device)}</span>${L.term==="win"&&L.elev?`<button class="btn ghost sm" aria-pressed="${!!st.admin}" onclick="${elev}()">${ic("shield")}${st.admin?"Administrator":"Run as administrator"}</button>`:""}</div>`});
 /* the text editor: nano on Linux, Notepad and edit on Windows (E.win). The shell keeps the open file in st.sh.ed, and the text
    you type goes there at once. CONS[p] says which machine it is (st), draws the console again (draw) and looks at the tasks
-   after a change (kept) */
+   after a change (kept). A console may also have snap (called before the editor writes or closes), left (nothing was written after
+   all) and out (prints what the editor said when it closed) */
 const nedKeys=(p,E)=>E.ask?`<span>${E.win?`Do you want to save changes to ${esc(E.name)}?`:"Save modified buffer?"}</span>${(E.win?[["y","Save"],["n","Don't save"],["c","Cancel"]]:[["y","Yes"],["n","No"],["c","Cancel"]]).map(([k,t])=>`<button id="${p}ned${k}" onclick="nedSay('${p}','${k}')">${E.win?"":`<b>${k==="c"?"^C":k.toUpperCase()}</b> `}${t}</button>`).join("")}`
   :E.win?[["S","Save","nedSave"],["Q","Close","nedExit"]].map(([k,t,f])=>`<button onclick="${f}('${p}')"><b>Ctrl+${k}</b> ${t}</button>`).join("")
   :[["O","Write Out","nedSave"],["X","Exit","nedExit"],["K","Cut","nedCut"],["U","Paste","nedPaste"]].map(([k,t,f])=>`<button onclick="${f}('${p}')" title="Ctrl+${k}"><b>^${k}</b> ${t}</button>`).join("");
 const nedMsg=E=>E.msg?`<span>${E.win?esc(E.msg):`[ ${esc(E.msg)} ]`}</span>`:"";
-const nedHtml=(p,L,st)=>{const E=st.sh.ed;return `<div class="con ned" onkeydown="nedKey(event,'${p}')"><div class="con-h"><span>${devTitle(L.device)}</span></div><div class="ned-t"><span>${E.win?E.app:"GNU nano 7.2"}</span><b>${esc(E.name)}</b><span id="${p}nedmod">${E.t===E.orig?"":"Modified"}</span></div>
+const nedHtml=(p,L,st)=>{const E=st.sh.ed;return `<div class="con ned" onkeydown="nedKey(event,'${p}')">${L.device?`<div class="con-h"><span>${devTitle(L.device)}</span></div>`:""}<div class="ned-t"><span>${E.win?E.app:"GNU nano 7.2"}</span><b>${esc(E.name)}</b><span id="${p}nedmod">${E.t===E.orig?"":"Modified"}</span></div>
    <textarea id="${p}ned" class="ans" aria-label="The text of ${esc(E.name)}" wrap="off" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"${E.view?" readonly":""} oninput="nedType('${p}',this.value)">\n${esc(E.t)}</textarea>
    <div class="ned-m" id="${p}nedmsg" role="status">${nedMsg(E)}</div><div class="con-k ned-k" id="${p}nedkeys" role="group" aria-label="Keys of the editor">${nedKeys(p,E)}</div></div>`};
 const nedOf=p=>{const st=CONS[p]&&CONS[p].st();return st&&st.sh&&st.sh.ed?st:null},nedEl=p=>document.getElementById(p+"ned");
@@ -117,11 +118,11 @@ function nedPut(p,t,at){const e=nedEl(p);if(e){e.value=t;try{e.setSelectionRange
 /* cuts the marked text, or the line with the cursor. Lines cut one after the other stay together, as in nano */
 function nedCut(p){const st=nedOf(p),e=nedEl(p);if(!st||!e||st.sh.ed.view)return;const E=st.sh.ed,t=E.t;let a=e.selectionStart||0,b=e.selectionEnd||0;const line=a===b;if(line){a=t.lastIndexOf("\n",a-1)+1;b=t.indexOf("\n",a)+1||t.length}const run=line&&E.cutAt===a&&E.cutLen===t.length;E.cut=(run?E.cut:"")+t.slice(a,b);nedPut(p,t.slice(0,a)+t.slice(b),a);E.cutAt=a;E.cutLen=E.t.length}
 function nedPaste(p){const st=nedOf(p),e=nedEl(p);if(!st||!e||!st.sh.ed.cut||st.sh.ed.view)return;const E=st.sh.ed,a=e.selectionStart||0,b=e.selectionEnd||a;E.cutAt=null;nedPut(p,E.t.slice(0,a)+E.cut+E.t.slice(b),a+E.cut.length)}
-function nedSave(p){const st=nedOf(p);if(!st||CONS[p].shut&&CONS[p].shut())return false;const was=CONS[p].snap&&CONS[p].snap(),line=st.sh.ed.line,ok=shellOf(st).save(st);st.sh.ed.ask=false;nedShow(p);nedFocus(p);if(ok)CONS[p].kept(line,was);return ok}
+function nedSave(p){const st=nedOf(p),C=CONS[p];if(!st||C.shut&&C.shut())return false;const was=C.snap&&C.snap(),line=st.sh.ed.line,ok=shellOf(st).save(st);st.sh.ed.ask=false;nedShow(p);nedFocus(p);if(ok)C.kept(line,was);else if(C.left)C.left();return ok}
 function nedExit(p){const st=nedOf(p);if(!st)return;const E=st.sh.ed;if(E.t===E.orig)return nedClose(p);E.ask=true;nedShow(p);const y=document.getElementById(p+"nedy");if(y&&y.focus)y.focus()}
 function nedSay(p,k){const st=nedOf(p);if(!st)return;if(k==="y"){if(nedSave(p))nedClose(p)}else if(k==="n")nedClose(p);else{st.sh.ed.ask=false;st.sh.ed.msg="Cancelled";nedShow(p);nedFocus(p)}}
 /* back to the prompt. crontab -e changes the table only now */
-function nedClose(p){const st=nedOf(p);if(!st)return;const C=CONS[p],was=C.snap&&C.snap(),{line,cron}=st.sh.ed,out=shellOf(st).close(st);if(out)st.log=(st.log||[]).concat(esc(out));C.draw();conFocus(p);if(cron&&/installing/.test(out))C.kept(line,was)}
+function nedClose(p){const st=nedOf(p);if(!st)return;const C=CONS[p],was=C.snap&&C.snap(),{line,cron}=st.sh.ed,out=shellOf(st).close(st);if(out&&C.out)C.out(out);else if(out)st.log=(st.log||[]).concat(esc(out));C.draw();conFocus(p);if(cron&&/installing/.test(out))C.kept(line,was);else if(C.left)C.left()}
 function nedKey(e,p){const st=nedOf(p);if(!st)return;const k=String(e.key||"").toLowerCase(),el=nedEl(p),stop=()=>{if(e.preventDefault)e.preventDefault()};
   if(st.sh.ed.ask){const a={y:"y",n:"n",escape:"c"}[k]||(k==="c"&&e.ctrlKey?"c":null);if(a){stop();nedSay(p,a)}return}
   if(!e.ctrlKey||e.altKey||e.metaKey)return;const f=st.sh.ed.win?{s:nedSave,q:nedExit}[k]:{o:nedSave,s:nedSave,k:nedCut,u:nedPaste}[k]||(k==="x"&&(!el||el.selectionStart===el.selectionEnd)?nedExit:null);if(f){stop();f(p)}}

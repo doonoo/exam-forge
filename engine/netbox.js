@@ -32,7 +32,7 @@ const svcs=h=>Object.keys(h.svc||{}).map(n=>({n,on:!!h.svc[n].on,off:h.svc[n].of
 const unitOf=(W,h,s)=>{const u=UN[s.n];return Object.assign({active:s.on,enabled:true},u&&u[1]?{d:u[0],x:u[1],p:[[u[2],u[3],u[1]]]}:{},s.on?{}:{since:iso((s.off||W.now-36e5)+(h.clock||0))},s.n==="nginx"?{web:"<!doctype html>\n<title>Intranet</title>\n<h1>Corp intranet</h1>\n<p>News, forms and the phone list.</p>"}:{})};
 const GB=1073741824;
 function freshNix(W,id){const h=W.devs[id],svc={"systemd-timesyncd":null,ssh:{p:[[790,"root","/usr/sbin/sshd -D"]]}},dns=!!h.zone;for(const s of svcs(h))svc[s.n]=unitOf(W,h,s);
-  return {host:low(h.name),user:"admin",sudoer:true,groups:["adm","sudo"],tz:"EST",from:null,cwd:"/root",sh:{as:[{u:"root",back:"/home/admin",login:true}]},svc,files:{},hist:[],
+  return {shell:"linux",host:low(h.name),user:"admin",sudoer:true,groups:["adm","sudo"],tz:"EST",from:null,cwd:"/root",sh:{as:[{u:"root",back:"/home/admin",login:true}]},svc,files:{},hist:[],
     sys:dns?{bind:[114,121,"","/var/cache/bind","/usr/sbin/nologin"],dhcpd:[115,122,"","/var/run","/usr/sbin/nologin"],_chrony:[116,123,"Chrony daemon","/var/lib/chrony","/usr/sbin/nologin"]}:{_chrony:[114,121,"Chrony daemon","/var/lib/chrony","/usr/sbin/nologin"]},
     mounts:dns?undefined:{"/":{dev:"/dev/sda2",size:50*GB,base:14*GB},"/srv":{dev:"/dev/sdb1",size:3726*GB,base:2108*GB}},
     pkgs:{inst:(dns?["bind9","isc-dhcp-server"]:["samba","nginx"]).concat("chrony","openssh-server","bind9-dnsutils","ethtool","iproute2","iputils-ping","mtr-tiny","net-tools","netcat-openbsd","netplan.io","tcpdump","traceroute"),avail:{},updated:true},
@@ -538,7 +538,7 @@ const isPs=(B,raw)=>{const w=(/^\s*([a-z]+-[a-z]+|tnc)(?=\s|$)/i.exec(raw)||[])[
 /* ================= what the Network Lab calls ================= */
 /* sess.box is the computer that belongs to this console. It's made when the first line is typed */
 const KIND2={linux:[freshNix,drawNix,landNix,shedNix,LINUX,EXT],win:[freshWin,drawWin,landWin,shedWin,WINDOWS,EXTW]},of=d=>KIND2[d.os];
-function enter(W,id,sess){const K=of(W.devs[id]);X={W,id,h:W.devs[id],B:sess.box=sess.box||K[0](W,id)};K[1]();return X.B}
+function enter(W,id,sess){const K=of(W.devs[id]);X={W,id,h:W.devs[id],B:sess.box=sess.box||K[0](W,id)};K[1]();X.B.flags=X.B.flags||{};return X.B}
 function leave(){const K=of(X.h);K[2]();K[3]()}
 function inside(W,id,sess,f){const was=X;try{const r=f(enter(W,id,sess));leave();return r}finally{X=was}}
 const run=(W,id,sess,raw)=>inside(W,id,sess,B=>{const [,,,,S,E]=of(W.devs[id]);if(B.sh.ed)S.close(B);B.hist.push(raw);B.n=(B.n||0)+1;X.raw=raw;const ps=S===WINDOWS&&isPs(B,raw);if(ps)B.sh.ps={};try{return S.exec(B,raw,E)}finally{if(ps)delete B.sh.ps}});

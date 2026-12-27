@@ -914,6 +914,10 @@ const NL_VOL=new Set(["now","rs","flip","hits","log","seen","lease","leases","do
 const nlKind=(W,id)=>{const d=W.devs[id];return d.kind==="ap"?"ap":d.kind==="ios"?(d.router?"rt":"sw"):d.os==="linux"?id:"pc"};
 const nlTyped=(W,id)=>{const d=W.devs[id];return d.kind==="ios"||d.kind==="ap"||(d.kind==="host"&&!!d.os)};
 const nlOwn=(W,id)=>{const d=W.devs[id];return !d.user?d.name:d.user==="Visitor"?"The visitor":d.user};
+/* the keys under the console. On a switch they follow the mode you're in */
+const nlKeys=(W,id)=>{const d=W.devs[id];if(d.kind==="host")return TERM_KEYS[d.os==="linux"?"linux":"win"].filter(k=>k[0]!=="sudo"&&k[0]!=="help");if(d.kind==="ap")return [["show","show "]];const c=NL&&NL.con&&NL.con[id],m=c&&c.s.mode||"priv";return m==="priv"||m==="exec"?[["conf t","configure terminal",1],["show","show "],["ping","ping "]]:[["exit","exit",1],["end","end",1],["no","no "],["do show","do show "]]};
+/* Tab finishes a word */
+function nlTab(W,id,s,v){const d=W.devs[id];if(d.kind==="host")return NETBOX.tab(W,id,s,v);if(d.kind==="ios")return clTab({devs:[d],dev:0,mode:s.mode||"priv",ctx:s.ctx||null,net:W,nid:id},v);const L=["show wlan summary","show client summary","show interface"].filter(x=>x.startsWith(v.toLowerCase()));return L.length?{line:shared(L),list:L.length>1?L:null}:null}
 NW_KITS.net={wide:true,notes:"Network notes: how it's supposed to be",mapName:"Network map",traceName:"Follow the packet",
  legend:`<span class="nwj up"><i></i></span>link <span class="nwj err"><i></i></span>blocked or shut by a protection <span class="nwj off"><i></i></span>no link`,
  make:(t,fid)=>nlMake(t.id,fid),first:t=>t.who||t.goal[0][1],clock:W=>{const t=nlStamp(W.now);return `${NL_WD[t.wd]} ${nl2(t.h)}:${nl2(t.mi)}`},
@@ -921,7 +925,8 @@ NW_KITS.net={wide:true,notes:"Network notes: how it's supposed to be",mapName:"N
  face:nlFace,geo:nlGeo,docs:(H,t)=>nlDocs(H,t),
  tabs(W,id){const d=W.devs[id],T=[];if(d.kind==="isp")return [["isp","Provider"]];if(nlTyped(W,id))T.push(["con",d.kind==="ios"||d.kind==="ap"?"Console":d.os==="linux"?"Terminal":"Command line"]);if(d.kind==="host"&&d.role!=="homerouter"||d.kind==="ap")T.push(["set","Settings"]);T.push(["cab","Cables"]);return T},
  pane:(W,id,tab)=>tab==="isp"?nlIspHtml():tab==="set"?nlSetHtml(W,id):nlCabHtml(W,id),
- con(W,id){const k=nlKind(W,id),d=W.devs[id];return {typed:true,book:NL_BOOK[k],chips:NL_QUICK[k]||[],ph:k==="pc"?"ipconfig /all":k==="sw"||k==="rt"?"show running-config":k==="ap"?"show wlan summary":"ip address",hello:k==="sw"||k==="rt"?`You're on ${d.name}'s console. Type a command, or ? for help. Short forms work: sh int status.`:k==="pc"?`You're at ${nlOwn(W,id)}'s PC. Type a command, or help for the list.`:k==="ap"?`You're on ${d.name}'s console. Type help for the list.`:`You're signed in to ${d.name}. Type a command, or help for the list.`}},
+ con(W,id){const k=nlKind(W,id),d=W.devs[id];return {typed:true,book:NL_BOOK[k],ask:d.kind==="ios",keys:nlKeys(W,id),chips:NL_QUICK[k]||[],ph:k==="pc"?"ipconfig /all":k==="sw"||k==="rt"?"show running-config":k==="ap"?"show wlan summary":"ip address",hello:k==="sw"||k==="rt"?`You're on ${d.name}'s console. Type a command, or ? for help. Short forms work: sh int status.`:k==="pc"?`You're at ${nlOwn(W,id)}'s PC. Type a command, or help for the list.`:k==="ap"?`You're on ${d.name}'s console. Type help for the list.`:`You're signed in to ${d.name} as root, so nothing needs sudo. Type a command, or help for the list.`}},
+ tab:nlTab,open:(W,id,s)=>NETBOX.open(W,id,s),shut:()=>NETBOX.shut(),
  prompt:(W,id,s)=>nlTyped(W,id)?nlPrompt(W,id,s):"",exec:(W,id,s,l)=>nlRunOn(W,id,s,l),settle:nlSettle,
  help(W,id,s,v){const d=W.devs[id];if(d.kind!=="ios"||/^(ping|traceroute)\b/.test(v))return null;return nlRunOn(W,id,s,v+"?")},
  tip:(id,l)=>nlTip(l),sig:W=>JSON.stringify(W,(k,v)=>NL_VOL.has(k)?undefined:v),
