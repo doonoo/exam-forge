@@ -1,15 +1,13 @@
 /* =====================================================================
    NETWORK SIMULATOR — the world behind the Network Lab tickets: switching (VLANs, trunks, spanning tree,
-   port security, PoE), routing (static, OSPF, ACLs, NAT), DHCP, DNS, time, firewalls and Wi-Fi, with
-   Cisco-style, Windows and Linux consoles. Everything a console prints is worked out from the same
-   state that decides whether a packet arrives. Only the Network+ pages load this file.
-   Order: engine, IOS, hosts, topologies, repairs, packet trace, ticket builder, help, kit for ticketlab.js.
-   ===================================================================== */
-/* ================= v42: NETWORK LAB, a simulated network you troubleshoot and repair =================
+   port security, PoE), routing (static, OSPF, ACLs, NAT), DHCP, DNS, time, firewalls and Wi-Fi.
+   Everything a console prints is worked out from the same state that decides whether a packet arrives,
+   so any repair that would work on real gear works here.
    A world W is plain JSON: {devs:{ID:device}, links:[{a:"PC1:eth0",b:"SW1:Gi0/5",cable:"ok"}], inet:{ip:{...}}, now}.
-   Switches and routers are Config Lab devices (clIos), so their consoles run the same command parser. Nothing is canned:
-   every ping, show command and browser result is worked out from W, so any repair that would work on real gear works here.
-   Order of the code: engine, building blocks, faults, tickets, screens, mock exam. The console of the switches and routers is in ios.js. */
+   Switches and routers are Config Lab devices (clIos). Their console is in ios.js, the one of the PCs and
+   servers in netbox.js. Only the Network+ pages load these three files.
+   Order: engine, building blocks, faults, tickets, packet trace, tips, screens, mock exam.
+   ===================================================================== */
 const NL_T0=Date.UTC(2026,10,30,14,20,11);               /* the lab's clock starts Monday 30 Nov 2026, 2:20 PM */
 
 /* ---------- small helpers ---------- */

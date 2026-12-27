@@ -27,7 +27,7 @@ On claude.ai a page can't print, open dialogs, read the clipboard or load anythi
 
 ## Rules that keep saves working
 
-- **Never change a save key.** `netplus-n10-009-v2`, `aplus1-220-1201-v1`, `aplus2-220-1202-v1`, `secplus-sy0-801-v1`, and `netplus-gm-v1` for the Claude edition. Beside the save: `<key>:mock` (paused mock exam), `<key>:before-restore` (the save that was replaced) and `<key>:ticket` (open ticket).
+- **Never change a save key.** `netplus-n10-009-v2`, `aplus1-220-1201-v1`, `aplus2-220-1202-v1`, `secplus-sy0-801-v1`, and `netplus-gm-v1` for the Claude edition. Beside the save: `<key>:mock` (paused mock exam), `<key>:before-restore` (the save that was replaced) and `<key>:ticket` (open ticket). `exam-forge:look` holds the theme and text size for the first page, where you pick an exam.
 - **Never rename or reuse a field of `S`.** Add new ones to `DEFAULTS` (`core.js`, or the module that owns them). Old saves are merged into the defaults and checked by `checkedProgress()` in `progress.js`. A field that isn't a plain number or switch needs its own check there.
 - **Only append questions.** A question's key is its position (`q<index>`), and saved statistics point at it. The same goes for `EXAM.facts` (flashcards `f<index>`). Ids of labs, cases, sims, tickets and trophies are saved too.
 - `save(true)` is for housekeeping, such as rolling today's quests. It doesn't count as progress, so it can't make an empty save look newer than a real one.
@@ -45,9 +45,10 @@ The files are joined in the order of `ENGINE` in `scripts/build-exam.py`. A modu
 | `pbq` | Task boards (`EXAM.sims`) and Sim Lab, and how boards, labs and tickets behave inside an exam |
 | `exam` | Mock exam, timed task set, and Custom Games graded at the end: moving around, flags, pausing, the report |
 | `audio`, `music`, `fx` | Player and sound effects, the 16 tracks, what a right or wrong answer looks like |
-| `shell`, `terminal`, `secterm` | The frame every hands-on lab shares, the Windows and Linux command lines, security commands |
+| `shell`, `terminal`, `linux`, `windows` | What every hands-on lab shares: the frame, the console, the text editor. Then the doors to the two command lines, and the command lines themselves |
 | `labs`, `configlab`, `realgear` | Settings labs, network device console, real-gear mode and Break/Fix |
-| `ticketlab`, `labhub`, `netsim`, `bench` | Ticket lab, the Labs page, and the worlds tickets run in (`netsim` for Network+, `bench` for the others) |
+| `ticketlab`, `labhub`, `bench` | Ticket lab, the Labs page, and the worlds written as data that the tickets of A+ and Security+ run in |
+| `netsim`, `ios`, `netbox` | Network+ only: the simulated network, the console of its switches and routers (Config Labs use it too), and its Windows PCs and Linux servers |
 | `subnet`, `sprint`, `walk`, `calc` | Subnetting trainer and VLSM planner, the 90-second game, the walkthrough, the calculators |
 | `arcade`, `boss`, `practice`, `cases`, `coach` | Rapid Fire, boss fights, Practice with Review, Daily and Custom, troubleshooting cases, Coach |
 | `learn`, `cards`, `refs` | Study guide, lessons, search and Tutor; flashcards; reference sheets, Objectives Map and Cram Sheet |
@@ -94,7 +95,9 @@ Write everything yourself and map it to an official objective. Never copy from p
 
 The game shows every reason after every answer, so the reasons have to stand on their own. Wrong options should be as long and as specific as the right one.
 
-**Lessons**, `EXAM.lessons["2.3"]={sum,k,s,sc,tr,chk}`: a one-paragraph opening, key points, sections `[heading, html]`, scenarios `[question, answer]`, exam traps, and the official checklist `[title, what it means]`. The Tutor makes its steps and checks from the same lesson, and the search in the Study Guide reads all of it. `EXAM.minLesson` sets how deep a lesson must be.
+**Lessons**, `EXAM.lessons["2.3"]={sum,k,s,sc,tr,chk}`: a one-paragraph opening, key points, sections `[heading, html]`, scenarios `[question, answer]`, exam traps, and the official checklist `[title, what it means]`. The Tutor makes its steps and checks from the same lesson, and the search in the Study Guide reads all of it. `EXAM.minLesson` sets how deep a lesson must be, and `EXAM.requireChk` that every checklist title has its text.
+
+`rich()` in `learn.js` prepares these texts for the screen, the reference sheets included. A table turns into one card per row on a phone, so it needs a header row. Keep preformatted text to 54 characters a line: that is what fits a phone at a size you can read.
 
 **Terms**: `EXAM.acr` `[short, meaning, objective, note]`, `EXAM.tools` `[name, what it does, objective, note, other names?]`, `EXAM.ports` `[number, protocol, service, note]`, `EXAM.facts`. They feed drills, flashcards, reference sheets, Link-Up and Fact or Fake. A drill carries the key of its flashcard, so a term missed in a drill is due in its deck.
 
@@ -110,9 +113,23 @@ The game shows every reason after every answer, so the reasons have to stand on 
 
 **Settings labs** (`EXAM.labs`, run by `labs.js`): `{id, obj, title, icon, device, brief, panels:[{name, fields}], tasks:[[text, st=>done]], hints, solution:[[fieldId, value]], wrap}`. Fields are `select`, `toggle`, `text`, `info` and `calc`. Tasks look at the settings `st`.
 
-**Command-line labs** are the same objects with `term:"win"` or `term:"linux"` and `init()`, which returns the machine: network, files, processes, services. Tasks read that state and `st.flags`. `solution` is a list of commands, with `"@elevate"` for an administrator prompt. New commands go into `winExec` or `linExec` in `terminal.js`. `secterm.js` adds pipelines, hashes, certificates, `nmap`, `ss`, cron and `ufw`.
+**Command-line labs** are the same objects with `term:"win"` or `term:"linux"` and `init()`, which returns one machine as plain data. Describe only what is special about it: `linux.js` and `windows.js` add everything else a normal computer has, so `ls`, `ps`, `sc query` or `reg query` always find a complete system.
 
-**Config Labs** (`EXAM.clabs`, run by `configlab.js`): devices from `clSw`, `clRouter`, `clWlc`, `clCloud` and `clDns`, tasks that look at their configuration, and a `solution` of commands per device. A command is an entry `[mode, "keywords N W IP REST", handler(dev,args,neg)]` in `CL_IOS`.
+- `linux.js` runs a line the way bash does (quotes, variables, wildcards, pipes, `&&`, redirections, `sudo`, a root shell), and `windows.js` the way cmd does, with diskpart, nslookup and the everyday part of PowerShell. Both open files in the editor of `shell.js`, as nano and as Notepad. Type `help` in a lab for the list of commands.
+- What a command did is noted in `st.flags`. Tasks read that or the state itself: `st=>st.flags.pingOk.includes("8.8.8.8")`. A lab that needs a flag of its own sets `watch:{name:"pattern"}`, which looks for the pattern in what the screen shows.
+- `solution` is a list of commands, with `"@elevate"` for an administrator prompt.
+- What belongs to the window (variables, an open question or editor) is in `st.sh`. `st` must stay plain JSON, because a paused mock exam saves it.
+- To add a command, write it where its neighbors are: `cmd("name",c=>…)` gets the arguments and returns what it prints, `{o,e,x}` when it also has error output and an exit code. Then add a line to the list in `tests/shell.page.js`.
+
+**Config Labs** (`EXAM.clabs`, run by `configlab.js`): devices from `clSw`, `clRouter`, `clWlc`, `clCloud` and `clDns`, tasks that look at their configuration, and a `solution` of commands per device. A command is an entry `[mode, "keywords N W IP IF REST", handler(dev,args,neg)]` in `CL_IOS`.
+
+The console reads a line word by word like a real switch: a short form works as long as only one word fits. With the usual rules it also takes `show` in configuration mode and adds how a real device wants it. Tickets and real-gear mode refuse it. `ios.js` adds to the parser:
+
+- the show commands. They ask the network model, so a Config Lab is turned into a small network for them (`iosNet`). `wires` in a lab says what is plugged in where;
+- `IOS_KEEP`: settings that are kept in the running configuration although nothing in the labs reacts to them;
+- `IOS_KNOWN`: real commands that the labs say they don't simulate. Add a command here rather than let the console claim it's a typing error.
+
+Notes that come from the lab and not from the device stand in (parentheses). In a ticket they must not give the cause away.
 
 **Break/Fix** tickets are Config Labs with `base` (a working network) and `faults:[{cause, proof, t, apply(D), fix, hint, note}]`. `realgear.js` breaks one at random. The player types the cause in their own words, which is scored against key points in `EXAM.bfWhy`. Those must match the fault's own text and no other fault's.
 
@@ -122,7 +139,9 @@ One lab with the same screens in every exam: Network Lab, Repair Bench, Help Des
 
 **Nothing is canned.** A cause only changes the simulated world. Every check, every console and the final proof read that same world, so the evidence can't disagree with the behavior, and any repair that would work on the real thing works here.
 
-A world plugs in as a **kit** in `NW_KITS`. `netsim.js` is the kit `net`. `bench.js` runs worlds written as data in `EXAM.kits`, and the comment at its top documents every field. `EXAM.ticketLab` holds the lab's name and texts.
+A world plugs in as a **kit** in `NW_KITS`. `netsim.js` is the kit `net`. `bench.js` runs worlds written as data in `EXAM.kits`, and the comment at its top documents every field.
+
+In the Network Lab, the PCs and servers run the same command lines as the labs. `netbox.js` stands in between: before a command it draws the computer the way the network model says it is (services, ports, files, logs), and afterwards it brings back what the command changed. So a config file counts once its service has read it, and what `ip` changes on a server is gone after `netplan apply`, as on a real one. The tips under the console are in `NL_TIPS` (`netsim.js`): the first pattern that fits the command and the kind of device wins. `EXAM.ticketLab` holds the lab's name and texts.
 
 **Ticket** (an entry of `EXAM.nlabs`): `{id, obj, lvl:1-3, kit, title, tag, ticket, goal, tip, pool:[…]}`. `goal` is what the user must be able to do again.
 
@@ -146,6 +165,8 @@ Create `content/<exam-id>/` with `01-meta.js`, lessons, questions and `exam.json
 | `tests/forge.test.js` | Content of each exam (objectives, reasons, duplicates, giveaways, lesson depth, boards, cases, labs), then every screen and mode, played without a browser |
 | `tests/engine.page.js` | The engine's own rules: exam sets, tools, paused exams, Review, estimates, music, drills. Runs inside the page |
 | `tests/ticketlab.page.js` | Every ticket and every cause, the Labs page, the walkthrough. Runs inside the page |
+| `tests/shell.page.js` | Windows and Linux: hundreds of everyday commands on every lab machine, as a normal user and as administrator. None may be unknown or crash, and none may change the machine unless it should. Runs inside the page |
+| `tests/console.page.js` | Switches, routers and the computers of the Network Lab: commands in every mode, short forms, settings typed and taken back. Network+ only, runs inside the page |
 | `tests/claude.test.js` | The Claude edition: build, old saves both ways, account save, backups, Tutor, Ask Claude, an update of the open page. Then the engine test on the same page |
 | `tests/regression.test.cjs` | Bugs that must not come back |
 

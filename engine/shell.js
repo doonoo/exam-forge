@@ -56,7 +56,14 @@ function conDown(e,p){const el=conEl(p);if(e.key==="Enter"){if(e.preventDefault)
 /* ? answers at once and leaves your line as it was, like the help on a switch */
 function conAsk(p){const e=conEl(p),v=e?String(e.value||""):"";CONS[p].run(v+"?");if(e)e.value=v;conFocus(p)}
 const conLine=(prompt,cmd,out)=>`<span class="pr">${esc(prompt)} ${esc(cmd)}</span>${out?"\n"+esc(out):""}`;
-const conLog=L=>L.map(x=>`<div class="e">${x}</div>`).join("");
+/* What a command printed, ready for the page: t is escaped text.
+   A table keeps its columns and scrolls sideways on a narrow screen; the lab's own notes in (parentheses) below it stay where they are.
+   Other text wraps: a line that's too long goes on under its own value, not under its label, and rows of dots get shorter on a phone. */
+const conTable=t=>t.split("\n").filter(l=>/\S(?: {2,}\S+.*){2,}/.test(l)).length>1;
+const conCols=t=>{const L=t.split("\n"),N=[];while(L.length&&/^\(.*\)$/.test(L[L.length-1]))N.unshift(L.pop());return `<div class="tbl">${L.join("\n")}</div>${N.map(n=>`<div>${n}</div>`).join("")}`};
+const conHang=l=>{const n=s=>s.replace(/&[a-z#0-9]+;/g,"x").length,m=/^ *\S.*?(?: {2,}|\. : )(?=\S)/.exec(l),c=m&&n(m[0])<31?n(m[0]):/^ */.exec(l)[0].length+2;return `<span class="hang" style="--h:${c}ch">${l||" "}</span>`};
+const conRows=(t,wrap)=>!wrap&&conTable(t)?conCols(t):((window.innerWidth||800)<600?t.replace(/(?: ?\.){5,} ?:/g," . . :"):t).split("\n").map(conHang).join("");
+const conLog=L=>L.map(x=>{const m=/^(<span class="pr">[^]*?<\/span>)\n([^]*)$/.exec(x);return `<div class="e">${m?m[1]+conRows(m[2]):x}</div>`}).join("");
 /* the longest text all of these start with */
 const shared=L=>{let s=L[0]||"";for(const x of L)while(!x.startsWith(s))s=s.slice(0,-1);return s};
 

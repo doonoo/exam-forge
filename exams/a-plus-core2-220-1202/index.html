@@ -516,7 +516,9 @@ figure{margin:0}
 .req{display:grid;gap:9px;padding:0;list-style:none}.cltask{display:flex;gap:11px;line-height:1.42}.cltask .led{margin-top:8px}.cltask .i{width:18px;height:18px;margin-top:3px;stroke-width:2.5}.cltask.ok{color:var(--muted)}.cltask.ok .i{color:var(--green)}.cltask.no .i{color:var(--red)}
 .con{border:1px solid var(--line);border-radius:12px;background:var(--term);overflow:hidden}
 .con-h{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--panel);overflow-x:auto;scrollbar-width:none}.con-h>span{flex:1;font-size:14.5px;line-height:1.35}.con-h small,.lbdev small{color:var(--muted);font-size:13.5px}
-.nlterm{height:min(46vh,400px);min-height:210px;padding:11px 13px;background:var(--term);color:#dfe6f3;font:400 13px/1.55 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;overflow-y:auto}.nlterm .e+.e{margin-top:7px}.nlterm .pr{color:var(--accent)}.nlterm:focus-visible{outline-offset:-2px}
+.nlterm{height:min(46vh,400px);min-height:210px;padding:11px 13px;background:var(--term);color:#dfe6f3;font:400 13px/1.55 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;overflow-y:auto;container-type:inline-size}.hang{display:block;padding-left:min(var(--h),45cqw);text-indent:calc(-1*min(var(--h),45cqw))}.nlterm .e+.e{margin-top:7px}.nlterm .pr{color:var(--accent)}.nlterm:focus-visible{outline-offset:-2px}
+/* a table that is wider than the screen: a light edge shows where it goes on */
+.nlterm .tbl{overflow-x:auto;white-space:pre;overflow-wrap:normal;scrollbar-width:thin;scrollbar-color:#3b4c70 transparent;background:linear-gradient(270deg,var(--term) 50%,transparent) 100% 0/34px 100% no-repeat local,linear-gradient(270deg,#3b4c70,transparent) 100% 0/13px 100% no-repeat scroll}@media (max-width:599px){.nlterm .tbl{font-size:11.5px}}
 .nlin.clin{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;padding:8px;border-top:1px solid var(--line);background:var(--panel)}.clin label{flex:none;max-width:100%;overflow-wrap:anywhere;color:var(--accent);font-size:13.5px}.cg{flex:1 1 210px;display:flex;gap:8px;min-width:0}.clin .ans{flex:1;min-width:0;min-height:42px;padding:6px 10px;font:400 16px var(--mono)}
 .ned textarea{display:block;width:100%;height:min(46vh,400px);min-height:210px;padding:11px 13px;border:0;border-radius:0;background:var(--term);color:#dfe6f3;font:400 16px/1.5 var(--mono);white-space:pre;overflow:auto;resize:none}.ned textarea:focus-visible{outline-offset:-2px}.ned-t{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:4px 13px;background:#dfe6f3;color:#0d1322;font:500 13px/1.45 var(--mono)}.ned-t b{overflow-wrap:anywhere;text-align:center;font-weight:600}.ned-t span{flex:none;min-width:64px}.ned-t span:last-child{text-align:right}
 .ned-m{min-height:30px;padding:3px 13px 6px;background:var(--term);text-align:center;font:500 13px/1.6 var(--mono)}.ned-m span{padding:1px 6px;background:#dfe6f3;color:#0d1322;overflow-wrap:anywhere;box-decoration-break:clone;-webkit-box-decoration-break:clone}.ned-k{align-items:center;border-top:1px solid var(--line)}.ned-k b{color:var(--accent);font-weight:600}.ned-k span{font-size:14.5px}@media (max-width:560px){.ned-k:has(>span){flex-wrap:wrap}.ned-k>span{flex:1 0 100%}}
@@ -650,8 +652,7 @@ figure{margin:0}
 .nwph{display:flex;align-items:flex-start;gap:12px}.nwph .nwic{width:28px;height:28px;margin-top:2px;color:var(--accent2)}.nwph>div{flex:1;min-width:0}.nwph b{display:block;font-size:17px;line-height:1.3}.nwph span{display:block;color:var(--muted);font-size:14px;line-height:1.4}.nwup{flex:none}
 .nwtabs{display:flex;gap:20px;margin-top:9px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}.nwtabs button{flex:none;min-height:42px;padding:8px 0;border-bottom:2.5px solid transparent;color:var(--muted);font-weight:500}.nwtabs button:hover{color:var(--text)}.nwtabs button.on{border-color:var(--accent);color:var(--text);font-weight:600}
 .nwpane{padding-top:13px}
-.nwterm.nlterm{height:auto;min-height:104px;max-height:340px;border:1px solid var(--line);border-radius:10px}.nwterm{container-type:inline-size}.nwterm.wide{overflow-x:auto}.nwterm.wide .tbl{white-space:pre}.nwterm .dim{color:#8a98b4;white-space:pre-wrap}
-.nwh{display:block;padding-left:min(var(--h),45cqw);text-indent:calc(-1*min(var(--h),45cqw))}.wide .tbl .nwh{padding-left:0;text-indent:0}
+.nwterm.nlterm{height:auto;min-height:104px;max-height:340px;border:1px solid var(--line);border-radius:10px}.nwterm .dim{color:#8a98b4;white-space:pre-wrap}
 .nwin{margin-top:10px}.nwin label{display:block;margin-bottom:5px;color:var(--accent);font-size:13.5px;overflow-wrap:anywhere}
 .nwinr{display:flex;align-items:flex-end;gap:8px}.nwin .con-k{margin-top:9px;padding:0;background:none}.nwinr .ans{flex:1;min-width:0;min-height:46px;padding:9px 12px;font:400 16px/1.5 var(--mono);resize:none}
 .nwchips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.nwchips button{min-height:36px;padding:6px 11px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);font-size:14.5px;line-height:1.35}.nwchips button:hover{border-color:var(--accent2)}.nwchips .cmd{font:500 13px/1.4 var(--mono)}
@@ -697,7 +698,7 @@ figure{margin:0}
 @media (max-width:559px){
  .nwn{padding:0 3px;font-size:12px}.nwn b{gap:3px}.nwn .nwic,.nwsw .nwic{width:15px;height:15px}.nwn span,.nwsw span{font-size:10.5px}.nwj,.nwpl{font-size:9px}
  .nwdo.pick{flex-direction:column;align-items:stretch;gap:7px}.nwdo.pick>div{max-width:none}.nwf{grid-template-columns:1fr;gap:4px}
- .nwterm.nlterm{max-height:280px;padding:10px 11px;font-size:12px}.nwterm.wide{font-size:11px}
+ .nwterm.nlterm{max-height:280px;padding:10px 11px;font-size:12px}
  .nwxl li{grid-template-columns:1fr;gap:0}
  .nwask .qt{padding:7px 10px;font-size:14px}.nwchips.typed{display:grid;grid-auto-flow:column;grid-template-rows:repeat(3,auto);justify-content:start;margin-inline:-14px;padding-inline:14px;overflow-x:auto;scrollbar-width:none}.nwchips.typed button{white-space:nowrap}}
 /* very small phones: comes last, it has to win over the phone rules above */
@@ -9203,7 +9204,14 @@ function conDown(e,p){const el=conEl(p);if(e.key==="Enter"){if(e.preventDefault)
 /* ? answers at once and leaves your line as it was, like the help on a switch */
 function conAsk(p){const e=conEl(p),v=e?String(e.value||""):"";CONS[p].run(v+"?");if(e)e.value=v;conFocus(p)}
 const conLine=(prompt,cmd,out)=>`<span class="pr">${esc(prompt)} ${esc(cmd)}</span>${out?"\n"+esc(out):""}`;
-const conLog=L=>L.map(x=>`<div class="e">${x}</div>`).join("");
+/* What a command printed, ready for the page: t is escaped text.
+   A table keeps its columns and scrolls sideways on a narrow screen; the lab's own notes in (parentheses) below it stay where they are.
+   Other text wraps: a line that's too long goes on under its own value, not under its label, and rows of dots get shorter on a phone. */
+const conTable=t=>t.split("\n").filter(l=>/\S(?: {2,}\S+.*){2,}/.test(l)).length>1;
+const conCols=t=>{const L=t.split("\n"),N=[];while(L.length&&/^\(.*\)$/.test(L[L.length-1]))N.unshift(L.pop());return `<div class="tbl">${L.join("\n")}</div>${N.map(n=>`<div>${n}</div>`).join("")}`};
+const conHang=l=>{const n=s=>s.replace(/&[a-z#0-9]+;/g,"x").length,m=/^ *\S.*?(?: {2,}|\. : )(?=\S)/.exec(l),c=m&&n(m[0])<31?n(m[0]):/^ */.exec(l)[0].length+2;return `<span class="hang" style="--h:${c}ch">${l||" "}</span>`};
+const conRows=(t,wrap)=>!wrap&&conTable(t)?conCols(t):((window.innerWidth||800)<600?t.replace(/(?: ?\.){5,} ?:/g," . . :"):t).split("\n").map(conHang).join("");
+const conLog=L=>L.map(x=>{const m=/^(<span class="pr">[^]*?<\/span>)\n([^]*)$/.exec(x);return `<div class="e">${m?m[1]+conRows(m[2]):x}</div>`}).join("");
 /* the longest text all of these start with */
 const shared=L=>{let s=L[0]||"";for(const x of L)while(!x.startsWith(s))s=s.slice(0,-1);return s};
 
@@ -12077,11 +12085,7 @@ function nwPanHtml(){const {K,W,sel}=NL,c=K.face(W,sel),T=K.tabs(W,sel);let tab=
   return `<div class="nwph">${nwIc(c.ic)}<div><b>${tEsc(c.a)}</b><span>${nwNb(c.d)}</span></div><button class="btn ghost sm nwup" onclick="nwTop('nwmapbox')" aria-label="Back to the map">${ic("up")}Map</button></div>
   ${T.length>1?`<div class="nwtabs" role="tablist">${T.map(([k,l])=>`<button role="tab" aria-selected="${k===tab}" class="${k===tab?"on":""}" onclick="nwTab('${k}')">${l}</button>`).join("")}</div>`:""}
   <div class="nwpane">${tab==="con"?nwConHtml():K.pane(W,sel,tab)}</div>`}
-const nwFit=o=>(window.innerWidth||800)<600?String(o).replace(/(?: ?\.){5,} ?:/g," . . :"):String(o);   /* ipconfig's rows of dots push the values off a phone screen */
-/* a line that is too long for the screen wraps under its own text, not under its label */
-const nwHang=l=>{const m=/^ *\S.*?(?: {2,}|\. : )(?=\S)/.exec(l),c=m&&m[0].length<31?m[0].length:/^ */.exec(l)[0].length+2;return `<span class="nwh" style="--h:${c}ch">${tEsc(l)||" "}</span>`};
-const nwTable=o=>String(o).split("\n").filter(l=>/\S(?: {2,}\S+.*){2,}/.test(l)).length>1;
-const nwLogHtml=x=>`<div class="e ${nwTable(x.o)?"tbl":""}">${x.c!=null?`<span class="pr nwh" style="--h:2ch">${tEsc(x.p?x.p+" ":"")}${tEsc(x.c)}</span>`:""}${x.o===""?"":nwFit(x.o).split("\n").map(nwHang).join("")}</div>`;
+const nwLogHtml=x=>`<div class="e">${x.c!=null?`<span class="pr hang" style="--h:2ch">${tEsc(x.p?x.p+" ":"")}${tEsc(x.c)}</span>`:""}${x.o===""?"":conRows(tEsc(x.o),!(NL&&NL.K.wide))}</div>`;
 function nwConHtml(){const {K,W,sel}=NL,c=nwCon(sel),C=K.con(W,sel);if(nwEd())return `${nedHtml("nw",{},c.s.box)}<p class="note nwtip" id="nwtip">${NL.tip}</p>`;
   return `<div class="nwview" id="nwview">${C.view||""}</div><div class="nlterm nwterm ${K.wide?"wide":""}" id="nwterm" tabindex="0" role="log" aria-label="Output">${c.log.map(nwLogHtml).join("")||`<div class="e dim">${C.hello}</div>`}</div>
   ${C.typed?`<div class="nwin"><label class="mono" id="nwpr" for="nwcmd">${tEsc(K.prompt(W,sel,c.s))}</label><div class="nwinr"><textarea id="nwcmd" class="ans" rows="1" placeholder="${C.ph||"type a command"}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" onkeydown="nwKey(event)" oninput="nwGrow(this)"></textarea><button class="btn" onclick="nwRun()">Run</button></div>${C.keys?`<div class="con-k" id="nwkeys" onmousedown="event.preventDefault()" role="group" aria-label="Quick keys">${conKeys("nw",C.keys)}</div>`:""}</div>`:""}

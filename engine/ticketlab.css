@@ -49,8 +49,7 @@
 .nwph{display:flex;align-items:flex-start;gap:12px}.nwph .nwic{width:28px;height:28px;margin-top:2px;color:var(--accent2)}.nwph>div{flex:1;min-width:0}.nwph b{display:block;font-size:17px;line-height:1.3}.nwph span{display:block;color:var(--muted);font-size:14px;line-height:1.4}.nwup{flex:none}
 .nwtabs{display:flex;gap:20px;margin-top:9px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}.nwtabs button{flex:none;min-height:42px;padding:8px 0;border-bottom:2.5px solid transparent;color:var(--muted);font-weight:500}.nwtabs button:hover{color:var(--text)}.nwtabs button.on{border-color:var(--accent);color:var(--text);font-weight:600}
 .nwpane{padding-top:13px}
-.nwterm.nlterm{height:auto;min-height:104px;max-height:340px;border:1px solid var(--line);border-radius:10px}.nwterm{container-type:inline-size}.nwterm.wide{overflow-x:auto}.nwterm.wide .tbl{white-space:pre}.nwterm .dim{color:#8a98b4;white-space:pre-wrap}
-.nwh{display:block;padding-left:min(var(--h),45cqw);text-indent:calc(-1*min(var(--h),45cqw))}.wide .tbl .nwh{padding-left:0;text-indent:0}
+.nwterm.nlterm{height:auto;min-height:104px;max-height:340px;border:1px solid var(--line);border-radius:10px}.nwterm .dim{color:#8a98b4;white-space:pre-wrap}
 .nwin{margin-top:10px}.nwin label{display:block;margin-bottom:5px;color:var(--accent);font-size:13.5px;overflow-wrap:anywhere}
 .nwinr{display:flex;align-items:flex-end;gap:8px}.nwin .con-k{margin-top:9px;padding:0;background:none}.nwinr .ans{flex:1;min-width:0;min-height:46px;padding:9px 12px;font:400 16px/1.5 var(--mono);resize:none}
 .nwchips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.nwchips button{min-height:36px;padding:6px 11px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);font-size:14.5px;line-height:1.35}.nwchips button:hover{border-color:var(--accent2)}.nwchips .cmd{font:500 13px/1.4 var(--mono)}
@@ -96,7 +95,7 @@
 @media (max-width:559px){
  .nwn{padding:0 3px;font-size:12px}.nwn b{gap:3px}.nwn .nwic,.nwsw .nwic{width:15px;height:15px}.nwn span,.nwsw span{font-size:10.5px}.nwj,.nwpl{font-size:9px}
  .nwdo.pick{flex-direction:column;align-items:stretch;gap:7px}.nwdo.pick>div{max-width:none}.nwf{grid-template-columns:1fr;gap:4px}
- .nwterm.nlterm{max-height:280px;padding:10px 11px;font-size:12px}.nwterm.wide{font-size:11px}
+ .nwterm.nlterm{max-height:280px;padding:10px 11px;font-size:12px}
  .nwxl li{grid-template-columns:1fr;gap:0}
  .nwask .qt{padding:7px 10px;font-size:14px}.nwchips.typed{display:grid;grid-auto-flow:column;grid-template-rows:repeat(3,auto);justify-content:start;margin-inline:-14px;padding-inline:14px;overflow-x:auto;scrollbar-width:none}.nwchips.typed button{white-space:nowrap}}
 /* very small phones: comes last, it has to win over the phone rules above */
