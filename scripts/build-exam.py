@@ -44,7 +44,7 @@ def build(d):
 <div class="top"><header id="top" class="hud"></header><nav id="tabs" class="tabs" aria-label="Sections"></nav></div>
 <div class="wrap">
   <main id="app"></main>
-  <footer class="foot">{e(cfg['footer'])} <span><a href="../../index.html">All exams</a> Free and open source, version {VER}</span></footer>
+  <footer class="foot">{e(cfg['footer'])} <span><a href="../../index.html">All exams</a>. Free and open source, version {VER}.</span></footer>
 </div>
 <div id="modal"></div>
 <div id="toast" role="status" aria-live="polite"></div>

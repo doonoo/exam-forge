@@ -11,9 +11,9 @@ KIND.tasks=()=>launch({kind:"tasks",name:"Task set",nav:true,deadline:Date.now()
 /* ---------- moving around ---------- */
 /* seconds spent on each question, for the pacing report */
 function navTick(){const q=R.qs[R.i];if(q&&R.at)q.secs=(q.secs||0)+Math.min(900,(Date.now()-R.at)/1000);R.at=Date.now()}
-const navTop=()=>{const a=R.qs.filter(qDone).length,f=R.qs.filter(q=>q.flag).length;return `Question ${R.i+1} of ${R.qs.length}, ${a} answered${f?`, ${f} flagged`:""}`};
+const navTop=()=>{const a=R.qs.filter(qDone).length,f=R.qs.filter(q=>q.flag).length;return `${a} answered${f?`, ${f} flagged`:""}`};
 function navHead(){const n=R.qs.length,a=R.qs.filter(qDone).length;return `<div class="rh"><button class="ib" onclick="askQuit()" aria-label="${R.kind==="mock"?"Save and exit":"Leave this round"}">${ic("x")}</button>
-   <div class="rh-m"><div class="rh-t"><b>${esc(R.name)}</b><span id="topinfo">${navTop()}</span></div><div class="meter thin" role="img" aria-label="${a} of ${n} answered"><i style="width:${a/n*100}%"></i></div></div>
+   <div class="rh-m"><div class="rh-t"><b>Question ${R.i+1} of ${n}</b><span id="topinfo">${navTop()}</span></div><div class="meter thin" role="img" aria-label="${a} of ${n} answered"><i style="width:${a/n*100}%"></i></div></div>
    <b class="rh-s num" id="clock"></b><button class="ib wide ${R.padOpen?"on":""}" id="padbtn" onclick="toggleScratchpad()" aria-label="Notes" title="Notes">${ic("note")}</button><button class="ib wide" onclick="openCalc()" aria-label="Calculator" title="Calculator">${ic("calc")}</button>
    <button class="ib" onclick="roundMenu()" aria-label="Tools and settings">${ic("more")}</button></div>`}
 function showNavQ(stay){if(roundClosed())return;if(!R.at)R.at=Date.now();const q=R.qs[R.i],n=R.qs.length;

@@ -67,7 +67,8 @@ code{padding:1px 5px;border-radius:5px;background:var(--panel2)}
 :where(#app>*+*){margin-top:14px}
 :where(#app>h2,#app>.h2r,.half>h2,.half>.h2r){margin-top:30px}
 :where(#app>h2+*,#app>.h2r+*,.half>h2+*,.half>.h2r+*){margin-top:10px}
-:where(.half>*+*){margin-top:14px}
+:where(.half>*+*,#lbody>*+*){margin-top:14px}
+:where(#lbody>.h2r){margin-top:30px}:where(#lbody>.h2r+*){margin-top:10px}
 .foot{margin-top:44px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px;line-height:1.6}
 .foot span{display:block;margin-top:4px}
 .focus .foot{display:none}
@@ -201,6 +202,7 @@ input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--accent)
 .pp{position:relative;display:flex;flex-wrap:wrap;gap:14px 26px;padding:14px 16px 15px;border:1px solid var(--line);border-radius:7px;
  background:linear-gradient(180deg,color-mix(in srgb,var(--panel2) 88%,#fff 3%),var(--panel2) 40%,color-mix(in srgb,var(--panel2) 82%,#000));box-shadow:inset 0 1px 0 color-mix(in srgb,var(--text) 9%,transparent),0 6px 18px -10px rgba(0,0,0,.6)}
 html.light .pp{background:linear-gradient(180deg,#fff,var(--panel2))}
+.pp-row{flex:1 1 100%}
 .pp-h{display:flex;justify-content:space-between;gap:12px;width:100%;margin-bottom:7px;font-size:13.5px;font-weight:500;line-height:1.3}.pp-h .num{color:var(--muted);font-weight:400;white-space:nowrap}
 .ports{display:flex;flex-wrap:wrap;gap:5px}
 .port{position:relative;display:grid;justify-items:center;gap:4px;width:46px;padding:6px 0 5px;border-radius:5px;border:1px solid color-mix(in srgb,var(--line) 80%,transparent);background:color-mix(in srgb,var(--bg) 55%,transparent);font-size:12.5px;font-weight:500;line-height:1;font-variant-numeric:tabular-nums}
@@ -249,6 +251,8 @@ button.pp-h{min-height:34px;margin-bottom:3px;align-items:center}button.pp-h:hov
 .prompt{max-width:64ch;font-size:20px;font-weight:500;line-height:1.42;text-wrap:pretty}.qmeta+.prompt{margin-top:2px}.prompt.sm{font-size:17.5px}
 .choose{display:inline-block;margin-top:8px;padding:3px 10px;border-radius:7px;background:color-mix(in srgb,var(--accent2) 18%,transparent);color:var(--accent2);font-size:14.5px;font-weight:600}
 .log{padding:13px 14px;border:1px solid var(--line);border-radius:11px;background:var(--term);font:400 13.5px/1.6 var(--mono);white-space:pre-wrap;overflow-x:auto;overflow-wrap:anywhere}
+/* an exhibit with columns keeps them: the text shrinks to fit the screen instead of wrapping. --c = its longest line */
+.xw{container-type:inline-size}.log.fit{white-space:pre;overflow-wrap:normal;font-size:clamp(10.5px,calc((100cqw - 30px)/(var(--c)*.603)),13.5px)}
 .xh{margin:-3px 0 9px;color:var(--muted);font:500 13px/1.3 var(--sans);white-space:normal}
 .opts{display:grid;gap:9px}
 .opt{display:flex;align-items:flex-start;gap:12px;width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--panel);line-height:1.42;transition:border-color .1s,background .1s}
@@ -276,7 +280,8 @@ p.wt,div.wt{padding:11px 14px;border-left:3px solid var(--amber);border-radius:0
 .focus .actbar{bottom:0;margin-top:auto;padding-bottom:calc(12px + var(--safe))}
 .actbar .hint{flex:1;min-width:0;color:var(--muted);font-size:14.5px;line-height:1.35}.actbar .hint b{color:var(--text)}
 .actbar .btn{flex:0 1 auto;white-space:nowrap}
-.actbar .cb{padding-inline:15px}
+.cbs{display:flex;gap:8px}.actbar .cb{padding-inline:15px}
+@media (max-width:559px){.actbar:has(.cbs){flex-wrap:wrap;gap:7px 8px}.actbar:has(.cbs) .hint{flex:1 1 60%}.cbs{flex:1 1 auto}.cbs .cb{flex:1 1 auto}}
 .actbar.nav .btn{flex:1}
 .vd{flex:1;min-width:0;line-height:1.25}.vd b{display:block;font-size:17.5px;font-weight:700}.vd span{color:var(--muted);font-size:14.5px}.vd span b{display:inline;font-size:inherit;color:var(--text)}
 .vd.ok>b{color:var(--green)}.vd.no>b{color:var(--red)}
@@ -340,6 +345,9 @@ button.db:hover .db-n{text-decoration:underline;text-underline-offset:3px}
 
 /* ---------- bosses ---------- */
 svg.boss{display:block;width:88px;height:88px;flex:none;shape-rendering:crispEdges}svg.boss.big{width:132px;height:132px;margin-inline:auto}
+svg.boss{--b0:#ff8f5e;--b1:#5aa9ff;--b2:#2fcbb0;--b3:#a98bff;--b4:#f07ab8;--b5:#86cf5c;--c:var(--boss,#5aa9ff)}
+.b-o{fill:color-mix(in srgb,var(--c) 22%,#05070d)}.b-b{fill:var(--c)}.b-h{fill:color-mix(in srgb,var(--c) 48%,#fff)}.b-e{fill:#ffc861}
+.arena.rage svg.boss{--c:#ff5d5d}.arena.rage .b-e{fill:#fff}
 svg.boss.dead{opacity:.45;transform:rotate(180deg)}svg.boss.tame{filter:grayscale(.75);opacity:.8}
 .bosses{display:grid;grid-template-columns:repeat(auto-fill,minmax(156px,1fr));gap:10px}
 .bcard{display:grid;justify-items:center;align-content:start;gap:10px;padding:16px 12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);text-align:center}
@@ -401,7 +409,7 @@ h2+.set{display:flex;align-items:center;justify-content:space-between;gap:12px;p
 .made{padding:14px 16px;border:1px solid color-mix(in srgb,var(--green) 40%,var(--line));border-radius:12px;background:var(--panel)}.made>*+*{margin-top:10px}.made.late{border-color:color-mix(in srgb,var(--amber) 45%,var(--line))}.made .vd span{display:block;color:var(--text);font-weight:500}
 .wn{padding-top:8px;color:color-mix(in srgb,var(--text) 80%,var(--muted));font-size:15px}
 .notes>summary{color:var(--muted)}.notes p+p{margin-top:8px}
-.age b{font-size:15px}
+.rh-s.age{display:flex;align-items:center;gap:5px;min-width:0;color:var(--muted);font-size:15px;white-space:nowrap}.age .i{width:16px;height:16px}.age b{color:var(--text);font-size:15px}
 
 /* ---------- coach ---------- */
 .week{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}.week>div{display:grid;gap:6px;justify-items:center;color:var(--muted);font-size:13.5px}.week b{font-weight:500}
@@ -454,6 +462,7 @@ table.cheat,.lesson table{width:100%;border-collapse:collapse;font-size:15px;lin
 .cqs{display:grid;gap:10px}.cq{padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}.cq>*+*{margin-top:6px}.ca{color:var(--green);font-weight:600}
 
 /* ---------- home ---------- */
+.wide-only{display:none}.home2>.half+.half{margin-top:14px}
 .hero h1{font-size:30px}.hero .lead{margin-top:3px}
 .stand-t{display:flex;align-items:center;gap:18px;margin-bottom:16px}.stand-t b{font-size:18px;line-height:1.3}.stand-t .dial b{font-size:21px}.stand-t p{color:var(--muted);line-height:1.45}
 .trio{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;border:1px solid var(--line);border-radius:14px;background:var(--line);overflow:hidden}
@@ -560,6 +569,7 @@ figure{margin:0}
  .actbar{margin-inline:0;padding-inline:0;justify-content:flex-end}.actbar .hint{text-align:left}
  .focus .actbar,.focus .rh,.focus .arena,.focus .ptabs{margin-inline:calc(var(--side)*-1);padding-inline:var(--side)}.focus .rh{padding-inline:14px}
  .ready{grid-template-columns:1fr 1fr}.set{grid-template-columns:200px 1fr;align-items:center}h2+.set{grid-template-columns:none}
+ .pp-row{flex:0 1 auto}.seg{max-width:560px}.wide-only{display:block}.small-only{display:none}.home2>.half+.half{margin-top:0}.hero{display:flex;align-items:center;justify-content:space-between;gap:24px}
  .hero h1{font-size:36px}.modes{grid-template-columns:repeat(8,1fr)}
  .port{width:50px}.port svg{width:30px}}
 @media (min-width:760px) and (max-width:900px){.lvl{display:none}.tab{padding:0 9px}}
@@ -650,7 +660,7 @@ html.light .nwterm .dim{color:#8a98b4}
 <div class="top"><header id="top" class="hud"></header><nav id="tabs" class="tabs" aria-label="Sections"></nav></div>
 <div class="wrap">
   <main id="app"></main>
-  <footer class="foot">Unofficial study game for the CompTIA Network+ (N10-009) exam. All questions are original. Not affiliated with or endorsed by CompTIA. CompTIA and Network+ are trademarks of CompTIA, Inc. <span><a href="../../index.html">All exams</a> Free and open source, version 1.25.0</span></footer>
+  <footer class="foot">Unofficial study game for the CompTIA Network+ (N10-009) exam. All questions are original. Not affiliated with or endorsed by CompTIA. CompTIA and Network+ are trademarks of CompTIA, Inc. <span><a href="../../index.html">All exams</a>. Free and open source, version 1.25.0.</span></footer>
 </div>
 <div id="modal"></div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -4682,6 +4692,23 @@ udp    LISTEN  10.10.0.5:123        users:(("ntpd",pid=510))`,
 
 );
 
+/* ================= Network+: the boss of each domain and the final boss =================
+   ab = what it does from half health on: rush (25 s per question), shield (only Sure hits), regen (+1 health a turn), jam (no tools), fog (Sure or Guess only).
+   seed = which creature engine/boss.js draws. say = what it says when you miss. */
+EXAM.bosses={
+ "1":{n:"The Encapsulator",line:"It wraps every answer in seven layers and hopes you lose count.",ab:"shield",seed:"s77",
+  say:["Which layer was that again?","Headers on headers on headers.","You peeled the wrong layer.","That address isn't even in this subnet."]},
+ "2":{n:"Loop Lord",line:"It never blocks a port and it never stops forwarding.",ab:"rush",seed:"s55",
+  say:["Round and round we go.","Spanning tree can't save you now.","Wrong VLAN, technician.","Forwarding. Forever."]},
+ "3":{n:"Ghost in the Rack",line:"An undocumented change from three years ago. Nobody knows what it does.",ab:"fog",seed:"s28",
+  say:["It's not in the documentation.","Nobody logged that change.","The diagram is out of date.","Did you check the baseline?"]},
+ "4":{n:"Evil Twin",line:"Same SSID, stronger signal, worse intentions.",ab:"jam",seed:"s18",
+  say:["You joined the wrong network.","Looks just like the real one.","I'll take those credentials.","Trust me, I'm the gateway."]},
+ "5":{n:"The Intermittent",line:"Works when you watch it. Fails when you leave.",ab:"regen",seed:"s43",
+  say:["It was working a minute ago.","Did you test your theory?","Back again.","Cannot reproduce."]},
+ final:{n:"The Outage",line:"Every site is down, the phones are ringing, and it's 4:55 on a Friday.",seed:"s61",
+  say:["It's always DNS. Except today.","The ticket queue just doubled.","Management is on line one.","No rollback plan? Bold."]}};
+
 </script>
 <script>
 /* =====================================================================
@@ -5101,8 +5128,11 @@ function hud(){const L=level();put("rank",`<b>Level ${L.l}</b><span>${L.name}</s
    ===================================================================== */
 let R=null;
 const LET="ABCDEFGHIJ";
-const tagRound=()=>!!(R&&!R.nav&&!R.rapid&&S.conf!==false);
-const oneTap=()=>!!(R&&(R.rapid||S.tap1));
+/* in a domain boss fight the confidence is your weapon, so it is always asked and never one tap */
+const inFight=()=>!!(R&&R.kind==="fight");
+const tagRound=()=>!!(R&&!R.nav&&!R.rapid&&(S.conf!==false||inFight()));
+const oneTap=()=>!!(R&&(R.rapid||S.tap1&&!inFight()));
+const confSet=()=>R&&R.fight&&R.fight.rage&&R.fight.ab==="fog"?CONF.filter(([k])=>k!=="unsure"):CONF;
 const CONF=[["guess","Guess"],["unsure","Not sure"],["sure","Sure"]],CONF_N=Object.fromEntries(CONF);
 
 function launch(o,qs){
@@ -5148,7 +5178,10 @@ function drawQ(stay){const q=R.qs[R.i];
    ${q.answered?nextBar(q):answerBar(q)}`,{live:true,stay,keys:roundKeys,nav:["round"]});
 }
 const promptHtml=(q,cls)=>`<div class="prompt ${cls||""}">${q.prompt}${q.multi?` <span class="choose">Choose ${q.cs.length===2?"two":q.cs.length}.</span>`:""}</div>`;
-const exhibitHtml=q=>q.exhibit?`<div class="log exhibit"><div class="xh">Exhibit</div>${q.exhibit}</div>`:"";
+/* the longest line decides whether an exhibit can keep its columns on this screen (see .log.fit) */
+const logFit=x=>{const c=Math.max(...plain(String(x).replace(/<br\s*\/?>|<\/(?:div|tr|p)>/gi,"\n")).split("\n").map(l=>l.length));return {c,fit:c<=66}};
+const logHtml=(x,label)=>{const f=logFit(x);return `<div class="xw"><div class="log exhibit ${f.fit?"fit":""}" style="--c:${f.c}">${label?`<div class="xh">${label}</div>`:""}${x}</div></div>`};
+const exhibitHtml=q=>q.exhibit?logHtml(q.exhibit,"Exhibit"):"";
 /* an option: a button until the question is graded, then the option with its reason */
 function optHtml(q,i,fn){const o=q.opts[i],right=q.cs.includes(i),k=q.w.indexOf(o);
   if(!q.answered&&fn){const sel=q.sel.includes(i),cut=(q.strike||[]).includes(i);
@@ -5167,7 +5200,7 @@ function roundHead(q){const n=R.qs.length,long=R.endless||n>40;
 function answerBar(q){const ready=q.sel.length===q.cs.length,dis=ready?"":"disabled";
   if(oneTap()&&!q.multi)return q.tf?"":`<div class="actbar"><span class="hint">${R.rapid?"Tap an answer to lock it in":"One tap answers"}</span>${skipBtn()}</div>`;
   const hint=ready?(tagRound()?"How sure are you?":""):q.multi?`${q.sel.length} of ${q.cs.length} chosen`:"Pick an answer";
-  return `<div class="actbar"><span class="hint" id="abhint">${hint}</span>${skipBtn()}${tagRound()?CONF.map(([k,l])=>`<button class="btn ${k==="sure"?"":"ghost"} cb" id="sb_${k}" onclick="submitAns('${k}')" ${dis}>${l}</button>`).join(""):`<button class="btn cb" id="sb_go" onclick="submitAns()" ${dis}>Check</button>`}</div>`}
+  return `<div class="actbar"><span class="hint" id="abhint">${hint}</span>${skipBtn()}${tagRound()?`<span class="cbs" role="group" aria-label="How sure are you?">${confSet().map(([k,l])=>`<button class="btn ${k==="sure"?"":"ghost"} cb" id="sb_${k}" onclick="submitAns('${k}')" ${dis}>${l}</button>`).join("")}</span>`:`<button class="btn cb" id="sb_go" onclick="submitAns()" ${dis}>Check</button>`}</div>`}
 const canSkip=()=>!!(R&&!R.nav&&!R.rapid&&!R.fight&&(R.endless||R.qs.slice(R.i+1).some(x=>!x.answered)));
 const skipBtn=()=>canSkip()?`<button class="ib" onclick="skipQ()" aria-label="Skip for now" title="Skip for now">${ic("skip")}</button>`:"";
 /* after the answer */
@@ -5176,7 +5209,7 @@ function verdict(q){if(q.ok)return ["ok","Correct",[q.note||(R.rapid?`${R.points
 function nextBar(q){const [c,h,t]=verdict(q),last=!R.endless&&R.i>=R.qs.length-1,end=R.over||(R.lives!=null&&R.lives<=0);
   return `<div class="actbar"><div class="vd ${c}" role="status"><b>${h}</b><span>${t}</span></div>${R.endless&&!end?`<button class="btn ghost" onclick="endRound()">End</button>`:""}<button class="btn" id="nextbtn" onclick="nextQ()">${end?R.endLabel||"See results":last?"See results":"Next"}</button></div>`}
 function afterHtml(q){const L=EXAM.lessons[q.obj],lab=q.ok?null:labsFor(q.obj)[0];
-  return `<div id="after">${tagRound()&&q.confGraded?`<div class="cfrow"><span>How sure were you?</span>${seg("How sure were you?",CONF,q.conf,k=>`setConf('${k}')`)}</div>${confNote(q)?`<p class="cfnote" id="confnote">${confNote(q)}</p>`:""}`:""}
+  return `<div id="after">${tagRound()&&q.confGraded&&!inFight()?`<div class="cfrow"><span>How sure were you?</span>${seg("How sure were you?",CONF,q.conf,k=>`setConf('${k}')`)}</div>${confNote(q)?`<p class="cfnote" id="confnote">${confNote(q)}</p>`:""}`:""}
    <div class="qlinks">${L?`<button class="lk" onclick="lessonPeek('${q.obj}')">${ic("learn")}Notes for ${q.obj}</button>`:""}${lab?`<button class="lk" onclick="leaveFor('startLab(\\'${lab.id}\\')','Hands-on practice')">${ic("labs")}Hands-on practice: ${esc(plain(lab.title))}</button>`:""}</div></div>`}
 function lessonPeek(o){const L=EXAM.lessons[o]||{};sheet(`${o} ${esc(OBJ_T[o])}`,`<div class="lesson"><p>${L.sum||""}</p>${(L.k||[]).length?`<ul>${L.k.map(k=>`<li>${k}</li>`).join("")}</ul>`:""}${(L.tr||[]).length?`<h3>Common traps</h3><ul>${L.tr.map(k=>`<li>${k}</li>`).join("")}</ul>`:""}</div>`,`<button class="btn" onclick="closeModal()">Back to the question</button>`)}
 function roundKeys(e){if(typing(e)||!R||R.finished)return;const q=R.qs[R.i],k=e.key;
@@ -5220,7 +5253,7 @@ function tapOpt(i){if(R&&R.ruling)return toggleStrike(i);if(!canAnswer())return;
   if(oneTap())return answer(i);
   if(q.sel[0]===i)return submitAns(tagRound()?"sure":null);
   unstrike(q,i);q.sel=[i];sfx("click");drawQ(true)}
-function submitAns(conf){if(!canAnswer())return;const q=R.qs[R.i];if(q.sel.length!==q.cs.length)return;if(conf)q.conf=conf;grade(q,q.sel.slice())}
+function submitAns(conf){if(!canAnswer())return;const q=R.qs[R.i];if(q.sel.length!==q.cs.length||(conf&&!confSet().some(([k])=>k===conf)))return;if(conf)q.conf=conf;grade(q,q.sel.slice())}
 /* answer at once: one-tap modes; "Choose two" still needs submitMulti() */
 function answer(i){if(!canAnswer())return;const q=R.qs[R.i];unstrike(q,i);
   if(q.multi){const j=q.sel.indexOf(i);if(j>=0)q.sel.splice(j,1);else if(q.sel.length<q.cs.length)q.sel.push(i);return drawQ(true)}
@@ -5288,7 +5321,7 @@ function setScratchpad(v){if(!R)return;R.notes=String(v==null?"":v);if(R.kind===
 function clearScratchpad(){if(!R)return;R.notes="";const t=document.getElementById("padtxt");if(t)t.value="";if(R.kind==="mock")saveMock()}
 function roundMenu(){if(!R)return;const q=R.qs[R.i],fs=S.ui.fs||1;
   sheet("Tools",`<div class="rows">${rowBtn({icon:"note",t:R.padOpen?"Hide notes":"Notes",d:"A scratchpad for this round",go:"closeModal();toggleScratchpad()"})}${rowBtn({icon:"calc",t:"Calculator",d:EXAM.subnet?"Standard and subnetting":"Standard",go:"closeModal();openCalc()"})}${rowBtn({icon:"music",t:"Music and sound",d:MU.tr?"Now playing: "+esc(MU.tr.n):"Music is off",go:"closeModal();fxPanel()"})}</div>
-   <div class="sws">${R.nav?"":swToggle(S.conf!==false,"S.conf=S.conf===false;save();roundMenu();redrawQ()","Ask how sure I am","Guesses come back in Review")}${R.nav||R.rapid?"":swToggle(S.tap1,"S.tap1=!S.tap1;save();roundMenu();redrawQ()","Answer with one tap","Off: tap an answer, then confirm")}</div>
+   <div class="sws">${R.nav||inFight()?"":swToggle(S.conf!==false,"S.conf=S.conf===false;save();roundMenu();redrawQ()","Ask how sure I am","Guesses come back in Review")}${R.nav||R.rapid||inFight()?"":swToggle(S.tap1,"S.tap1=!S.tap1;save();roundMenu();redrawQ()","Answer with one tap","Off: tap an answer, then confirm")}</div>
    <p class="lbl2">Text size</p>${seg("Text size",[[.9,"Small"],[1,"Normal"],[1.12,"Large"],[1.25,"Largest"]],fs,f=>`S.ui.fs=${f};save();applyTheme();roundMenu()`)}`,
    `<button class="btn ghost" onclick="closeModal();askQuit()">${R.kind==="mock"?"Save and exit":"Leave this round"}</button>`)}
 /* leaving: finished answers always count */
@@ -5475,9 +5508,9 @@ KIND.tasks=()=>launch({kind:"tasks",name:"Task set",nav:true,deadline:Date.now()
 /* ---------- moving around ---------- */
 /* seconds spent on each question, for the pacing report */
 function navTick(){const q=R.qs[R.i];if(q&&R.at)q.secs=(q.secs||0)+Math.min(900,(Date.now()-R.at)/1000);R.at=Date.now()}
-const navTop=()=>{const a=R.qs.filter(qDone).length,f=R.qs.filter(q=>q.flag).length;return `Question ${R.i+1} of ${R.qs.length}, ${a} answered${f?`, ${f} flagged`:""}`};
+const navTop=()=>{const a=R.qs.filter(qDone).length,f=R.qs.filter(q=>q.flag).length;return `${a} answered${f?`, ${f} flagged`:""}`};
 function navHead(){const n=R.qs.length,a=R.qs.filter(qDone).length;return `<div class="rh"><button class="ib" onclick="askQuit()" aria-label="${R.kind==="mock"?"Save and exit":"Leave this round"}">${ic("x")}</button>
-   <div class="rh-m"><div class="rh-t"><b>${esc(R.name)}</b><span id="topinfo">${navTop()}</span></div><div class="meter thin" role="img" aria-label="${a} of ${n} answered"><i style="width:${a/n*100}%"></i></div></div>
+   <div class="rh-m"><div class="rh-t"><b>Question ${R.i+1} of ${n}</b><span id="topinfo">${navTop()}</span></div><div class="meter thin" role="img" aria-label="${a} of ${n} answered"><i style="width:${a/n*100}%"></i></div></div>
    <b class="rh-s num" id="clock"></b><button class="ib wide ${R.padOpen?"on":""}" id="padbtn" onclick="toggleScratchpad()" aria-label="Notes" title="Notes">${ic("note")}</button><button class="ib wide" onclick="openCalc()" aria-label="Calculator" title="Calculator">${ic("calc")}</button>
    <button class="ib" onclick="roundMenu()" aria-label="Tools and settings">${ic("more")}</button></div>`}
 function showNavQ(stay){if(roundClosed())return;if(!R.at)R.at=Date.now();const q=R.qs[R.i],n=R.qs.length;
@@ -9178,9 +9211,10 @@ const SPRITES=[
 function spriteCells(seed){const rnd=seeded("boss"+seed);for(let k=0;k<6;k++)rnd();const T=SPRITES[Math.floor(rnd()*SPRITES.length)],H=T.length,W=T[0].length*2,g=Array.from({length:H},()=>Array(W).fill(0));
   T.forEach((row,y)=>[...row].forEach((c,x)=>{const on=c==="#"||c==="e"||(c==="o"&&rnd()<.58);if(!on)return;const v=c==="e"?3:rnd()<.2?2:1;g[y][x]=v;g[y][W-1-x]=v}));
   return g}
-function bossSvg(seed,cls){const g=spriteCells(seed),H=g.length,W=g[0].length,at=(x,y)=>g[y]&&g[y][x]||0;let out="",body="",hi="",eye="";const r=(x,y)=>`M${x} ${y}h1v1h-1z`;
+/* k colors it: a domain number, or "final" */
+function bossSvg(seed,cls,k){const g=spriteCells(seed),H=g.length,W=g[0].length,at=(x,y)=>g[y]&&g[y][x]||0;let out="",body="",hi="",eye="";const r=(x,y)=>`M${x} ${y}h1v1h-1z`;
   for(let y=-1;y<=H;y++)for(let x=-1;x<=W;x++){const v=at(x,y);if(!v){if(at(x-1,y)||at(x+1,y)||at(x,y-1)||at(x,y+1))out+=r(x,y);continue}if(v===3)eye+=r(x,y);else if(v===2)hi+=r(x,y);else body+=r(x,y)}
-  return `<svg class="boss ${cls||""}" viewBox="-1 -1 ${W+2} ${H+2}" shape-rendering="crispEdges" aria-hidden="true"><path class="b-o" d="${out}"/><path class="b-b" d="${body}"/><path class="b-h" d="${hi}"/><path class="b-e" d="${eye}"/></svg>`}
+  return `<svg class="boss ${cls||""}" ${k?`style="--boss:var(--b${k==="final"?0:(k-1)%5+1})"`:""} viewBox="-1 -1 ${W+2} ${H+2}" shape-rendering="crispEdges" aria-hidden="true"><path class="b-o" d="${out}"/><path class="b-b" d="${body}"/><path class="b-h" d="${hi}"/><path class="b-e" d="${eye}"/></svg>`}
 
 /* ---------- the fight ---------- */
 function newFight(k,max,hearts){const B=bossOf(k);return {k,name:B.n,seed:B.seed||B.n,ab:k==="final"?"":B.ab,says:B.say||[],say:B.line||"",max,hp:max,pmax:hearts,php:hearts,tools:k==="final"?null:{cut:1,heal:1,swap:1},rage:false,dead:false,down:false,taunt:""}}
@@ -9190,7 +9224,7 @@ KIND.fight=d=>{const pool=fightQs(d),F=newFight(d,BOSS_HP,5);return launch({kind
 KIND.boss=()=>{const qs=examSet(30),need=bossTarget(30);return launch({kind:"boss",name:"Final boss",fight:newFight("final",need,30-need+1),hudHtml:fightHud,go:"startRound('boss')"},qs)};
 const TOOLS=[["cut","cut","Rule out two"],["heal","heart","Repair"],["swap","swap","New question"]];
 function fightHud(){const F=R.fight,q=R.qs[R.i],p=F.hp/F.max*100;
-  return `<div class="arena ${F.rage&&!F.dead?"rage":""} ${F.dead?"won":""}" id="arena"><div class="bspr" id="bspr">${bossSvg(F.seed,F.dead?"dead":"")}</div><div class="a-i"><div class="a-n"><b>${esc(F.name)}</b><span class="num" id="bhpt">${F.dead?"Beaten":`${F.hp} of ${F.max}`}</span></div>
+  return `<div class="arena ${F.rage&&!F.dead?"rage":""} ${F.dead?"won":""}" id="arena"><div class="bspr" id="bspr">${bossSvg(F.seed,F.dead?"dead":"",F.k)}</div><div class="a-i"><div class="a-n"><b>${esc(F.name)}</b><span class="num" id="bhpt">${F.dead?"Beaten":`${F.hp} of ${F.max}`}</span></div>
     <div class="hp" role="img" aria-label="Boss health ${F.hp} of ${F.max}" style="--n:${F.max}"><i id="bhp" style="width:${p}%"></i></div><p class="say" id="bsay">${F.rage&&F.ab&&!F.dead?`<b>${BOSS_AB[F.ab][0]}.</b> ${BOSS_AB[F.ab][1].replace("From half health on, ","").replace(/^./,c=>c.toUpperCase())}`:esc(F.say)}</p></div>
    <div class="a-y"><span class="lives" role="img" aria-label="${F.php} of ${F.pmax} hearts left">${Array.from({length:F.pmax},(_,i)=>`<i class="${i<F.php?"on":""}">${ic("heart")}</i>`).join("")}</span>
     ${F.tools?`<span class="tls">${TOOLS.map(([k,i,l])=>`<button class="ib" onclick="useTool('${k}')" ${!F.tools[k]||q.answered||(F.rage&&F.ab==="jam")||(k==="heal"&&F.php>=F.pmax)?"disabled":""} aria-label="${l}" title="${l}">${ic(i)}</button>`).join("")}</span>`:""}</div></div>`}
@@ -9219,18 +9253,18 @@ on("round:end",({r})=>{const F=r.fight;if(!F)return;const won=F.dead;
   if(won&&F.php===F.pmax)award("untouched")});
 const fightTip=r=>{const Q=r.qs.filter(q=>q.answered),sw=Q.filter(q=>q.conf==="sure"&&!q.ok).length,gr=Q.filter(q=>q.conf!=="sure"&&q.ok).length;
   return sw>=2?`${plural(sw,"answer")} you were sure of ${sw===1?"was":"were"} wrong, and ${sw===1?"it":"they"} cost you the most. Those are the ones to look at.`:gr>=4?`You were right ${gr} times without being sure. You know more than you think: say Sure more often.`:""};
-LAST.fight=r=>{const F=r.fight,{n}=r.res;return `<div class="fightres">${bossSvg(F.seed,F.dead?"dead big":"big")}<div><b class="ttl">${F.dead?`You beat ${esc(F.name)}`:F.down?`${esc(F.name)} wins this one`:`${esc(F.name)} got away`}</b><p>${F.dead?`${plural(F.php,"heart")} left${r.first?", and +50 XP for the first win":", +15 XP"}.`:`It had ${F.hp} of ${F.max} health left.`} ${r.score} of ${n} right.</p>${fightTip(r)?`<p>${fightTip(r)}</p>`:""}</div></div>`};
-LAST.boss=r=>{const F=r.fight,{n,pct,full}=r.res,k=rankOf(pct);return `<div class="fightres">${bossSvg(F.seed,F.dead?"dead big":"big")}<div><b class="ttl">${F.dead?`You beat ${esc(F.name)}`:`${esc(F.name)} still stands`}</b><p>${r.score} of ${n} right, ${pct}%. ${full?F.dead?"That's above the 80% you want before the real exam.":`You need ${bossTarget(n)}.`:"You left early, so this doesn't count as an attempt."}</p></div>${rankHtml(k)}</div>`};
+LAST.fight=r=>{const F=r.fight,{n}=r.res;return `<div class="fightres">${bossSvg(F.seed,F.dead?"dead big":"big",F.k)}<div><b class="ttl">${F.dead?`You beat ${esc(F.name)}`:F.down?`${esc(F.name)} wins this one`:`${esc(F.name)} got away`}</b><p>${F.dead?`${plural(F.php,"heart")} left${r.first?", and +50 XP for the first win":", +15 XP"}.`:`It had ${F.hp} of ${F.max} health left.`} ${r.score} of ${n} right.</p>${fightTip(r)?`<p>${fightTip(r)}</p>`:""}</div></div>`};
+LAST.boss=r=>{const F=r.fight,{n,pct,full}=r.res,k=rankOf(pct);return `<div class="fightres">${bossSvg(F.seed,F.dead?"dead big":"big",F.k)}<div><b class="ttl">${F.dead?`You beat ${esc(F.name)}`:`${esc(F.name)} still stands`}</b><p>${r.score} of ${n} right, ${pct}%. ${full?F.dead?"That's above the 80% you want before the real exam.":`You need ${bossTarget(n)}.`:"You left early, so this doesn't count as an attempt."}</p></div>${rankHtml(k)}</div>`};
 
 /* ---------- the gauntlet page ---------- */
 function bossHub(){const D=Object.entries(DOMS),won=D.filter(([d])=>S.bosses[d]).length,bb=bestExam("boss"),fin=bossOf("final");
   view(`${pageHead("Boss Gauntlet",`Beat the boss of each domain, then the final boss. ${won?`${won} of ${D.length} beaten.`:""}`,{back:["Practice","playHub()"]})}
-   <div class="bosses">${D.map(([d,v])=>{const B=bossOf(d),w=S.bosses[d],s=S.dom[d];return `<button class="bcard ${w?"won":""}" onclick="bossIntro('${d}')">${bossSvg(B.seed,w?"tame":"")}<span class="bc-t"><b>${esc(B.n)}</b><small>${esc(v[0])}</small><small class="bc-s">${w?`Beaten ${w.w===1?"once":w.w+" times"}, best with ${plural(w.h,"heart")} left`:s&&s.a>=10?`You're at ${Math.round(s.c/s.a*100)}% here`:"Not fought yet"}</small></span></button>`}).join("")}</div>
-   <button class="bcard final ${bb!=null&&bb>=80?"won":""}" onclick="bossIntro('final')">${bossSvg(fin.seed)}<span class="bc-t"><b>${esc(fin.n)}</b><small>Final boss: 30 questions from the whole exam, 24 right to win</small><small class="bc-s">${bb!=null?`Best so far ${bb}%`:won<D.length?"Best after the others":"You're ready for this one"}</small></span></button>
+   <div class="bosses">${D.map(([d,v])=>{const B=bossOf(d),w=S.bosses[d],s=S.dom[d];return `<button class="bcard ${w?"won":""}" onclick="bossIntro('${d}')">${bossSvg(B.seed,w?"tame":"",d)}<span class="bc-t"><b>${esc(B.n)}</b><small>${esc(v[0])}</small><small class="bc-s">${w?`Beaten ${w.w===1?"once":w.w+" times"}, best with ${plural(w.h,"heart")} left`:s&&s.a>=10?`You're at ${Math.round(s.c/s.a*100)}% here`:"Not fought yet"}</small></span></button>`}).join("")}</div>
+   <button class="bcard final ${bb!=null&&bb>=80?"won":""}" onclick="bossIntro('final')">${bossSvg(fin.seed,"","final")}<span class="bc-t"><b>${esc(fin.n)}</b><small>Final boss: 30 questions from the whole exam, 24 right to win</small><small class="bc-s">${bb!=null?`Best so far ${bb}%`:won<D.length?"Best after the others":"You're ready for this one"}</small></span></button>
    <h2>How a fight works</h2><table class="ftab"><tr><th></th><th>Right</th><th>Wrong</th></tr><tr><td>Sure</td><td>3 damage</td><td>2 hearts</td></tr><tr><td>Not sure</td><td>2 damage</td><td>1 heart</td></tr><tr><td>Guess</td><td>1 damage</td><td>boss heals 1</td></tr></table>
    <p class="note">A sure answer to an exhibit or a "choose two" does 1 extra. You have ${BOSS_MAX_Q} questions and three tools: rule out two answers, repair a heart, swap the question. The final boss plays it straight: one hit per right answer.</p>`,{tab:"practice",nav:["bossHub"]})}
 function bossIntro(k){const B=bossOf(k),final=k==="final",ab=BOSS_AB[B.ab];
-  sheet(esc(B.n),`<div class="bintro">${bossSvg(B.seed,"big")}<p class="say">${esc(B.line)}</p></div><dl class="facts"><div><dt>Questions</dt><dd>${final?"30, weighted like the exam":`up to ${BOSS_MAX_Q} from ${esc(domName(k))}`}</dd></div><div><dt>To win</dt><dd>${final?"24 right answers":`${BOSS_HP} damage before you run out of hearts`}</dd></div>${!final&&ab?`<div><dt>${ab[0]}</dt><dd>${ab[1]}</dd></div>`:""}</dl>`,`<button class="btn ghost" onclick="closeModal()">Not now</button><button class="btn" onclick="closeModal();startRound(${final?"'boss'":`'fight','${k}'`})">Fight</button>`)}
+  sheet(esc(B.n),`<div class="bintro">${bossSvg(B.seed,"big",k)}<p class="say">${esc(B.line)}</p></div><dl class="facts"><div><dt>Questions</dt><dd>${final?"30, weighted like the exam":`up to ${BOSS_MAX_Q} from ${esc(domName(k))}`}</dd></div><div><dt>To win</dt><dd>${final?"24 right answers":`${BOSS_HP} damage before you run out of hearts`}</dd></div>${!final&&ab?`<div><dt>${ab[0]}</dt><dd>${ab[1]}</dd></div>`:""}</dl>`,`<button class="btn ghost" onclick="closeModal()">Not now</button><button class="btn" onclick="closeModal();startRound(${final?"'boss'":`'fight','${k}'`})">Fight</button>`)}
 
 /* =====================================================================
    PRACTICE — the Practice tab, question practice by topic, saved questions,
@@ -9380,22 +9414,22 @@ function caseList(stay){const done=CASES.filter(c=>S.cases[c.id]).length,F=CASE_
    ${A.length?`<h2>On Call</h2><p class="note">You get the evidence at each step, and a follow-up question when the ticket is closed.</p><div class="rows two">${A.map(caseRow).join("")}</div>`:""}
    ${B.length?`<h2>${A.length?"More cases":"Cases"}</h2><div class="rows two">${B.map(caseRow).join("")}</div>`:""}
    ${A.length+B.length?"":`<div class="empty">${ic("check")}<p>${F.s==="open"?"Every case here is closed.":"No cases match."}</p></div>`}
-   ${nx?`<div class="actbar"><span class="hint">Next open ticket</span><button class="btn" onclick="startCase('${nx.id}')">${esc(nx.title)}</button></div>`:""}`,{tab:"practice",nav:["caseList"],stay})}
+   ${nx?`<div class="actbar"><span class="hint">Next: <b>${esc(nx.title)}</b></span><button class="btn" onclick="startCase('${nx.id}')">Open ticket</button></div>`:""}`,{tab:"practice",nav:["caseList"],stay})}
 
 /* ---------- a case ---------- */
 function startCase(id){const c=CASES.find(x=>x.id===id);if(!c)return caseList();CS={c,i:0,miss:0,tried:[],order:c.steps.map(s=>shuffle(s.o.map((_,k)=>k))),log:[],bad:null,done:false,stepMiss:false};caseScreen()}
 /* the seven steps of the method, with the one this decision belongs to */
 const methBar=(m,past)=>`<ol class="meth" aria-label="Troubleshooting steps">${METH_STEPS.slice(1).map((t,k)=>`<li class="${k+1===m?"now":past.includes(k+1)?"on":""}" ${k+1===m?'aria-current="step"':""} title="${METH_FULL[k+1]}"><i>${k+1}</i><span>${t}</span></li>`).join("")}</ol>`;
 /* a decision that has been made: what you did, why it was right, what you saw, and why the others weren't */
-const caseMade=(e,open)=>`<div class="made ${e.miss?"late":""}"><div class="vd ok" role="status"><b>${e.miss?"Got there":"Good call"}</b><span>${e.t}</span></div><p>${e.f}</p>${e.r?`<div class="log">${e.r}</div>`:""}<details class="fold" ${open?"open":""}><summary>Why not the others</summary>${e.no.map(([t,f])=>`<p class="wn"><b>${t}</b> ${f}</p>`).join("")}</details></div>`;
-const caseNotes=L=>L.length?`<details class="fold notes"><summary>Ticket notes (${L.length})</summary><ol>${L.map(e=>`<li><small>${e.q}</small><b>${e.t}</b>${e.r?`<div class="log">${e.r}</div>`:""}</li>`).join("")}</ol></details>`:"";
+const caseMade=(e,open)=>`<div class="made ${e.miss?"late":""}"><div class="vd ok" role="status"><b>${e.miss?"Got there":"Good call"}</b><span>${e.t}</span></div><p>${e.f}</p>${e.r?logHtml(e.r):""}<details class="fold" ${open?"open":""}><summary>Why not the others</summary>${e.no.map(([t,f])=>`<p class="wn"><b>${t}</b> ${f}</p>`).join("")}</details></div>`;
+const caseNotes=L=>L.length?`<details class="fold notes"><summary>Ticket notes (${L.length})</summary><ol>${L.map(e=>`<li><small>${e.q}</small><b>${e.t}</b>${e.r?logHtml(e.r):""}</li>`).join("")}</ol></details>`:"";
 function caseScreen(){const {c,i,done}=CS,st=c.steps[i],n=c.steps.length,last=CS.log[CS.log.length-1],past=c.steps.slice(0,i).map(s=>s.m);
-  const head=`<div class="rh"><button class="ib" onclick="caseLeave()" aria-label="Back to the cases">${ic("x")}</button><div class="rh-m"><div class="rh-t"><b>${esc(c.title)}</b><span>${done?"Closed":`Decision ${i+1} of ${n}`}</span></div>${leds(c.steps.map((_,k)=>CS.log[k]?(CS.log[k].miss?"a":"g"):k===i?" now":""),"Decisions")}</div><span class="rh-s age" title="How long the user has been waiting">${ic("clock")}<b class="num">${caseAge()} min</b></span></div>`;
+  const head=`<div class="rh"><button class="ib" onclick="caseLeave()" aria-label="Back to the cases">${ic("x")}</button><div class="rh-m"><div class="rh-t"><b>${esc(c.title)}</b><span>${done?"Closed":`${i+1} of ${n}`}</span></div>${leds(c.steps.map((_,k)=>CS.log[k]?(CS.log[k].miss?"a":"g"):k===i?" now":""),"Decisions")}</div><span class="rh-s age" title="How long the user has been waiting">${ic("clock")}<b class="num">${caseAge()} min</b></span></div>`;
   if(done)return caseClosed(head);
   focusView(`${head}${st.m?methBar(st.m,past):""}
    ${last&&!CS.bad&&!CS.tried.length?caseMade(last,true):""}
    ${i?`<details class="fold"><summary>The ticket</summary><p>${c.story}</p></details>${caseNotes(CS.log.slice(0,last&&!CS.bad&&!CS.tried.length?-1:undefined))}`:`<div class="qmeta"><span class="qobj">${c.obj} ${esc(OBJ_T[c.obj])}</span></div><div class="story"><span class="emo">${c.icon||""}</span><p>${c.story}</p></div>`}
-   <div class="prompt">${st.q}</div>${st.evidence?`<div class="log exhibit"><div class="xh">Evidence</div>${esc(st.evidence)}</div>`:""}
+   <div class="prompt">${st.q}</div>${st.evidence?logHtml(esc(st.evidence),"Evidence"):""}
    <div class="opts">${CS.order[i].map((k,x)=>{const [t,,f]=st.o[k],bad=CS.tried.includes(k);return bad?`<div class="opt done bad" id="co${k}"><span class="k">${ic("x")}</span><span class="ot"><span class="oa">${t}</span><span class="wt">${f}</span></span></div>`:`<button class="opt" id="co${k}" onclick="casePick(${k})"><span class="k">${LET[x]}</span><span class="ot">${t}</span></button>`}).join("")}</div>
    ${CS.bad!=null?`<div class="actbar"><div class="vd no" role="status"><b>Not the best next step</b><span>10 minutes lost. Try another one.</span></div></div>`:""}`,{keys:caseKeys,nav:["caseList"],scene:"study",stay:CS.bad!=null})}
 function caseKeys(e){if(typing(e)||!CS)return;if(CS.done){if(e.key==="Enter"){if(Number.isInteger(CS.c.followUp))caseFollowUp();else caseNext()}return}
@@ -9796,15 +9830,15 @@ const MODES=()=>[["learn","Study Guide","studyHome()"],["tutor","Tutor","tutorHo
 function questsHtml(){const Q=questsToday(),done=Q.list.every(q=>q.n>=q.g);
   return `<div class="h2r"><h2>Today's quests</h2><span class="num">${Q.list.filter(q=>q.n>=q.g).length} of 3</span></div><div class="quests">${Q.list.map(q=>{const ok=q.n>=q.g,g=QGO[q.id];return `<button class="qst ${ok?"on":""}" onclick="${g?g[1]:"home()"}"><span class="tick ${ok?"on":""}">${ok?ic("check"):""}</span><span class="qst-t"><b>${esc(q.t)}</b>${meter(q.n/q.g*100,"thin")}</span><span class="num">${ok?"done":q.g>1?`${Math.min(q.n,q.g).toLocaleString()}/${q.g.toLocaleString()}`:""}<small>+${QXP[q.id]||50} XP</small></span></button>`}).join("")}
    ${done&&!Q.claimed?`<button class="btn chestb" onclick="openChest()">${ic("gift")}Open your chest</button>`:`<p class="note">${Q.claimed?"Chest opened. New quests tomorrow.":"Finish all three to open a chest with XP, streak freezes or a rare theme."}</p>`}</div>`}
-function home(){if(typeof R!=="undefined"&&R&&R.kind==="mock"&&!R.finished)saveMock();R=null;const P=dayPlan(),dn=P.filter(planDone).length,nx=P.find(p=>!planDone(p)),dl=daysLeft(),r=readiness(),st=streakNow(),p=savedMockSummary(),on7=S.daily.last===dayKey(),dd=S.dchal.last===dayKey(),wx=weekXp(),day=today();
-  view(`<section class="hero"><h1>${greet()}</h1><p class="lead">${EXAM.title} <span class="mono">${EXAM.code}</span>${dl==null?`. <button class="lk" onclick="setExamAsk()">Set your exam date</button>`:dl>=0?`. <button class="lk" onclick="setExamAsk()"><b class="num">${dl}<span> day${dl===1?"":"s"} left</span></b></button>`:`. <button class="lk" onclick="setExamAsk()">Exam date passed, set the next one</button>`}</p></section>
+function home(){if(typeof R!=="undefined"&&R&&R.kind==="mock"&&!R.finished)saveMock();R=null;const P=dayPlan(),dn=P.filter(planDone).length,nx=P.find(p=>!planDone(p)),dl=daysLeft(),r=readiness(),st=streakNow(),p=savedMockSummary(),on7=S.daily.last===dayKey(),dd=S.dchal.last===dayKey(),wx=weekXp(),day=today(),goBtn=nx?`<button class="btn" onclick="${nx.go}">${nx.id==="ses"?"Start today's session":esc(nx.t.length>30?nx.t.slice(0,28)+"…":nx.t)}</button>`:"";
+  view(`<section class="hero"><div><h1>${greet()}</h1><p class="lead">${EXAM.title} <span class="mono">${EXAM.code}</span>${dl==null?`. <button class="lk" onclick="setExamAsk()">Set your exam date</button>`:dl>=0?`. <button class="lk" onclick="setExamAsk()"><b class="num">${dl}<span> day${dl===1?"":"s"} left</span></b></button>`:`. <button class="lk" onclick="setExamAsk()">Exam date passed, set the next one</button>`}</p></div><div class="wide-only">${goBtn}</div></section>
    ${p?`<section class="res paused"><div class="h2r"><h2>Mock exam paused</h2><span class="num">${p.rem!=null?mmss(p.rem/1000)+" left":""}</span></div><p>${p.answered} of ${p.total} answered.</p><div class="row"><button class="btn" onclick="resumeMock()">Resume exam</button><button class="btn ghost" onclick="mockHub()">Details</button></div></section>`:""}
    <div class="home2"><div class="half"><section class="stand"><div class="stand-t">${dial(r.pct,"ready")}<div><b>${r.pct==null?"Your panel is dark":r.pct>=80?"Ready for the exam":r.pct>=65?"Getting close":"Building up"}</b><p>${r.pct==null?"Each port is one exam objective. Answer questions to light them up.":`${OBJS.filter(([o])=>ledOf(objStat(o).p)==="g").length} of ${OBJS.length} objectives at 80% or better.`}</p><button class="lk" onclick="progressScreen()">See all progress</button></div></div>${patchPanel()}${panelKey()}</section>
    <div class="h2r"><h2>Today's plan</h2><button class="lk" onclick="coachHome()">${dn} of ${P.length} done</button></div><div class="rows">${P.slice().sort((a,b)=>planDone(a)-planDone(b)).slice(0,4).map(planRow).join("")}</div></div>
    <div class="half"><div class="trio"><button onclick="coachHome()"><span>${ic("flame")}<b class="num">${st}</b></span><small>day streak${S.freezes?`, ${plural(S.freezes,"freeze")}`:""}${st&&!on7?". Study today to keep it":""}</small></button><button onclick="settingsScreen()"><span>${ic("trophy")}<b class="num">${wx.toLocaleString()}</b></span>${meter(wx/S.wgoal*100,"thin")}<small>of ${S.wgoal.toLocaleString()} XP this week</small></button><button onclick="${dd?"dailyHub()":"startRound('daily')"}"><span>${ic("cal")}<b>${dd?`${dlogScore(S.dlog[dayKey()]||"")||"Done"}${S.dlog[dayKey()]?"/10":""}`:"Daily"}</b></span><small>${dd?`${plural(dailyStreak(),"day")} in a row`:"10 questions, +50 XP"}</small></button></div>
    ${questsHtml()}</div></div>
    <h2>All modes</h2><div class="modes">${MODES().map(([i,t,go])=>{const n=i==="review"?missDueN():i==="cards"?fcDueAll():0;return `<button class="md" onclick="${go}">${ic(i)}<span>${t}</span>${n?`<i class="bdg num">${n>99?"99+":n}</i>`:""}</button>`}).join("")}</div>
-   ${nx?`<div class="actbar"><span class="hint">${dn||day.a?"Next up":`About ${nx.min} minutes`}</span><button class="btn" onclick="${nx.go}">${nx.id==="ses"?"Start today's session":esc(nx.t.length>30?nx.t.slice(0,28)+"…":nx.t)}</button></div>`:""}`,{tab:"home",nav:["home"],scene:"home"})}
+   ${nx?`<div class="actbar small-only"><span class="hint">${dn||day.a?"Next up":`About ${nx.min} minutes`}</span>${goBtn}</div>`:""}`,{tab:"home",nav:["home"],scene:"home"})}
 
 /* =====================================================================
    PROGRESS — saving and backups, the progress page, trophies and settings.

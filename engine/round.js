@@ -17,8 +17,11 @@
    ===================================================================== */
 let R=null;
 const LET="ABCDEFGHIJ";
-const tagRound=()=>!!(R&&!R.nav&&!R.rapid&&S.conf!==false);
-const oneTap=()=>!!(R&&(R.rapid||S.tap1));
+/* in a domain boss fight the confidence is your weapon, so it is always asked and never one tap */
+const inFight=()=>!!(R&&R.kind==="fight");
+const tagRound=()=>!!(R&&!R.nav&&!R.rapid&&(S.conf!==false||inFight()));
+const oneTap=()=>!!(R&&(R.rapid||S.tap1&&!inFight()));
+const confSet=()=>R&&R.fight&&R.fight.rage&&R.fight.ab==="fog"?CONF.filter(([k])=>k!=="unsure"):CONF;
 const CONF=[["guess","Guess"],["unsure","Not sure"],["sure","Sure"]],CONF_N=Object.fromEntries(CONF);
 
 function launch(o,qs){
@@ -64,7 +67,10 @@ function drawQ(stay){const q=R.qs[R.i];
    ${q.answered?nextBar(q):answerBar(q)}`,{live:true,stay,keys:roundKeys,nav:["round"]});
 }
 const promptHtml=(q,cls)=>`<div class="prompt ${cls||""}">${q.prompt}${q.multi?` <span class="choose">Choose ${q.cs.length===2?"two":q.cs.length}.</span>`:""}</div>`;
-const exhibitHtml=q=>q.exhibit?`<div class="log exhibit"><div class="xh">Exhibit</div>${q.exhibit}</div>`:"";
+/* the longest line decides whether an exhibit can keep its columns on this screen (see .log.fit) */
+const logFit=x=>{const c=Math.max(...plain(String(x).replace(/<br\s*\/?>|<\/(?:div|tr|p)>/gi,"\n")).split("\n").map(l=>l.length));return {c,fit:c<=66}};
+const logHtml=(x,label)=>{const f=logFit(x);return `<div class="xw"><div class="log exhibit ${f.fit?"fit":""}" style="--c:${f.c}">${label?`<div class="xh">${label}</div>`:""}${x}</div></div>`};
+const exhibitHtml=q=>q.exhibit?logHtml(q.exhibit,"Exhibit"):"";
 /* an option: a button until the question is graded, then the option with its reason */
 function optHtml(q,i,fn){const o=q.opts[i],right=q.cs.includes(i),k=q.w.indexOf(o);
   if(!q.answered&&fn){const sel=q.sel.includes(i),cut=(q.strike||[]).includes(i);
@@ -83,7 +89,7 @@ function roundHead(q){const n=R.qs.length,long=R.endless||n>40;
 function answerBar(q){const ready=q.sel.length===q.cs.length,dis=ready?"":"disabled";
   if(oneTap()&&!q.multi)return q.tf?"":`<div class="actbar"><span class="hint">${R.rapid?"Tap an answer to lock it in":"One tap answers"}</span>${skipBtn()}</div>`;
   const hint=ready?(tagRound()?"How sure are you?":""):q.multi?`${q.sel.length} of ${q.cs.length} chosen`:"Pick an answer";
-  return `<div class="actbar"><span class="hint" id="abhint">${hint}</span>${skipBtn()}${tagRound()?CONF.map(([k,l])=>`<button class="btn ${k==="sure"?"":"ghost"} cb" id="sb_${k}" onclick="submitAns('${k}')" ${dis}>${l}</button>`).join(""):`<button class="btn cb" id="sb_go" onclick="submitAns()" ${dis}>Check</button>`}</div>`}
+  return `<div class="actbar"><span class="hint" id="abhint">${hint}</span>${skipBtn()}${tagRound()?`<span class="cbs" role="group" aria-label="How sure are you?">${confSet().map(([k,l])=>`<button class="btn ${k==="sure"?"":"ghost"} cb" id="sb_${k}" onclick="submitAns('${k}')" ${dis}>${l}</button>`).join("")}</span>`:`<button class="btn cb" id="sb_go" onclick="submitAns()" ${dis}>Check</button>`}</div>`}
 const canSkip=()=>!!(R&&!R.nav&&!R.rapid&&!R.fight&&(R.endless||R.qs.slice(R.i+1).some(x=>!x.answered)));
 const skipBtn=()=>canSkip()?`<button class="ib" onclick="skipQ()" aria-label="Skip for now" title="Skip for now">${ic("skip")}</button>`:"";
 /* after the answer */
@@ -92,7 +98,7 @@ function verdict(q){if(q.ok)return ["ok","Correct",[q.note||(R.rapid?`${R.points
 function nextBar(q){const [c,h,t]=verdict(q),last=!R.endless&&R.i>=R.qs.length-1,end=R.over||(R.lives!=null&&R.lives<=0);
   return `<div class="actbar"><div class="vd ${c}" role="status"><b>${h}</b><span>${t}</span></div>${R.endless&&!end?`<button class="btn ghost" onclick="endRound()">End</button>`:""}<button class="btn" id="nextbtn" onclick="nextQ()">${end?R.endLabel||"See results":last?"See results":"Next"}</button></div>`}
 function afterHtml(q){const L=EXAM.lessons[q.obj],lab=q.ok?null:labsFor(q.obj)[0];
-  return `<div id="after">${tagRound()&&q.confGraded?`<div class="cfrow"><span>How sure were you?</span>${seg("How sure were you?",CONF,q.conf,k=>`setConf('${k}')`)}</div>${confNote(q)?`<p class="cfnote" id="confnote">${confNote(q)}</p>`:""}`:""}
+  return `<div id="after">${tagRound()&&q.confGraded&&!inFight()?`<div class="cfrow"><span>How sure were you?</span>${seg("How sure were you?",CONF,q.conf,k=>`setConf('${k}')`)}</div>${confNote(q)?`<p class="cfnote" id="confnote">${confNote(q)}</p>`:""}`:""}
    <div class="qlinks">${L?`<button class="lk" onclick="lessonPeek('${q.obj}')">${ic("learn")}Notes for ${q.obj}</button>`:""}${lab?`<button class="lk" onclick="leaveFor('startLab(\\'${lab.id}\\')','Hands-on practice')">${ic("labs")}Hands-on practice: ${esc(plain(lab.title))}</button>`:""}</div></div>`}
 function lessonPeek(o){const L=EXAM.lessons[o]||{};sheet(`${o} ${esc(OBJ_T[o])}`,`<div class="lesson"><p>${L.sum||""}</p>${(L.k||[]).length?`<ul>${L.k.map(k=>`<li>${k}</li>`).join("")}</ul>`:""}${(L.tr||[]).length?`<h3>Common traps</h3><ul>${L.tr.map(k=>`<li>${k}</li>`).join("")}</ul>`:""}</div>`,`<button class="btn" onclick="closeModal()">Back to the question</button>`)}
 function roundKeys(e){if(typing(e)||!R||R.finished)return;const q=R.qs[R.i],k=e.key;
@@ -136,7 +142,7 @@ function tapOpt(i){if(R&&R.ruling)return toggleStrike(i);if(!canAnswer())return;
   if(oneTap())return answer(i);
   if(q.sel[0]===i)return submitAns(tagRound()?"sure":null);
   unstrike(q,i);q.sel=[i];sfx("click");drawQ(true)}
-function submitAns(conf){if(!canAnswer())return;const q=R.qs[R.i];if(q.sel.length!==q.cs.length)return;if(conf)q.conf=conf;grade(q,q.sel.slice())}
+function submitAns(conf){if(!canAnswer())return;const q=R.qs[R.i];if(q.sel.length!==q.cs.length||(conf&&!confSet().some(([k])=>k===conf)))return;if(conf)q.conf=conf;grade(q,q.sel.slice())}
 /* answer at once: one-tap modes; "Choose two" still needs submitMulti() */
 function answer(i){if(!canAnswer())return;const q=R.qs[R.i];unstrike(q,i);
   if(q.multi){const j=q.sel.indexOf(i);if(j>=0)q.sel.splice(j,1);else if(q.sel.length<q.cs.length)q.sel.push(i);return drawQ(true)}
@@ -204,7 +210,7 @@ function setScratchpad(v){if(!R)return;R.notes=String(v==null?"":v);if(R.kind===
 function clearScratchpad(){if(!R)return;R.notes="";const t=document.getElementById("padtxt");if(t)t.value="";if(R.kind==="mock")saveMock()}
 function roundMenu(){if(!R)return;const q=R.qs[R.i],fs=S.ui.fs||1;
   sheet("Tools",`<div class="rows">${rowBtn({icon:"note",t:R.padOpen?"Hide notes":"Notes",d:"A scratchpad for this round",go:"closeModal();toggleScratchpad()"})}${rowBtn({icon:"calc",t:"Calculator",d:EXAM.subnet?"Standard and subnetting":"Standard",go:"closeModal();openCalc()"})}${rowBtn({icon:"music",t:"Music and sound",d:MU.tr?"Now playing: "+esc(MU.tr.n):"Music is off",go:"closeModal();fxPanel()"})}</div>
-   <div class="sws">${R.nav?"":swToggle(S.conf!==false,"S.conf=S.conf===false;save();roundMenu();redrawQ()","Ask how sure I am","Guesses come back in Review")}${R.nav||R.rapid?"":swToggle(S.tap1,"S.tap1=!S.tap1;save();roundMenu();redrawQ()","Answer with one tap","Off: tap an answer, then confirm")}</div>
+   <div class="sws">${R.nav||inFight()?"":swToggle(S.conf!==false,"S.conf=S.conf===false;save();roundMenu();redrawQ()","Ask how sure I am","Guesses come back in Review")}${R.nav||R.rapid||inFight()?"":swToggle(S.tap1,"S.tap1=!S.tap1;save();roundMenu();redrawQ()","Answer with one tap","Off: tap an answer, then confirm")}</div>
    <p class="lbl2">Text size</p>${seg("Text size",[[.9,"Small"],[1,"Normal"],[1.12,"Large"],[1.25,"Largest"]],fs,f=>`S.ui.fs=${f};save();applyTheme();roundMenu()`)}`,
    `<button class="btn ghost" onclick="closeModal();askQuit()">${R.kind==="mock"?"Save and exit":"Leave this round"}</button>`)}
 /* leaving: finished answers always count */

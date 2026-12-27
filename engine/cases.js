@@ -27,22 +27,22 @@ function caseList(stay){const done=CASES.filter(c=>S.cases[c.id]).length,F=CASE_
    ${A.length?`<h2>On Call</h2><p class="note">You get the evidence at each step, and a follow-up question when the ticket is closed.</p><div class="rows two">${A.map(caseRow).join("")}</div>`:""}
    ${B.length?`<h2>${A.length?"More cases":"Cases"}</h2><div class="rows two">${B.map(caseRow).join("")}</div>`:""}
    ${A.length+B.length?"":`<div class="empty">${ic("check")}<p>${F.s==="open"?"Every case here is closed.":"No cases match."}</p></div>`}
-   ${nx?`<div class="actbar"><span class="hint">Next open ticket</span><button class="btn" onclick="startCase('${nx.id}')">${esc(nx.title)}</button></div>`:""}`,{tab:"practice",nav:["caseList"],stay})}
+   ${nx?`<div class="actbar"><span class="hint">Next: <b>${esc(nx.title)}</b></span><button class="btn" onclick="startCase('${nx.id}')">Open ticket</button></div>`:""}`,{tab:"practice",nav:["caseList"],stay})}
 
 /* ---------- a case ---------- */
 function startCase(id){const c=CASES.find(x=>x.id===id);if(!c)return caseList();CS={c,i:0,miss:0,tried:[],order:c.steps.map(s=>shuffle(s.o.map((_,k)=>k))),log:[],bad:null,done:false,stepMiss:false};caseScreen()}
 /* the seven steps of the method, with the one this decision belongs to */
 const methBar=(m,past)=>`<ol class="meth" aria-label="Troubleshooting steps">${METH_STEPS.slice(1).map((t,k)=>`<li class="${k+1===m?"now":past.includes(k+1)?"on":""}" ${k+1===m?'aria-current="step"':""} title="${METH_FULL[k+1]}"><i>${k+1}</i><span>${t}</span></li>`).join("")}</ol>`;
 /* a decision that has been made: what you did, why it was right, what you saw, and why the others weren't */
-const caseMade=(e,open)=>`<div class="made ${e.miss?"late":""}"><div class="vd ok" role="status"><b>${e.miss?"Got there":"Good call"}</b><span>${e.t}</span></div><p>${e.f}</p>${e.r?`<div class="log">${e.r}</div>`:""}<details class="fold" ${open?"open":""}><summary>Why not the others</summary>${e.no.map(([t,f])=>`<p class="wn"><b>${t}</b> ${f}</p>`).join("")}</details></div>`;
-const caseNotes=L=>L.length?`<details class="fold notes"><summary>Ticket notes (${L.length})</summary><ol>${L.map(e=>`<li><small>${e.q}</small><b>${e.t}</b>${e.r?`<div class="log">${e.r}</div>`:""}</li>`).join("")}</ol></details>`:"";
+const caseMade=(e,open)=>`<div class="made ${e.miss?"late":""}"><div class="vd ok" role="status"><b>${e.miss?"Got there":"Good call"}</b><span>${e.t}</span></div><p>${e.f}</p>${e.r?logHtml(e.r):""}<details class="fold" ${open?"open":""}><summary>Why not the others</summary>${e.no.map(([t,f])=>`<p class="wn"><b>${t}</b> ${f}</p>`).join("")}</details></div>`;
+const caseNotes=L=>L.length?`<details class="fold notes"><summary>Ticket notes (${L.length})</summary><ol>${L.map(e=>`<li><small>${e.q}</small><b>${e.t}</b>${e.r?logHtml(e.r):""}</li>`).join("")}</ol></details>`:"";
 function caseScreen(){const {c,i,done}=CS,st=c.steps[i],n=c.steps.length,last=CS.log[CS.log.length-1],past=c.steps.slice(0,i).map(s=>s.m);
-  const head=`<div class="rh"><button class="ib" onclick="caseLeave()" aria-label="Back to the cases">${ic("x")}</button><div class="rh-m"><div class="rh-t"><b>${esc(c.title)}</b><span>${done?"Closed":`Decision ${i+1} of ${n}`}</span></div>${leds(c.steps.map((_,k)=>CS.log[k]?(CS.log[k].miss?"a":"g"):k===i?" now":""),"Decisions")}</div><span class="rh-s age" title="How long the user has been waiting">${ic("clock")}<b class="num">${caseAge()} min</b></span></div>`;
+  const head=`<div class="rh"><button class="ib" onclick="caseLeave()" aria-label="Back to the cases">${ic("x")}</button><div class="rh-m"><div class="rh-t"><b>${esc(c.title)}</b><span>${done?"Closed":`${i+1} of ${n}`}</span></div>${leds(c.steps.map((_,k)=>CS.log[k]?(CS.log[k].miss?"a":"g"):k===i?" now":""),"Decisions")}</div><span class="rh-s age" title="How long the user has been waiting">${ic("clock")}<b class="num">${caseAge()} min</b></span></div>`;
   if(done)return caseClosed(head);
   focusView(`${head}${st.m?methBar(st.m,past):""}
    ${last&&!CS.bad&&!CS.tried.length?caseMade(last,true):""}
    ${i?`<details class="fold"><summary>The ticket</summary><p>${c.story}</p></details>${caseNotes(CS.log.slice(0,last&&!CS.bad&&!CS.tried.length?-1:undefined))}`:`<div class="qmeta"><span class="qobj">${c.obj} ${esc(OBJ_T[c.obj])}</span></div><div class="story"><span class="emo">${c.icon||""}</span><p>${c.story}</p></div>`}
-   <div class="prompt">${st.q}</div>${st.evidence?`<div class="log exhibit"><div class="xh">Evidence</div>${esc(st.evidence)}</div>`:""}
+   <div class="prompt">${st.q}</div>${st.evidence?logHtml(esc(st.evidence),"Evidence"):""}
    <div class="opts">${CS.order[i].map((k,x)=>{const [t,,f]=st.o[k],bad=CS.tried.includes(k);return bad?`<div class="opt done bad" id="co${k}"><span class="k">${ic("x")}</span><span class="ot"><span class="oa">${t}</span><span class="wt">${f}</span></span></div>`:`<button class="opt" id="co${k}" onclick="casePick(${k})"><span class="k">${LET[x]}</span><span class="ot">${t}</span></button>`}).join("")}</div>
    ${CS.bad!=null?`<div class="actbar"><div class="vd no" role="status"><b>Not the best next step</b><span>10 minutes lost. Try another one.</span></div></div>`:""}`,{keys:caseKeys,nav:["caseList"],scene:"study",stay:CS.bad!=null})}
 function caseKeys(e){if(typing(e)||!CS)return;if(CS.done){if(e.key==="Enter"){if(Number.isInteger(CS.c.followUp))caseFollowUp();else caseNext()}return}
