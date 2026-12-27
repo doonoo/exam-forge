@@ -1,5 +1,5 @@
 /* ----- Terminal Break/Fix tickets for CompTIA A+ Core 2 (220-1202).
-   Run by engine/realgear.js + engine/terminal.js. All original content. ----- */
+   Run by engine/realgear.js + engine/terminal.js (Windows) and engine/linux.js. All original content. ----- */
 {
 const clone=o=>JSON.parse(JSON.stringify(o));
 const merge=(a,b)=>{for(const k in b){if(b[k]&&typeof b[k]==="object"&&!Array.isArray(b[k])&&a[k]&&typeof a[k]==="object"&&!Array.isArray(a[k]))merge(a[k],b[k]);else a[k]=b[k]}return a};
@@ -21,20 +21,19 @@ const WIN=(extra)=>merge({
   sys:{corrupt:false,storeCorrupt:false}
 },clone(extra||{}));
 
-const LIN=(extra)=>merge({
+const GB=2**30,LIN=(extra)=>merge({
   shell:"linux",distro:"ubuntu",host:"ws-ubuntu",user:"jsmith",cwd:"/home/jsmith",sudoer:true,
   groups:["sudo","webteam"],users:["root","jsmith","deploy","www-data"],allGroups:["root","jsmith","webteam","users","www-data","adm"],
-  files:{"/":{t:"d",owner:"root",group:"root",mode:"755"},"/home":{t:"d",owner:"root",group:"root",mode:"755"},"/home/jsmith":{t:"d",owner:"jsmith",group:"jsmith",mode:"750"},
-    "/etc":{t:"d",owner:"root",group:"root",mode:"755"},"/etc/hosts":{t:"f",owner:"root",group:"root",mode:"644",size:80,content:"127.0.0.1   localhost\n127.0.1.1   ws-ubuntu"},
-    "/var":{t:"d",owner:"root",group:"root",mode:"755"},"/var/log":{t:"d",owner:"root",group:"syslog",mode:"775"},
-    "/var/log/syslog":{t:"f",owner:"syslog",group:"adm",mode:"640",size:0.31e9,content:"Dec  3 09:12:01 ws-ubuntu app[4410]: started"},
-    "/var/log/app":{t:"d",owner:"root",group:"root",mode:"755"},"/var/log/app/app.log":{t:"f",owner:"root",group:"root",mode:"644",size:0.22e9,content:"INFO started"},
-    "/opt":{t:"d",owner:"root",group:"root",mode:"755"},"/opt/app":{t:"d",owner:"root",group:"root",mode:"755"},
-    "/opt/app/deploy.sh":{t:"f",owner:"deploy",group:"webteam",mode:"750",size:2048,content:"#!/bin/bash\necho Deploying...",run:"Deploying... done."}},
+  files:{"/etc/hosts":{t:"f",owner:"root",group:"root",mode:"644",content:"127.0.0.1   localhost\n127.0.1.1   ws-ubuntu"},
+    "/var/log":{t:"d",owner:"root",group:"syslog",mode:"775"},
+    "/var/log/syslog":{t:"f",owner:"syslog",group:"adm",mode:"640",size:.31*GB,content:"Dec  3 09:12:01 ws-ubuntu app[4410]: started"},
+    "/var/log/app":{t:"d",owner:"root",group:"root",mode:"755"},"/var/log/app/app.log":{t:"f",owner:"root",group:"root",mode:"644",size:.22*GB,content:"INFO  app started"},
+    "/opt/app":{t:"d",owner:"root",group:"root",mode:"755"},
+    "/opt/app/deploy.sh":{t:"f",owner:"deploy",group:"webteam",mode:"750",content:"#!/bin/bash\necho Deploying...\nrsync -a /opt/app/build/ web01:/srv/www/\necho done.",run:"Deploying...\ndone."}},
   pkgs:{inst:["bash","coreutils","nginx"],avail:{},updated:true},
-  svc:{nginx:{active:true,enabled:true,web:"<!DOCTYPE html><h1>Welcome to nginx!</h1>"}},
+  svc:{nginx:{active:true,enabled:true,web:"<!DOCTYPE html>\n<h1>Welcome to nginx!</h1>"}},
   net:{ip:"10.0.5.44",dns:["10.0.0.10"]},env:{names:{"www.contoso.com":"203.0.113.10"},up:["203.0.113.10"]},
-  mounts:{"/":{dev:"/dev/sda2",size:50e9,base:18e9},"/var":{dev:"/dev/sda3",size:20e9,base:1.6e9}},
+  mounts:{"/":{dev:"/dev/sda2",size:47*GB,base:17*GB},"/var":{dev:"/dev/sda3",size:20*GB,base:2.4*GB}},
   procs:[{user:"root",pid:1,name:"/sbin/init"},{user:"root",pid:612,name:"/usr/sbin/sshd"},{user:"jsmith",pid:2290,name:"bash"}]
 },clone(extra||{}));
 
@@ -93,47 +92,47 @@ EXAM.tbf=(EXAM.tbf||[]).concat([
  title:"Ubuntu Web Workstation Down",tag:"Break/Fix · Linux admin",
  device:"Terminal · jsmith@ws-ubuntu · Ubuntu 24.04",
  decoy:"The workstation's NIC lost its IPv4 lease",
- brief:"<i>\"The local dev workstation stopped serving pages or fails deploy checks. Inspect <b>nginx</b>, disk usage on <b>/var</b>, and ownership/mode of <b>/opt/app/deploy.sh</b> (must be <b>deploy:webteam</b> and <b>750</b>). Keep <b>app.log</b> and <b>syslog</b> intact.\"</i>",
- base:()=>LIN({}),
+ brief:"<i>\"The web team's test machine is broken, and all they write is 'it doesn't work any more'. Three things have to be right there. <b>nginx</b> runs and starts at boot. <b>/var</b> has free space, with <b>app.log</b> and <b>syslog</b> still in place. And <b>/opt/app/deploy.sh</b> belongs to <b>deploy:webteam</b> with mode <b>750</b>. One of them isn't. Find it and fix it.\"</i>",
+ base:()=>LIN(),
  faults:[
   {cause:"The nginx service is stopped and disabled",
    proof:["systemctl status nginx"],
-   proofMatch:[/^systemctl\s+status\b/i],
-   proofKw:/\bsystemctl\b/,
-   t:"nginx was stopped and disabled at boot",
+   proofMatch:[/^(systemctl(\s+(status|list-units|list-unit-files|is-active|is-enabled|is-failed|show|--failed|--all|--type\S*)\b.*)?$|service\b.*\bstatus|journalctl\b)/i,/^(ps|pgrep|pidof|top|htop)\b/i,/^(ss|netstat|lsof)\b/i,/^(curl|wget|nc|nmap)\b/i],
+   proofKw:/systemctl|\bservice nginx\b|curl|\bss\b|\bps\b/,
+   t:"nginx was stopped, and it was disabled, so it wouldn't have started at the next boot either",
    apply:s=>{s.svc.nginx.active=false;s.svc.nginx.enabled=false},
-   fix:["systemctl status nginx","sudo systemctl enable --now nginx"],
-   hint:"Run systemctl status nginx to check whether it is active and enabled.",
-   note:"Use sudo systemctl enable --now nginx to start the daemon immediately and ensure it restarts on reboot.",
-   kw:[["The nginx service was stopped",/\bnginx\b/],["Disabled at boot / inactive",/stop|dead|inactive|disabl|boot/]]},
-  {cause:"A 16.9 GB runaway debug.log filled /var",
+   fix:["systemctl status nginx","sudo systemctl enable --now nginx","systemctl status nginx"],
+   hint:"systemctl status nginx answers both questions: the line Active says whether it runs, the line Loaded says whether it starts at boot.",
+   note:"<b>start</b> runs a service now, <b>enable</b> starts it at every boot, and <b>enable --now</b> does both. If you only start it, the ticket comes back after the next restart.",
+   kw:[["The service nginx",/nginx|web ?server/],["It was stopped, and disabled at boot",/stop|dead|inactive|disabl|boot|not (running|enabled)/]]},
+  {cause:"A 17 GB runaway debug.log filled /var",
    proof:["df -h","sudo du -sh /var/log/app/*"],
-   proofMatch:[/^df\b/i,/^du\b/i],
+   proofMatch:[/^df\b/i,/^du\b/i,/^(ls|ll)\b.*\/var\/log\/app/i,/^find\b.*-size/i,/^(journalctl|tail|cat|less|grep)\b/i],
    proofKw:/\bdf\b|\bdu\b/,
-   t:"a runaway debug log (/var/log/app/debug.log, 16.9 GB) filled up /var",
-   apply:s=>{s.files["/var/log/app/debug.log"]={t:"f",owner:"root",group:"root",mode:"644",size:16.9e9,content:"DEBUG ..."}},
-   fix:["df -h","sudo du -sh /var/log/app/*","sudo rm /var/log/app/debug.log"],
-   hint:"Check free space with df -h, then drill into /var/log/app with sudo du -sh /var/log/app/*.",
-   note:"df shows which filesystem is full; du finds which directory or file is eating the space. Remove only the runaway debug.log and preserve app.log and syslog.",
-   kw:[["/var disk was full",/\/var|full|space|16\.9/],["Runaway debug.log file",/debug\.log|debug log|runaway/]]},
+   t:"a debug log that nobody limited (/var/log/app/debug.log, 17 GB) filled up /var",
+   apply:s=>{s.files["/var/log/app/debug.log"]={t:"f",owner:"root",group:"root",mode:"644",size:16.9*GB,content:"DEBUG tick 1\nDEBUG tick 2\nDEBUG tick 3"}},
+   fix:["df -h","sudo du -sh /var/log/app/*","sudo rm /var/log/app/debug.log","df -h"],
+   hint:"df -h shows which file system is full. Then follow the size down with sudo du -sh /var/log/* and sudo du -sh /var/log/app/*.",
+   note:"<b>df</b> says how full each file system is, <b>du</b> says what uses the space. Remove only the file you found, and keep the logs you still need. If a running program holds the file open, the space comes back only after its restart. <b>sudo truncate -s 0</b> empties a log without deleting it.",
+   kw:[["/var was full",/\/var|full|space|17 ?g/],["The file debug.log",/debug\.log|debug log|runaway/]]},
   {cause:"/opt/app/deploy.sh has wrong ownership (jsmith:jsmith) and mode (644)",
    proof:["ls -l /opt/app","ls -l /opt/app/deploy.sh"],
-   proofMatch:[/^ls\b.*-l/i],
-   proofKw:/\bls\s+-l|\bls\b/,
-   t:"/opt/app/deploy.sh was owned by jsmith:jsmith with mode 644 instead of deploy:webteam and mode 750",
+   proofMatch:[/^(ll\b|ls\b.*\s-\w*l|stat\b|find\b.*-(perm|user|group|ls))/i],
+   proofKw:/\bls\b|\bll\b|\bstat\b/,
+   t:"/opt/app/deploy.sh belonged to jsmith:jsmith and had mode 644, instead of deploy:webteam and 750",
    apply:s=>{Object.assign(s.files["/opt/app/deploy.sh"],{owner:"jsmith",group:"jsmith",mode:"644"})},
-   fix:["ls -l /opt/app","sudo chown deploy:webteam /opt/app/deploy.sh","sudo chmod 750 /opt/app/deploy.sh"],
-   hint:"Inspect ownership and permissions with ls -l /opt/app.",
-   note:"Without execute permission and webteam group ownership, team members cannot run deploy.sh. Fix with chown deploy:webteam and chmod 750.",
-   kw:[["Wrong ownership on deploy.sh (jsmith instead of deploy:webteam)",/deploy\.sh|chown|owner|webteam|jsmith/],["Wrong permissions (644 instead of 750)",/644|750|chmod|permission|execut/]]}
+   fix:["ls -l /opt/app","sudo chown deploy:webteam /opt/app/deploy.sh","sudo chmod 750 /opt/app/deploy.sh","ls -l /opt/app"],
+   hint:"ls -l /opt/app shows the permissions, the owner and the group, in that order.",
+   note:"Mode 644 has no x anywhere, so nobody can run the script, not even its owner. With <b>chown deploy:webteam</b> and <b>chmod 750</b> the owner may change it, the team may read and run it, and everybody else is kept out.",
+   kw:[["The wrong owner or group on deploy.sh",/deploy\.sh|chown|owner|webteam|jsmith/],["The wrong mode (644 instead of 750)",/\b644\b|\b750\b|chmod|permission|execut|\bmode\b/]]}
  ],
  tasks:[
-  ["nginx is running and enabled at boot",s=>!!(s.svc.nginx&&s.svc.nginx.active&&s.svc.nginx.enabled)],
-  ["No runaway debug.log remains, while app.log and syslog are kept",s=>!s.files["/var/log/app/debug.log"]&&!!s.files["/var/log/app/app.log"]&&!!s.files["/var/log/syslog"]],
-  ["/opt/app/deploy.sh is owned by deploy:webteam with mode 750",s=>{const f=s.files["/opt/app/deploy.sh"];return !!f&&f.owner==="deploy"&&f.group==="webteam"&&f.mode==="750"}]
+  ["nginx runs and starts at boot",s=>!!(s.svc.nginx&&s.svc.nginx.active&&s.svc.nginx.enabled)],
+  ["/var has room again, and app.log and syslog are still there",s=>{const f=s.files["/var/log/app/debug.log"];return (!f||(f.size||0)<1e6)&&["/var/log/app/app.log","/var/log/syslog"].every(p=>s.files[p]&&s.files[p].size>1e6)}],
+  ["/opt/app/deploy.sh belongs to deploy:webteam with mode 750",s=>{const f=s.files["/opt/app/deploy.sh"];return !!f&&f.owner==="deploy"&&f.group==="webteam"&&f.mode==="750"}]
  ],
- hints:["Diagnose with systemctl status nginx, df -h, and ls -l /opt/app before making changes.","Use sudo for root-owned files, ownership changes, and systemctl actions."],
- wrap:"Day-to-day Linux support relies on systemctl for services, df/du for storage pressure, and ls -l/chown/chmod for permissions."
+ hints:["One command for each point, and none of them changes anything: systemctl status nginx, df -h, ls -l /opt/app.","Changing a service, a file of root or an owner needs sudo."],
+ wrap:"Three commands cover most Linux tickets at a workstation: <b>systemctl status</b> for services, <b>df</b> and <b>du</b> for space, and <b>ls -l</b> for permissions. Run all three before you touch anything, even when the first one already looks suspicious."
 },
 
 {id:"tbf_c2_dom",obj:"1.5",also:["1.7","3.1"],icon:"🏢",term:"win",elev:false,

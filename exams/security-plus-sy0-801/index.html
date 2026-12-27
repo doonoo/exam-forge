@@ -3844,97 +3844,106 @@ Dec  6 02:59:02 web01 sudo:  deploy : COMMAND=/usr/bin/crontab -e`,
  ["More hosts on the flat VLAN increases exposure.","Removing the firewall eliminates the perimeter control.","An extra public IP adds exposure without isolation."]]
 );
 
-/* ----- Command-line labs (original scenarios; run by engine/terminal.js + engine/secterm.js). Appended to EXAM.labs. ----- */
+/* ----- Command-line labs (original scenarios; run by engine/linux.js). Appended to EXAM.labs.
+   The machine is a complete Ubuntu server. A lab only names what is special about it: its own files,
+   services, processes, listeners, scheduled jobs and firewall rules. ----- */
 {
 const clone=o=>JSON.parse(JSON.stringify(o));
 const merge=(a,b)=>{for(const k in b){if(b[k]&&typeof b[k]==="object"&&!Array.isArray(b[k])&&a[k]&&typeof a[k]==="object"&&!Array.isArray(a[k]))merge(a[k],b[k]);else a[k]=b[k]}return a};
 const d=(o,g,m)=>({t:"d",owner:o||"root",group:g||o||"root",mode:m||"755"});
-const BASE=()=>({shell:"linux",distro:"ubuntu",host:"web01",user:"jsmith",cwd:"/home/jsmith",sudoer:true,groups:["sudo","adm"],users:["root","jsmith","deploy","www-data","syslog"],allGroups:["root","jsmith","adm","sudo","www-data","deploy"],
- files:{"/":d(),"/home":d(),"/home/jsmith":d("jsmith","jsmith","750"),"/home/deploy":d("deploy","deploy","750"),"/etc":d(),"/var":d(),"/var/log":d("root","syslog","775"),"/tmp":d("root","root","777"),"/usr":d(),"/usr/local":d(),"/usr/local/bin":d()},
- pkgs:{inst:["bash","coreutils","openssh-server","nginx"],avail:{},updated:true},svc:{},net:{ip:"10.10.5.40",dns:["10.10.0.10"]},env:{names:{},up:[]},mounts:{"/":{dev:"/dev/sda2",size:80e9,base:22e9}},
- procs:[{user:"root",pid:1,name:"/sbin/init"},{user:"root",pid:812,name:"/usr/sbin/sshd -D"},{user:"www-data",pid:1204,name:"nginx: worker process"},{user:"jsmith",pid:2290,name:"-bash"}],listen:[],cron:{}});
+const BASE=()=>({shell:"linux",distro:"ubuntu",host:"web01",user:"jsmith",cwd:"/home/jsmith",now:"2026-12-06T08:20:00",sudoer:true,groups:["sudo","adm"],users:["root","jsmith","deploy","www-data","syslog"],allGroups:["root","jsmith","adm","sudo","www-data","deploy"],
+ files:{},pkgs:{inst:["bash","coreutils","openssh-server","nginx"],avail:{},updated:true},svc:{},net:{ip:"10.10.5.40",dns:["10.10.0.10"]},env:{names:{},up:[]},mounts:{"/":{dev:"/dev/sda2",size:75*2**30,base:21*2**30}},
+ procs:[{user:"root",pid:1,name:"/sbin/init"},{user:"root",pid:812,name:"/usr/sbin/sshd -D"},{user:"jsmith",pid:2290,name:"-bash"}],listen:[{port:22,proc:"sshd",pid:812,user:"root"}],cron:{}});
 const L=o=>()=>merge(BASE(),clone(o));
-const ran=(st,re)=>(st.hist||[]).some(h=>re.test(h));
+const ran=(st,re)=>(st.hist||[]).some(h=>re.test(h)),piped=(st,re)=>(st.flags.pipes||[]).some(p=>re.test(p)),grepped=(st,re)=>(st.flags.grep||[]).some(p=>re.test(p));
+const NGINX={nginx:{enabled:true,active:true,web:"<h1>Shop</h1>"}},WEB=[{port:22,proc:"sshd",pid:812,user:"root"},{port:443,proc:"nginx",pid:1204,user:"www-data"}];
 
-/* auth.log for the brute-force hunt */
-const ATT="45.83.12.9",AUTH=[];
-const users=["root","admin","root","deploy","ubuntu","root","test","deploy","oracle","root"];
-for(let i=0;i<42;i++){const s=String(4+i).padStart(2,"0");AUTH.push(`Dec  6 02:${String(11+Math.floor(i/6)).padStart(2,"0")}:${s.slice(-2)} web01 sshd[${4410+i}]: Failed password for ${users[i%users.length]} from ${ATT} port ${51122+i} ssh2`)}
-for(let i=0;i<5;i++)AUTH.splice(8*i+3,0,`Dec  6 02:${String(12+i).padStart(2,"0")}:30 web01 sshd[${5000+i}]: Failed password for admin from 198.51.100.7 port ${40100+i} ssh2`);
-AUTH.unshift("Dec  6 01:58:12 web01 sshd[3990]: Accepted publickey for jsmith from 10.10.1.5 port 52211 ssh2");
-AUTH.push(`Dec  6 02:58:40 web01 sshd[5120]: Accepted password for deploy from ${ATT} port 50931 ssh2`,"Dec  6 02:59:02 web01 sudo:   deploy : TTY=pts/1 ; PWD=/home/deploy ; USER=deploy ; COMMAND=/usr/bin/crontab -e","Dec  6 03:01:15 web01 sshd[5188]: Accepted publickey for jsmith from 10.10.1.5 port 52290 ssh2");
+/* auth.log for the brute-force hunt: 42 tries from one address, 5 from another, then one success.
+   Names that don't exist on the server are logged as "invalid user", two words longer than the rest */
+const ATT="45.83.12.9",ADMIN="10.10.1.5",real=["root","deploy","jsmith"],names=["root","admin","root","deploy","ubuntu","root","test","deploy","oracle","root"],T0=2*3600+11*60+4,LOG=[];
+const at=s=>[s/3600,s/60%60,s%60].map(x=>String(Math.floor(x)).padStart(2,"0")).join(":"),fail=(s,pid,u,ip,port)=>LOG.push([s,`sshd[${pid}]: Failed password for ${real.includes(u)?"":"invalid user "}${u} from ${ip} port ${port} ssh2`]);
+for(let i=0;i<42;i++)fail(T0+i*67,4410+i*3,names[i%names.length],ATT,51122+i*2);
+for(let i=0;i<5;i++)fail(T0+86+i*541,4411+i*24,"admin","198.51.100.7",40100+i*7);
+LOG.push([T0-772,`sshd[3990]: Accepted publickey for jsmith from ${ADMIN} port 52211 ssh2`],[2*3600+58*60+40,`sshd[4620]: Accepted password for deploy from ${ATT} port 50931 ssh2`],[2*3600+58*60+40.5,"sshd[4620]: pam_unix(sshd:session): session opened for user deploy(uid=1001) by deploy(uid=0)"],[3*3600+4*60+12,"sshd[4620]: pam_unix(sshd:session): session closed for user deploy"]);
+const AUTH=LOG.sort((a,b)=>a[0]-b[0]).map(([s,t])=>`Dec  6 ${at(s)} web01 ${t}`).join("\n");
 
 EXAM.labs.push(
 /* ---------- 4.8 / 2.5 brute force hunt ---------- */
 {id:"t-auth",obj:"4.8",also:["2.5","4.7"],icon:"🐧",term:"linux",title:"Terminal: Hunt a Brute-Force Attack in auth.log",
  device:"Terminal · jsmith@web01 · Ubuntu Server",
- brief:"The SIEM flagged hundreds of SSH failures on <b>web01</b> overnight. Use <b>/var/log/auth.log</b> to find which IP hammered the server and whether it got in. Then respond: turn on the host firewall and block the attacker, lock the compromised account, check that account's scheduled jobs and remove them, and stop the process it left running.",
- init:L({files:{"/var/log/auth.log":{t:"f",owner:"syslog",group:"adm",mode:"640",size:9000,content:AUTH.join("\n")},"/home/deploy/.cache":d("deploy","deploy","700")},
+ brief:"The monitoring reports dozens of failed SSH sign-ins on <b>web01</b> last night. Find out in <b>/var/log/auth.log</b> which address tried the most and whether it got in. Then contain it. The host firewall already has rules that allow SSH and HTTPS, but someone left it switched off: make it refuse the attacker and turn it on, and don't lock out the admins, who connect from <b>10.10.1.5</b>. Lock the account that was taken over, remove its scheduled jobs, and stop the program that runs under it.",
+ init:L({files:{"/var/log/auth.log":{t:"f",owner:"syslog",group:"adm",mode:"640",content:AUTH},"/home/deploy/.cache":d("deploy","deploy","700"),"/home/deploy/.cache/kworkerd":{t:"f",owner:"deploy",group:"deploy",mode:"755",size:3145728,m:"2026-12-06T02:59:31",content:"(binary)"}},
+  svc:NGINX,listen:WEB,ufw:{active:false,rules:[{a:"allow",p:"22/tcp"},{a:"allow",p:"443/tcp"}]},
   procs:[{user:"root",pid:1,name:"/sbin/init"},{user:"root",pid:812,name:"/usr/sbin/sshd -D"},{user:"www-data",pid:1204,name:"nginx: worker process"},{user:"jsmith",pid:2290,name:"-bash"},{user:"deploy",pid:6610,cpu:97.8,name:"/home/deploy/.cache/kworkerd --pool stratum+tcp://203.0.113.66:3333"}],
-  cron:{deploy:["*/5 * * * * /home/deploy/.cache/kworkerd --pool stratum+tcp://203.0.113.66:3333 >/dev/null 2>&1"]}}),
+  cron:{deploy:["*/5 * * * * /home/deploy/.cache/kworkerd --pool stratum+tcp://203.0.113.66:3333 >/dev/null 2>&1"]},jrn:[["2026-12-06T03:00:47","crontab[4702]","(deploy) REPLACE (deploy)",{u:"cron"}]]}),
  tasks:[
-  ["Searched auth.log for failed logins",s=>(s.flags.grep||[]).some(p=>/fail/.test(p))||(s.flags.pipes||[]).some(p=>/fail/i.test(p))],
-  ["Found the successful login (grep for Accepted)",s=>(s.flags.grep||[]).some(p=>/accepted/.test(p))||(s.flags.pipes||[]).some(p=>/accepted/i.test(p))],
-  ["Host firewall on and 45.83.12.9 blocked",s=>!!(s.ufw&&s.ufw.active&&s.ufw.rules.includes(ATT))],
-  ["The deploy account is locked",s=>!!(s.locked&&s.locked.deploy)],
-  ["Reviewed and removed deploy's crontab",s=>(s.flags.cronList||[]).includes("deploy")&&!(s.cron||{}).deploy],
-  ["The rogue process (PID 6610) is stopped",s=>!(s.procs||[]).some(p=>p.pid===6610)]],
- hints:["grep 'Failed password' /var/log/auth.log | awk '{print $11}' | sort | uniq -c | sort -rn ranks source IPs by failures.","grep Accepted /var/log/auth.log shows which logins succeeded and from where.","Response commands need sudo: ufw enable, ufw deny from IP, usermod -L USER, crontab -l -u USER, crontab -r -u USER, kill PID (find it with ps aux)."],
- solution:["grep 'Failed password' /var/log/auth.log | awk '{print $11}' | sort | uniq -c | sort -rn","grep Accepted /var/log/auth.log","sudo ufw enable","sudo ufw deny from 45.83.12.9","sudo usermod -L deploy","sudo crontab -l -u deploy","sudo crontab -r -u deploy","ps aux","sudo kill 6610"],
- wrap:"Log parsing found 42 failures from 45.83.12.9 followed by a successful password login to deploy, a sudo crontab edit and a cryptominer. Response: block the source, lock the account, remove persistence (cron) and kill the process — then reset credentials, switch SSH to keys only, and preserve the log for the incident report."},
+  ["Searched the log for failed sign-ins",s=>grepped(s,/fail/)||piped(s,/fail/i)||ran(s,/\blastb\b|awk.*Fail/i)],
+  ["Found the sign-in that succeeded",s=>grepped(s,/accept/)||piped(s,/accept/i)||ran(s,/(^|[|;&]\s*)last\b|awk.*Accept/i)],
+  ["The host firewall is on, refuses 45.83.12.9, and still lets the admins in",s=>LINUX.blocks(s,ATT)&&!LINUX.blocks(s,ADMIN)],
+  ["The account deploy is locked",s=>!!(s.locked&&s.locked.deploy)],
+  ["Read deploy's crontab, then removed it",s=>(s.flags.cronList||[]).includes("deploy")&&!(s.cron||{}).deploy],
+  ["The miner kworkerd no longer runs",s=>!(s.procs||[]).some(p=>/kworkerd/.test(p.name))]],
+ hints:["grep 'Failed password' /var/log/auth.log shows every failed try. This counts them by address: grep 'Failed password' /var/log/auth.log | awk '{print $(NF-3)}' | sort | uniq -c | sort -rn. $(NF-3) is the fourth word from the end. In these lines that is always the address, however long the user name is.",
+  "grep Accepted /var/log/auth.log shows who got in and from where. Compare those addresses with your list.",
+  "ufw reads its rules from top to bottom and the first match decides. A deny below \"allow 22/tcp\" never gets a say about SSH, so put it on top: sudo ufw insert 1 deny from 45.83.12.9. While the firewall is off, sudo ufw show added lists the rules. sudo ufw enable turns it on.",
+  "Lock the account with sudo usermod -L deploy. Read its jobs with sudo crontab -l -u deploy and remove them with sudo crontab -r -u deploy. ps aux shows what eats the processor, and sudo kill with its PID ends it. If it's back a few minutes later, cron started it again: remove the crontab first."],
+ solution:["grep 'Failed password' /var/log/auth.log | awk '{print $(NF-3)}' | sort | uniq -c | sort -rn","grep Accepted /var/log/auth.log","sudo ufw show added","sudo ufw insert 1 deny from 45.83.12.9","sudo ufw enable","sudo ufw status numbered","sudo usermod -L deploy","sudo crontab -l -u deploy","sudo crontab -r -u deploy","ps aux","sudo kill 6610"],
+ wrap:"<p><b>What the log says:</b> 45.83.12.9 failed 42 times in 46 minutes and then signed in as deploy with a password. Many failures followed by a success from the same address is the classic sign of a brute-force attack that worked. The second address, 198.51.100.7, only tried five times and never got in.</p><p><b>Why this order:</b> block the source, lock the account, remove the way back (the cron job), then stop the program. If you kill the miner first, cron starts it again within five minutes.</p><p><b>What's still open:</b> usermod -L only blocks the password. An SSH key in ~deploy/.ssh/authorized_keys would still work, so check that file too. Then keep a copy of the log for the incident report, give deploy new credentials, and turn password sign-ins off in sshd_config so only keys work.</p>"},
 
 /* ---------- 1.3 / 4.3 hash verification ---------- */
 {id:"t-hash",obj:"1.3",also:["2.3","4.8"],icon:"🧮",term:"linux",title:"Terminal: Verify Downloads with SHA-256",
  device:"Terminal · jsmith@web01 · ~/Downloads",
- brief:"You downloaded the monitoring agent <b>agent-4.2.deb</b> and a plugin <b>plugin-1.7.tar.gz</b> from a mirror. The vendor publishes their SHA-256 values in <b>SHA256SUMS</b> (copied from the vendor's signed release page). Compute the hashes, check them against the published list, delete any file that fails, and keep the one that passes.",
+ brief:"You downloaded the monitoring agent <b>agent-4.2.deb</b> and a plugin, <b>plugin-1.7.tar.gz</b>, from a mirror. The vendor publishes the SHA-256 values of both, and you copied them from the signed release page into <b>SHA256SUMS</b>. Compute the hashes, check them against that list, delete any file that fails, and keep the one that passes.",
  init:L({cwd:"/home/jsmith/Downloads",files:{"/home/jsmith/Downloads":d("jsmith","jsmith","755"),
-  "/home/jsmith/Downloads/agent-4.2.deb":{t:"f",owner:"jsmith",group:"jsmith",mode:"644",size:5242880,sha256:"9f2c7a1e5b44d0c8e3f61a27b90d5c4e8a7f3b2d1c6e9a0f4b8d2c7e1a5f3b90",md5:"5d41402abc4b2a76b9719d911017c592",content:"(binary)"},
-  "/home/jsmith/Downloads/plugin-1.7.tar.gz":{t:"f",owner:"jsmith",group:"jsmith",mode:"644",size:880640,sha256:"c4e1b7a92f0d3e85a6b19c27d40f8e3a1b5c9d72e06f4a8b3c1d5e97f2a0b6c4",content:"(binary)"},
-  "/home/jsmith/Downloads/SHA256SUMS":{t:"f",owner:"jsmith",group:"jsmith",mode:"644",size:200,content:"9f2c7a1e5b44d0c8e3f61a27b90d5c4e8a7f3b2d1c6e9a0f4b8d2c7e1a5f3b90  agent-4.2.deb\n71ab0c3d9e5f2b8a4c6d1e7f03a9b5c2d8e4f1a6b0c7d3e9f5a2b8c4d1e6f0a7  plugin-1.7.tar.gz"}}}),
+  "/home/jsmith/Downloads/agent-4.2.deb":{t:"f",owner:"jsmith",group:"jsmith",mode:"644",size:5242880,m:"2026-12-06T08:11:20",sha256:"9f2c7a1e5b44d0c8e3f61a27b90d5c4e8a7f3b2d1c6e9a0f4b8d2c7e1a5f3b90",content:"(binary)"},
+  "/home/jsmith/Downloads/plugin-1.7.tar.gz":{t:"f",owner:"jsmith",group:"jsmith",mode:"644",size:880640,m:"2026-12-06T08:12:02",sha256:"c4e1b7a92f0d3e85a6b19c27d40f8e3a1b5c9d72e06f4a8b3c1d5e97f2a0b6c4",content:"(binary)"},
+  "/home/jsmith/Downloads/SHA256SUMS":{t:"f",owner:"jsmith",group:"jsmith",mode:"644",m:"2026-12-06T08:14:45",content:"9f2c7a1e5b44d0c8e3f61a27b90d5c4e8a7f3b2d1c6e9a0f4b8d2c7e1a5f3b90  agent-4.2.deb\n71ab0c3d9e5f2b8a4c6d1e7f03a9b5c2d8e4f1a6b0c7d3e9f5a2b8c4d1e6f0a7  plugin-1.7.tar.gz"}}}),
  tasks:[
-  ["Computed the SHA-256 of both files",s=>["/home/jsmith/Downloads/agent-4.2.deb","/home/jsmith/Downloads/plugin-1.7.tar.gz"].every(p=>(s.flags.hash||[]).includes(p))],
-  ["Checked them against SHA256SUMS",s=>!!s.flags.hashCheck||((s.flags.cat||[]).includes("/home/jsmith/Downloads/SHA256SUMS")&&(s.flags.hash||[]).length>=2)],
+  ["Computed the SHA-256 value of both files",s=>["/home/jsmith/Downloads/agent-4.2.deb","/home/jsmith/Downloads/plugin-1.7.tar.gz"].every(p=>(s.flags.hash||[]).includes(p))],
+  ["Compared them with SHA256SUMS",s=>!!s.flags.hashCheck||((s.flags.read||[]).includes("/home/jsmith/Downloads/SHA256SUMS")&&(s.flags.hash||[]).length>=2)],
   ["Deleted the file that failed",s=>!s.files["/home/jsmith/Downloads/plugin-1.7.tar.gz"]],
   ["Kept the file that passed",s=>!!s.files["/home/jsmith/Downloads/agent-4.2.deb"]]],
- hints:["sha256sum FILE prints the hash; sha256sum -c SHA256SUMS checks every line for you.","A mismatched hash means the file was corrupted or tampered with — don't install it.","MD5 is broken for security use; always compare SHA-256."],
- solution:["sha256sum agent-4.2.deb plugin-1.7.tar.gz","sha256sum -c SHA256SUMS","rm plugin-1.7.tar.gz"],
- wrap:"Hashes prove integrity: if even one bit changes, the SHA-256 value changes completely. Get the expected value from a trusted, ideally signed, source (not the same mirror as the file), compare, and discard anything that fails. Digital signatures (gpg, code signing) add proof of who published it."},
+ hints:["sha256sum FILE prints the hash of a file. sha256sum -c SHA256SUMS reads the list and checks every file on it for you.","OK means the file is exactly what the vendor published. FAILED means at least one bit differs, through a broken download or because somebody changed it. Either way, don't install it.","rm FILE deletes the one that failed. Leave the other one alone."],
+ solution:["sha256sum agent-4.2.deb plugin-1.7.tar.gz","sha256sum -c SHA256SUMS","rm plugin-1.7.tar.gz","ls -l"],
+ wrap:"<p><b>What a hash proves:</b> integrity. Change one bit and the whole SHA-256 value changes, so a match means the file arrived exactly as it was published.</p><p><b>What it doesn't prove:</b> who published it. If an attacker controls the mirror, they can replace the file and the list next to it. That's why the list has to come from a source you trust, best with a digital signature on it.</p><p><b>Why not MD5?</b> Attackers can build two different files with the same MD5 value, and the same is true of SHA-1. Use SHA-256 or better.</p><p><b>Next step on the job:</b> download the plugin again from the vendor itself. If it fails there too, report it, because then it isn't your connection.</p>"},
 
 /* ---------- 1.3 certificate check and CSR ---------- */
 {id:"t-cert",obj:"1.3",also:["4.1"],icon:"📜",term:"linux",title:"Terminal: Find the Expired Certificate and Make a CSR",
  device:"Terminal · jsmith@web01 · /etc/ssl/web",
- brief:"Customers report a certificate warning on the shop. Two certificates live in <b>/etc/ssl/web</b>: <b>shop.crt</b> and <b>api.crt</b>. Today is <b>2026-12-07</b>. Check each certificate's validity dates to find the problem. Then create a new <b>2048-bit or larger</b> private key at <b>/etc/ssl/web/shop-2027.key</b> and a certificate signing request <b>/etc/ssl/web/shop-2027.csr</b> for <b>CN=shop.example.com</b> using that key, ready to send to the CA.",
- init:L({cwd:"/etc/ssl/web",files:{"/etc/ssl":d(),"/etc/ssl/web":d("root","root","755"),
-  "/etc/ssl/web/shop.crt":{t:"f",owner:"root",group:"root",mode:"644",size:1900,content:"-----BEGIN CERTIFICATE-----",cert:{cn:"shop.example.com",issuer:"Example Public CA R3",from:"Nov 30 00:00:00 2025 GMT",to:"Nov 30 23:59:59 2026 GMT",san:["shop.example.com"]}},
-  "/etc/ssl/web/api.crt":{t:"f",owner:"root",group:"root",mode:"644",size:1900,content:"-----BEGIN CERTIFICATE-----",cert:{cn:"api.example.com",issuer:"Example Public CA R3",from:"Jun  1 00:00:00 2026 GMT",to:"Jun  1 23:59:59 2027 GMT",san:["api.example.com"]}}}}),
+ brief:"Customers see a certificate warning. This server runs two sites, <b>shop.example.com</b> and <b>api.example.com</b>, with the certificates <b>shop.crt</b> and <b>api.crt</b> in <b>/etc/ssl/web</b>. Today is <b>December 7, 2026</b>. Read the dates of both certificates and find the one that causes it. Then prepare the renewal: a new private key of <b>2048 bits or more</b> in <b>/etc/ssl/web/shop-2027.key</b>, and with it a certificate signing request for <b>CN=shop.example.com</b> in <b>/etc/ssl/web/shop-2027.csr</b>, ready to send to the CA.",
+ init:L({now:"2026-12-07T08:20:00",cwd:"/etc/ssl/web",svc:NGINX,listen:WEB,procs:[{user:"root",pid:1,name:"/sbin/init"},{user:"root",pid:812,name:"/usr/sbin/sshd -D"},{user:"www-data",pid:1204,name:"nginx: worker process"},{user:"jsmith",pid:2290,name:"-bash"}],
+  env:{names:{"shop.example.com":"10.10.5.40","api.example.com":"10.10.5.40"},up:[]},tls:{"shop.example.com":"/etc/ssl/web/shop.crt","api.example.com":"/etc/ssl/web/api.crt"},sites:{"api.example.com":'{"status":"ok"}'},
+  files:{"/etc/ssl/web":d("root","root","755"),
+  "/etc/ssl/web/shop.crt":{t:"f",owner:"root",group:"root",mode:"644",size:1900,m:"2025-11-30T09:12:44",content:"-----BEGIN CERTIFICATE-----",cert:{cn:"shop.example.com",issuer:"Example Public CA R3",from:"Nov 30 00:00:00 2025 GMT",to:"Nov 30 23:59:59 2026 GMT",san:["shop.example.com"]}},
+  "/etc/ssl/web/api.crt":{t:"f",owner:"root",group:"root",mode:"644",size:1900,m:"2026-06-01T10:03:10",content:"-----BEGIN CERTIFICATE-----",cert:{cn:"api.example.com",issuer:"Example Public CA R3",from:"Jun  1 00:00:00 2026 GMT",to:"Jun  1 23:59:59 2027 GMT",san:["api.example.com"]}}}}),
  tasks:[
-  ["Checked the dates on both certificates",s=>["/etc/ssl/web/shop.crt","/etc/ssl/web/api.crt"].every(p=>(s.flags.x509||[]).includes(p))],
-  ["Created a 2048-bit+ key at /etc/ssl/web/shop-2027.key",s=>!!(s.flags.genkey&&s.flags.genkey.path==="/etc/ssl/web/shop-2027.key"&&s.flags.genkey.bits>=2048)],
-  ["The private key is readable only by its owner",s=>{const f=s.files["/etc/ssl/web/shop-2027.key"];return !!f&&/^[46]00$/.test(f.mode)}],
-  ["Created shop-2027.csr for CN=shop.example.com with that key",s=>!!(s.flags.csr&&s.flags.csr.path==="/etc/ssl/web/shop-2027.csr"&&s.flags.csr.cn==="shop.example.com"&&s.flags.csr.key==="/etc/ssl/web/shop-2027.key")]],
- hints:["openssl x509 -in shop.crt -noout -dates shows Not Before / Not After.","/etc/ssl/web is owned by root, so key and CSR creation need sudo.","sudo openssl genrsa -out shop-2027.key 2048, then sudo openssl req -new -key shop-2027.key -out shop-2027.csr -subj \"/CN=shop.example.com\""],
- solution:["openssl x509 -in shop.crt -noout -dates","openssl x509 -in api.crt -noout -dates","sudo openssl genrsa -out /etc/ssl/web/shop-2027.key 2048","sudo openssl req -new -key /etc/ssl/web/shop-2027.key -out /etc/ssl/web/shop-2027.csr -subj \"/CN=shop.example.com\""],
- wrap:"shop.crt expired on November 30, 2026, which triggers browser warnings. The fix: generate a new key pair (keep the private key at 600 permissions, never send it anywhere), create a CSR with the right Common Name/SANs, have the CA sign it, install it, and add expiry monitoring or automated renewal so it doesn't happen again."},
+  ["Read the dates of both certificates",s=>["/etc/ssl/web/shop.crt","/etc/ssl/web/api.crt"].every(p=>(s.flags.x509||[]).includes(p))],
+  ["A new key of 2048 bits or more is in /etc/ssl/web/shop-2027.key",s=>!!(s.flags.genkey&&s.flags.genkey.path==="/etc/ssl/web/shop-2027.key"&&s.flags.genkey.bits>=2048)],
+  ["Only its owner can read the private key",s=>{const f=s.files["/etc/ssl/web/shop-2027.key"];return !!f&&/^[46]00$/.test(f.mode)}],
+  ["shop-2027.csr asks for CN=shop.example.com and was made with that key",s=>!!(s.flags.csr&&s.flags.csr.path==="/etc/ssl/web/shop-2027.csr"&&s.flags.csr.cn==="shop.example.com"&&s.flags.csr.key==="/etc/ssl/web/shop-2027.key")]],
+ hints:["openssl x509 -in shop.crt -noout -dates prints notBefore and notAfter. Compare notAfter with today. curl https://shop.example.com shows what a customer gets.","The folder /etc/ssl/web belongs to root, so creating the key and the request needs sudo.","First the key: sudo openssl genrsa -out shop-2027.key 2048. Then the request made with it: sudo openssl req -new -key shop-2027.key -out shop-2027.csr -subj \"/CN=shop.example.com\"."],
+ solution:["openssl x509 -in shop.crt -noout -dates","openssl x509 -in api.crt -noout -dates","sudo openssl genrsa -out /etc/ssl/web/shop-2027.key 2048","sudo openssl req -new -key /etc/ssl/web/shop-2027.key -out /etc/ssl/web/shop-2027.csr -subj \"/CN=shop.example.com\"","openssl req -in /etc/ssl/web/shop-2027.csr -noout -subject","ls -l"],
+ wrap:"<p><b>The cause:</b> shop.crt was valid until November 30, 2026, a week ago. The site itself works, but browsers no longer trust its identity. api.crt is fine until June 2027.</p><p><b>How a renewal works:</b> you make a key pair and a CSR, which holds your public key and the names you want. The CA checks that you control the domain, signs it, and sends back the certificate. The private key never leaves the server and stays at mode 600.</p><p><b>What the exam likes to ask:</b> the CSR goes to the CA, the private key never does. Browsers today read the names from the Subject Alternative Name (SAN), so a real request lists them there too: -addext \"subjectAltName=DNS:shop.example.com\".</p><p><b>So it doesn't happen again:</b> watch the expiry dates in your monitoring, or renew automatically with ACME.</p>"},
 
 /* ---------- 4.4 / 2.4 rogue listener ---------- */
 {id:"t-listen",obj:"4.4",also:["2.4","4.8"],icon:"📡",term:"linux",title:"Terminal: Track Down an Unexpected Open Port",
  device:"Terminal · jsmith@web01 · Ubuntu Server (10.10.5.40)",
- brief:"web01 should expose only SSH and HTTPS. A routine scan says otherwise. Scan the server with version detection, find which process owns the unexpected port, record that program's SHA-256 for the IoC report, then stop the process and make sure its service can't start again at boot.",
+ brief:"web01 should offer only SSH and HTTPS, but the weekly scan found a third open port. Scan the server yourself with version detection and find the program behind the port. Record the program's SHA-256 value for the incident report before you change anything. Then stop it, and make sure its service can't start again at the next boot. The shop has to stay online.",
  init:L({env:{names:{},up:["10.10.5.40"],scan:{"10.10.5.40":[{port:22,svc:"ssh",ver:"OpenSSH 9.6p1 Ubuntu"},{port:443,svc:"https",ver:"nginx 1.24.0"},{port:4444,svc:"krb524?",ver:"(unknown banner: x8-shell 0.3)"}],"web01":[{port:22,svc:"ssh",ver:"OpenSSH 9.6p1 Ubuntu"},{port:443,svc:"https",ver:"nginx 1.24.0"},{port:4444,svc:"krb524?",ver:"(unknown banner: x8-shell 0.3)"}]}},
-  files:{"/usr/local/bin/sysupd":{t:"f",owner:"root",group:"root",mode:"755",size:184320,sha256:"e3b98a4da31a127d4bde6e43033f66ba274cab0eb7eb1c70ec41402bf6273dd8",content:"(binary)"}},
+  files:{"/usr/local/bin/sysupd":{t:"f",owner:"root",group:"root",mode:"755",size:184320,m:"2026-12-04T23:41:09",sha256:"e3b98a4da31a127d4bde6e43033f66ba274cab0eb7eb1c70ec41402bf6273dd8",content:"(binary)"}},
   procs:[{user:"root",pid:1,name:"/sbin/init"},{user:"root",pid:812,name:"/usr/sbin/sshd -D"},{user:"www-data",pid:1204,name:"nginx: worker process"},{user:"root",pid:7731,name:"/usr/local/bin/sysupd -l 4444"},{user:"jsmith",pid:2290,name:"-bash"}],
-  listen:[{port:22,proc:"sshd",pid:812,user:"root"},{port:443,proc:"nginx",pid:1204,user:"www-data"},{port:4444,proc:"sysupd",pid:7731,user:"root"}],
-  svc:{"sysupd":{enabled:true,active:true},"nginx":{enabled:true,active:true,web:"<h1>Shop</h1>"}}}),
+  listen:WEB.concat({port:4444,proc:"sysupd",pid:7731,user:"root"}),
+  svc:Object.assign({sysupd:{enabled:true,active:true,d:"System Update Helper",x:"/usr/local/bin/sysupd -l 4444",at:"/etc/systemd/system",since:"2026-12-04T23:41:22"}},NGINX)}),
  tasks:[
-  ["Scanned web01 with nmap version detection",s=>!!s.flags.nmapSv],
-  ["Found the owning process with sudo ss -tlnp",s=>!!s.flags.ssRoot],
-  ["Recorded the SHA-256 of /usr/local/bin/sysupd",s=>(s.flags.hash||[]).includes("/usr/local/bin/sysupd")],
-  ["Process 7731 is stopped and port 4444 is closed",s=>!(s.procs||[]).some(p=>p.pid===7731)&&!(s.listen||[]).some(l=>l.port===4444)],
-  ["The sysupd service is stopped and disabled",s=>s.svc.sysupd&&!s.svc.sysupd.active&&!s.svc.sysupd.enabled],
-  ["nginx is still running",s=>!!(s.svc.nginx&&s.svc.nginx.active)&&(s.listen||[]).some(l=>l.port===443)]],
- hints:["nmap -sV 10.10.5.40 shows open ports and service banners.","Without sudo, ss can't show processes owned by other users.","Kill the process, then sudo systemctl disable --now sysupd (or stop + disable) so it doesn't come back at boot. Don't touch nginx."],
- solution:["nmap -sV 10.10.5.40","sudo ss -tlnp","sha256sum /usr/local/bin/sysupd","sudo kill 7731","sudo systemctl stop sysupd","sudo systemctl disable sysupd"],
- wrap:"Unexpected listening ports are an indicator of compromise. Map port → process (ss/netstat), capture IoCs (hash, path, banner) before removing anything, stop the process and its persistence (service, cron), then investigate how it got there and hunt for the hash on other hosts."}
+  ["Scanned web01 with nmap and version detection",s=>!!s.flags.nmapSv],
+  ["Found the program behind the port, as root",s=>!!s.flags.ssRoot],
+  ["Recorded the SHA-256 value of /usr/local/bin/sysupd",s=>(s.flags.hash||[]).includes("/usr/local/bin/sysupd")],
+  ["sysupd is stopped and port 4444 is closed",s=>!(s.procs||[]).some(p=>/sysupd/.test(p.name))&&!(s.listen||[]).some(l=>l.port===4444)],
+  ["Its service is off and won't start at boot",s=>!!s.svc.sysupd&&!s.svc.sysupd.active&&!s.svc.sysupd.enabled],
+  ["The shop still runs (nginx on port 443)",s=>!!(s.svc.nginx&&s.svc.nginx.active)&&(s.listen||[]).some(l=>l.port===443)]],
+ hints:["nmap -sV 10.10.5.40 lists the open ports with the programs that answer there.","sudo ss -tlnp names the program and its PID for every listening port. Without sudo you only see your own programs.","Take the hash while the file is still there: sha256sum /usr/local/bin/sysupd.","sudo systemctl disable --now sysupd stops the service and takes it out of the boot sequence in one go. kill alone ends the program only until the next restart. Leave nginx alone."],
+ solution:["nmap -sV 10.10.5.40","sudo ss -tlnp","systemctl status sysupd","sha256sum /usr/local/bin/sysupd","sudo systemctl disable --now sysupd","sudo ss -tlnp"],
+ wrap:"<p><b>The chain:</b> open port, process, file, service. ss gives you the PID and the name behind the port, systemctl status shows the unit and the path, and the path gives you the file to hash.</p><p><b>What gave it away:</b> a name that sounds like an update helper, a program in /usr/local/bin that no package installed, a unit file in /etc/systemd/system from last Friday night, and a banner no real service sends. Port 4444 is also the default of a well-known attack framework.</p><p><b>Why the hash comes first:</b> it's an indicator of compromise. Other tools can search every machine for the same file, even if it has another name there. Once you've cleaned up, that evidence is gone.</p><p><b>What's next:</b> somebody installed this as root. Find out how, look for the same hash on other servers, and plan to rebuild this one from a clean image.</p>"}
 );
 }
 
@@ -5909,200 +5918,205 @@ Avg. time to first report     4 hrs     42 min    6 min`,
 );
 
 /* ----- Terminal Break/Fix tickets for CompTIA Security+ (SY0-801).
-   Run by engine/realgear.js + engine/terminal.js + engine/secterm.js. All original content. ----- */
+   Run by engine/realgear.js + engine/linux.js. All original content.
+   One fault is picked at random. proofMatch lists every command that shows it, so any sensible look counts. ----- */
 {
 const d=(o,g,m)=>({t:"d",owner:o||"root",group:g||o||"root",mode:m||"755"});
 const clone=o=>JSON.parse(JSON.stringify(o));
 const merge=(a,b)=>{for(const k in b){if(b[k]&&typeof b[k]==="object"&&!Array.isArray(b[k])&&a[k]&&typeof a[k]==="object"&&!Array.isArray(a[k]))merge(a[k],b[k]);else a[k]=b[k]}return a};
-const LIN=(extra)=>merge({
-  shell:"linux",distro:"ubuntu",host:"web01",user:"jsmith",cwd:"/home/jsmith",sudoer:true,
+const OLD="198.51.100.7",ATT="45.83.12.9",ADMIN="10.10.1.5",deny=f=>({a:"deny",f}),SSH={a:"allow",p:"22/tcp"},HTTPS={a:"allow",p:"443/tcp"};
+const LIN=extra=>merge({
+  shell:"linux",distro:"ubuntu",host:"web01",user:"jsmith",cwd:"/home/jsmith",now:"2026-12-06T08:20:00",sudoer:true,
   groups:["sudo","adm"],users:["root","jsmith","deploy","www-data","syslog"],
   allGroups:["root","jsmith","adm","sudo","www-data","deploy"],
-  files:{"/":d(),"/home":d(),"/home/jsmith":d("jsmith","jsmith","750"),"/home/deploy":d("deploy","deploy","750"),
-    "/etc":d(),"/etc/shadow":{t:"f",owner:"root",group:"shadow",mode:"640",size:900,content:"root:*:19700:0:99999:7:::\njsmith:$y$j9T$abc:20420:0:99999:7:::\ndeploy:!$y$j9T$xyz:20420:0:99999:7:::"},
-    "/etc/ssl":d(),"/etc/ssl/web":d("root","root","755"),
-    "/var":d(),"/var/log":d("root","syslog","775"),"/tmp":d("root","root","777"),
-    "/usr":d(),"/usr/local":d(),"/usr/local/bin":d()},
+  files:{},
   pkgs:{inst:["bash","coreutils","openssh-server","nginx"],avail:{},updated:true},
   svc:{nginx:{enabled:true,active:true,web:"<h1>Shop</h1>"}},
   net:{ip:"10.10.5.40",dns:["10.10.0.10"]},
   env:{names:{},up:["10.10.5.40"],scan:{"10.10.5.40":[{port:22,svc:"ssh",ver:"OpenSSH 9.6p1 Ubuntu"},{port:443,svc:"https",ver:"nginx 1.24.0"}]}},
-  mounts:{"/":{dev:"/dev/sda2",size:80e9,base:22e9}},
+  mounts:{"/":{dev:"/dev/sda2",size:75*2**30,base:21*2**30}},
   procs:[{user:"root",pid:1,name:"/sbin/init"},{user:"root",pid:812,name:"/usr/sbin/sshd -D"},{user:"www-data",pid:1204,name:"nginx: worker process"},{user:"jsmith",pid:2290,name:"-bash"}],
   listen:[{port:22,proc:"sshd",pid:812,user:"root"},{port:443,proc:"nginx",pid:1204,user:"www-data"}],
-  cron:{},locked:{deploy:true},ufw:{active:true,rules:["198.51.100.7"]}
+  cron:{},locked:{deploy:true},ufw:{active:true,rules:[deny(OLD),SSH,HTTPS]}
 },clone(extra||{}));
+/* a program that somebody left in deploy's home folder */
+const drop=(s,name,args,pid,cpu)=>{s.files["/home/deploy/.cache"]=d("deploy","deploy","700");s.files["/home/deploy/.cache/"+name]={t:"f",owner:"deploy",group:"deploy",mode:"755",size:3145728,m:"2026-12-06T02:59:31",content:"(binary)"};s.procs.push({user:"deploy",pid,cpu,name:`/home/deploy/.cache/${name} ${args}`})};
+const runs=(s,re)=>(s.procs||[]).some(p=>re.test(p.name)),open=(s,port)=>(s.listen||[]).some(l=>l.port===port);
+const PS=/^(ps|pgrep|pidof|top|htop)\b/i,NET=/^(ss|netstat|lsof)\b/i,RULES=/^(ufw\s+status|iptables\b.*-L)/i,SVC=/^(systemctl(\s+(status|list-units|list-unit-files|is-active|is-enabled|is-failed|show|--failed|--all|--type\S*)\b.*)?$|service\b.*\bstatus|journalctl\b)/i,LONG=/^(ll\b|ls\b.*\s-\w*l|stat\b|find\b.*-perm)/i;
 
 EXAM.tbf=(EXAM.tbf||[]).concat([
 {id:"tbf_sec_web",obj:"4.8",also:["2.4","4.4"],icon:"🔥",term:"linux",
  title:"Web Server Security Alert",tag:"Break/Fix · Linux containment",
  device:"Terminal · jsmith@web01 · Ubuntu Server (10.10.5.40)",
  decoy:"The TLS certificate on nginx expired last night",
- brief:"<i>\"The SOC raised a high-severity alert on <b>web01</b>: something changed overnight. Investigate sockets, scheduled jobs for <b>deploy</b>, running processes, and host firewall status. Remediate the single issue without disturbing SSH or nginx.\"</i>",
- base:()=>LIN({}),
+ brief:"<i>\"The SOC has an alert for <b>web01</b>: something on it changed last night, and nobody knows what. Look at the open ports, the running programs, the scheduled jobs of <b>deploy</b> and the host firewall. Find the one thing that's wrong and repair only that. SSH and the shop have to stay up.\"</i>",
+ base:()=>LIN(),
  faults:[
   {cause:"A rogue service (sysupd) is listening on TCP port 4444",
    proof:["sudo ss -tlnp","nmap -sV 10.10.5.40"],
-   proofMatch:[/^(ss|netstat)\b/i,/^nmap\b/i],
-   proofKw:/\bss\b|\bnetstat\b|\bnmap\b/,
-   t:"a rogue sysupd service (PID 7731) was listening on TCP port 4444 and enabled at boot",
+   proofMatch:[NET,/^nmap\b/i,PS,SVC],
+   proofKw:/\bss\b|netstat|nmap|lsof|systemctl|\bps\b/,
+   t:"a rogue service called sysupd (PID 7731) listened on TCP port 4444, ran as root and was set to start at every boot",
    apply:s=>{
-     s.files["/usr/local/bin/sysupd"]={t:"f",owner:"root",group:"root",mode:"755",size:184320,content:"(binary)"};
-     s.env.scan["10.10.5.40"].push({port:4444,svc:"krb524?",ver:"x8-shell 0.3"});
+     s.files["/usr/local/bin/sysupd"]={t:"f",owner:"root",group:"root",mode:"755",size:184320,m:"2026-12-06T02:29:40",content:"(binary)"};
+     s.env.scan["10.10.5.40"].push({port:4444,svc:"krb524?",ver:"(unknown banner: x8-shell 0.3)"});
      s.procs.push({user:"root",pid:7731,name:"/usr/local/bin/sysupd -l 4444"});
      s.listen.push({port:4444,proc:"sysupd",pid:7731,user:"root"});
-     s.svc.sysupd={enabled:true,active:true};
+     s.svc.sysupd={enabled:true,active:true,d:"System Update Helper",x:"/usr/local/bin/sysupd -l 4444",at:"/etc/systemd/system",since:"2026-12-06T02:31:07"};
    },
-   fix:["sudo ss -tlnp","sudo kill 7731","sudo systemctl stop sysupd","sudo systemctl disable sysupd"],
-   hint:"Run sudo ss -tlnp to reveal which process owns unexpected listening ports.",
-   note:"An unexpected root-owned listener on 4444 is a strong backdoor indicator. Kill the process, stop the systemd unit, and disable it so it cannot respawn at boot.",
-   kw:[["Unexpected listener on port 4444",/4444|rogue|backdoor|unexpected (port|listener)/],["The sysupd process or service (PID 7731)",/sysupd|7731/]]},
+   fix:["sudo ss -tlnp","sudo systemctl disable --now sysupd"],
+   hint:"sudo ss -tlnp names the program behind every listening port. This server should only offer 22 and 443.",
+   note:"A program that listens on a port nobody ordered, runs as root and calls itself an update helper is a back door until proven otherwise. <b>systemctl disable --now</b> stops it and takes it out of the boot sequence in one step. If you only kill the process, the service is still enabled and comes back with the next restart.",
+   kw:[["An unexpected listener on port 4444",/4444|rogue|back ?door|unexpected (port|listener|service)|unknown (port|listener|service)/],["It belongs to the service sysupd (PID 7731)",/sysupd|7731/]]},
   {cause:"A rogue cron job and beacon process are running under deploy",
    proof:["sudo crontab -l -u deploy","ps aux"],
-   proofMatch:[/^crontab\s+.*-l/i,/^ps\b/i,/^top\b/i],
-   proofKw:/\bcrontab\b|\bps\b|\btop\b/,
-   t:"deploy had a rogue crontab entry launching a beacon process (PID 6820)",
-   apply:s=>{
-     s.cron.deploy=["*/5 * * * * /home/deploy/.cache/beacon --c2 203.0.113.55 >/dev/null 2>&1"];
-     s.procs.push({user:"deploy",pid:6820,cpu:4.2,name:"/home/deploy/.cache/beacon --c2 203.0.113.55"});
-   },
+   proofMatch:[/^crontab\b.*\s-l/i,PS,NET,/^(cat|less|grep|tail|ls)\b.*(cron|syslog)/i,/^journalctl\b/i],
+   proofKw:/crontab|\bps\b|\btop\b|\bss\b|syslog|journalctl/,
+   t:"the crontab of deploy started a beacon (PID 6820) every five minutes, which called out to 203.0.113.55",
+   apply:s=>{s.cron.deploy=["*/5 * * * * /home/deploy/.cache/beacon --c2 203.0.113.55 >/dev/null 2>&1"];drop(s,"beacon","--c2 203.0.113.55",6820,4.2)},
    fix:["sudo crontab -l -u deploy","ps aux","sudo crontab -r -u deploy","sudo kill 6820"],
-   hint:"Inspect scheduled tasks with sudo crontab -l -u deploy and check processes with ps aux.",
-   note:"Killing a persistent process without removing its crontab entry lets it relaunch five minutes later. Always inspect and clear unauthorized cron persistence alongside terminating the process.",
-   kw:[["Rogue crontab persistence for deploy",/cron|scheduled (job|task)/],["Beacon process (PID 6820) running",/beacon|6820/]]},
+   hint:"Two places belong together here: sudo crontab -l -u deploy shows what is scheduled, ps aux shows what runs now.",
+   note:"A beacon is a small program that calls its operator at regular intervals and asks for orders (command and control, C2). Remove the crontab first and then stop the process. The other way round, cron starts it again within five minutes. The file in ~deploy/.cache is evidence: hash it and copy it before anyone deletes it.",
+   kw:[["Persistence through the crontab of deploy",/cron|scheduled (job|task)/],["The beacon process (PID 6820)",/beacon|6820|c2\b|203\.0\.113\.55/]]},
   {cause:"The host firewall (ufw) is disabled",
    proof:["sudo ufw status"],
-   proofMatch:[/^ufw\s+status\b/i],
-   proofKw:/\bufw\b/,
-   t:"the host firewall (ufw) was turned off, leaving web01 unprotected",
+   proofMatch:[RULES],
+   proofKw:/\bufw\b|iptables/,
+   t:"the host firewall (ufw) was switched off, so none of its rules protected web01",
    apply:s=>{s.ufw.active=false},
-   fix:["sudo ufw status","sudo ufw enable"],
-   hint:"Check the host firewall state with sudo ufw status.",
-   note:"When ufw is inactive, any listening port is reachable regardless of configured deny rules. Enabling ufw restores host-based filtering immediately.",
-   kw:[["The host firewall (ufw) was inactive or disabled",/(ufw|firewall).{0,25}(off|inactive|disabl|down)|(inactive|disabled).{0,25}(ufw|firewall)/],["Protection rules were not enforced",/unprotect|not (active|enabl|enforc)|expos/]]}
+   fix:["sudo ufw status","sudo ufw show added","sudo ufw enable"],
+   hint:"sudo ufw status tells you in one line whether the host firewall works at all.",
+   note:"The rules were all still there, but with ufw inactive nobody reads them. Before you switch a firewall on over SSH, make sure it allows SSH: <b>sudo ufw show added</b> lists the rules while it's off. Otherwise you lock yourself out of a server you can't walk up to.",
+   kw:[["The host firewall (ufw) was off",/(ufw|firewall).{0,30}(\boff\b|inactive|disabl|down|not (on|active|running|enabl))|(inactive|disabled|switched off|turned off).{0,25}(ufw|firewall)/],["So its rules didn't protect the server",/protect|not (active|enabl|enforc)|expos|\brules?\b/]]}
  ],
  tasks:[
-  ["Port 4444 is closed and no rogue sysupd service is active or enabled",s=>!(s.listen||[]).some(l=>l.port===4444)&&!(s.procs||[]).some(p=>p.pid===7731)&&(!s.svc.sysupd||(!s.svc.sysupd.active&&!s.svc.sysupd.enabled))],
-  ["No rogue deploy crontab or beacon process remains",s=>!(s.cron||{}).deploy&&!(s.procs||[]).some(p=>p.pid===6820)],
-  ["Host firewall (ufw) is active and still blocks 198.51.100.7",s=>!!(s.ufw&&s.ufw.active&&s.ufw.rules.includes("198.51.100.7"))],
-  ["SSH (22) and nginx (443) stay running",s=>!!(s.svc.nginx&&s.svc.nginx.active)&&(s.listen||[]).some(l=>l.port===22)&&(s.listen||[]).some(l=>l.port===443)]
+  ["Port 4444 is closed, and no service called sysupd runs or starts at boot",s=>!open(s,4444)&&!runs(s,/sysupd/)&&(!s.svc.sysupd||(!s.svc.sysupd.active&&!s.svc.sysupd.enabled))],
+  ["deploy has no crontab, and no beacon runs",s=>!(s.cron||{}).deploy&&!runs(s,/beacon/)],
+  ["The host firewall is on, refuses 198.51.100.7 and lets the admins in",s=>LINUX.blocks(s,OLD)&&!LINUX.blocks(s,ADMIN)],
+  ["SSH (22) and the shop (443) still answer",s=>!!(s.svc.nginx&&s.svc.nginx.active)&&open(s,22)&&open(s,443)]
  ],
- hints:["Start with read-only checks before changing anything: ss, ps, crontab -l, and ufw status.","Never kill sshd or nginx—focus only on the rogue item or disabled control."],
- wrap:"Containment on Linux hosts follows evidence first: confirm sockets, processes, persistence (cron/systemd), and firewall state before altering anything."
+ hints:["Look first and change nothing: sudo ss -tlnp, ps aux, sudo crontab -l -u deploy and sudo ufw status cover all four places.","Leave sshd and nginx alone. They belong on this server."],
+ wrap:"On a Linux server, four questions find most intrusions: what listens, what runs, what is scheduled, and what does the firewall let through? Write down what you see before you change it. Your notes are part of the evidence."
 },
 
 {id:"tbf_sec_ssh",obj:"4.8",also:["2.5","4.7"],icon:"🔐",term:"linux",
  title:"Overnight SSH Intrusion Response",tag:"Break/Fix · incident response",
  device:"Terminal · jsmith@web01 · Ubuntu Server",
  decoy:"A kernel update filled up /var/log",
- brief:"<i>\"An overnight brute-force attack came from <b>45.83.12.9</b> and briefly hit the <b>deploy</b> account. Finish containment: verify the attacker is blocked by <b>ufw</b>, <b>deploy</b> is locked, and no cryptominer is running.\"</i>",
+ brief:"<i>\"Somebody at <b>45.83.12.9</b> guessed the password of <b>deploy</b> last night. The night shift says it's contained, but one step was missed. Check that <b>ufw</b> really keeps the attacker out, that <b>deploy</b> is locked, and that nothing of theirs still runs. The admins connect from <b>10.10.1.5</b> and have to keep their access.\"</i>",
  base:()=>LIN({
-   ufw:{active:true,rules:["198.51.100.7","45.83.12.9"]},
-   files:{"/var/log/auth.log":{t:"f",owner:"syslog",group:"adm",mode:"640",size:400,content:"Dec  6 02:11:04 web01 sshd[4410]: Failed password for deploy from 45.83.12.9 port 51122 ssh2\nDec  6 02:58:40 web01 sshd[5120]: Accepted password for deploy from 45.83.12.9 port 50931 ssh2"}}
+   ufw:{active:true,rules:[deny(ATT),deny(OLD),SSH,HTTPS]},
+   files:{"/var/log/auth.log":{t:"f",owner:"syslog",group:"adm",mode:"640",content:"Dec  6 02:11:04 web01 sshd[4410]: Failed password for deploy from 45.83.12.9 port 51122 ssh2\nDec  6 02:12:11 web01 sshd[4413]: Failed password for deploy from 45.83.12.9 port 51124 ssh2\nDec  6 02:13:18 web01 sshd[4416]: Failed password for invalid user admin from 198.51.100.7 port 40100 ssh2\nDec  6 02:58:40 web01 sshd[4620]: Accepted password for deploy from 45.83.12.9 port 50931 ssh2\nDec  6 03:04:12 web01 sshd[4620]: pam_unix(sshd:session): session closed for user deploy"}}
  }),
  faults:[
-  {cause:"Attacker IP 45.83.12.9 is not blocked in ufw",
+  {cause:"No firewall rule blocks the attacker 45.83.12.9",
    proof:["sudo ufw status"],
-   proofMatch:[/^ufw\s+status\b/i],
-   proofKw:/\bufw\b/,
-   t:"attacker IP 45.83.12.9 was missing from ufw's deny rules",
-   apply:s=>{s.ufw.rules=["198.51.100.7"]},
-   fix:["sudo ufw status","sudo ufw deny from 45.83.12.9"],
-   hint:"Check active deny rules with sudo ufw status.",
-   note:"An active firewall only blocks sources listed in its rules. Adding sudo ufw deny from 45.83.12.9 cuts off further SSH probes from that attacker.",
-   kw:[["Attacker IP 45.83.12.9 was not blocked",/45\.83\.12\.9|attacker.{0,15}ip/],["Missing from the ufw deny rules",/(not|n'?t|missing|absent).{0,20}(block|den|rule|ufw|firewall)|ufw.{0,15}(missing|allow|rule)/]]},
+   proofMatch:[RULES],
+   proofKw:/\bufw\b|iptables/,
+   t:"the attacker 45.83.12.9 was missing from the deny rules of ufw",
+   apply:s=>{s.ufw.rules=[deny(OLD),SSH,HTTPS]},
+   fix:["sudo ufw status numbered","sudo ufw insert 1 deny from 45.83.12.9"],
+   hint:"sudo ufw status numbered lists the rules in the order in which ufw reads them. Which address do you miss?",
+   note:"A firewall blocks only what its rules name. The position matters too: ufw stops at the first rule that fits, and \"allow 22/tcp\" fits everybody. That's why the new rule goes to the top with <b>insert 1</b>. A plain <b>ufw deny from 45.83.12.9</b> adds it at the end, where it would never get a say about SSH.",
+   kw:[["The attacker 45.83.12.9 wasn't blocked",/45\.83\.12\.9|attacker/],["Its deny rule was missing",/(\bno\b|\bnot\b|n't|missing|absent|without|lack|forgot).{0,30}(block|den|rule|ufw|firewall|list)|(block|den|rule|ufw|firewall).{0,30}(missing|absent|forgot)/]]},
   {cause:"The compromised deploy account is still unlocked",
-   proof:["passwd -S deploy","sudo cat /etc/shadow"],
-   proofMatch:[/^passwd\s+-S\b/i,/^cat\s+\/etc\/shadow/i,/^grep\b.*shadow/i],
-   proofKw:/\bpasswd\b|\bshadow\b/,
-   t:"the compromised deploy account was still unlocked (status P instead of L)",
-   apply:s=>{
-     delete s.locked.deploy;
-     s.files["/etc/shadow"].content=s.files["/etc/shadow"].content.replace("deploy:!","deploy:");
-   },
-   fix:["passwd -S deploy","sudo usermod -L deploy"],
-   hint:"Check password lock status with passwd -S deploy (L = locked, P = usable password).",
-   note:"If an attacker obtained valid credentials, leaving the account unlocked lets them return from another IP. Lock it with usermod -L deploy or passwd -l deploy before rotating keys.",
-   kw:[["The deploy account was unlocked",/\bdeploy\b/],["Account password status was active/unlocked instead of locked",/unlock|not lock|\bP\b|active|usable|status/]]},
+   proof:["sudo passwd -S deploy","sudo cat /etc/shadow"],
+   proofMatch:[/^passwd\b.*(-S|--status)/,/^(cat|grep|less|tail|awk|head)\b.*\/etc\/shadow/i,/^getent\s+shadow/i],
+   proofKw:/passwd|shadow/,
+   t:"the account deploy was still unlocked, so its stolen password kept working (status P instead of L)",
+   apply:s=>{delete s.locked.deploy},
+   fix:["sudo passwd -S deploy","sudo usermod -L deploy","sudo passwd -S deploy"],
+   hint:"sudo passwd -S deploy shows the state of the account: L is locked, P means the password works.",
+   note:"Blocking one address doesn't help if the attacker has a valid password, because they can come back from any other address. <b>usermod -L</b> puts a ! in front of the password hash in /etc/shadow, so no password fits any more. SSH keys still work after that, so look at ~deploy/.ssh/authorized_keys as well.",
+   kw:[["It's about the account deploy",/\bdeploy\b/],["It was still unlocked",/unlock|(not|n't|never) (been )?lock|\bstatus p\b|still (active|works|usable|valid)|password (still|kept)/]]},
   {cause:"A cryptominer process (kworkerd, PID 6610) is running",
    proof:["ps aux","top"],
-   proofMatch:[/^ps\b/i,/^top\b/i],
-   proofKw:/\bps\b|\btop\b/,
-   t:"the attacker left a cryptominer (kworkerd, PID 6610) running under deploy",
-   apply:s=>{
-     s.procs.push({user:"deploy",pid:6610,cpu:97.8,name:"/home/deploy/.cache/kworkerd --pool stratum+tcp://203.0.113.66:3333"});
-   },
+   proofMatch:[PS,NET],
+   proofKw:/\bps\b|\btop\b|pgrep|\bss\b/,
+   t:"a cryptominer of the attacker (kworkerd, PID 6610) still ran under deploy and used one processor core completely",
+   apply:s=>drop(s,"kworkerd","--pool stratum+tcp://203.0.113.66:3333",6610,97.8),
    fix:["ps aux","sudo kill 6610"],
-   hint:"Check running processes and CPU usage with ps aux or top.",
-   note:"Even after locking an account and blocking the IP, existing attacker processes keep running until terminated. Kill PID 6610 to stop the cryptominer immediately.",
-   kw:[["Cryptominer kworkerd process (PID 6610)",/kworkerd|cryptominer|miner|6610/],["Still running under the deploy user",/running|deploy|cpu|stratum|process/]]}
+   hint:"ps aux or top: which program uses far more processor time than all the others?",
+   note:"A lock and a firewall rule only stop new sign-ins. What already runs keeps running until somebody ends it. The name is a disguise too: real kernel threads such as <b>[kworker/0:1]</b> stand in brackets, belong to root and have no path.",
+   kw:[["The miner kworkerd (PID 6610)",/kworkerd|miner|mining|6610/],["It still ran",/run|\bran\b|cpu|processor|core|alive|process/]]},
+  {cause:"The deny rule for 45.83.12.9 stands below the rule that allows SSH",
+   proof:["sudo ufw status numbered"],
+   proofMatch:[RULES],
+   proofKw:/\bufw\b|iptables/,
+   t:"the deny rule for 45.83.12.9 stood below the rule that allows port 22 for everybody, so ufw let the attacker in before it got to the deny",
+   apply:s=>{s.ufw.rules=[deny(OLD),SSH,HTTPS,deny(ATT)]},
+   fix:["sudo ufw status numbered","sudo ufw delete 4","sudo ufw insert 1 deny from 45.83.12.9","sudo ufw status numbered"],
+   hint:"The rule is there. Look at its number: ufw reads from 1 downwards and stops at the first rule that fits.",
+   note:"This is the most common mistake with any rule list, on a firewall just as on a router: the first match decides. \"allow 22/tcp\" fits the attacker as well, so ufw never reaches the deny below it. Delete the rule and insert it at position 1. Specific rules go above general ones.",
+   kw:[["The deny rule stood too low in the list",/below|after|under|behind|order|too low|at the (end|bottom)|first match|position|\blast\b/],["The rule that allows SSH came first",/allow|port 22|\bssh\b/]]}
  ],
  tasks:[
-  ["ufw is active and denies 45.83.12.9 (while keeping 198.51.100.7)",s=>!!(s.ufw&&s.ufw.active&&s.ufw.rules.includes("45.83.12.9")&&s.ufw.rules.includes("198.51.100.7"))],
-  ["The deploy account is locked",s=>!!(s.locked&&s.locked.deploy)],
-  ["No cryptominer process (PID 6610) is running",s=>!(s.procs||[]).some(p=>p.pid===6610)],
-  ["SSH (22) and nginx (443) stay up",s=>!!(s.svc.nginx&&s.svc.nginx.active)&&(s.listen||[]).some(l=>l.port===22)]
+  ["The firewall is on and really keeps out 45.83.12.9 and 198.51.100.7, and the admins can still get in",s=>LINUX.blocks(s,ATT)&&LINUX.blocks(s,OLD)&&!LINUX.blocks(s,ADMIN)],
+  ["The account deploy is locked",s=>!!(s.locked&&s.locked.deploy)],
+  ["No miner runs",s=>!runs(s,/kworkerd/)],
+  ["SSH (22) and the shop (443) still answer",s=>!!(s.svc.nginx&&s.svc.nginx.active)&&open(s,22)&&open(s,443)]
  ],
- hints:["Verify all three containment pillars: network block (ufw status), account lock (passwd -S deploy), and process list (ps aux).","Check /var/log/auth.log if you need to confirm the attacker IP and user."],
- wrap:"Incident containment requires blocking the source IP, locking compromised accounts, and killing active attacker processes while keeping critical services alive."
+ hints:["Check the three steps of the containment one after the other: sudo ufw status numbered, sudo passwd -S deploy, ps aux.","grep Accepted /var/log/auth.log shows when the attacker got in, and as whom."],
+ wrap:"Containment has three sides: the way in (firewall), the identity (account, password, keys) and what is already inside (processes, scheduled jobs). An incident is only contained when all three are closed, so check the work of others as carefully as your own."
 },
 
 {id:"tbf_sec_hard",obj:"1.3",also:["4.1","4.3"],icon:"🛡️",term:"linux",
  title:"Production Integrity & Key Audit Failure",tag:"Break/Fix · integrity & hardening",
  device:"Terminal · jsmith@web01 · ~/Downloads",
  decoy:"The internal DNS server timed out on reverse lookups",
- brief:"<i>\"The nightly compliance scan flagged <b>web01</b>. Check download integrity in <b>~/Downloads</b> against <b>SHA256SUMS</b>, check private key permissions on <b>/etc/ssl/web/shop.key</b>, and verify <b>nginx</b> is enabled and running. Fix only what fails the audit.\"</i>",
+ brief:"<i>\"The nightly compliance scan reports a problem on <b>web01</b>, but its report got cut off. Go through the three points it checks: the downloads in <b>~/Downloads</b> match <b>SHA256SUMS</b>, only root can read the private key <b>/etc/ssl/web/shop.key</b>, and <b>nginx</b> runs and starts at boot. Repair only what fails.\"</i>",
  base:()=>LIN({
    cwd:"/home/jsmith/Downloads",
    files:{
      "/home/jsmith/Downloads":d("jsmith","jsmith","755"),
      "/home/jsmith/Downloads/agent-4.2.deb":{t:"f",owner:"jsmith",group:"jsmith",mode:"644",size:5242880,sha256:"9f2c7a1e5b44d0c8e3f61a27b90d5c4e8a7f3b2d1c6e9a0f4b8d2c7e1a5f3b90",content:"(binary)"},
-     "/home/jsmith/Downloads/SHA256SUMS":{t:"f",owner:"jsmith",group:"jsmith",mode:"644",size:120,content:"9f2c7a1e5b44d0c8e3f61a27b90d5c4e8a7f3b2d1c6e9a0f4b8d2c7e1a5f3b90  agent-4.2.deb"},
-     "/etc/ssl/web/shop.key":{t:"f",owner:"root",group:"root",mode:"600",size:1700,content:"-----BEGIN PRIVATE KEY-----\n(redacted)\n-----END PRIVATE KEY-----"}
+     "/home/jsmith/Downloads/SHA256SUMS":{t:"f",owner:"jsmith",group:"jsmith",mode:"644",content:"9f2c7a1e5b44d0c8e3f61a27b90d5c4e8a7f3b2d1c6e9a0f4b8d2c7e1a5f3b90  agent-4.2.deb"},
+     "/etc/ssl/web":d("root","root","755"),
+     "/etc/ssl/web/shop.key":{t:"f",owner:"root",group:"root",mode:"600",size:1704,content:"-----BEGIN PRIVATE KEY-----\n(redacted)\n-----END PRIVATE KEY-----",key:true}
    }
  }),
  faults:[
   {cause:"Downloaded plugin-1.7.tar.gz failed its SHA-256 integrity check",
    proof:["sha256sum -c SHA256SUMS","sha256sum plugin-1.7.tar.gz"],
-   proofMatch:[/^sha256sum\b/i],
-   proofKw:/\bsha256sum\b|\bsha256\b|\bhash\b/,
-   t:"plugin-1.7.tar.gz in ~/Downloads did not match its expected SHA-256 hash in SHA256SUMS",
+   proofMatch:[/^sha256sum\b/i,/^openssl\s+(dgst|sha256)/i],
+   proofKw:/sha-?256(sum)?|\bhash|checksum/,
+   t:"plugin-1.7.tar.gz in ~/Downloads didn't match the SHA-256 value that SHA256SUMS lists for it",
    apply:s=>{
      s.files["/home/jsmith/Downloads/plugin-1.7.tar.gz"]={t:"f",owner:"jsmith",group:"jsmith",mode:"644",size:880640,sha256:"c4e1b7a92f0d3e85a6b19c27d40f8e3a1b5c9d72e06f4a8b3c1d5e97f2a0b6c4",content:"(binary)"};
      s.files["/home/jsmith/Downloads/SHA256SUMS"].content+="\n71ab0c3d9e5f2b8a4c6d1e7f03a9b5c2d8e4f1a6b0c7d3e9f5a2b8c4d1e6f0a7  plugin-1.7.tar.gz";
    },
    fix:["sha256sum -c SHA256SUMS","rm plugin-1.7.tar.gz"],
-   hint:"Run sha256sum -c SHA256SUMS in ~/Downloads and delete only the file that says FAILED.",
-   note:"A checksum mismatch means the file was altered or corrupted in transit. Delete the untrusted plugin while keeping the verified agent-4.2.deb package.",
-   kw:[["plugin-1.7.tar.gz failed checksum or was tampered",/plugin|tar\.gz/],["SHA-256 mismatch or hash failure",/mismatch|fail|tamper|corrupt|wrong hash/]]},
+   hint:"sha256sum -c SHA256SUMS checks every file on the list. Delete only the one that says FAILED.",
+   note:"A mismatch means the file is not what the vendor published. It may have been damaged on the way or changed on purpose, and the hash can't tell you which. Never install it to find out. Delete it, download it again from the vendor, and check again.",
+   kw:[["The file plugin-1.7.tar.gz",/plugin|tar\.gz/],["Its SHA-256 value didn't match",/mismatch|match|fail|tamper|corrupt|wrong hash|differ|altered|changed/]]},
   {cause:"TLS private key /etc/ssl/web/shop.key was world-readable (644)",
    proof:["ls -l /etc/ssl/web/shop.key","ls -l /etc/ssl/web"],
-   proofMatch:[/^ls\b.*-l/i],
-   proofKw:/\bls\s+-l|\bls\b/,
-   t:"private key /etc/ssl/web/shop.key had overly permissive mode 644 instead of 600",
+   proofMatch:[LONG],
+   proofKw:/\bls\b|\bstat\b|\bll\b/,
+   t:"every user on the server could read the private key /etc/ssl/web/shop.key, because its mode was 644 instead of 600",
    apply:s=>{s.files["/etc/ssl/web/shop.key"].mode="644"},
-   fix:["ls -l /etc/ssl/web/shop.key","sudo chmod 600 /etc/ssl/web/shop.key"],
-   hint:"Check permissions on /etc/ssl/web/shop.key with ls -l.",
-   note:"Private keys must only be readable by root (600 or 400). World-readable permissions (644) expose the TLS key to any local user on the server.",
-   kw:[["Private key shop.key permissions too open",/shop\.key|private key/],["Mode 644 / world-readable instead of 600",/644|600|400|world[- ]?read|permission/]]},
+   fix:["ls -l /etc/ssl/web/shop.key","sudo chmod 600 /etc/ssl/web/shop.key","ls -l /etc/ssl/web/shop.key"],
+   hint:"ls -l /etc/ssl/web/shop.key shows the mode. Who may read a private key?",
+   note:"In <b>644</b> the last 4 lets everybody read. With the private key anyone can pretend to be your site. nginx reads the key as root when it starts, so <b>600</b> is enough. A key that was open to everybody counts as leaked, so on the job you would also ask for a new certificate with a new key and have the old one revoked.",
+   kw:[["The private key shop.key",/shop\.key|private key/],["Its permissions were too open (644 instead of 600)",/\b644\b|\b600\b|\b400\b|world|every(body|one| user)|permission|\bmode\b|readable/]]},
   {cause:"nginx is stopped and disabled at boot",
    proof:["systemctl status nginx"],
-   proofMatch:[/^systemctl\s+status\b/i],
-   proofKw:/\bsystemctl\b/,
-   t:"the nginx service was stopped and disabled at boot",
+   proofMatch:[SVC,PS,NET,/^(nmap|curl|wget|nc)\b/i],
+   proofKw:/systemctl|\bservice nginx\b|\bps\b|\bss\b|curl/,
+   t:"nginx was stopped, and it was disabled, so it wouldn't have come back at the next boot either",
    apply:s=>{s.svc.nginx.active=false;s.svc.nginx.enabled=false},
-   fix:["systemctl status nginx","sudo systemctl enable --now nginx"],
-   hint:"Check the service state with systemctl status nginx.",
-   note:"Enabling and starting nginx together (sudo systemctl enable --now nginx) restores HTTPS availability now and prevents an outage after the next reboot.",
-   kw:[["The nginx service was stopped or inactive",/\bnginx\b/],["Disabled at boot / not running",/stop|dead|inactive|disabl|boot/]]}
+   fix:["systemctl status nginx","sudo systemctl enable --now nginx","systemctl status nginx"],
+   hint:"systemctl status nginx answers both questions: the line Active says whether it runs, the line Loaded says whether it starts at boot.",
+   note:"<b>start</b> and <b>enable</b> are two different things. start runs a service now, enable starts it at every boot. <b>systemctl enable --now</b> does both. If you only start it, the shop goes down again with the next reboot, probably in the middle of the night.",
+   kw:[["The service nginx",/nginx|web ?server/],["It was stopped, and disabled at boot",/stop|dead|inactive|disabl|boot|not (running|enabled)/]]}
  ],
  tasks:[
-  ["All present downloads pass SHA-256 verification and agent-4.2.deb is kept",s=>!!s.files["/home/jsmith/Downloads/agent-4.2.deb"]&&!s.files["/home/jsmith/Downloads/plugin-1.7.tar.gz"]],
-  ["/etc/ssl/web/shop.key is readable only by root (600 or 400)",s=>{const f=s.files["/etc/ssl/web/shop.key"];return !!f&&/^[46]00$/.test(f.mode)}],
-  ["nginx is running and enabled at boot",s=>!!(s.svc.nginx&&s.svc.nginx.active&&s.svc.nginx.enabled)]
+  ["Every download that's left passes its SHA-256 check, and agent-4.2.deb is still there",s=>!!s.files["/home/jsmith/Downloads/agent-4.2.deb"]&&!s.files["/home/jsmith/Downloads/plugin-1.7.tar.gz"]],
+  ["Only root can read /etc/ssl/web/shop.key (mode 600 or 400)",s=>{const f=s.files["/etc/ssl/web/shop.key"];return !!f&&f.owner==="root"&&/^[46]00$/.test(f.mode)}],
+  ["nginx runs and starts at boot",s=>!!(s.svc.nginx&&s.svc.nginx.active&&s.svc.nginx.enabled)]
  ],
- hints:["Audit all three items with read-only commands: sha256sum -c SHA256SUMS, ls -l /etc/ssl/web/shop.key, and systemctl status nginx.","Do not remove agent-4.2.deb."],
- wrap:"Regular audits verify integrity (SHA-256), confidentiality (least-privilege key permissions), and availability (enabled critical services)—the CIA triad in action."
+ hints:["One command for each point, and none of them changes anything: sha256sum -c SHA256SUMS, ls -l /etc/ssl/web/shop.key, systemctl status nginx.","agent-4.2.deb is fine. Keep it."],
+ wrap:"The three points of this audit are the CIA triad on one server: hashes protect <b>integrity</b>, tight permissions on the key protect <b>confidentiality</b>, and a service that starts at boot protects <b>availability</b>."
 }
 ]);
 }
@@ -9103,7 +9117,7 @@ function base(st){let B=BASE.get(st);if(B)return B;B={};const add=(o,p)=>p.split
 const units=st=>uniq(Object.keys(UNIT).filter(n=>!UNIT[n].lab).concat(Object.keys(st.svc||{}))).sort();
 function F(st,p){const f=(st.files||{})[p];if(f!==undefined)return f||undefined;const B=base(st);if(B[p])return B[p];
   const u=/^(\/(?:usr\/lib|etc)\/systemd\/system)\/([\w@.-]+)\.service$/.exec(p),un=u&&unit(st,u[2]);if(un&&un.at===u[1])return T(unitFile(st,u[2]));const c=/^\/var\/spool\/cron\/crontabs\/([\w-]+)$/.exec(p);if(c&&(st.cron||{})[c[1]])return T(st.cron[c[1]].join("\n"),"600",c[1],"crontab")}
-const text=(st,p)=>{const f=F(st,p);return !f?"":typeof f.content==="function"?String(f.content(st)):f.content||""};
+const text=(st,p)=>{const f=F(st,p),t=!f?"":typeof f.content==="function"?String(f.content(st)):f.content||"";/* what you do yourself is logged too */const S=p==="/var/log/auth.log"&&f&&typeof f.content==="string"&&st.host?logText(st,L=>/^sudo\[/.test(L.by)):"";return f&&f.cert&&/^-----BEGIN CERTIFICATE-----$/.test(t)?PEM("CERTIFICATE"):S?t.replace(/\n?$/,"\n")+S:t};
 const parent=p=>p.split("/").slice(0,-1).join("/")||"/",leaf=p=>p.split("/").pop()||"/";
 const allPaths=st=>uniq(Object.keys(base(st)).concat(Object.keys(st.files||{}),units(st).map(n=>`${unit(st,n).at}/${n}.service`),Object.keys(st.cron||{}).map(u=>"/var/spool/cron/crontabs/"+u))).filter(p=>F(st,p));
 const key=p=>p.replace(/(^|\/)\./g,"$1").toLowerCase();
@@ -9260,7 +9274,7 @@ function script(st,line){let o="",e="",all="",x=0;const sh=st.sh=st.sh||{};
       for(const t of s.to)if(t.op==="<"){const f=open(st,expand(st,t.w)[0]||"",u);if(f.e)fail=no(`bash: ${expand(st,t.w)[0]}: ${f.e}`);else inp=f.t}
       if(!fail){const asg=argv.length&&argv.every(v=>/^[A-Za-z_]\w*=/.test(v));if(asg){sh.v=sh.v||{};argv.forEach(v=>{const k=v.indexOf("=");sh.v[v.slice(0,k)]=v.slice(k+1)});r=norm("")}else{while(argv.length>1&&/^[A-Za-z_]\w*=/.test(argv[0]))argv.shift();r=argv.length?run(st,argv,inp,u,last&&!s.to.some(t=>t.op==="to"&&t.fd!=="2")):norm("")}}else r=fail;
       sh.nonl=!!r.nonl;let O=r.o,E=r.e;for(const t of s.to){if(t.op==="dup"){if(t.fd==="2"){O=glue(E,O);E=""}else{E=glue(E,O);O=""}}else if(t.op==="to"){const f=expand(st,t.w)[0]||"",txt=t.fd==="2"?E:t.fd==="&"?glue(E,O):O,why=write(st,f,u,txt,t.add);if(t.fd!=="1")E="";if(t.fd!=="2")O="";if(why){E=`bash: ${f}: ${why}${why==="Permission denied"&&r.x===0&&/^\s*sudo\b/.test(line)?`\n(sudo only runs the command. The > is done by your own shell, which isn't root. Use: … | sudo tee -a ${f})`:""}`;r.x=1}}}
-      inp=O;err=glue(err,E);if(last){o=glue(o,O);all=glue(all,glue(err,O))}});
+      inp=O;err=glue(err,E);if(last){o=glue(o,O);all=glue(all,r.late?glue(O,err):glue(err,O))}});
     e=glue(e,err);x=r.x;sh.x=x}
   return {o,e,all,x}}
 function exec(st,line){st.flags=st.flags||{};st.hist=st.hist||[];st.files=st.files||{};
@@ -9437,11 +9451,11 @@ const TTY=st=>st.listen?["pts/0","10.10.1.5"]:["tty2","tty2"];
 cmd("who users",c=>{const d=new Date(start0(c.st)-4*6e4),[t,f]=TTY(c.st);return c.n==="users"?c.st.user:`${c.st.user.padEnd(8)} ${t.padEnd(12)} ${d.toISOString().slice(0,10)} ${hm(d)} (${f})`});
 cmd("w",c=>{const d=new Date(start0(c.st)-4*6e4),[t,f]=TTY(c.st);return `${upLine(c.st)}\n${grid([["USER","TTY","FROM","LOGIN@","IDLE","JCPU","PCPU","WHAT"],[c.st.user,t,f,hm(d),"1.00s","0.05s","0.01s","w"]],"","  ")}`});
 /* sign-ins, read back from the log */
-const signins=st=>journal(st).filter(l=>/^sshd/.test(l.by)).map(l=>{const m=/^(Accepted|Failed) (?:password|publickey) for (?:invalid user )?(\S+) from (\S+)/.exec(l.text);return m&&{ok:m[1]==="Accepted",u:m[2],ip:m[3],t:new Date(l.t),me:/^sshd\[2211\]/.test(l.by)}}).filter(Boolean);
+const signins=st=>{const J=journal(st);return signs(J).map(x=>{const e=J.find(l=>l.by===x.by&&/session closed/.test(l.text));return Object.assign(x,{end:new Date(e?e.t:+x.t+142e3)})})},signs=J=>J.filter(l=>/^sshd/.test(l.by)).map(l=>{const m=/^(Accepted|Failed) (?:password|publickey) for (?:invalid user )?(\S+) from (\S+)/.exec(l.text);return m&&{ok:m[1]==="Accepted",u:m[2],ip:m[3],t:new Date(l.t),me:/^sshd\[2211\]/.test(l.by),by:l.by}}).filter(Boolean);
 cmd("last lastb lastlog",c=>{const {o,p}=sw(c.a,"n"),{st}=c,day=d=>`${DAYS[d.getUTCDay()]} ${MON[d.getUTCMonth()]} ${String(d.getUTCDate()).padStart(2)} ${hm(d)}`,row=x=>`${x.u.slice(0,8).padEnd(8)} ${"pts/0".padEnd(12)} ${x.ip.padEnd(16)} ${day(x.t)}`,n=+(o.n||(c.a.find(x=>/^-\d+$/.test(x))||"").slice(1))||0,L=signins(st).filter(x=>!p.length||p.includes(x.u)).reverse();
   if(c.n==="lastb"){if(!c.root)return no("lastb: cannot open /var/log/btmp: Permission denied");const B=L.filter(x=>!x.ok).map(x=>`${x.u.slice(0,8).padEnd(8)} ssh:notty    ${x.ip.padEnd(16)} ${day(x.t)} - ${hm(x.t)}  (00:00)`);return (n?B.slice(0,n):B).concat("",`btmp begins ${dateLine(boot(st)).replace(" UTC","")}`).join("\n")}
   if(c.n==="lastlog")return grid([["Username","Port","From","Latest"]].concat(people(st).map(u=>{const x=L.find(y=>y.ok&&y.u===u)||!st.listen&&u===st.user&&{tty:"tty2",ip:"",t:new Date(start0(st)-4*6e4)};return [u,x?x.tty||"pts/0":"",x?x.ip:"",x?dateLine(x.t).replace("UTC","+0000"):"**Never logged in**"]})),"","  ");
-  const R=L.filter(x=>x.ok).map(x=>row(x)+(x.me?"   still logged in":` - ${hm(new Date(+x.t+142e3))}  (00:02)`));if(!st.listen&&!p.length)R.unshift(`${st.user.padEnd(8)} ${"tty2".padEnd(12)} ${"tty2".padEnd(16)} ${day(new Date(start0(st)-4*6e4))}   still logged in`);if(!p.length||p.includes("reboot"))R.push(`reboot   system boot  ${KERNEL.padEnd(16)} ${day(boot(st))}   still running`);return (n?R.slice(0,n):R).concat("",`wtmp begins ${dateLine(boot(st)).replace(" UTC","")}`).join("\n")});
+  const R=L.filter(x=>x.ok).map(x=>row(x)+(x.me?"   still logged in":` - ${hm(x.end)}  (${(m=>two(Math.floor(m/60))+":"+two(m%60))(Math.floor((x.end-x.t)/6e4))})`));if(!st.listen&&!p.length)R.unshift(`${st.user.padEnd(8)} ${"tty2".padEnd(12)} ${"tty2".padEnd(16)} ${day(new Date(start0(st)-4*6e4))}   still logged in`);if(!p.length||p.includes("reboot"))R.push(`reboot   system boot  ${KERNEL.padEnd(16)} ${day(boot(st))}   still running`);return (n?R.slice(0,n):R).concat("",`wtmp begins ${dateLine(boot(st)).replace(" UTC","")}`).join("\n")});
 cmd("su",c=>{const {st}=c,t=c.a.filter(x=>x[0]!=="-")[0]||"root",login=c.a.some(x=>x==="-"||x==="-l"||x==="--login");if(!isUser(st,t))return no(`su: user ${t} does not exist or the user entry does not contain all the required fields`);if(!c.root)return no(`Password: \nsu: Authentication failure\n(${t==="root"?"On Ubuntu the root account has no password. Use sudo -i for a root shell.":`You don't have ${t}'s password. With sudo it works: sudo -u ${t} -i`})`);enter(st,t,login);return ""});
 const lock=(st,u,on)=>{st.locked=st.locked||{};if(on)st.locked[u]=true;else delete st.locked[u];const f=(st.files||{})["/etc/shadow"];if(f&&typeof f.content==="string")f.content=f.content.split("\n").map(l=>{const w=l.split(":");if(w[0]!==u||!w[1]||w[1][0]==="*")return l;w[1]=(on?"!":"")+w[1].replace(/^!+/,"");return w.join(":")}).join("\n")};
 const age=(st,u)=>Object.assign({last:"2026-11-28",max:99999,min:0,warn:7},(st.age||{})[u]);
@@ -9555,7 +9569,7 @@ cmd("apt apt-get apt-cache aptitude",c=>{const {o,p}=sw(c.a,"o"),{st}=c,P=st.pkg
   if(/^(clean|autoclean|check)$/.test(v))return c.root?"":no(LOCK("/var/cache/apt/archives/lock"),100);return no(`E: Invalid operation ${v}`,100)});
 cmd("dpkg dpkg-query",c=>{const {o,p}=sw(c.a),{st}=c,I=installed(st);if(o.l||o.list){const re=p[0]?globRe(p[0]):/./,L=I.filter(n=>re.test(n));return L.length?"Desired=Unknown/Install/Remove/Purge/Hold\n| Status=Not/Inst/Conf-files/Unpacked/halF-conf/Half-inst/trig-aWait/Trig-pend\n|/ Err?=(none)/Reinst-required (Status,Err: uppercase=bad)\n"+grid([["||/ Name","Version","Architecture","Description"]].concat(L.map(n=>["ii  "+n,ver(n),"amd64",WHAT[n]||"package"]))):no(`dpkg-query: no packages found matching ${p[0]}`)}
   if(o.s||o.status)return I.includes(p[0])?`Package: ${p[0]}\nStatus: install ok installed\nArchitecture: amd64\nVersion: ${ver(p[0])}\nDescription: ${WHAT[p[0]]||"package"}`:no(`dpkg-query: package '${p[0]||""}' is not installed and no information is available`);if(o.S||o.search){const x=p[0]||"",n=leaf(x),own=CMD[n]&&F(st,path(st,x))&&!/^\/usr\/local\//.test(path(st,x));return own?`${{ss:"iproute2",ip:"iproute2",ps:"procps",top:"procps",kill:"procps",nginx:"nginx",systemctl:"systemd",journalctl:"systemd",ufw:"ufw",openssl:"openssl",curl:"curl"}[n]||"coreutils"}: ${x}`:no(`dpkg-query: no path found matching pattern ${x}`)}
-  if(o.i||o.install){if(!c.root)return no("dpkg: error: requested operation requires superuser privilege",2);const f=open(st,p[0]||"",c.u);if(!p[0]||f.e)return no(`dpkg: error: cannot access archive '${p[0]||""}': ${f.e||ENOENT}`,2);if(!/\.deb$/.test(p[0]))return no(`dpkg-deb: error: '${p[0]}' is not a Debian format archive`,2);const n=leaf(p[0]).replace(/[-_]\d.*$/,"");st.pkgs=st.pkgs||{inst:[]};if(!installed(st).includes(n))st.pkgs.inst=(st.pkgs.inst||[]).concat(n);note(st,"installed",n);return `Selecting previously unselected package ${n}.\nPreparing to unpack ${p[0]} ...\nUnpacking ${n} ...\nSetting up ${n} ...`}
+  if(o.i||o.install){if(!c.root)return no("dpkg: error: requested operation requires superuser privilege",2);const f=open(st,p[0]||"",c.u);if(!p[0]||f.e)return no(`dpkg: error: cannot access archive '${p[0]||""}': ${f.e||ENOENT}`,2);if(!/\.deb$/.test(p[0]))return no(`dpkg-deb: error: '${p[0]}' is not a Debian format archive`,2);const n=leaf(p[0]).replace(/[-_]\d.*$/,""),v=(/[-_](\d[\w.+~]*?)(?:_\w+)?\.deb$/.exec(p[0])||["","1.0"])[1];st.pkgs=st.pkgs||{inst:[]};if(!installed(st).includes(n))st.pkgs.inst=(st.pkgs.inst||[]).concat(n);note(st,"installed",n);return `Selecting previously unselected package ${n}.\nPreparing to unpack ${p[0]} ...\nUnpacking ${n} (${v}) ...\nSetting up ${n} (${v}) ...`}
   if(o.L)return no(`(This lab doesn't keep the file lists of packages. dpkg -S /path/to/file names the package of a file.)`);return no("dpkg: error: need an action option\n\nType dpkg -l for the installed packages, dpkg -s NAME for one of them, dpkg -S FILE for the owner of a file.",2)});
 cmd("dnf yum rpm zypper pacman apk",c=>no(`Command '${c.n}' not found.\n(This is Ubuntu, which uses apt and dpkg. ${{dnf:"dnf belongs to Fedora and Red Hat",yum:"yum belongs to older Red Hat versions",rpm:"rpm belongs to Fedora and Red Hat",zypper:"zypper belongs to SUSE",pacman:"pacman belongs to Arch Linux",apk:"apk belongs to Alpine Linux"}[c.n]}.)`,127));
 
@@ -9593,7 +9607,7 @@ const certOf=(st,h)=>{const p=(st.tls||{})[h],f=p&&F(st,p);return f&&f.cert?Obje
 function visit(st,url,k){const m=/^(?:([a-z]+):\/\/)?([^/:?#\s]+)(?::(\d+))?(\/[^?#\s]*)?/i.exec(url||"");if(!m)return {n:3,e:"URL rejected: Malformed input to a URL function"};const sch=(m[1]||"http").toLowerCase(),h=m[2].toLowerCase(),tls=sch==="https",port=+(m[3]||(tls?443:80)),at=m[4]||"/";if(!/^https?$/.test(sch))return {n:1,e:`Protocol "${sch}" not supported`};const ip=resolve(st,h);if(!ip)return {n:6,e:`Could not resolve host: ${h}`};if(!isUp(st,ip))return {n:28,e:`Failed to connect to ${h} port ${port} after 130214 ms: Connection timed out`};
   const own=isOwn(st,ip),l=own?listeners(st).find(x=>x.port===port):null,refuse={n:7,e:`Failed to connect to ${h} port ${port} after 0 ms: Couldn't connect to server`};if(own&&!l)return refuse;const srv=own?(st.svc||{})[l.proc]||{}:{web:`<!doctype html>\n<title>${h}</title>\n<h1>${h}</h1>`};if(own&&srv.web==null)return port===22?{n:1,e:"Received HTTP/0.9 when not allowed"}:{n:52,e:"Empty reply from server"};
   if(tls&&port===80)return {n:35,e:"OpenSSL/3.0.13: error:0A00010B:SSL routines::wrong version number"};const cert=certOf(st,h);if(tls&&own&&!k){if(!cert)return {n:60,e:`SSL: no alternative certificate subject name matches target host name '${h}'\nMore details here: https://curl.se/docs/sslcerts.html\n(The certificate belongs to another name. curl -k skips the check for a quick local test.)`};if(expired(st,cert))return {n:60,e:"SSL certificate problem: certificate has expired\nMore details here: https://curl.se/docs/sslcerts.html"}}
-  if(!tls&&port===443)return {code:400,text:"Bad Request",body:"<html>\n<head><title>400 The plain HTTP request was sent to HTTPS port</title></head>\n</html>",h,ip,port,own};const lost=own&&at!=="/"&&at!=="/index.html";return {code:lost?404:200,text:lost?"Not Found":"OK",body:lost?"<html>\n<head><title>404 Not Found</title></head>\n</html>":srv.web,h,ip,port,own,tls,cert}}
+  if(!tls&&port===443)return {code:400,text:"Bad Request",body:"<html>\n<head><title>400 The plain HTTP request was sent to HTTPS port</title></head>\n</html>",h,ip,port,own};const lost=own&&at!=="/"&&at!=="/index.html";return {code:lost?404:200,text:lost?"Not Found":"OK",body:lost?"<html>\n<head><title>404 Not Found</title></head>\n</html>":(st.sites||{})[h]||srv.web,h,ip,port,own,tls,cert}}
 const gmt=d=>`${DAYS[d.getUTCDay()]}, ${two(d.getUTCDate())} ${MON[d.getUTCMonth()]} ${d.getUTCFullYear()} ${hms(d)} GMT`;
 const heads=(st,r)=>`HTTP/1.1 ${r.code} ${r.text}\nServer: nginx${r.own?"/1.24.0 (Ubuntu)":""}\nDate: ${gmt(now(st))}\nContent-Type: text/html\nContent-Length: ${r.body.length+1}\nConnection: keep-alive`;
 cmd("curl",c=>{const {o,p}=sw(c.a,"oXdHAuwmebcT",["max-time","connect-timeout","request","header","output","user-agent","resolve","write-out"]),{st}=c,url=p[0];if(!url)return no("curl: (2) no URL specified\ncurl: try 'curl --help' for more information",2);note(st,"curl",url);const r=visit(st,url,o.k||o.insecure);if(r.n)return no(o.s&&!o.S?"":`curl: (${r.n}) ${r.e}`,r.n);if((o.f||o.fail)&&r.code>=400)return no(`curl: (22) The requested URL returned error: ${r.code}`,22);
@@ -9654,8 +9668,8 @@ function md5(s){const b=bytes(s,false),R=[7,12,17,22,5,9,14,20,4,11,16,23,6,10,1
 const hashOf=(st,p,alg)=>{const f=F(st,p),t=text(st,p),fn=alg==="md5"?md5:sha256;return f[alg]||fn(isBin(t)?p+sizeOf(st,p):t&&!/\n$/.test(t)?t+"\n":t)};
 cmd("sha256sum md5sum",c=>{const {o,p}=sw(c.a),{st}=c,alg=c.n==="md5sum"?"md5":"sha256",E=[],seen=q=>note(st,alg==="md5"?"md5":"hash",q);
   if(o.c||o.check){const f=feed(c,p);if(!f)return no(`${c.n}: missing file operand`);if(!f.L.length)return done("",f.E);const O=[];let bad=0,gone=0,n=0;f.L.forEach(x=>toLines(x.t).forEach(l=>{const m=/^\\?([0-9a-f]{32,64})\s+\*?(\S.*)$/i.exec(l.trim());if(!m)return;n++;const r=open(st,m[2],c.u);seen(r.p);if(r.e){if(o["ignore-missing"])return;E.push(`${c.n}: ${m[2]}: ${r.e}`);O.push(`${m[2]}: FAILED open or read`);gone++;return}const good=hashOf(st,r.p,alg)===m[1].toLowerCase();if(!good)bad++;if(!good||!o.quiet)O.push(`${m[2]}: ${good?"OK":"FAILED"}`)}));if(!n)return no(`${c.n}: ${p[0]||"-"}: no properly formatted checksum lines found`);c.F.hashCheck=true;
-    if(gone)E.push(`${c.n}: WARNING: ${gone} listed file${gone>1?"s":""} could not be read`);if(bad)E.push(`${c.n}: WARNING: ${bad} computed checksum${bad>1?"s":""} did NOT match`);return {o:o.status?"":O.join("\n"),e:o.status?"":E.join("\n"),x:bad||gone?1:0}}
-  if(!p.length){if(c.in==null)return no(`${c.n}: missing file operand`);return `${(alg==="md5"?md5:sha256)(c.in+(st.sh.nonl||!c.in?"":"\n"))}  -`}const out=[];for(const x of p){const r=open(st,x,c.u);if(r.e){E.push(`${c.n}: ${x}: ${r.e}`);continue}seen(r.p);out.push(`${hashOf(st,r.p,alg)}  ${x}`)}if(alg==="md5"&&out.length&&c.tty)E.push("(MD5 is broken: two different files can have the same value. Compare SHA-256 instead.)");return {o:out.join("\n"),e:E.join("\n"),x:out.length===p.length?0:1}});
+    if(gone)E.push(`${c.n}: WARNING: ${gone} listed file${gone>1?"s":""} could not be read`);if(bad)E.push(`${c.n}: WARNING: ${bad} computed checksum${bad>1?"s":""} did NOT match`);return {o:o.status?"":O.join("\n"),e:o.status?"":E.join("\n"),x:bad||gone?1:0,late:true}}
+  if(!p.length){if(c.in==null)return no(`${c.n}: missing file operand`);return `${(alg==="md5"?md5:sha256)(c.in+(st.sh.nonl||!c.in?"":"\n"))}  -`}const out=[];for(const x of p){const r=open(st,x,c.u);if(r.e){E.push(`${c.n}: ${x}: ${r.e}`);continue}seen(r.p);out.push(`${hashOf(st,r.p,alg)}  ${x}`)}if(alg==="md5"&&out.length&&c.tty)E.push("(MD5 is broken: two different files can have the same value. Compare SHA-256 instead.)");return {o:out.join("\n"),e:E.join("\n"),x:out.length===p.length?0:1,late:alg==="md5"&&out.length===p.length}});
 const PEM=(k,s="(the lab shortens this part)")=>`-----BEGIN ${k}-----\n${s}\n-----END ${k}-----`,sslDate=d=>`${MON[d.getUTCMonth()]} ${String(d.getUTCDate()).padStart(2)} ${hms(d)} ${d.getUTCFullYear()} GMT`,modOf=k=>"Modulus="+(sha256(k||"")+sha256(k+"2")).toUpperCase();
 /* the parts of a certificate that were asked for, in the order of the switches */
 function certText(x,q){const san=(x.san||[x.cn]).map(n=>"DNS:"+n).join(", "),P={"-subject":()=>"subject=CN = "+x.cn,"-issuer":()=>"issuer=CN = "+x.issuer,"-serial":()=>"serial="+sha256(x.cn+x.from).slice(0,20).toUpperCase(),"-dates":()=>`notBefore=${x.from}\nnotAfter=${x.to}`,"-startdate":()=>"notBefore="+x.from,"-enddate":()=>"notAfter="+x.to,"-modulus":()=>modOf(x.key||x.cn),"-fingerprint":()=>"sha256 Fingerprint="+(sha256(x.cn+x.to).toUpperCase().match(/../g)||[]).join(":"),"-ext":()=>`X509v3 Subject Alternative Name:\n    ${san}`,

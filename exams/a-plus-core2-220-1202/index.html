@@ -4058,13 +4058,10 @@ const WIN=()=>({shell:"win",host:"ACCT-PC07",user:"CONTOSO\\jdoe",home:"C:\\User
  drives:{},gp:{applied:["Default Domain Policy"],pending:[]},sys:{}});
 const merge=(a,b)=>{for(const k in b){if(b[k]&&typeof b[k]==="object"&&!Array.isArray(b[k])&&a[k]&&typeof a[k]==="object")merge(a[k],b[k]);else a[k]=b[k]}return a};
 const W=o=>()=>merge(WIN(),clone(o));
-const LIN=()=>({shell:"linux",distro:"ubuntu",host:"ws-ubuntu",user:"jsmith",cwd:"/home/jsmith",sudoer:true,groups:["sudo","webteam"],users:["root","jsmith","deploy","www-data"],allGroups:["root","jsmith","webteam","users","www-data","adm"],
- files:{"/":{t:"d",owner:"root",group:"root",mode:"755"},"/home":{t:"d",owner:"root",group:"root",mode:"755"},"/home/jsmith":{t:"d",owner:"jsmith",group:"jsmith",mode:"750"},
-  "/etc":{t:"d",owner:"root",group:"root",mode:"755"},"/etc/hosts":{t:"f",owner:"root",group:"root",mode:"644",size:80,content:"127.0.0.1   localhost\n127.0.1.1   ws-ubuntu"},
-  "/etc/resolv.conf":{t:"f",owner:"root",group:"root",mode:"644",size:60,content:"nameserver 10.0.0.10\nsearch contoso.local"},
-  "/etc/shadow":{t:"f",owner:"root",group:"shadow",mode:"640",size:900,content:"root:*:19700:0:99999:7:::\njsmith:$y$j9T$...:20420:0:99999:7:::"},
-  "/var":{t:"d",owner:"root",group:"root",mode:"755"},"/opt":{t:"d",owner:"root",group:"root",mode:"755"}},
- pkgs:{inst:["bash","coreutils"],avail:{},updated:false},svc:{},net:{ip:"10.0.5.44",dns:["10.0.0.10"]},env:{names:{"www.contoso.com":"203.0.113.10"},up:["203.0.113.10"]},mounts:{"/":{dev:"/dev/sda2",size:50e9,base:18e9}},
+/* the Linux machine is a complete Ubuntu workstation (engine/linux.js). A lab only names what is special about it */
+const GB=2**30,LIN=()=>({shell:"linux",distro:"ubuntu",host:"ws-ubuntu",user:"jsmith",cwd:"/home/jsmith",sudoer:true,groups:["sudo","webteam"],users:["root","jsmith","deploy","www-data"],allGroups:["root","jsmith","webteam","users","www-data","adm"],
+ files:{"/etc/hosts":{t:"f",owner:"root",group:"root",mode:"644",content:"127.0.0.1   localhost\n127.0.1.1   ws-ubuntu"},"/etc/resolv.conf":{t:"f",owner:"root",group:"root",mode:"644",content:"nameserver 10.0.0.10\nsearch contoso.local"}},
+ pkgs:{inst:["bash","coreutils"],avail:{},updated:false},svc:{},net:{ip:"10.0.5.44",dns:["10.0.0.10"]},env:{names:{"www.contoso.com":"203.0.113.10"},up:["203.0.113.10"]},mounts:{"/":{dev:"/dev/sda2",size:47*GB,base:17*GB}},
  procs:[{user:"root",pid:1,name:"/sbin/init"},{user:"root",pid:612,name:"/usr/sbin/sshd"},{user:"jsmith",pid:2290,name:"bash"}]});
 const L=o=>()=>merge(LIN(),clone(o));
 
@@ -4132,37 +4129,39 @@ EXAM.labs.push(
 /* ---------- Linux ---------- */
 {id:"t-perms",obj:"1.9",icon:"🐧",term:"linux",title:"Linux Terminal: Fix Script Ownership and Permissions",
  device:"Terminal · jsmith@ws-ubuntu (member of sudo and webteam)",
- brief:"The deploy script <b>/opt/app/deploy.sh</b> must be owned by user <b>deploy</b> and group <b>webteam</b>, with permissions <b>rwxr-x---</b>. Verify the result, then run the script yourself (you're in webteam) to prove the group can execute it.",
- init:L({files:{"/opt/app":{t:"d",owner:"root",group:"root",mode:"755"},"/opt/app/deploy.sh":{t:"f",owner:"jsmith",group:"jsmith",mode:"644",size:2048,content:"#!/bin/bash\necho Deploying build 4.2...",run:"Deploying build 4.2... done."}}}),
- tasks:[["Owned by deploy, group webteam",s=>{const f=s.files["/opt/app/deploy.sh"];return f&&f.owner==="deploy"&&f.group==="webteam"}],["Permissions are 750",s=>(s.files["/opt/app/deploy.sh"]||{}).mode==="750"],["Checked with ls -l",s=>(s.flags.lsl||[]).includes("/opt/app/deploy.sh")&&(s.files["/opt/app/deploy.sh"]||{}).mode==="750"],["Ran the script as a webteam member",s=>(s.flags.ran||[]).includes("/opt/app/deploy.sh")]],
- hints:["Changing the owner needs root: sudo chown deploy:webteam deploy.sh.","750 = owner rwx (7), group r-x (5), others none (0).","Run it with ./deploy.sh from /opt/app."],
- solution:["cd /opt/app","sudo chown deploy:webteam deploy.sh","sudo chmod 750 deploy.sh","ls -l","./deploy.sh"],
- wrap:"chown user:group sets ownership (root only); chmod sets permissions numerically or symbolically; ls -l verifies. Execute permission must be granted to the class you fall into: owner, group or others."},
+ brief:"The web team can't run its own script. <b>/opt/app/deploy.sh</b> should belong to the user <b>deploy</b> and the group <b>webteam</b>, with the permissions <b>rwxr-x---</b>. Put that right and check the result. Then run the script as yourself, without sudo. You're a member of webteam, so if it works for you, it works for the team.",
+ init:L({files:{"/opt/app":{t:"d",owner:"root",group:"root",mode:"755"},"/opt/app/deploy.sh":{t:"f",owner:"jsmith",group:"jsmith",mode:"644",content:"#!/bin/bash\necho Deploying build 4.2...\nrsync -a /opt/app/build/ web01:/srv/www/\necho done.",run:"Deploying build 4.2...\ndone."}}}),
+ tasks:[["It belongs to deploy and the group webteam",s=>{const f=s.files["/opt/app/deploy.sh"];return !!f&&f.owner==="deploy"&&f.group==="webteam"}],["Its permissions are 750 (rwxr-x---)",s=>(s.files["/opt/app/deploy.sh"]||{}).mode==="750"],["You checked the result with ls -l",s=>(s.flags.lsl||[]).includes("/opt/app/deploy.sh")&&(s.files["/opt/app/deploy.sh"]||{}).mode==="750"],["The script runs for a member of webteam",s=>(s.flags.ran||[]).includes("/opt/app/deploy.sh")]],
+ hints:["Only root can give a file to somebody else: sudo chown deploy:webteam /opt/app/deploy.sh sets the user and the group in one go.","Read (4) + write (2) + execute (1). The owner gets 7 (rwx), the group 5 (r-x), everybody else 0 (---). That makes chmod 750.","A script in the folder you're in needs ./ in front: cd /opt/app, then ./deploy.sh. Linux doesn't search the current folder for programs."],
+ solution:["cd /opt/app","ls -l","sudo chown deploy:webteam deploy.sh","sudo chmod 750 deploy.sh","ls -l","./deploy.sh"],
+ wrap:"<p><b>How Linux decides:</b> it looks for the first class that fits you. If you're the owner, only the owner's permissions count. If you're not but you're in the group, the group's do. Everybody else gets the last three.</p><p><b>Reading ls -l:</b> -rwxr-x--- is a file (-) whose owner may do everything (rwx), whose group may read and run it (r-x), and that nobody else may touch (---).</p><p><b>Two tools:</b> chown changes who it belongs to and needs root. chmod changes what each class may do, with numbers (chmod 750) or letters (chmod u=rwx,g=rx,o=). Never fix a permission problem with 777: it lets every user on the machine change a script that others run.</p>"},
 {id:"t-diskfull",obj:"1.9",also:["3.1"],icon:"🐧",term:"linux",title:"Linux Terminal: Free Up a Full Disk",
  device:"Terminal · jsmith@ws-ubuntu",
- brief:"Apps on this workstation are failing because <b>/var</b> is almost full. Confirm it, find what's taking the space under <b>/var/log</b>, and delete the runaway debug log. Don't delete the application log or the system log.",
- init:L({mounts:{"/":{dev:"/dev/sda2",size:50e9,base:18e9},"/var":{dev:"/dev/sda3",size:20e9,base:1.6e9}},
-  files:{"/var/log":{t:"d",owner:"root",group:"syslog",mode:"775"},"/var/log/syslog":{t:"f",owner:"syslog",group:"adm",mode:"640",size:0.31e9,content:"Dec  3 09:12:01 ws-ubuntu app[4410]: debug logging enabled"},"/var/log/app":{t:"d",owner:"root",group:"root",mode:"755"},"/var/log/app/app.log":{t:"f",owner:"root",group:"root",mode:"644",size:0.22e9,content:"INFO started"},"/var/log/app/debug.log":{t:"f",owner:"root",group:"root",mode:"644",size:16.9e9,content:"DEBUG ..."}}}),
- tasks:[["Checked free space with df",s=>!!s.flags.df],["Found the big folder or file with du",s=>(s.flags.du||[]).some(x=>/\/var\/log/.test(x))],["The runaway debug.log is deleted",s=>!s.files["/var/log/app/debug.log"]],["app.log and syslog are kept",s=>!!s.files["/var/log/app/app.log"]&&!!s.files["/var/log/syslog"]]],
- hints:["df -h shows each file system's use percentage.","du -sh /var/log/* shows the size of everything in a folder; then drill down.","Files in /var/log/app belong to root, so deleting needs sudo."],
- solution:["df -h","sudo du -sh /var/log/*","sudo du -sh /var/log/app/*","sudo rm /var/log/app/debug.log","df -h"],
- wrap:"df answers 'how full is each file system?'; du answers 'what is using the space?'. Remove only what you've identified, and fix the cause (here, debug logging left on) so it doesn't fill up again."},
+ brief:"The company app on this workstation stopped saving, and its log says <b>no space left on device</b>. Find out which file system is full and what fills it up under <b>/var/log</b>. Get rid of the runaway debug log, but keep the application log <b>app.log</b> and the system log. Then make sure it doesn't happen again: the app writes debug messages because somebody left <b>log_level=debug</b> in <b>/etc/app/app.conf</b>. The normal level is <b>info</b>.",
+ init:L({mounts:{"/":{dev:"/dev/sda2",size:47*GB,base:17*GB},"/var":{dev:"/dev/sda3",size:20*GB,base:2.4*GB}},
+  svc:{app:{enabled:true,active:true,d:"Company app",x:"/opt/app/bin/app --config /etc/app/app.conf",at:"/etc/systemd/system"}},procs:[{user:"root",pid:1,name:"/sbin/init"},{user:"root",pid:612,name:"/usr/sbin/sshd"},{user:"jsmith",pid:2290,name:"bash"},{user:"root",pid:4410,name:"/opt/app/bin/app --config /etc/app/app.conf"}],
+  files:{"/opt/app":{t:"d",owner:"root",group:"root",mode:"755"},"/opt/app/bin":{t:"d",owner:"root",group:"root",mode:"755"},"/opt/app/bin/app":{t:"f",owner:"root",group:"root",mode:"755",size:8812032,content:"(binary)"},"/etc/app":{t:"d",owner:"root",group:"root",mode:"755"},"/etc/app/app.conf":{t:"f",owner:"root",group:"root",mode:"644",content:"# company app\nport=8080\nlog_dir=/var/log/app\nlog_level=debug"},
+   "/var/log":{t:"d",owner:"root",group:"syslog",mode:"775"},"/var/log/syslog":{t:"f",owner:"syslog",group:"adm",mode:"640",size:.31*GB,content:"Dec  3 09:12:01 ws-ubuntu app[4410]: error: write /var/log/app/app.log: no space left on device\nDec  3 09:12:31 ws-ubuntu app[4410]: error: write /var/log/app/app.log: no space left on device"},"/var/log/app":{t:"d",owner:"root",group:"root",mode:"755"},"/var/log/app/app.log":{t:"f",owner:"root",group:"root",mode:"644",size:.22*GB,content:"INFO  app started\nINFO  config /etc/app/app.conf read, log_level=debug"},"/var/log/app/debug.log":{t:"f",owner:"root",group:"root",mode:"644",size:16.9*GB,content:"DEBUG tick 1\nDEBUG tick 2\nDEBUG tick 3"}}}),
+ tasks:[["You checked the free space with df",s=>!!s.flags.df],["You found the folder or file that fills it with du",s=>(s.flags.du||[]).some(x=>/\/var/.test(x))],["The runaway debug.log is deleted or empty",s=>{const f=s.files["/var/log/app/debug.log"];return !f||(f.size||0)<1e6}],["app.log and syslog are still there",s=>["/var/log/app/app.log","/var/log/syslog"].every(p=>s.files[p]&&s.files[p].size>1e6)],["Debug logging is off (log_level=info in /etc/app/app.conf)",s=>/(^|\n)\s*log_level\s*=\s*info\s*(\n|$)/.test(LINUX.text(s,"/etc/app/app.conf"))]],
+ hints:["df -h shows how full each file system is. Look at the column Use%.","Now follow the size down: sudo du -sh /var/log/*, then the same for the biggest folder in there.","The files in /var/log/app belong to root: sudo rm /var/log/app/debug.log deletes the file, sudo truncate -s 0 /var/log/app/debug.log empties it.","Change the setting with sudo nano /etc/app/app.conf, or in one line: sudo sed -i 's/log_level=debug/log_level=info/' /etc/app/app.conf. The app reads its settings when it starts, so restart it: sudo systemctl restart app."],
+ solution:["df -h","sudo du -sh /var/log/*","sudo du -sh /var/log/app/*","sudo rm /var/log/app/debug.log","df -h","cat /etc/app/app.conf","sudo sed -i 's/log_level=debug/log_level=info/' /etc/app/app.conf","sudo systemctl restart app"],
+ wrap:"<p><b>Two tools, two questions:</b> df answers \"how full is each file system?\", du answers \"what uses the space?\". Start with df, because /var has its own partition here. Clearing out /home wouldn't have helped at all.</p><p><b>Delete or empty?</b> If a program still has the file open, rm only takes away the name. The space comes back when the program closes the file, for example at a restart. truncate -s 0 empties the file at once and keeps it, which is why many admins prefer it for logs.</p><p><b>Symptom and cause:</b> deleting the log cures the symptom. Without the change in app.conf the disk is full again next week. The tool logrotate in /etc/cron.daily keeps logs from growing without limit.</p>"},
 {id:"t-nginx",obj:"1.9",also:["1.10"],icon:"🐧",term:"linux",title:"Linux Terminal: Install and Start a Service",
  device:"Terminal · jsmith@ws-ubuntu · Ubuntu 24.04",
- brief:"Install the <b>nginx</b> web server on this Ubuntu machine, start it now, make it start at every boot, and test it locally. The package lists haven't been refreshed in months.",
- init:L({pkgs:{inst:["bash","coreutils"],needUpdate:true,avail:{nginx:{svc:"nginx",web:"<!DOCTYPE html><h1>Welcome to nginx!</h1>"}}}}),
- tasks:[["Package lists refreshed",s=>!!s.pkgs.updated],["nginx installed",s=>s.pkgs.inst.includes("nginx")],["nginx running and enabled at boot",s=>s.svc.nginx&&s.svc.nginx.active&&s.svc.nginx.enabled],["Tested locally with curl",s=>(s.flags.curl||[]).some(u=>/localhost|127\.0\.0\.1/.test(u))&&s.svc.nginx&&s.svc.nginx.active]],
- hints:["Ubuntu uses apt; refresh lists with sudo apt update first.","sudo systemctl enable --now nginx starts it and enables it at boot.","curl http://localhost should return the welcome page."],
- solution:["sudo apt update","sudo apt install nginx","sudo systemctl enable --now nginx","systemctl status nginx","curl http://localhost"],
- wrap:"Package managers: apt (Debian/Ubuntu), dnf (Fedora/RHEL). systemd controls services: start/stop/restart for now, enable/disable for boot, status to check. Test the service itself, not just whether it installed."},
+ brief:"A developer needs the web server <b>nginx</b> on this Ubuntu machine. Install it, start it, and make it start at every boot. Then prove that it serves a page. Nobody has refreshed the package lists for months, and the company has a rule: a newly installed service stays off until an admin turns it on.",
+ init:L({pkgs:{inst:["bash","coreutils"],needUpdate:true,avail:{nginx:{svc:"nginx",web:"<!DOCTYPE html>\n<html>\n<head><title>Welcome to nginx!</title></head>\n<body>\n<h1>Welcome to nginx!</h1>\n</body>\n</html>"}}}}),
+ tasks:[["The package lists are fresh",s=>!!s.pkgs.updated],["nginx is installed",s=>s.pkgs.inst.includes("nginx")],["nginx runs and starts at boot",s=>!!s.svc.nginx&&!!s.svc.nginx.active&&!!s.svc.nginx.enabled],["You tested it with curl, and it answered",s=>(s.flags.curl||[]).some(u=>/localhost|127\.0\.0\.1|10\.0\.5\.44|ws-ubuntu/.test(u))&&!!s.svc.nginx&&!!s.svc.nginx.active]],
+ hints:["Ubuntu installs software with apt. sudo apt update refreshes the list of what is available, and sudo apt install nginx gets the package.","systemctl start runs a service now, systemctl enable starts it at every boot. sudo systemctl enable --now nginx does both.","curl http://localhost asks the web server for its start page, from the command line and without a browser."],
+ solution:["sudo apt update","sudo apt install nginx","systemctl status nginx","sudo systemctl enable --now nginx","systemctl status nginx","curl http://localhost"],
+ wrap:"<p><b>apt update or apt upgrade?</b> update only refreshes the package lists. upgrade installs the newer versions. Before you install something on a machine that hasn't been touched for a while, run update first.</p><p><b>start or enable?</b> start is for now, enable is for every boot. A service that somebody only started is gone after the next restart, and that's a classic ticket.</p><p><b>Test what the user needs:</b> \"installed\" and \"running\" don't prove that the page comes up. curl does.</p><p>Debian, Ubuntu and Mint use apt. Fedora, Red Hat and Rocky use dnf: sudo dnf install nginx.</p>"},
 {id:"t-hosts",obj:"1.9",icon:"🐧",term:"linux",title:"Linux Terminal: Add a Hosts File Entry",
  device:"Terminal · jsmith@ws-ubuntu",
- brief:"<b>intranet.corp</b> isn't in DNS yet, but this workstation needs to reach it at <b>10.0.5.20</b> today. Add the entry to <b>/etc/hosts</b>, confirm it's there, prove the name works, and check which DNS server the PC uses so you can tell the DNS team.",
+ brief:"The new server <b>intranet.corp</b> isn't in DNS yet, but this workstation has to reach it today. Its address is <b>10.0.5.20</b>. Add it to <b>/etc/hosts</b>, look at the file to confirm it, and prove that the name works. Then find out which DNS server this machine asks, so you can tell the DNS team where the record is missing.",
  init:L({env:{names:{"www.contoso.com":"203.0.113.10"},up:["10.0.5.20","203.0.113.10"]}}),
- tasks:[["/etc/hosts maps intranet.corp to 10.0.5.20",s=>/(^|\n)\s*10\.0\.5\.20\s+intranet\.corp(\s|$)/.test(s.files["/etc/hosts"].content)],["Confirmed the entry with cat or grep",s=>(s.flags.cat||[]).includes("/etc/hosts")||(s.flags.grep||[]).length>0],["ping intranet.corp succeeds",s=>(s.flags.pingOk||[]).includes("intranet.corp")],["Checked the DNS server in /etc/resolv.conf",s=>(s.flags.cat||[]).includes("/etc/resolv.conf")]],
- hints:["/etc/hosts is owned by root. 'sudo echo ... >> /etc/hosts' fails because the redirection runs as you.","Use: echo \"10.0.5.20 intranet.corp\" | sudo tee -a /etc/hosts","dig asks DNS directly, so it won't see the hosts entry; ping uses it."],
- solution:["echo \"10.0.5.20 intranet.corp\" | sudo tee -a /etc/hosts","grep intranet /etc/hosts","ping intranet.corp","cat /etc/resolv.conf"],
- wrap:"/etc/hosts is checked before DNS for most lookups; /etc/resolv.conf lists DNS servers. Edit root-owned files with sudo (sudo nano, or sudo tee -a). Remove temporary hosts entries once DNS is fixed."}
+ tasks:[["/etc/hosts maps intranet.corp to 10.0.5.20",s=>/(^|\n)\s*10\.0\.5\.20\s+([^#\n]*\s)?intranet\.corp(\s|$)/.test(LINUX.text(s,"/etc/hosts"))],["You looked at the entry in the file",s=>(s.flags.read||[]).includes("/etc/hosts")&&/intranet\.corp/.test(LINUX.text(s,"/etc/hosts"))],["ping intranet.corp gets answers",s=>(s.flags.pingOk||[]).includes("intranet.corp")],["You checked which DNS server is set",s=>(s.flags.read||[]).includes("/etc/resolv.conf")]],
+ hints:["The file belongs to root, so editing it needs sudo: sudo nano /etc/hosts. Every line is an address, a space, and the name.","Without an editor: echo \"10.0.5.20 intranet.corp\" | sudo tee -a /etc/hosts. The -a adds to the end. Without it, tee overwrites the whole file.","sudo echo ... >> /etc/hosts fails, because your own shell writes the file and only echo runs as root.","cat /etc/resolv.conf lists the DNS servers after the word nameserver."],
+ solution:["echo \"10.0.5.20 intranet.corp\" | sudo tee -a /etc/hosts","cat /etc/hosts","ping intranet.corp","cat /etc/resolv.conf"],
+ wrap:"<p><b>The order:</b> Linux looks in /etc/hosts first and asks DNS only if the name isn't there. That makes the file good for a quick fix and dangerous to forget: once DNS has the right record, an old line here still wins.</p><p><b>dig sees something else:</b> dig asks the DNS server directly and skips the hosts file, so it still says NXDOMAIN while ping already works. That's how you tell where an answer comes from.</p><p><b>Afterwards:</b> write the temporary entry into the ticket, and delete it when the DNS team has added the record. Windows has the same file in C:\\Windows\\System32\\drivers\\etc\\hosts.</p>"}
 );
 }
 
@@ -6542,7 +6541,7 @@ Restart-Computer -Force`,
 );
 
 /* ----- Terminal Break/Fix tickets for CompTIA A+ Core 2 (220-1202).
-   Run by engine/realgear.js + engine/terminal.js. All original content. ----- */
+   Run by engine/realgear.js + engine/terminal.js (Windows) and engine/linux.js. All original content. ----- */
 {
 const clone=o=>JSON.parse(JSON.stringify(o));
 const merge=(a,b)=>{for(const k in b){if(b[k]&&typeof b[k]==="object"&&!Array.isArray(b[k])&&a[k]&&typeof a[k]==="object"&&!Array.isArray(a[k]))merge(a[k],b[k]);else a[k]=b[k]}return a};
@@ -6564,20 +6563,19 @@ const WIN=(extra)=>merge({
   sys:{corrupt:false,storeCorrupt:false}
 },clone(extra||{}));
 
-const LIN=(extra)=>merge({
+const GB=2**30,LIN=(extra)=>merge({
   shell:"linux",distro:"ubuntu",host:"ws-ubuntu",user:"jsmith",cwd:"/home/jsmith",sudoer:true,
   groups:["sudo","webteam"],users:["root","jsmith","deploy","www-data"],allGroups:["root","jsmith","webteam","users","www-data","adm"],
-  files:{"/":{t:"d",owner:"root",group:"root",mode:"755"},"/home":{t:"d",owner:"root",group:"root",mode:"755"},"/home/jsmith":{t:"d",owner:"jsmith",group:"jsmith",mode:"750"},
-    "/etc":{t:"d",owner:"root",group:"root",mode:"755"},"/etc/hosts":{t:"f",owner:"root",group:"root",mode:"644",size:80,content:"127.0.0.1   localhost\n127.0.1.1   ws-ubuntu"},
-    "/var":{t:"d",owner:"root",group:"root",mode:"755"},"/var/log":{t:"d",owner:"root",group:"syslog",mode:"775"},
-    "/var/log/syslog":{t:"f",owner:"syslog",group:"adm",mode:"640",size:0.31e9,content:"Dec  3 09:12:01 ws-ubuntu app[4410]: started"},
-    "/var/log/app":{t:"d",owner:"root",group:"root",mode:"755"},"/var/log/app/app.log":{t:"f",owner:"root",group:"root",mode:"644",size:0.22e9,content:"INFO started"},
-    "/opt":{t:"d",owner:"root",group:"root",mode:"755"},"/opt/app":{t:"d",owner:"root",group:"root",mode:"755"},
-    "/opt/app/deploy.sh":{t:"f",owner:"deploy",group:"webteam",mode:"750",size:2048,content:"#!/bin/bash\necho Deploying...",run:"Deploying... done."}},
+  files:{"/etc/hosts":{t:"f",owner:"root",group:"root",mode:"644",content:"127.0.0.1   localhost\n127.0.1.1   ws-ubuntu"},
+    "/var/log":{t:"d",owner:"root",group:"syslog",mode:"775"},
+    "/var/log/syslog":{t:"f",owner:"syslog",group:"adm",mode:"640",size:.31*GB,content:"Dec  3 09:12:01 ws-ubuntu app[4410]: started"},
+    "/var/log/app":{t:"d",owner:"root",group:"root",mode:"755"},"/var/log/app/app.log":{t:"f",owner:"root",group:"root",mode:"644",size:.22*GB,content:"INFO  app started"},
+    "/opt/app":{t:"d",owner:"root",group:"root",mode:"755"},
+    "/opt/app/deploy.sh":{t:"f",owner:"deploy",group:"webteam",mode:"750",content:"#!/bin/bash\necho Deploying...\nrsync -a /opt/app/build/ web01:/srv/www/\necho done.",run:"Deploying...\ndone."}},
   pkgs:{inst:["bash","coreutils","nginx"],avail:{},updated:true},
-  svc:{nginx:{active:true,enabled:true,web:"<!DOCTYPE html><h1>Welcome to nginx!</h1>"}},
+  svc:{nginx:{active:true,enabled:true,web:"<!DOCTYPE html>\n<h1>Welcome to nginx!</h1>"}},
   net:{ip:"10.0.5.44",dns:["10.0.0.10"]},env:{names:{"www.contoso.com":"203.0.113.10"},up:["203.0.113.10"]},
-  mounts:{"/":{dev:"/dev/sda2",size:50e9,base:18e9},"/var":{dev:"/dev/sda3",size:20e9,base:1.6e9}},
+  mounts:{"/":{dev:"/dev/sda2",size:47*GB,base:17*GB},"/var":{dev:"/dev/sda3",size:20*GB,base:2.4*GB}},
   procs:[{user:"root",pid:1,name:"/sbin/init"},{user:"root",pid:612,name:"/usr/sbin/sshd"},{user:"jsmith",pid:2290,name:"bash"}]
 },clone(extra||{}));
 
@@ -6636,47 +6634,47 @@ EXAM.tbf=(EXAM.tbf||[]).concat([
  title:"Ubuntu Web Workstation Down",tag:"Break/Fix · Linux admin",
  device:"Terminal · jsmith@ws-ubuntu · Ubuntu 24.04",
  decoy:"The workstation's NIC lost its IPv4 lease",
- brief:"<i>\"The local dev workstation stopped serving pages or fails deploy checks. Inspect <b>nginx</b>, disk usage on <b>/var</b>, and ownership/mode of <b>/opt/app/deploy.sh</b> (must be <b>deploy:webteam</b> and <b>750</b>). Keep <b>app.log</b> and <b>syslog</b> intact.\"</i>",
- base:()=>LIN({}),
+ brief:"<i>\"The web team's test machine is broken, and all they write is 'it doesn't work any more'. Three things have to be right there. <b>nginx</b> runs and starts at boot. <b>/var</b> has free space, with <b>app.log</b> and <b>syslog</b> still in place. And <b>/opt/app/deploy.sh</b> belongs to <b>deploy:webteam</b> with mode <b>750</b>. One of them isn't. Find it and fix it.\"</i>",
+ base:()=>LIN(),
  faults:[
   {cause:"The nginx service is stopped and disabled",
    proof:["systemctl status nginx"],
-   proofMatch:[/^systemctl\s+status\b/i],
-   proofKw:/\bsystemctl\b/,
-   t:"nginx was stopped and disabled at boot",
+   proofMatch:[/^(systemctl(\s+(status|list-units|list-unit-files|is-active|is-enabled|is-failed|show|--failed|--all|--type\S*)\b.*)?$|service\b.*\bstatus|journalctl\b)/i,/^(ps|pgrep|pidof|top|htop)\b/i,/^(ss|netstat|lsof)\b/i,/^(curl|wget|nc|nmap)\b/i],
+   proofKw:/systemctl|\bservice nginx\b|curl|\bss\b|\bps\b/,
+   t:"nginx was stopped, and it was disabled, so it wouldn't have started at the next boot either",
    apply:s=>{s.svc.nginx.active=false;s.svc.nginx.enabled=false},
-   fix:["systemctl status nginx","sudo systemctl enable --now nginx"],
-   hint:"Run systemctl status nginx to check whether it is active and enabled.",
-   note:"Use sudo systemctl enable --now nginx to start the daemon immediately and ensure it restarts on reboot.",
-   kw:[["The nginx service was stopped",/\bnginx\b/],["Disabled at boot / inactive",/stop|dead|inactive|disabl|boot/]]},
-  {cause:"A 16.9 GB runaway debug.log filled /var",
+   fix:["systemctl status nginx","sudo systemctl enable --now nginx","systemctl status nginx"],
+   hint:"systemctl status nginx answers both questions: the line Active says whether it runs, the line Loaded says whether it starts at boot.",
+   note:"<b>start</b> runs a service now, <b>enable</b> starts it at every boot, and <b>enable --now</b> does both. If you only start it, the ticket comes back after the next restart.",
+   kw:[["The service nginx",/nginx|web ?server/],["It was stopped, and disabled at boot",/stop|dead|inactive|disabl|boot|not (running|enabled)/]]},
+  {cause:"A 17 GB runaway debug.log filled /var",
    proof:["df -h","sudo du -sh /var/log/app/*"],
-   proofMatch:[/^df\b/i,/^du\b/i],
+   proofMatch:[/^df\b/i,/^du\b/i,/^(ls|ll)\b.*\/var\/log\/app/i,/^find\b.*-size/i,/^(journalctl|tail|cat|less|grep)\b/i],
    proofKw:/\bdf\b|\bdu\b/,
-   t:"a runaway debug log (/var/log/app/debug.log, 16.9 GB) filled up /var",
-   apply:s=>{s.files["/var/log/app/debug.log"]={t:"f",owner:"root",group:"root",mode:"644",size:16.9e9,content:"DEBUG ..."}},
-   fix:["df -h","sudo du -sh /var/log/app/*","sudo rm /var/log/app/debug.log"],
-   hint:"Check free space with df -h, then drill into /var/log/app with sudo du -sh /var/log/app/*.",
-   note:"df shows which filesystem is full; du finds which directory or file is eating the space. Remove only the runaway debug.log and preserve app.log and syslog.",
-   kw:[["/var disk was full",/\/var|full|space|16\.9/],["Runaway debug.log file",/debug\.log|debug log|runaway/]]},
+   t:"a debug log that nobody limited (/var/log/app/debug.log, 17 GB) filled up /var",
+   apply:s=>{s.files["/var/log/app/debug.log"]={t:"f",owner:"root",group:"root",mode:"644",size:16.9*GB,content:"DEBUG tick 1\nDEBUG tick 2\nDEBUG tick 3"}},
+   fix:["df -h","sudo du -sh /var/log/app/*","sudo rm /var/log/app/debug.log","df -h"],
+   hint:"df -h shows which file system is full. Then follow the size down with sudo du -sh /var/log/* and sudo du -sh /var/log/app/*.",
+   note:"<b>df</b> says how full each file system is, <b>du</b> says what uses the space. Remove only the file you found, and keep the logs you still need. If a running program holds the file open, the space comes back only after its restart. <b>sudo truncate -s 0</b> empties a log without deleting it.",
+   kw:[["/var was full",/\/var|full|space|17 ?g/],["The file debug.log",/debug\.log|debug log|runaway/]]},
   {cause:"/opt/app/deploy.sh has wrong ownership (jsmith:jsmith) and mode (644)",
    proof:["ls -l /opt/app","ls -l /opt/app/deploy.sh"],
-   proofMatch:[/^ls\b.*-l/i],
-   proofKw:/\bls\s+-l|\bls\b/,
-   t:"/opt/app/deploy.sh was owned by jsmith:jsmith with mode 644 instead of deploy:webteam and mode 750",
+   proofMatch:[/^(ll\b|ls\b.*\s-\w*l|stat\b|find\b.*-(perm|user|group|ls))/i],
+   proofKw:/\bls\b|\bll\b|\bstat\b/,
+   t:"/opt/app/deploy.sh belonged to jsmith:jsmith and had mode 644, instead of deploy:webteam and 750",
    apply:s=>{Object.assign(s.files["/opt/app/deploy.sh"],{owner:"jsmith",group:"jsmith",mode:"644"})},
-   fix:["ls -l /opt/app","sudo chown deploy:webteam /opt/app/deploy.sh","sudo chmod 750 /opt/app/deploy.sh"],
-   hint:"Inspect ownership and permissions with ls -l /opt/app.",
-   note:"Without execute permission and webteam group ownership, team members cannot run deploy.sh. Fix with chown deploy:webteam and chmod 750.",
-   kw:[["Wrong ownership on deploy.sh (jsmith instead of deploy:webteam)",/deploy\.sh|chown|owner|webteam|jsmith/],["Wrong permissions (644 instead of 750)",/644|750|chmod|permission|execut/]]}
+   fix:["ls -l /opt/app","sudo chown deploy:webteam /opt/app/deploy.sh","sudo chmod 750 /opt/app/deploy.sh","ls -l /opt/app"],
+   hint:"ls -l /opt/app shows the permissions, the owner and the group, in that order.",
+   note:"Mode 644 has no x anywhere, so nobody can run the script, not even its owner. With <b>chown deploy:webteam</b> and <b>chmod 750</b> the owner may change it, the team may read and run it, and everybody else is kept out.",
+   kw:[["The wrong owner or group on deploy.sh",/deploy\.sh|chown|owner|webteam|jsmith/],["The wrong mode (644 instead of 750)",/\b644\b|\b750\b|chmod|permission|execut|\bmode\b/]]}
  ],
  tasks:[
-  ["nginx is running and enabled at boot",s=>!!(s.svc.nginx&&s.svc.nginx.active&&s.svc.nginx.enabled)],
-  ["No runaway debug.log remains, while app.log and syslog are kept",s=>!s.files["/var/log/app/debug.log"]&&!!s.files["/var/log/app/app.log"]&&!!s.files["/var/log/syslog"]],
-  ["/opt/app/deploy.sh is owned by deploy:webteam with mode 750",s=>{const f=s.files["/opt/app/deploy.sh"];return !!f&&f.owner==="deploy"&&f.group==="webteam"&&f.mode==="750"}]
+  ["nginx runs and starts at boot",s=>!!(s.svc.nginx&&s.svc.nginx.active&&s.svc.nginx.enabled)],
+  ["/var has room again, and app.log and syslog are still there",s=>{const f=s.files["/var/log/app/debug.log"];return (!f||(f.size||0)<1e6)&&["/var/log/app/app.log","/var/log/syslog"].every(p=>s.files[p]&&s.files[p].size>1e6)}],
+  ["/opt/app/deploy.sh belongs to deploy:webteam with mode 750",s=>{const f=s.files["/opt/app/deploy.sh"];return !!f&&f.owner==="deploy"&&f.group==="webteam"&&f.mode==="750"}]
  ],
- hints:["Diagnose with systemctl status nginx, df -h, and ls -l /opt/app before making changes.","Use sudo for root-owned files, ownership changes, and systemctl actions."],
- wrap:"Day-to-day Linux support relies on systemctl for services, df/du for storage pressure, and ls -l/chown/chmod for permissions."
+ hints:["One command for each point, and none of them changes anything: systemctl status nginx, df -h, ls -l /opt/app.","Changing a service, a file of root or an owner needs sudo."],
+ wrap:"Three commands cover most Linux tickets at a workstation: <b>systemctl status</b> for services, <b>df</b> and <b>du</b> for space, and <b>ls -l</b> for permissions. Run all three before you touch anything, even when the first one already looks suspicious."
 },
 
 {id:"tbf_c2_dom",obj:"1.5",also:["1.7","3.1"],icon:"🏢",term:"win",elev:false,
@@ -9428,7 +9426,7 @@ function base(st){let B=BASE.get(st);if(B)return B;B={};const add=(o,p)=>p.split
 const units=st=>uniq(Object.keys(UNIT).filter(n=>!UNIT[n].lab).concat(Object.keys(st.svc||{}))).sort();
 function F(st,p){const f=(st.files||{})[p];if(f!==undefined)return f||undefined;const B=base(st);if(B[p])return B[p];
   const u=/^(\/(?:usr\/lib|etc)\/systemd\/system)\/([\w@.-]+)\.service$/.exec(p),un=u&&unit(st,u[2]);if(un&&un.at===u[1])return T(unitFile(st,u[2]));const c=/^\/var\/spool\/cron\/crontabs\/([\w-]+)$/.exec(p);if(c&&(st.cron||{})[c[1]])return T(st.cron[c[1]].join("\n"),"600",c[1],"crontab")}
-const text=(st,p)=>{const f=F(st,p);return !f?"":typeof f.content==="function"?String(f.content(st)):f.content||""};
+const text=(st,p)=>{const f=F(st,p),t=!f?"":typeof f.content==="function"?String(f.content(st)):f.content||"";/* what you do yourself is logged too */const S=p==="/var/log/auth.log"&&f&&typeof f.content==="string"&&st.host?logText(st,L=>/^sudo\[/.test(L.by)):"";return f&&f.cert&&/^-----BEGIN CERTIFICATE-----$/.test(t)?PEM("CERTIFICATE"):S?t.replace(/\n?$/,"\n")+S:t};
 const parent=p=>p.split("/").slice(0,-1).join("/")||"/",leaf=p=>p.split("/").pop()||"/";
 const allPaths=st=>uniq(Object.keys(base(st)).concat(Object.keys(st.files||{}),units(st).map(n=>`${unit(st,n).at}/${n}.service`),Object.keys(st.cron||{}).map(u=>"/var/spool/cron/crontabs/"+u))).filter(p=>F(st,p));
 const key=p=>p.replace(/(^|\/)\./g,"$1").toLowerCase();
@@ -9585,7 +9583,7 @@ function script(st,line){let o="",e="",all="",x=0;const sh=st.sh=st.sh||{};
       for(const t of s.to)if(t.op==="<"){const f=open(st,expand(st,t.w)[0]||"",u);if(f.e)fail=no(`bash: ${expand(st,t.w)[0]}: ${f.e}`);else inp=f.t}
       if(!fail){const asg=argv.length&&argv.every(v=>/^[A-Za-z_]\w*=/.test(v));if(asg){sh.v=sh.v||{};argv.forEach(v=>{const k=v.indexOf("=");sh.v[v.slice(0,k)]=v.slice(k+1)});r=norm("")}else{while(argv.length>1&&/^[A-Za-z_]\w*=/.test(argv[0]))argv.shift();r=argv.length?run(st,argv,inp,u,last&&!s.to.some(t=>t.op==="to"&&t.fd!=="2")):norm("")}}else r=fail;
       sh.nonl=!!r.nonl;let O=r.o,E=r.e;for(const t of s.to){if(t.op==="dup"){if(t.fd==="2"){O=glue(E,O);E=""}else{E=glue(E,O);O=""}}else if(t.op==="to"){const f=expand(st,t.w)[0]||"",txt=t.fd==="2"?E:t.fd==="&"?glue(E,O):O,why=write(st,f,u,txt,t.add);if(t.fd!=="1")E="";if(t.fd!=="2")O="";if(why){E=`bash: ${f}: ${why}${why==="Permission denied"&&r.x===0&&/^\s*sudo\b/.test(line)?`\n(sudo only runs the command. The > is done by your own shell, which isn't root. Use: … | sudo tee -a ${f})`:""}`;r.x=1}}}
-      inp=O;err=glue(err,E);if(last){o=glue(o,O);all=glue(all,glue(err,O))}});
+      inp=O;err=glue(err,E);if(last){o=glue(o,O);all=glue(all,r.late?glue(O,err):glue(err,O))}});
     e=glue(e,err);x=r.x;sh.x=x}
   return {o,e,all,x}}
 function exec(st,line){st.flags=st.flags||{};st.hist=st.hist||[];st.files=st.files||{};
@@ -9762,11 +9760,11 @@ const TTY=st=>st.listen?["pts/0","10.10.1.5"]:["tty2","tty2"];
 cmd("who users",c=>{const d=new Date(start0(c.st)-4*6e4),[t,f]=TTY(c.st);return c.n==="users"?c.st.user:`${c.st.user.padEnd(8)} ${t.padEnd(12)} ${d.toISOString().slice(0,10)} ${hm(d)} (${f})`});
 cmd("w",c=>{const d=new Date(start0(c.st)-4*6e4),[t,f]=TTY(c.st);return `${upLine(c.st)}\n${grid([["USER","TTY","FROM","LOGIN@","IDLE","JCPU","PCPU","WHAT"],[c.st.user,t,f,hm(d),"1.00s","0.05s","0.01s","w"]],"","  ")}`});
 /* sign-ins, read back from the log */
-const signins=st=>journal(st).filter(l=>/^sshd/.test(l.by)).map(l=>{const m=/^(Accepted|Failed) (?:password|publickey) for (?:invalid user )?(\S+) from (\S+)/.exec(l.text);return m&&{ok:m[1]==="Accepted",u:m[2],ip:m[3],t:new Date(l.t),me:/^sshd\[2211\]/.test(l.by)}}).filter(Boolean);
+const signins=st=>{const J=journal(st);return signs(J).map(x=>{const e=J.find(l=>l.by===x.by&&/session closed/.test(l.text));return Object.assign(x,{end:new Date(e?e.t:+x.t+142e3)})})},signs=J=>J.filter(l=>/^sshd/.test(l.by)).map(l=>{const m=/^(Accepted|Failed) (?:password|publickey) for (?:invalid user )?(\S+) from (\S+)/.exec(l.text);return m&&{ok:m[1]==="Accepted",u:m[2],ip:m[3],t:new Date(l.t),me:/^sshd\[2211\]/.test(l.by),by:l.by}}).filter(Boolean);
 cmd("last lastb lastlog",c=>{const {o,p}=sw(c.a,"n"),{st}=c,day=d=>`${DAYS[d.getUTCDay()]} ${MON[d.getUTCMonth()]} ${String(d.getUTCDate()).padStart(2)} ${hm(d)}`,row=x=>`${x.u.slice(0,8).padEnd(8)} ${"pts/0".padEnd(12)} ${x.ip.padEnd(16)} ${day(x.t)}`,n=+(o.n||(c.a.find(x=>/^-\d+$/.test(x))||"").slice(1))||0,L=signins(st).filter(x=>!p.length||p.includes(x.u)).reverse();
   if(c.n==="lastb"){if(!c.root)return no("lastb: cannot open /var/log/btmp: Permission denied");const B=L.filter(x=>!x.ok).map(x=>`${x.u.slice(0,8).padEnd(8)} ssh:notty    ${x.ip.padEnd(16)} ${day(x.t)} - ${hm(x.t)}  (00:00)`);return (n?B.slice(0,n):B).concat("",`btmp begins ${dateLine(boot(st)).replace(" UTC","")}`).join("\n")}
   if(c.n==="lastlog")return grid([["Username","Port","From","Latest"]].concat(people(st).map(u=>{const x=L.find(y=>y.ok&&y.u===u)||!st.listen&&u===st.user&&{tty:"tty2",ip:"",t:new Date(start0(st)-4*6e4)};return [u,x?x.tty||"pts/0":"",x?x.ip:"",x?dateLine(x.t).replace("UTC","+0000"):"**Never logged in**"]})),"","  ");
-  const R=L.filter(x=>x.ok).map(x=>row(x)+(x.me?"   still logged in":` - ${hm(new Date(+x.t+142e3))}  (00:02)`));if(!st.listen&&!p.length)R.unshift(`${st.user.padEnd(8)} ${"tty2".padEnd(12)} ${"tty2".padEnd(16)} ${day(new Date(start0(st)-4*6e4))}   still logged in`);if(!p.length||p.includes("reboot"))R.push(`reboot   system boot  ${KERNEL.padEnd(16)} ${day(boot(st))}   still running`);return (n?R.slice(0,n):R).concat("",`wtmp begins ${dateLine(boot(st)).replace(" UTC","")}`).join("\n")});
+  const R=L.filter(x=>x.ok).map(x=>row(x)+(x.me?"   still logged in":` - ${hm(x.end)}  (${(m=>two(Math.floor(m/60))+":"+two(m%60))(Math.floor((x.end-x.t)/6e4))})`));if(!st.listen&&!p.length)R.unshift(`${st.user.padEnd(8)} ${"tty2".padEnd(12)} ${"tty2".padEnd(16)} ${day(new Date(start0(st)-4*6e4))}   still logged in`);if(!p.length||p.includes("reboot"))R.push(`reboot   system boot  ${KERNEL.padEnd(16)} ${day(boot(st))}   still running`);return (n?R.slice(0,n):R).concat("",`wtmp begins ${dateLine(boot(st)).replace(" UTC","")}`).join("\n")});
 cmd("su",c=>{const {st}=c,t=c.a.filter(x=>x[0]!=="-")[0]||"root",login=c.a.some(x=>x==="-"||x==="-l"||x==="--login");if(!isUser(st,t))return no(`su: user ${t} does not exist or the user entry does not contain all the required fields`);if(!c.root)return no(`Password: \nsu: Authentication failure\n(${t==="root"?"On Ubuntu the root account has no password. Use sudo -i for a root shell.":`You don't have ${t}'s password. With sudo it works: sudo -u ${t} -i`})`);enter(st,t,login);return ""});
 const lock=(st,u,on)=>{st.locked=st.locked||{};if(on)st.locked[u]=true;else delete st.locked[u];const f=(st.files||{})["/etc/shadow"];if(f&&typeof f.content==="string")f.content=f.content.split("\n").map(l=>{const w=l.split(":");if(w[0]!==u||!w[1]||w[1][0]==="*")return l;w[1]=(on?"!":"")+w[1].replace(/^!+/,"");return w.join(":")}).join("\n")};
 const age=(st,u)=>Object.assign({last:"2026-11-28",max:99999,min:0,warn:7},(st.age||{})[u]);
@@ -9880,7 +9878,7 @@ cmd("apt apt-get apt-cache aptitude",c=>{const {o,p}=sw(c.a,"o"),{st}=c,P=st.pkg
   if(/^(clean|autoclean|check)$/.test(v))return c.root?"":no(LOCK("/var/cache/apt/archives/lock"),100);return no(`E: Invalid operation ${v}`,100)});
 cmd("dpkg dpkg-query",c=>{const {o,p}=sw(c.a),{st}=c,I=installed(st);if(o.l||o.list){const re=p[0]?globRe(p[0]):/./,L=I.filter(n=>re.test(n));return L.length?"Desired=Unknown/Install/Remove/Purge/Hold\n| Status=Not/Inst/Conf-files/Unpacked/halF-conf/Half-inst/trig-aWait/Trig-pend\n|/ Err?=(none)/Reinst-required (Status,Err: uppercase=bad)\n"+grid([["||/ Name","Version","Architecture","Description"]].concat(L.map(n=>["ii  "+n,ver(n),"amd64",WHAT[n]||"package"]))):no(`dpkg-query: no packages found matching ${p[0]}`)}
   if(o.s||o.status)return I.includes(p[0])?`Package: ${p[0]}\nStatus: install ok installed\nArchitecture: amd64\nVersion: ${ver(p[0])}\nDescription: ${WHAT[p[0]]||"package"}`:no(`dpkg-query: package '${p[0]||""}' is not installed and no information is available`);if(o.S||o.search){const x=p[0]||"",n=leaf(x),own=CMD[n]&&F(st,path(st,x))&&!/^\/usr\/local\//.test(path(st,x));return own?`${{ss:"iproute2",ip:"iproute2",ps:"procps",top:"procps",kill:"procps",nginx:"nginx",systemctl:"systemd",journalctl:"systemd",ufw:"ufw",openssl:"openssl",curl:"curl"}[n]||"coreutils"}: ${x}`:no(`dpkg-query: no path found matching pattern ${x}`)}
-  if(o.i||o.install){if(!c.root)return no("dpkg: error: requested operation requires superuser privilege",2);const f=open(st,p[0]||"",c.u);if(!p[0]||f.e)return no(`dpkg: error: cannot access archive '${p[0]||""}': ${f.e||ENOENT}`,2);if(!/\.deb$/.test(p[0]))return no(`dpkg-deb: error: '${p[0]}' is not a Debian format archive`,2);const n=leaf(p[0]).replace(/[-_]\d.*$/,"");st.pkgs=st.pkgs||{inst:[]};if(!installed(st).includes(n))st.pkgs.inst=(st.pkgs.inst||[]).concat(n);note(st,"installed",n);return `Selecting previously unselected package ${n}.\nPreparing to unpack ${p[0]} ...\nUnpacking ${n} ...\nSetting up ${n} ...`}
+  if(o.i||o.install){if(!c.root)return no("dpkg: error: requested operation requires superuser privilege",2);const f=open(st,p[0]||"",c.u);if(!p[0]||f.e)return no(`dpkg: error: cannot access archive '${p[0]||""}': ${f.e||ENOENT}`,2);if(!/\.deb$/.test(p[0]))return no(`dpkg-deb: error: '${p[0]}' is not a Debian format archive`,2);const n=leaf(p[0]).replace(/[-_]\d.*$/,""),v=(/[-_](\d[\w.+~]*?)(?:_\w+)?\.deb$/.exec(p[0])||["","1.0"])[1];st.pkgs=st.pkgs||{inst:[]};if(!installed(st).includes(n))st.pkgs.inst=(st.pkgs.inst||[]).concat(n);note(st,"installed",n);return `Selecting previously unselected package ${n}.\nPreparing to unpack ${p[0]} ...\nUnpacking ${n} (${v}) ...\nSetting up ${n} (${v}) ...`}
   if(o.L)return no(`(This lab doesn't keep the file lists of packages. dpkg -S /path/to/file names the package of a file.)`);return no("dpkg: error: need an action option\n\nType dpkg -l for the installed packages, dpkg -s NAME for one of them, dpkg -S FILE for the owner of a file.",2)});
 cmd("dnf yum rpm zypper pacman apk",c=>no(`Command '${c.n}' not found.\n(This is Ubuntu, which uses apt and dpkg. ${{dnf:"dnf belongs to Fedora and Red Hat",yum:"yum belongs to older Red Hat versions",rpm:"rpm belongs to Fedora and Red Hat",zypper:"zypper belongs to SUSE",pacman:"pacman belongs to Arch Linux",apk:"apk belongs to Alpine Linux"}[c.n]}.)`,127));
 
@@ -9918,7 +9916,7 @@ const certOf=(st,h)=>{const p=(st.tls||{})[h],f=p&&F(st,p);return f&&f.cert?Obje
 function visit(st,url,k){const m=/^(?:([a-z]+):\/\/)?([^/:?#\s]+)(?::(\d+))?(\/[^?#\s]*)?/i.exec(url||"");if(!m)return {n:3,e:"URL rejected: Malformed input to a URL function"};const sch=(m[1]||"http").toLowerCase(),h=m[2].toLowerCase(),tls=sch==="https",port=+(m[3]||(tls?443:80)),at=m[4]||"/";if(!/^https?$/.test(sch))return {n:1,e:`Protocol "${sch}" not supported`};const ip=resolve(st,h);if(!ip)return {n:6,e:`Could not resolve host: ${h}`};if(!isUp(st,ip))return {n:28,e:`Failed to connect to ${h} port ${port} after 130214 ms: Connection timed out`};
   const own=isOwn(st,ip),l=own?listeners(st).find(x=>x.port===port):null,refuse={n:7,e:`Failed to connect to ${h} port ${port} after 0 ms: Couldn't connect to server`};if(own&&!l)return refuse;const srv=own?(st.svc||{})[l.proc]||{}:{web:`<!doctype html>\n<title>${h}</title>\n<h1>${h}</h1>`};if(own&&srv.web==null)return port===22?{n:1,e:"Received HTTP/0.9 when not allowed"}:{n:52,e:"Empty reply from server"};
   if(tls&&port===80)return {n:35,e:"OpenSSL/3.0.13: error:0A00010B:SSL routines::wrong version number"};const cert=certOf(st,h);if(tls&&own&&!k){if(!cert)return {n:60,e:`SSL: no alternative certificate subject name matches target host name '${h}'\nMore details here: https://curl.se/docs/sslcerts.html\n(The certificate belongs to another name. curl -k skips the check for a quick local test.)`};if(expired(st,cert))return {n:60,e:"SSL certificate problem: certificate has expired\nMore details here: https://curl.se/docs/sslcerts.html"}}
-  if(!tls&&port===443)return {code:400,text:"Bad Request",body:"<html>\n<head><title>400 The plain HTTP request was sent to HTTPS port</title></head>\n</html>",h,ip,port,own};const lost=own&&at!=="/"&&at!=="/index.html";return {code:lost?404:200,text:lost?"Not Found":"OK",body:lost?"<html>\n<head><title>404 Not Found</title></head>\n</html>":srv.web,h,ip,port,own,tls,cert}}
+  if(!tls&&port===443)return {code:400,text:"Bad Request",body:"<html>\n<head><title>400 The plain HTTP request was sent to HTTPS port</title></head>\n</html>",h,ip,port,own};const lost=own&&at!=="/"&&at!=="/index.html";return {code:lost?404:200,text:lost?"Not Found":"OK",body:lost?"<html>\n<head><title>404 Not Found</title></head>\n</html>":(st.sites||{})[h]||srv.web,h,ip,port,own,tls,cert}}
 const gmt=d=>`${DAYS[d.getUTCDay()]}, ${two(d.getUTCDate())} ${MON[d.getUTCMonth()]} ${d.getUTCFullYear()} ${hms(d)} GMT`;
 const heads=(st,r)=>`HTTP/1.1 ${r.code} ${r.text}\nServer: nginx${r.own?"/1.24.0 (Ubuntu)":""}\nDate: ${gmt(now(st))}\nContent-Type: text/html\nContent-Length: ${r.body.length+1}\nConnection: keep-alive`;
 cmd("curl",c=>{const {o,p}=sw(c.a,"oXdHAuwmebcT",["max-time","connect-timeout","request","header","output","user-agent","resolve","write-out"]),{st}=c,url=p[0];if(!url)return no("curl: (2) no URL specified\ncurl: try 'curl --help' for more information",2);note(st,"curl",url);const r=visit(st,url,o.k||o.insecure);if(r.n)return no(o.s&&!o.S?"":`curl: (${r.n}) ${r.e}`,r.n);if((o.f||o.fail)&&r.code>=400)return no(`curl: (22) The requested URL returned error: ${r.code}`,22);
@@ -9979,8 +9977,8 @@ function md5(s){const b=bytes(s,false),R=[7,12,17,22,5,9,14,20,4,11,16,23,6,10,1
 const hashOf=(st,p,alg)=>{const f=F(st,p),t=text(st,p),fn=alg==="md5"?md5:sha256;return f[alg]||fn(isBin(t)?p+sizeOf(st,p):t&&!/\n$/.test(t)?t+"\n":t)};
 cmd("sha256sum md5sum",c=>{const {o,p}=sw(c.a),{st}=c,alg=c.n==="md5sum"?"md5":"sha256",E=[],seen=q=>note(st,alg==="md5"?"md5":"hash",q);
   if(o.c||o.check){const f=feed(c,p);if(!f)return no(`${c.n}: missing file operand`);if(!f.L.length)return done("",f.E);const O=[];let bad=0,gone=0,n=0;f.L.forEach(x=>toLines(x.t).forEach(l=>{const m=/^\\?([0-9a-f]{32,64})\s+\*?(\S.*)$/i.exec(l.trim());if(!m)return;n++;const r=open(st,m[2],c.u);seen(r.p);if(r.e){if(o["ignore-missing"])return;E.push(`${c.n}: ${m[2]}: ${r.e}`);O.push(`${m[2]}: FAILED open or read`);gone++;return}const good=hashOf(st,r.p,alg)===m[1].toLowerCase();if(!good)bad++;if(!good||!o.quiet)O.push(`${m[2]}: ${good?"OK":"FAILED"}`)}));if(!n)return no(`${c.n}: ${p[0]||"-"}: no properly formatted checksum lines found`);c.F.hashCheck=true;
-    if(gone)E.push(`${c.n}: WARNING: ${gone} listed file${gone>1?"s":""} could not be read`);if(bad)E.push(`${c.n}: WARNING: ${bad} computed checksum${bad>1?"s":""} did NOT match`);return {o:o.status?"":O.join("\n"),e:o.status?"":E.join("\n"),x:bad||gone?1:0}}
-  if(!p.length){if(c.in==null)return no(`${c.n}: missing file operand`);return `${(alg==="md5"?md5:sha256)(c.in+(st.sh.nonl||!c.in?"":"\n"))}  -`}const out=[];for(const x of p){const r=open(st,x,c.u);if(r.e){E.push(`${c.n}: ${x}: ${r.e}`);continue}seen(r.p);out.push(`${hashOf(st,r.p,alg)}  ${x}`)}if(alg==="md5"&&out.length&&c.tty)E.push("(MD5 is broken: two different files can have the same value. Compare SHA-256 instead.)");return {o:out.join("\n"),e:E.join("\n"),x:out.length===p.length?0:1}});
+    if(gone)E.push(`${c.n}: WARNING: ${gone} listed file${gone>1?"s":""} could not be read`);if(bad)E.push(`${c.n}: WARNING: ${bad} computed checksum${bad>1?"s":""} did NOT match`);return {o:o.status?"":O.join("\n"),e:o.status?"":E.join("\n"),x:bad||gone?1:0,late:true}}
+  if(!p.length){if(c.in==null)return no(`${c.n}: missing file operand`);return `${(alg==="md5"?md5:sha256)(c.in+(st.sh.nonl||!c.in?"":"\n"))}  -`}const out=[];for(const x of p){const r=open(st,x,c.u);if(r.e){E.push(`${c.n}: ${x}: ${r.e}`);continue}seen(r.p);out.push(`${hashOf(st,r.p,alg)}  ${x}`)}if(alg==="md5"&&out.length&&c.tty)E.push("(MD5 is broken: two different files can have the same value. Compare SHA-256 instead.)");return {o:out.join("\n"),e:E.join("\n"),x:out.length===p.length?0:1,late:alg==="md5"&&out.length===p.length}});
 const PEM=(k,s="(the lab shortens this part)")=>`-----BEGIN ${k}-----\n${s}\n-----END ${k}-----`,sslDate=d=>`${MON[d.getUTCMonth()]} ${String(d.getUTCDate()).padStart(2)} ${hms(d)} ${d.getUTCFullYear()} GMT`,modOf=k=>"Modulus="+(sha256(k||"")+sha256(k+"2")).toUpperCase();
 /* the parts of a certificate that were asked for, in the order of the switches */
 function certText(x,q){const san=(x.san||[x.cn]).map(n=>"DNS:"+n).join(", "),P={"-subject":()=>"subject=CN = "+x.cn,"-issuer":()=>"issuer=CN = "+x.issuer,"-serial":()=>"serial="+sha256(x.cn+x.from).slice(0,20).toUpperCase(),"-dates":()=>`notBefore=${x.from}\nnotAfter=${x.to}`,"-startdate":()=>"notBefore="+x.from,"-enddate":()=>"notAfter="+x.to,"-modulus":()=>modOf(x.key||x.cn),"-fingerprint":()=>"sha256 Fingerprint="+(sha256(x.cn+x.to).toUpperCase().match(/../g)||[]).join(":"),"-ext":()=>`X509v3 Subject Alternative Name:\n    ${san}`,
