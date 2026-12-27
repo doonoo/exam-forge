@@ -84,9 +84,8 @@ def stamp(path, pat, rep):
     if not os.path.exists(path): return
     t = open(path, encoding="utf-8").read(); n = re.sub(pat, rep, t, count=1)
     if n != t: open(path, "w", encoding="utf-8").write(n)
-# keep the version label in step on the hand-made pages too (the classic Network+ game is the source of the Claude artifact)
-stamp(os.path.join(ROOT, "legacy", "netplus-classic", "index.html"), r'Free &amp; open source( · v[0-9.]+)?</div>', 'Free &amp; open source · v' + VER + '</div>')
-stamp(os.path.join(ROOT, "index.html"), r'Fonts: SIL Open Font License\.( · v[0-9.]+)?', 'Fonts: SIL Open Font License. · v' + VER)
+# keep the version label in step on the hand-made home page
+stamp(os.path.join(ROOT, "index.html"), r'(<span id="ver">)[^<]*', r'\g<1>' + VER)
 if "--claude" in sys.argv:
     at = sys.argv.index("--claude"); target = sys.argv[at + 1:at + 2]
     if len(target) != 1: raise SystemExit("usage: build-exam.py --claude <file to write>")

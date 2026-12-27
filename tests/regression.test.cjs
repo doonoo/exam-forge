@@ -500,6 +500,21 @@ async function main(){
     });
     return [detail.every(([,n,saved,misses,questions])=>n===saved&&n===questions&&misses===Math.ceil(n/2)),detail];
   });
+  check('09c','The picker has one port for each objective, lit like the panel inside the game, and takes over its look',()=>{
+    const detail=exams.map((_,i)=>{
+      const g=game(i);
+      const inside=g.run(`(()=>{
+        OBJS.forEach(([o],k)=>{for(let n=0;n<10;n++)if(k%4)record(o,n<[0,9,7,3][k%4])});S.theme='ocean';S.unl.ocean=1;S.ui.fs=1.12;save();applyTheme();
+        return [EXAM.code,JSON.stringify(Object.fromEntries(Object.keys(DOMS).map(d=>[d,objsOf(d).length]))),OBJS.map(([o])=>ledOf(objStat(o).p)).join()];
+      })()`);
+      g.run(read('exams.js'));const css={};g.ctx.document.documentElement.style.setProperty=(k,v)=>{css[k]=v};g.run(scripts('index.html'));
+      const card=g.fields.exams.innerHTML.split('</a>').find(s=>s.includes(inside[0]));
+      const lights=[...card.matchAll(/class="jk (\w?)"/g)].map(m=>m[1]).join();
+      const ports=g.run(`JSON.stringify(window.EXAMS.find(x=>x.code===EXAM.code).ports)`);
+      return [inside[0],ports===inside[1],lights===inside[2],css['--bg']==='#06121f'&&css['--fs']===1.12];
+    });
+    return [detail.every(x=>x.slice(1).every(Boolean)),detail];
+  });
   check('12c','The picker shows the actual number of troubleshooting cases in each game',()=>{
     const detail=exams.map((_,i)=>{
       const g=game(i);g.run(read('exams.js'));
@@ -743,7 +758,7 @@ async function main(){
     g.ctx.c1Backup=c1Backup;
     g.run(read('exams.js'));g.run(scripts('index.html'));
     const card=g.fields.exams.innerHTML.split('</a>').find(s=>s.includes('N10-009'));
-    const cardOk=card.includes('450 XP') && card.includes('82% ready') && card.includes('5d') && card.includes('12d left') && card.includes('Mock paused');
+    const cardOk=['450 XP','82% ready','5-day streak','Exam in 12 days','Mock exam paused','>Continue<'].every(x=>card.includes(x));
     const ops=g.run(`(()=>{
       const all=window._efPicker.buildAllBackup();
       const parsedAll=window._efPicker.parseAllBackup(JSON.stringify(all));

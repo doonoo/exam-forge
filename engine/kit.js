@@ -146,7 +146,9 @@ function themeOk(t){if(t.chest||S.unl[t.id])return !!S.unl[t.id];if(t.lvl)return
 const themeNeed=t=>t.chest?"Found in a quest chest":t.lvl?`Reach level ${t.lvl}`:t.streak?`Study ${t.streak} days in a row`:t.labsN?`Finish ${t.labsN} labs`:"";
 function applyTheme(){const de=document.documentElement,t=THEMES.find(x=>x.id===S.theme)||THEMES[0];if(!de)return;if(de.classList)de.classList.toggle("light",t.id==="light");
   if(de.style&&de.style.setProperty)["bg","panel","panel2","line","text","muted","accent","accent2"].forEach(k=>{if(t.v&&t.v[k])de.style.setProperty("--"+k,t.v[k]);else if(de.style.removeProperty)de.style.removeProperty("--"+k)});
-  if(de.style&&de.style.setProperty)de.style.setProperty("--fs",S.ui.fs||1)}
+  if(de.style&&de.style.setProperty)de.style.setProperty("--fs",S.ui.fs||1);
+  /* the page where you pick an exam takes over the look of the game you played last */
+  if(EDITION.look)try{const x=JSON.stringify({light:t.id==="light",v:t.v||{},fs:S.ui.fs||1});if(localStorage.getItem("exam-forge:look")!==x)localStorage.setItem("exam-forge:look",x)}catch{}}
 function setTheme(id){const t=THEMES.find(x=>x.id===id);if(!t||!themeOk(t))return;S.theme=id;save();applyTheme();settingsScreen(true)}
 function setFs(f){S.ui.fs=f;save();applyTheme();if(modalOpen())closeModal();else settingsScreen(true)}
 

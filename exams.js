@@ -2,6 +2,7 @@
 // To add an exam: put its game in exams/<id>/index.html, add an entry below,
 // and add its file to the PRECACHE list in sw.js so it works offline.
 // Name certifications the way their owners ask (e.g. "CompTIA Security+", never "Security+" alone).
+// ports: how many official objectives each domain has, one port each on the home page. weights: each domain's share of the exam.
 window.EXAMS = [
   {
     id: "network-plus-n10-009",
@@ -9,8 +10,9 @@ window.EXAMS = [
     title: "CompTIA Network+",
     code: "N10-009",
     status: "ready",          // "ready" | "beta" | "planned"
-    blurb: "Study guide for all 25 objectives, 654 original practice questions, exam-style PBQs, a 90-question mock exam, a Network Lab with 20 tickets on a simulated office network, 23 Config Labs where you type real commands, a subnetting walkthrough, trainer and VLSM planner, and 27 troubleshooting cases.",
-    saveKey: "netplus-n10-009-v2",  // localStorage key the game saves under (used to show progress here)
+    blurb: "654 original practice questions, a Network Lab with 20 tickets, 29 Config Labs, 47 tasks, 27 troubleshooting cases and a subnetting trainer.",
+    saveKey: "netplus-n10-009-v2",  // localStorage key the game saves under (the home page shows that progress)
+    ports: { 1: 8, 2: 4, 3: 5, 4: 3, 5: 5 },
     weights: { 1: 23, 2: 20, 3: 19, 4: 14, 5: 24 }
   },
   {
@@ -19,9 +21,10 @@ window.EXAMS = [
     title: "CompTIA A+ Core 1",
     code: "220-1201",
     status: "ready",
-    blurb: "Study guide for all 27 objectives, 438 original practice questions, a Tutor, Coach and cheat sheets, a Repair Bench with 18 PC, printer, laptop and network tickets, 6 command-line troubleshooting labs, 3 Break/Fix terminal tickets, 8 hands-on settings labs, 16 troubleshooting cases, 10 PBQ sims, flashcards, Daily Challenge, Custom Game, music and themes, and a 90-question mock exam.",
+    blurb: "438 original practice questions, a Repair Bench with 18 tickets, 14 hands-on labs, 40 tasks and 16 troubleshooting cases.",
     saveKey: "aplus1-220-1201-v1",
     examId: "aplus-core1-220-1201",
+    ports: { 1: 3, 2: 8, 3: 8, 4: 2, 5: 6 },
     weights: { 1: 13, 2: 23, 3: 25, 4: 11, 5: 28 }
   },
   {
@@ -30,9 +33,10 @@ window.EXAMS = [
     title: "CompTIA A+ Core 2",
     code: "220-1202",
     status: "ready",
-    blurb: "Study guide for all 36 objectives, 546 original practice questions, a Tutor, Coach and cheat sheets, a Help Desk with 15 tickets on a simulated Windows 11 PC and phone, a Windows and Linux command-line simulator with 11 terminal labs, 3 Break/Fix terminal tickets, 12 settings labs, 16 troubleshooting cases, 10 PBQ sims, tool and acronym flashcards, Daily Challenge, Custom Game, music and themes, and a 90-question mock exam.",
+    blurb: "546 original practice questions, a Help Desk with 15 tickets, 23 Windows and Linux labs, 45 tasks and 16 troubleshooting cases.",
     saveKey: "aplus2-220-1202-v1",
     examId: "aplus-core2-220-1202",
+    ports: { 1: 11, 2: 11, 3: 4, 4: 10 },
     weights: { 1: 28, 2: 28, 3: 23, 4: 21 }
   },
   {
@@ -41,8 +45,9 @@ window.EXAMS = [
     title: "CompTIA Security+",
     code: "SY0-801",
     status: "ready",
-    blurb: "Study guide for all 27 SY0-801 (V8) objectives with the full official checklist, 524 original practice questions with exhibits and Choose-two items, detailed explanations, a Tutor, Coach and cheat sheets, an Incident Desk with 14 attacks to investigate and contain, 4 command-line labs (log hunting, hashing, openssl, nmap/ss), 3 Break/Fix terminal tickets, 3 interactive PBQs, 6 settings labs, 18 security cases, 15 PBQ sims, flashcards and a 90-question mock exam.",
+    blurb: "524 original practice questions, an Incident Desk with 14 attacks to stop, 13 hands-on labs, 61 tasks and 18 security cases.",
     saveKey: "secplus-sy0-801-v1",
+    ports: { 1: 3, 2: 6, 3: 4, 4: 8, 5: 6 },
     weights: { 1: 16, 2: 24, 3: 19, 4: 27, 5: 14 }
   }
 ];

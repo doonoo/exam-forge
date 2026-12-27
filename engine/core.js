@@ -67,6 +67,7 @@ const EDITION={
   ask:()=>"",
   tutorTop:()=>"",                  /* under the heading of the Tutor page */
   print:true,                       /* the page may open the print dialog */
+  look:true,                        /* tell the page where you pick an exam which theme you use */
   step:()=>false};                  /* draws a step of a Tutor lesson its own way and says so by returning true */
 
 /* ---------- saved state ----------

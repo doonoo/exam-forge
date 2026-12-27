@@ -112,7 +112,7 @@ function hotStart(){if(!HOT)return;
   try{if(HOT.snapshot)HOT.snapshot(()=>{try{return copyOf(hotState())}catch(e){return {}}});if(HOT.ready)HOT.ready(go);else go(HOT.data)}catch(e){}}
 
 Object.assign(EDITION,{
-  print:false,
+  print:false,look:false,
   home:`href="${SITE}" target="_blank" rel="noopener" title="All exams, on the website"`,
   light:'<i class="led" id="cloudled"></i>',
   pack:s=>OLD.write(s,samePast(s)),
