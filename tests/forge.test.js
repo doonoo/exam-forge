@@ -206,7 +206,7 @@ function runPage(file) {
       ok(new Set(EXAM.cases.map(c => c.id)).size === EXAM.cases.length, "case ids unique");
       EXAM.cases.forEach(c => { ok(objIds.includes(c.obj) && (c.also || []).every(o => objIds.includes(o)), "case " + c.id + " objectives"); ok(c.steps.length >= 3 && c.wrap, "case " + c.id + " has 3+ steps and a wrap-up");
         c.steps.forEach((s, i) => { ok(s.o.length >= 3 && s.o.filter(o => o[1]).length === 1, "case " + c.id + " step " + i + " has exactly one good option"); ok(s.o.every(o => o[2] && o[2].length > 10), "case " + c.id + " step " + i + " feedback for every option"); }); });
-      home(); ok(app.innerHTML.includes("Troubleshooting Cases"), "home lists cases"); caseList(); ok(EXAM.cases.every(c => app.innerHTML.includes(esc(c.title))), "case list shows every case");
+      home(); ok(/onclick="caseList\\(\\)"[^]{0,400}Cases</.test(app.innerHTML), "home opens the cases"); caseList(); ok(app.innerHTML.includes("Troubleshooting Cases") && EXAM.cases.every(c => app.innerHTML.includes(esc(c.title))), "case list shows every case");
       EXAM.cases.forEach((c, ci) => { startCase(c.id); c.steps.forEach((s, i) => { ok(app.innerHTML.includes("Decision " + (i + 1)), "case " + c.id + " shows decision " + (i + 1));
           if (ci === 0) { const bad = s.o.findIndex(o => !o[1]); casePick(bad); ok(CS.miss === i + 1 && CS.i === i, "wrong pick stays on step"); }
           casePick(s.o.findIndex(o => o[1])); });

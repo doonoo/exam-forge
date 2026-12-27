@@ -192,7 +192,7 @@ input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--accent)
 .rw-m{flex:none;display:inline-flex;align-items:center;gap:5px;max-width:38%;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums;text-align:right}
 .rw-m .i{width:16px;height:16px;color:var(--accent)}
 .rw-m.g{color:var(--green)}.rw-m.a{color:var(--amber)}.rw-m.r{color:var(--red)}
-.rw.slim{min-height:50px;padding-block:8px}.rw.slim .rw-t b{font-size:15.5px;font-weight:500}.rw.slim .rw-t small{font-size:13.5px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}.rw.slim .rw-i{width:30px;height:30px}
+.rw.slim{min-height:50px;padding-block:8px}.rw.slim .rw-t b{font-size:15.5px;font-weight:500}.rw.slim .rw-t small{font-size:13.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.rw.slim .rw-i{width:30px;height:30px}
 .rw.hot{background:color-mix(in srgb,var(--accent) 9%,var(--panel));box-shadow:inset 3px 0 0 var(--accent)}.rw.hot .rw-i{background:color-mix(in srgb,var(--accent) 17%,var(--panel));color:var(--accent)}
 .rw.fresh .rw-m{color:var(--accent2)}
 .rw.isdone .rw-t{opacity:.62}.rw.isdone b{text-decoration:line-through;text-decoration-color:var(--muted)}
@@ -10342,7 +10342,7 @@ const greet=()=>{const h=new Date().getHours();return h<5?"Late shift":h<12?"Goo
 /* ---------- the screen ---------- */
 /* every mode, two taps from anywhere */
 const MODES=()=>[["learn","Study Guide","studyHome()"],["tutor","Tutor","tutorHome()"],["cards","Flashcards","fcHome()"],["list","Reference","refHome()"],["cram","Cram Sheet","cramSheet()"],["practice","Practice","practiceSetup()"],["coach","Coach","coachHome()"],["review","Review","reviewHub()"],["cal","Daily","dailyHub()"],
-  ["labs","Hands-On Labs","labList()"],["pbq","Sim Lab","simList()"],["cases","Troubleshooting Cases","caseList()"],["clock","Rapid Fire","rapidHub()"],["boss","Boss Gauntlet","bossHub()"],["mock","Mock Exam","mockHub()"],["custom","Custom Game","customSetup()"]].filter(m=>(m[0]!=="cases"||CASES.length));
+  ["labs","Hands-On Labs","labList()"],["pbq","Sim Lab","simList()"],["cases","Cases","caseList()"],["clock","Rapid Fire","rapidHub()"],["boss","Boss Gauntlet","bossHub()"],["mock","Mock Exam","mockHub()"],["custom","Custom Game","customSetup()"]].filter(m=>(m[0]!=="cases"||CASES.length));
 function questsHtml(){const Q=questsToday(),done=Q.list.every(q=>q.n>=q.g);
   return `<div class="h2r"><h2>Today's quests</h2><span class="num">${Q.list.filter(q=>q.n>=q.g).length} of 3</span></div><div class="quests">${Q.list.map(q=>{const ok=q.n>=q.g,g=QGO[q.id];return `<button class="qst ${ok?"on":""}" onclick="${g?g[1]:"home()"}"><span class="tick ${ok?"on":""}">${ok?ic("check"):""}</span><span class="qst-t"><b>${esc(q.t)}</b>${meter(q.n/q.g*100,"thin")}</span><span class="num">${ok?"done":q.g>1?`${Math.min(q.n,q.g).toLocaleString()}/${q.g.toLocaleString()}`:""}<small>+${QXP[q.id]||50} XP</small></span></button>`}).join("")}
    ${done&&!Q.claimed?`<button class="btn chestb" onclick="openChest()">${ic("gift")}Open your chest</button>`:`<p class="note">${Q.claimed?"Chest opened. New quests tomorrow.":"Finish all three to open a chest with XP, streak freezes or a rare theme."}</p>`}</div>`}
