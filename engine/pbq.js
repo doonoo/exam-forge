@@ -54,7 +54,7 @@ const boardAsk=d=>`<div class="prompt sm">${d.inst}</div>${d.exhibit?logHtml(d.e
 /* ---------- the board: x is {data, ans, act, done}; set and open are the names of the functions a tap calls ---------- */
 function boardHtml(x,set,open){const d=x.data,k=d.kind||"match";
   if(!x.done&&k==="order")return orderHtml(x,set);
-  return `${k==="place"&&d.map?placeHtml(x,open):""}<div class="bd ${k}">${d.rows.map((r,i)=>rowHtml(x,i,set,open)).join("")}</div>`}
+  const rows=`<div class="bd ${k}">${d.rows.map((r,i)=>rowHtml(x,i,set,open)).join("")}</div>`;return k==="place"&&d.map?`<div class="plc">${placeHtml(x,open)}${rows}</div>`:rows}
 const oneEach=d=>new Set(d.rows.map(r=>r.a)).size===d.rows.length;
 function rowHtml(x,i,set,open){const d=x.data,r=d.rows[i],v=x.ans[i]||"",on=x.act===i&&!x.done,no=d.kind==="place"?`<b class="bd-n">${i+1}</b>`:"";
   const say=t=>d.mono?`<code>${esc(t)}</code>`:esc(t);
@@ -65,7 +65,7 @@ function rowHtml(x,i,set,open){const d=x.data,r=d.rows[i],v=x.ans[i]||"",on=x.ac
 /* order: tap the steps in the order they happen; tap one again to take it out */
 function orderHtml(x,set){const d=x.data;return `<div class="bd order">${d.choices.map((c,k)=>{const at=x.ans.indexOf(c);return `<button class="od ${at>=0?"on":""}" aria-pressed="${at>=0}" onclick="${set}(null,${k},1)"><span class="od-n">${at>=0?at+1:""}</span>${d.mono?`<code>${esc(c)}</code>`:`<span>${esc(c)}</span>`}</button>`}).join("")}</div>`}
 function placeHtml(x,open){const m=x.data.map,X=v=>(v/m.w*100).toFixed(2)+"%",Y=v=>(v/m.h*100).toFixed(2)+"%";
-  return `<div class="pm" style="aspect-ratio:${m.w}/${m.h}"><svg viewBox="0 0 ${m.w} ${m.h}" aria-hidden="true">${(m.boxes||[]).map(([x,y,w,h,r])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r||0}"/>`).join("")}${m.links.map(([a,b,c,d])=>`<path d="M${a} ${b}L${c} ${d}"/>`).join("")}</svg>
+  return `<div class="pm" style="aspect-ratio:${m.w}/${m.h};--ar:${(m.w/m.h).toFixed(3)}"><svg viewBox="0 0 ${m.w} ${m.h}" aria-hidden="true">${(m.boxes||[]).map(([x,y,w,h,r])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r||0}"/>`).join("")}${m.links.map(([a,b,c,d])=>`<path d="M${a} ${b}L${c} ${d}"/>`).join("")}</svg>
    ${(m.nodes||[]).map(([a,b,t])=>`<span class="pm-n" style="left:${X(a)};top:${Y(b)}">${t}</span>`).join("")}
    ${x.data.rows.map((r,i)=>{const p=m.slots[r.l]||[0,0],v=x.ans[i];return `<button class="pm-s ${x.done?(v===r.a?"ok":"bad"):x.act===i?"on":v?"put":""}" style="left:${X(p[0])};top:${Y(p[1])}" onclick="${open}(${i})" ${x.done?"disabled":""} aria-label="${esc(plain(r.l))}: ${esc(v||"empty")}"><b>${i+1}</b>${v?esc(v):""}</button>`}).join("")}</div>`}
 /* put a choice in a row. With byIndex, v is the position in the list of choices */
