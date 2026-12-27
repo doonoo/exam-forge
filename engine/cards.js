@@ -12,7 +12,7 @@ let DECKS=null;
 function decks(){if(DECKS)return DECKS;const alt=s=>String(s).split(/\s*\/\s*/).concat(s);
   const D={ports:{t:"Ports",cards:(EXAM.ports||[]).map(p=>({k:"p"+p[0],f:`Port ${p[0]} ${p[1]||""}`,b:`<b>${p[2]}</b><br>${p[3]}`,q:`Which port does <b>${p[2]}</b> use?`,a:alt(p[0]),c:p[0],o:EXAM.portObj}))},
    acr:{t:"Acronyms",cards:EXAM.acr.map(a=>({k:"a"+a[0],f:a[0],b:`<b>${esc(a[1])}</b>${a[3]?"<br>"+a[3]:""}`,q:`Which acronym is <b>${esc(a[1])}</b>?`,a:[a[0]],c:a[0],o:a[2]||EXAM.portObj}))},
-   tools:{t:EXAM.toolsTitle||"Tools and commands",cards:(EXAM.tools||[]).map(t=>({k:"t"+t[0],f:t[0],b:`<b>${cap(t[1])}</b>${t[3]?"<br>"+t[3]:""}`,q:`What do you use to <b>${t[1]}</b>?`,a:alt(t[0]).concat(t[0].replace(/\.(msc|exe)$/,"")),c:t[0],o:t[2]}))},
+   tools:{t:EXAM.toolsTitle||"Tools and commands",cards:(EXAM.tools||[]).map(t=>({k:"t"+t[0],f:t[0],b:`<b>${cap(t[1])}</b>${t[3]?"<br>"+t[3]:""}`,q:`What do you use to <b>${t[1]}</b>?`,a:alt(t[0]).concat(t[0].replace(/\.(msc|exe)$/,""),t[4]||[]),c:t[0],o:t[2]}))},
    facts:{t:"Key facts",cards:(EXAM.facts||[]).map((x,i)=>({k:"f"+i,f:plain(x[0]),b:x[1]}))},
    chk:{t:"Exam checklist",cards:OBJS.flatMap(([o])=>(lessonOf(o).chk||[]).map(([t,d])=>({k:chkKey(o,t),f:plain(t),b:d,o})))}};
   for(const k in D)if(!D[k].cards.length)delete D[k];return DECKS=D}

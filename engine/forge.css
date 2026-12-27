@@ -424,6 +424,7 @@ mark{padding:0 2px;border-radius:3px;background:color-mix(in srgb,var(--amber) 4
 table.cheat,.lesson table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.45}
 :is(.cheat,.lesson table) :is(th,td){padding:8px 11px;border:1px solid var(--line);text-align:left;vertical-align:top}:is(.cheat,.lesson table) th{background:var(--panel2);font-size:14px}
 :is(.cheat,.lesson table) :is(td,th) .mono,td.mono{font-size:13.5px}
+@media (max-width:559px){table.cheat,.lesson table{font-size:14.5px}:is(.cheat,.lesson table) :is(th,td){padding:7px 8px}:is(.cheat,.lesson table) :is(td,th) .mono,td.mono{font-size:13px}}
 .lesson:has(table),.part .lesson{overflow-x:auto}
 .lesson pre,pre.cmds,pre{padding:12px 14px;border-radius:10px;background:var(--term);color:#e7ecf5;font:400 13.5px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
 
