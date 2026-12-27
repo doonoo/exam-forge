@@ -51,7 +51,7 @@ Every exam also has a study guide for all of its official objectives, task board
 | ![Home](docs/media/02-netplus-home.png) <br><sub>Home: one light per exam objective, and what to do next</sub> | ![Explanation](docs/media/04-explained.png) <br><sub>Every answer explained, including why each wrong option is wrong</sub> |
 | ![Network Lab](docs/media/07-netlab.png) <br><sub>Network+ Network Lab: find the fault in a simulated office network</sub> | ![Config Lab](docs/media/05-configlab.png) <br><sub>Config Lab: a console that reads commands like a real switch</sub> |
 | ![Repair Bench](docs/media/14-repair-bench.png) <br><sub>A+ Core 1 Repair Bench: a line down every page</sub> | ![Help Desk](docs/media/15-help-desk.png) <br><sub>A+ Core 2 Help Desk: a simulated Windows 11 PC</sub> |
-| ![Incident Desk](docs/media/16-incident-desk.png) <br><sub>Security+ Incident Desk: read the logs, contain the attack</sub> | ![Mock exam tools](docs/media/11-mock-tools.png) <br><sub>Mock exam with flags, strikethrough and time per question</sub> |
+| ![Incident Desk](docs/media/16-incident-desk.png) <br><sub>Security+ Incident Desk: read the logs, contain the attack</sub> | ![Mock exam tools](docs/media/11-mock-tools.png) <br><sub>Mock exam: 90 questions against the clock, with flags and strikethrough</sub> |
 
 <details>
 <summary><b>More screenshots</b></summary>
