@@ -2,7 +2,7 @@
 
 ## 2.0.0 (2026-12-28) — Every mode rebuilt
 
-The whole game is new, in all four exams: one engine, one look, and every mode reworked. Your progress stays: XP, streaks, statistics, stars, trophies and the review pile carry over.
+The whole game is new, in all four exams: one engine, one look, and every mode reworked. Your progress stays: XP, streaks, statistics, stars, trophies, the review pile, a paused mock exam and an open ticket carry over. Only a command-line lab that was left half done inside a paused exam starts over, because its machine is new.
 
 - **New look.** A patch panel with one port per exam objective, lit green, amber or red by your answers. Five tabs (Home, Learn, Practice, Labs, Progress), clear type, one action bar per screen, and layouts made for phones and for wide screens. Everything fits a 320-pixel phone, and the largest text size. All 8 themes are back, Daylight included. The page where you pick an exam shows the same panel for all four.
 - **Command lines like the real ones.** The labs and tickets now run complete simulated systems. **Windows** has cmd, PowerShell, diskpart, nslookup and Notepad. **Linux** has pipes, wildcards, `sudo`, `systemctl`, `journalctl`, `openssl` and a working nano. **Cisco-style** switches and routers read a line word by word, so short forms, `?` and Tab work as they do on real gear. Commands you type out of curiosity get a real answer, and a typo gets the real error. At the end of a Config Lab you see which lines of the configuration you changed.

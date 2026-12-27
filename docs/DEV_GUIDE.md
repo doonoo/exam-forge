@@ -30,6 +30,7 @@ On claude.ai a page can't print, open dialogs, read the clipboard or load anythi
 - **Never change a save key.** `netplus-n10-009-v2`, `aplus1-220-1201-v1`, `aplus2-220-1202-v1`, `secplus-sy0-801-v1`, and `netplus-gm-v1` for the Claude edition. Beside the save: `<key>:mock` (paused mock exam), `<key>:before-restore` (the save that was replaced) and `<key>:ticket` (open ticket). `exam-forge:look` holds the theme and text size for the first page, where you pick an exam.
 - **Never rename or reuse a field of `S`.** Add new ones to `DEFAULTS` (`core.js`, or the module that owns them). Old saves are merged into the defaults and checked by `checkedProgress()` in `progress.js`. A field that isn't a plain number or switch needs its own check there.
 - **Only append questions.** A question's key is its position (`q<index>`), and saved statistics point at it. The same goes for `EXAM.facts` (flashcards `f<index>`). Ids of labs, cases, sims, tickets and trophies are saved too.
+- **A paused exam can be from an older version.** Each kind of task packs its state and unpacks it again (`TASK.<kind>.pack` and `unpack`). `unpack` fills in what is new since then. When a lab's machine changes so much that an old one can't be finished, raise `v` in `pack` and let `unpack` start such a lab over.
 - `save(true)` is for housekeeping, such as rolling today's quests. It doesn't count as progress, so it can't make an empty save look newer than a real one.
 - **Version 42 and older** of the Claude edition had another shape. `oldsave.js` reads and writes it: `OLD.read()` and `OLD.write()`. Old question keys `cq<n>` are `q<n>`, and `hq<n>` are `q<181+n>`. The Claude edition still writes the old fields, with the complete save beside them under `forge`.
 
@@ -173,13 +174,13 @@ Create `content/<exam-id>/` with `01-meta.js`, lessons, questions and `exam.json
 | `tests/claude.test.js` | The Claude edition: build, old saves both ways, account save, backups, Tutor, Ask Claude, an update of the open page. Then the engine test on the same page |
 | `tests/regression.test.cjs` | Bugs that must not come back |
 
-`node tests/forge.test.js exams/network-plus-n10-009/index.html` checks one built page. Many checks draw questions at random, so a check has to hold for every draw, "Choose two" included. Fix a failure in the game, not by weakening the test.
+`node tests/forge.test.js exams/network-plus-n10-009/index.html` checks one built page. Many checks draw questions, labs and tickets at random, so a check has to hold for every draw, "Choose two" included. After changing one, run the file a dozen times: a check that fails once in twenty runs also stops a release once in twenty times. Fix a failure in the game, not by weakening the test.
 
 **Giveaways** (`tests/giveaways.js`): no right answer may repeat two or more telling words of the question that no wrong option uses, repeat a number from it that no wrong option has, be the only option that echoes the question, or stand beside an option that rules itself out. Where the wrong options echo the question as well, a single shared word is allowed up to `EXAM.maxSingleEcho`. Lower that number when you fix some, never raise it. Fix a flagged question with better wrong options, not by rewording the right one until the test stops noticing.
 
 ## Releasing
 
 1. Raise the version in `package.json`, `package-lock.json`, `sw.js` (`VERSION`) and `android/app/build.gradle` (`versionName`, and `versionCode` by one), then run `npm test`. The build writes the version into the pages.
-2. A file the game needs goes into `PRECACHE` in `sw.js`, or it won't work offline.
+2. A file the game needs goes into `PRECACHE` in `sw.js`, or it won't work offline. Pages and `exams.js` come from the network first and everything else from the offline copy first, so a page may only depend on `exams.js` and on files that never change.
 3. Merging to `main` deploys the website. A changed version in `package.json` also releases the Android app.
 4. The Claude edition is updated separately: build it with `--claude`, run `node tests/claude.test.js <file>`, then update the artifact's `index.html`. Its fonts are already there under `assets/fonts/`.
