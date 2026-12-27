@@ -1,5 +1,5 @@
 /* =====================================================================
-   CONFIG LAB — type real commands on simulated devices (moved from the Network+ game).
+   CONFIG LAB: type real commands on simulated devices.
    A small device simulator: IOS-style switches/routers, plus vendor-neutral wireless controller,
    cloud and DNS consoles. Each lab = devices built by init(), tasks checked live against device state. */
 const CL_LABS=EXAM.clabs||[];
@@ -23,17 +23,16 @@ function clWlc(o){return Object.assign({kind:"wlc",name:"WLC1",wlans:{},aps:{}},
 function clCloud(o){return Object.assign({kind:"cloud",name:"cloud",sgs:{},rts:{},subnets:{}},o||{})}
 function clDns(o){return Object.assign({kind:"dns",name:"SRV1-DNS",zones:{}},o||{})}
 
-/* ---------- IOS command patterns. Tokens: keywords (prefix-matched), N number, W word, IP, REST (rest of line) ---------- */
+/* ---------- IOS command patterns. Tokens: keywords (prefix-matched), N number, W word, IP, IF (an interface name, also with a space
+   in it), REST (rest of line). These are the commands that the labs check. What people type besides, every show command and
+   everything that needs a network is in ios.js, where the same pattern replaces the entry here. ---------- */
 const CL_IOS=[
  ["exec","enable",d=>{CL.mode="priv"}],
  ["priv","disable",d=>{CL.mode="exec"}],
  ["priv","configure terminal",d=>{CL.mode="config";return "Enter configuration commands, one per line.  End with CNTL/Z."}],
- ["priv","copy running-config startup-config",d=>{d.saved=true;return "Destination filename [startup-config]? \nBuilding configuration...\n[OK]"}],
- ["priv","write memory",d=>{d.saved=true;return "Building configuration...\n[OK]"}],
- ["priv","write",d=>{d.saved=true;return "Building configuration...\n[OK]"}],
- ["config","hostname W",(d,a)=>{d.name=a[0]}],
- ["config","vlan N",(d,a,neg)=>{const v=+a[0];if(v<1||v>4094)return "% Bad VLAN list";if(neg){delete d.vlans[v];return}if(!d.vlans[v])d.vlans[v]="VLAN"+String(v).padStart(4,"0");CL.mode="vlan";CL.ctx=v}],
- ["vlan","name W",(d,a)=>{d.vlans[CL.ctx]=a[0]}],
+ ["config","hostname W",(d,a,neg)=>{if(!neg&&!/^[a-z]([\w-]{0,61}\w)?$/i.test(a[0]))return "% Hostname contains one or more illegal characters.";d.name=neg?d.router?"Router":"Switch":a[0]}],
+ ["config","vlan N",(d,a,neg)=>{const v=+a[0];if(v<1||v>4094)return "% Bad VLAN list";if(neg){if(v===1)return "% Default VLAN 1 may not be deleted.";delete d.vlans[v];return}if(!d.vlans[v])d.vlans[v]="VLAN"+String(v).padStart(4,"0");CL.mode="vlan";CL.ctx=v}],
+ ["vlan","name W",(d,a,neg)=>{d.vlans[CL.ctx]=neg?"VLAN"+String(CL.ctx).padStart(4,"0"):a[0]}],
  ["config","interface range REST",(d,a)=>{const l=clIfRange(a[0]);if(!l||l.some(x=>!d.ifs[x]))return "% Invalid interface range";CL.mode="if";CL.ctx=l}],
  ["config","interface REST",(d,a,neg)=>{const n=clIfName(a[0]);if(!n)return "% Invalid interface type and number";
    if(!d.ifs[n]){if(/^(Vlan|Po|Lo)/.test(n))d.ifs[n]=clIf({name:n,mode:/^Po/.test(n)?"access":null,shut:false});else return "% Invalid interface "+n}CL.mode="if";CL.ctx=[n]}],
@@ -42,69 +41,72 @@ const CL_IOS=[
  ["config","ip route IP IP IP",(d,a,neg)=>clRoute(d,a,neg)],
  ["config","ip route IP IP IP N",(d,a,neg)=>clRoute(d,a,neg)],
  ["config","ipv6 route W W",(d,a,neg)=>{const k=a[0].toLowerCase(),nh=a[1].toLowerCase();d.r6=d.r6.filter(r=>r.net!==k);if(!neg)d.r6.push({net:k,nh})}],
- ["config","ip default-gateway IP",(d,a)=>{d.dgw=a[0]}],
+ ["config","ip default-gateway IP",(d,a,neg)=>{d.dgw=neg?null:a[0]}],
  ["config","router ospf N",(d,a,neg)=>{if(neg){d.ospf=null;return}if(!d.ospf)d.ospf={pid:+a[0],nets:[],passive:[]};CL.mode="router"}],
  ["router","network IP IP area N",(d,a,neg)=>{const o=d.ospf,k=a[0]+" "+a[1];o.nets=o.nets.filter(n=>n.k!==k);if(!neg)o.nets.push({k,net:clIp(a[0]),wild:clIp(a[1]),area:+a[2]})}],
- ["router","passive-interface REST",(d,a,neg)=>{const n=clIfName(a[0]);if(!n||!d.ifs[n])return "% Invalid interface";const o=d.ospf;o.passive=o.passive.filter(x=>x!==n);if(!neg)o.passive.push(n)}],
- ["router","router-id IP",(d,a)=>{d.ospf.rid=a[0]}],
- ["config","ip access-list extended W",(d,a,neg)=>{if(neg){delete d.acls[a[0]];return}d.acls[a[0]]=d.acls[a[0]]||{type:"ext",aces:[]};CL.mode="acl";CL.ctx=a[0]}],
- ["config","ip access-list standard W",(d,a,neg)=>{if(neg){delete d.acls[a[0]];return}d.acls[a[0]]=d.acls[a[0]]||{type:"std",aces:[]};CL.mode="acl";CL.ctx=a[0]}],
- ["config","access-list N REST",(d,a,neg)=>{const n=a[0];if(neg){delete d.acls[n];return}const std=+n<100||(+n>=1300&&+n<2000);d.acls[n]=d.acls[n]||{type:std?"std":"ext",aces:[]};return clAce(d.acls[n],a[1])}],
- ["acl","REST",(d,a,neg)=>{const L=d.acls[CL.ctx];if(/^remark/.test(a[0]))return;if(neg){const k=a[0].replace(/^\d+\s+/,"");L.aces=L.aces.filter(x=>x.raw!==k&&String(x.seq)!==a[0].trim());return}return clAce(L,a[0])}],
- ["config","ip domain-name W",(d,a)=>{d.domain=a[0]}],
- ["config","ip domain name W",(d,a)=>{d.domain=a[0]}],
+ ["router","passive-interface REST",(d,a,neg)=>{const n=clIfName(a[0]);if(!n||!d.ifs[n])return "% Invalid interface type and number";const o=d.ospf;o.passive=o.passive.filter(x=>x!==n);if(!neg)o.passive.push(n)}],
+ ["router","router-id IP",(d,a,neg)=>{d.ospf.rid=neg?null:a[0]}],
+ ["config","ip access-list extended W",(d,a,neg)=>clAclIn(d,"ext",a[0],neg)],
+ ["config","ip access-list standard W",(d,a,neg)=>clAclIn(d,"std",a[0],neg)],
+ ["config","access-list N REST",(d,a,neg)=>{const n=a[0],k=+n,std=k<100||k>=1300&&k<2000;if(neg){delete d.acls[n];return}if(!k||!std&&!(k<200||k>=2000&&k<2700))return "% IP access lists use 1-99 and 1300-1999 (standard) or 100-199 and 2000-2699 (extended)";
+   const L=d.acls[n]||{type:std?"std":"ext",aces:[]},r=clAclLine(L,a[1]);if(L.aces.length||L.rem)d.acls[n]=L;return r}],
+ ["acl","REST",(d,a,neg)=>clAclLine(d.acls[CL.ctx],a[0],neg)],
+ ["config","ip domain-name W",(d,a,neg)=>{d.domain=neg?"":a[0]}],
+ ["config","ip domain name W",(d,a,neg)=>{d.domain=neg?"":a[0]}],
  ["config","crypto key generate rsa REST",(d,a)=>{if(!d.domain)return "% Please define a domain-name first.";const m=a[0].match(/modulus\s+(\d+)/);d.rsa=m?+m[1]:1024;d.ssh=true;return `The name for the keys will be: ${d.name}.${d.domain}\n% The key modulus size is ${d.rsa} bits\n% Generating ${d.rsa} bit RSA keys, keys will be non-exportable...[OK]\n*SSH-2.0 has been enabled`}],
- ["config","crypto key generate rsa",(d)=>{if(!d.domain)return "% Please define a domain-name first.";d.rsa=1024;d.ssh=true;return "How many bits in the modulus [1024]: (using 1024 — add 'modulus 2048' for a stronger key)\n[OK]"}],
- ["config","username W secret W",(d,a)=>{d.users[a[0]]="secret"}],
- ["config","username W privilege N secret W",(d,a)=>{d.users[a[0]]="secret"}],
- ["config","username W password W",(d,a)=>{d.users[a[0]]="password";return "% Warning: 'password' stores a weak, reversible password. Prefer 'secret'."}],
+ ["config","crypto key generate rsa",(d)=>{if(!d.domain)return "% Please define a domain-name first.";d.rsa=1024;d.ssh=true;return "How many bits in the modulus [1024]: (using 1024. Add 'modulus 2048' for a stronger key)\n[OK]"}],
+ ["config","username W secret W",(d,a,neg)=>clUser(d,a[0],"secret",neg)],
+ ["config","username W privilege N secret W",(d,a,neg)=>clUser(d,a[0],"secret",neg)],
+ ["config","username W password W",(d,a,neg)=>clUser(d,a[0],"password",neg)],
+ ["config","username W privilege N password W",(d,a,neg)=>clUser(d,a[0],"password",neg)],
  ["config","enable secret W",(d,a,neg)=>{d.enableSecret=!neg}],
- ["config","enable password W",(d)=>{return "% 'enable password' is stored weakly. Use 'enable secret' instead."}],
+ ["config","enable password W",(d,a,neg)=>neg?"":"% 'enable password' is stored weakly. Use 'enable secret' instead."],
  ["config","service password-encryption",(d,a,neg)=>{d.pwEnc=!neg}],
  ["config","line vty N N",(d)=>{CL.mode="line";CL.ctx="vty"}],
+ ["config","line vty N",(d)=>{CL.mode="line";CL.ctx="vty"}],
  ["config","line console N",(d)=>{CL.mode="line";CL.ctx="con"}],
- ["line","transport input W",(d,a)=>{if(CL.ctx!=="vty")return;const t=a[0].toLowerCase();if(!["ssh","telnet","all","none"].includes(t))return "% Invalid input: use ssh, telnet, all or none";d.vty.transport=t}],
+ ["config","line aux N",(d)=>{CL.mode="line";CL.ctx="aux"}],
+ ["line","transport input W",(d,a,neg)=>{if(CL.ctx!=="vty")return;const t=neg?"all":["ssh","telnet","all","none"].find(x=>x.startsWith(a[0].toLowerCase()));if(!t)return "% Invalid input: use ssh, telnet, all or none";d.vty.transport=t}],
  ["line","transport input ssh telnet",(d)=>{if(CL.ctx==="vty")d.vty.transport="all"}],
+ ["line","transport input telnet ssh",(d)=>{if(CL.ctx==="vty")d.vty.transport="all"}],
  ["line","login local",(d,a,neg)=>{if(CL.ctx==="vty")d.vty.login=neg?"":"local"}],
  ["line","login",(d,a,neg)=>{if(CL.ctx==="vty")d.vty.login=neg?"":"line"}],
- ["line","password W",(d)=>{}],
- ["line","exec-timeout N N",(d)=>{}],
  ["config","ip http server",(d,a,neg)=>{d.httpServer=!neg}],
  ["config","ip http secure-server",(d,a,neg)=>{d.httpsServer=!neg}],
  ["config","ip dhcp snooping",(d,a,neg)=>{d.snoop.on=!neg}],
  ["config","ip dhcp snooping vlan W",(d,a,neg)=>{const l=clVlist(a[0]);if(!l)return "% Bad VLAN list";d.snoop.vlans=neg?d.snoop.vlans.filter(v=>!l.includes(v)):[...new Set(d.snoop.vlans.concat(l))]}],
  ["config","ntp server IP",(d,a,neg)=>{d.ntp=neg?null:a[0]}],
- ["config","spanning-tree mode W",(d,a)=>{d.stpMode=a[0]}],
+ ["config","spanning-tree mode W",(d,a,neg)=>{const m=["rapid-pvst","pvst","mst"].find(x=>x.startsWith(a[0].toLowerCase()));if(!neg&&!m)return "% Use spanning-tree mode pvst, rapid-pvst or mst";d.stpMode=neg?null:m}],
  ["if","description REST",(d,a,neg)=>clEachIf(d,i=>{i.desc=neg?"":a[0]})],
  ["if","shutdown",(d,a,neg)=>clEachIf(d,i=>{i.shut=!neg})],
- ["if","switchport mode access",(d,a)=>clEachIf(d,i=>{if(d.router)return "% Routed port: use 'switchport' only on switch ports";i.mode="access"})],
- ["if","switchport mode trunk",(d,a)=>clEachIf(d,i=>{if(d.router)return "% Routed port";i.mode="trunk"})],
+ ["if","switchport mode access",(d)=>clEachIf(d,i=>{if(d.router)return "% Routed port: use 'switchport' only on switch ports";if(i.routed)return clNoSw(i);i.mode="access"})],
+ ["if","switchport mode trunk",(d,a,neg)=>clEachIf(d,i=>{if(d.router)return "% Routed port";if(i.routed)return clNoSw(i);i.mode=neg?"access":"trunk"})],
  ["if","switchport access vlan N",(d,a,neg)=>clEachIf(d,i=>{const v=neg?1:+a[0];if(!d.vlans[v]){d.vlans[v]="VLAN"+String(v).padStart(4,"0");CL.note="% Access VLAN does not exist. Creating vlan "+v}i.vlan=v})],
  ["if","switchport trunk allowed vlan add W",(d,a)=>clEachIf(d,i=>{const l=clVlist(a[0]);if(!l)return "% Bad VLAN list";if(i.allowed==="all")return;i.allowed=[...new Set(i.allowed.concat(l))].sort((x,y)=>x-y)})],
  ["if","switchport trunk allowed vlan remove W",(d,a)=>clEachIf(d,i=>{const l=clVlist(a[0]);if(!l)return "% Bad VLAN list";const cur=i.allowed==="all"?clVlist("1-4094"):i.allowed;i.allowed=cur.filter(v=>!l.includes(v))})],
  ["if","switchport trunk allowed vlan all",(d)=>clEachIf(d,i=>{i.allowed="all"})],
+ ["if","switchport trunk allowed vlan none",(d)=>clEachIf(d,i=>{i.allowed=[]})],
+ ["if","switchport trunk allowed vlan except W",(d,a)=>clEachIf(d,i=>{const l=clVlist(a[0]);if(!l)return "% Bad VLAN list";i.allowed=clVlist("1-4094").filter(v=>!l.includes(v))})],
  ["if","switchport trunk allowed vlan W",(d,a,neg)=>clEachIf(d,i=>{if(neg){i.allowed="all";return}const l=clVlist(a[0]);if(!l)return "% Bad VLAN list";i.allowed=l})],
  ["if","switchport trunk native vlan N",(d,a,neg)=>clEachIf(d,i=>{i.native=neg?1:+a[0]})],
  ["if","switchport trunk encapsulation dot1q",(d)=>{}],
- ["if","switchport port-security",(d,a,neg)=>clEachIf(d,i=>{if(!neg&&i.mode!=="access")return "Command rejected: "+i.name+" is not an access port (set 'switchport mode access' first).";i.ps.on=!neg})],
+ ["if","switchport port-security",(d,a,neg)=>clEachIf(d,i=>{if(!neg&&i.mode!=="access")return "Command rejected: "+clLong(i.name)+" is not an access port (set 'switchport mode access' first).";i.ps.on=!neg})],
  ["if","switchport port-security maximum N",(d,a,neg)=>clEachIf(d,i=>{i.ps.max=neg?1:+a[0]})],
- ["if","switchport port-security violation W",(d,a)=>clEachIf(d,i=>{const v=a[0].toLowerCase();const m=["protect","restrict","shutdown"].find(x=>x.startsWith(v));if(!m)return "% Invalid input: protect, restrict or shutdown";i.ps.viol=m})],
+ ["if","switchport port-security violation W",(d,a,neg)=>clEachIf(d,i=>{const v=neg?"shutdown":a[0].toLowerCase();const m=["protect","restrict","shutdown"].find(x=>x.startsWith(v));if(!m)return "% Invalid input: protect, restrict or shutdown";i.ps.viol=m})],
  ["if","switchport port-security mac-address sticky",(d,a,neg)=>clEachIf(d,i=>{i.ps.sticky=!neg})],
  ["if","switchport",(d,a,neg)=>clEachIf(d,i=>{if(neg){i.mode=null;i.routed=true}else{i.mode="access";i.routed=false}})],
  ["if","spanning-tree portfast",(d,a,neg)=>clEachIf(d,i=>{i.portfast=!neg})],
  ["if","spanning-tree bpduguard enable",(d,a,neg)=>clEachIf(d,i=>{i.bpduguard=!neg})],
  ["if","spanning-tree bpduguard disable",(d)=>clEachIf(d,i=>{i.bpduguard=false})],
- ["if","channel-group N mode W",(d,a,neg)=>clEachIf(d,i=>{if(neg){i.cg=null;i.cgMode=null;return}const m=["active","passive","on","desirable","auto"].find(x=>x.startsWith(a[1].toLowerCase()));if(!m)return "% Invalid mode";i.cg=+a[0];i.cgMode=m;const po="Po"+a[0];if(!d.ifs[po])d.ifs[po]=clIf({name:po,mode:i.mode||"access"});return "Creating a port-channel interface Port-channel "+a[0]})],
- ["if","ip address IP IP",(d,a,neg)=>clEachIf(d,i=>{if(neg){i.ip=null;i.mask=null;return}if(!d.router&&!/^(Vlan|Lo)/.test(i.name)&&!i.routed)return "% IP addresses go on SVIs (interface vlan N) or routed ports ('no switchport') on a switch.";if(clMaskLen(a[1])<0)return "% Bad mask "+a[1];i.ip=a[0];i.mask=a[1]})],
+ ["if","channel-group N mode W",(d,a,neg)=>clEachIf(d,i=>{if(neg){i.cg=null;i.cgMode=null;return}const m=["active","passive","on","desirable","auto"].find(x=>x.startsWith(a[1].toLowerCase()));if(!m)return "% Invalid mode";i.cg=+a[0];i.cgMode=m;const po="Po"+a[0];if(!d.ifs[po]){d.ifs[po]=clIf({name:po,mode:i.mode||"access"});return "Creating a port-channel interface Port-channel "+a[0]}})],
+ ["if","ip address IP IP",(d,a,neg)=>clEachIf(d,i=>{if(neg){i.ip=null;i.mask=null;return}if(!d.router&&!/^(Vlan|Lo)/.test(i.name)&&!i.routed)return "% IP addresses go on SVIs (interface vlan N) or routed ports ('no switchport') on a switch.";const bad=clBadAddr(d,i,a[0],a[1]);if(bad)return bad;i.ip=a[0];i.mask=a[1]})],
  ["if","ipv6 address W",(d,a,neg)=>clEachIf(d,i=>{const v=a[0].toLowerCase();if(!/^[0-9a-f:]+\/\d{1,3}$/.test(v))return "% Invalid IPv6 prefix (example: 2001:db8:acad:10::1/64)";i.ipv6=i.ipv6.filter(x=>x!==v);if(!neg)i.ipv6.push(v)})],
- ["if","ipv6 enable",(d)=>{}],
  ["if","ip helper-address IP",(d,a,neg)=>clEachIf(d,i=>{i.helper=i.helper.filter(x=>x!==a[0]);if(!neg)i.helper.push(a[0])})],
  ["if","ip access-group W W",(d,a,neg)=>clEachIf(d,i=>{const dir=a[1].toLowerCase();if(dir!=="in"&&dir!=="out")return "% Use 'in' or 'out'";if(dir==="in")i.accIn=neg?null:a[0];else i.accOut=neg?null:a[0]})],
  ["if","ip dhcp snooping trust",(d,a,neg)=>clEachIf(d,i=>{i.trust=!neg})],
- ["if","speed W",(d)=>{}],["if","duplex W",(d)=>{}],
  ["config","logging host IP",(d,a,neg)=>{d.logHosts=(d.logHosts||[]).filter(x=>x!==a[0]);if(!neg)d.logHosts.push(a[0])}],
  ["config","logging IP",(d,a,neg)=>{d.logHosts=(d.logHosts||[]).filter(x=>x!==a[0]);if(!neg)d.logHosts.push(a[0])}],
- ["config","logging trap W",(d,a)=>{const L=["emergencies","alerts","critical","errors","warnings","notifications","informational","debugging"];const v=a[0].toLowerCase();const n=/^\d$/.test(v)?+v:L.findIndex(x=>x.startsWith(v));if(n<0||n>7)return "% Level 0-7 or a name (emergencies … debugging)";d.logTrap=n}],
+ ["config","logging trap W",(d,a,neg)=>{if(neg){d.logTrap=null;return}const L=["emergencies","alerts","critical","errors","warnings","notifications","informational","debugging"];const v=a[0].toLowerCase();const n=/^\d$/.test(v)?+v:L.findIndex(x=>x.startsWith(v));if(n<0||n>7)return "% Level 0-7 or a name (emergencies … debugging)";d.logTrap=n}],
  ["config","snmp-server community W W",(d,a,neg)=>{d.snmpComm=d.snmpComm||{};if(neg)delete d.snmpComm[a[0]];else{d.snmpComm[a[0]]=a[1].toUpperCase();return "% Warning: SNMPv1/v2c communities are sent in clear text."}}],
  ["config","snmp-server community W",(d,a,neg)=>{d.snmpComm=d.snmpComm||{};if(neg)delete d.snmpComm[a[0]];else d.snmpComm[a[0]]="RO"}],
  ["config","snmp-server group W v3 W",(d,a,neg)=>{d.snmpGroups=d.snmpGroups||{};const lv=a[1].toLowerCase();if(!["noauth","auth","priv"].includes(lv))return "% Level: noauth, auth or priv";if(neg)delete d.snmpGroups[a[0]];else d.snmpGroups[a[0]]=lv}],
@@ -119,74 +121,78 @@ const CL_IOS=[
  ["config","radius-server host IP key W",(d,a,neg)=>{d.radius=(d.radius||[]).filter(r=>r.ip!==a[0]);if(!neg)d.radius.push({ip:a[0],key:true})}],
  ["config","radius-server host IP",(d,a,neg)=>{d.radius=(d.radius||[]).filter(r=>r.ip!==a[0]);if(!neg){d.radius.push({ip:a[0],key:false});return "% Warning: no shared key set. Add 'key <secret>'."}}],
  ["config","aaa authentication login W REST",(d,a,neg)=>{if(!d.aaa)return "% AAA commands need 'aaa new-model' first.";d.authLogin=d.authLogin||{};if(neg)delete d.authLogin[a[0]];else d.authLogin[a[0]]=a[1].toLowerCase().replace(/\s+/g," ").trim()}],
- ["priv","show logging",d=>`Syslog logging: enabled\n    Trap logging: level ${["emergencies","alerts","critical","errors","warnings","notifications","informational","debugging"][d.logTrap==null?6:d.logTrap]}\n${(d.logHosts||[]).map(x=>"    Logging to "+x+" (udp port 514)").join("\n")||"    (no remote syslog hosts)"}`],
  ["priv","show snmp user",d=>Object.entries(d.snmpUsers||{}).map(([u,x])=>`User name: ${u}\nGroup-name: ${x.group}\nAuthentication Protocol: ${x.auth.toUpperCase()}\nPrivacy Protocol: ${x.priv?x.priv.toUpperCase():"None"}`).join("\n\n")||"(no SNMPv3 users)"],
  ["priv","show aaa servers",d=>(d.radius||[]).map(r=>`RADIUS: id 1, priority 1, host ${r.ip}, auth-port 1812, acct-port 1813, key ${r.key?"configured":"NOT SET"}`).join("\n")||"(no AAA servers)"],
- ["priv","show running-config",d=>clShowRun(d)],
- ["priv","show ip interface brief",d=>clShowIpBrief(d)],
- ["priv","show ipv6 interface brief",d=>Object.values(d.ifs).filter(i=>i.ipv6.length).map(i=>`${i.name.padEnd(11)}[${i.shut?"administratively down/down":"up/up"}]\n    ${i.ipv6.join("\n    ")}`).join("\n")||"(no IPv6 addresses configured)"],
- ["priv","show vlan brief",d=>clShowVlan(d)],
- ["priv","show interfaces trunk",d=>{const t=Object.values(d.ifs).filter(i=>i.mode==="trunk");if(!t.length)return "(no trunking ports)";return "Port        Mode   Encapsulation  Status     Native vlan\n"+t.map(i=>`${i.name.padEnd(12)}on     802.1q         trunking   ${i.native}`).join("\n")+"\n\nPort        Vlans allowed on trunk\n"+t.map(i=>`${i.name.padEnd(12)}${i.allowed==="all"?"1-4094":i.allowed.join(",")}`).join("\n")}],
- ["priv","show ip route",d=>clShowRoute(d)],
- ["priv","show ipv6 route",d=>(d.r6.length?d.r6.map(r=>`S   ${r.net} [1/0]\n     via ${r.nh}`).join("\n"):"")+"\n"+Object.values(d.ifs).flatMap(i=>i.ipv6.map(v=>`C   ${v.replace(/::?[0-9a-f]*\/(\d+)$/,"::/$1")}  [0/0]\n     via ${i.name}, directly connected`)).join("\n")],
- ["priv","show port-security",d=>{const p=Object.values(d.ifs).filter(i=>i.ps.on);return "Secure Port  MaxSecureAddr  CurrentAddr  SecurityViolation  Security Action\n"+(p.map(i=>`${i.name.padEnd(13)}${String(i.ps.max).padEnd(15)}${(i.ps.sticky?"1":"0").padEnd(13)}0                  ${i.ps.viol[0].toUpperCase()+i.ps.viol.slice(1)}`).join("\n")||"(none)")}],
- ["priv","show access-lists",d=>Object.entries(d.acls).map(([n,L])=>`${L.type==="std"?"Standard":"Extended"} IP access list ${n}\n`+L.aces.map((x,j)=>`    ${(j+1)*10} ${x.raw}`).join("\n")).join("\n")||"(no access lists)"],
- ["priv","show etherchannel summary",d=>{const g={};Object.values(d.ifs).filter(i=>i.cg).forEach(i=>(g[i.cg]=g[i.cg]||[]).push(i));if(!Object.keys(g).length)return "(no port-channels)";return "Flags: P - bundled, s - suspended\nGroup  Port-channel  Protocol    Ports\n"+Object.entries(g).map(([n,l])=>`${n.padEnd(7)}Po${n}(SU)       ${l[0].cgMode==="on"?"-   ":l[0].cgMode==="active"||l[0].cgMode==="passive"?"LACP":"PAgP"}        ${l.map(i=>i.name+"(P)").join(" ")}`).join("\n")}],
- ["priv","show ip dhcp snooping",d=>`Switch DHCP snooping is ${d.snoop.on?"enabled":"disabled"}\nDHCP snooping is configured on following VLANs:\n${d.snoop.vlans.join(",")||"none"}\nInterface      Trusted\n`+Object.values(d.ifs).filter(i=>i.trust).map(i=>`${i.name.padEnd(15)}yes`).join("\n")],
- ["priv","show ip ospf interface brief",d=>{if(!d.ospf)return "%OSPF: Router process not running";return "Interface    PID   Area   IP Address/Mask    State\n"+Object.values(d.ifs).filter(i=>i.ip&&clOspfArea(d,i)!=null).map(i=>`${i.name.padEnd(13)}${String(d.ospf.pid).padEnd(6)}${String(clOspfArea(d,i)).padEnd(7)}${(i.ip+"/"+clMaskLen(i.mask)).padEnd(19)}${d.ospf.passive.includes(i.name)?"PASSIVE":i.shut?"DOWN":"DR"}`).join("\n")}],
- ["priv","show ssh",d=>d.ssh?`SSH Enabled - version 2.0 (RSA ${d.rsa} bits)\nvty transport input: ${d.vty.transport}, login: ${d.vty.login||"none"}`:"%SSH has not been enabled"],
 ];
+const clLong=n=>n.replace(/^Gi/,"GigabitEthernet");
+const clNoSw=i=>`Command rejected: ${clLong(i.name)} not a switching port. (It's a routed port since 'no switchport'.)`;
+function clUser(d,u,kind,neg){if(neg){delete d.users[u];return}d.users[u]=kind;return kind==="password"?"% Warning: 'password' stores a weak, reversible password. Prefer 'secret'.":""}
+/* an interface address must be a host address, and no other interface may use the same network */
+function clBadAddr(d,i,ip,mask){const n=clMaskLen(mask);if(n<0)return "% Bad mask "+mask;const m=clIp(mask),a=clIp(ip),net=(a&m)>>>0,top=(net|~m)>>>0;if(n<31&&(a===net||a===top))return `Bad mask /${n} for address ${ip}`;
+  const k=Object.keys(d.ifs).find(x=>{const o=d.ifs[x];if(o===i||!o.ip||o.shut)return false;const w=(clIp(o.mask)&m)>>>0;return ((clIp(o.ip)&w)>>>0)===((a&w)>>>0)});return k?`% ${i2ip(net)} overlaps with ${clLong(k)}`:null}
+function clAclIn(d,type,n,neg){if(neg){delete d.acls[n];return}const L=d.acls[n],k=+n;if(L&&L.type!==type)return `% A ${L.type==="std"?"standard":"extended"} access list with this name already exists.`;if(k&&(type==="std"?!(k<100||k>=1300&&k<2000):!(k>=100&&k<200||k>=2000&&k<2700)))return "% Invalid access list name.";
+  d.acls[n]=L||{type,aces:[]};CL.mode="acl";CL.ctx=n}
 function clEachIf(d,f){const msgs=[];for(const n of CL.ctx){const i=d.ifs[n];i.name=n;const r=f(i);if(r)msgs.push(r)}return [...new Set(msgs)].join("\n")}
 function clRoute(d,a,neg){const net=clIp(a[0]),m=clMaskLen(a[1]);if(net==null||m<0||clIp(a[2])==null)return "% Invalid route: ip route NETWORK MASK NEXT-HOP";if(m<32&&(net&~(m?(0xFFFFFFFF<<(32-m))>>>0:0))>>>0)return "% Inconsistent address and mask";
   d.routes=d.routes.filter(r=>!(r.net===a[0]&&r.mask===a[1]));if(!neg)d.routes.push({net:a[0],mask:a[1],nh:a[2],ad:+a[3]||1})}
-function clAddr(tok,i){/* returns [{net,wild}|any, nextIndex] */const t=tok[i];if(!t)return [null,i];if(t==="any")return [{net:0,wild:0xFFFFFFFF},i+1];
-  if(t==="host"){const n=clIp(tok[i+1]);return n==null?[null,i]:[{net:n,wild:0},i+2]}const n=clIp(t);if(n==null)return [null,i];const w=clIp(tok[i+1]);if(w!=null&&/^0\./.test(tok[i+1]))return [{net:n,wild:w},i+2];return [{net:n,wild:0},i+1]}
-function clAce(L,raw){let s=raw.trim().toLowerCase().replace(/\s+/g," ");let seq=null;const sm=s.match(/^(\d+) (.*)$/);if(sm){seq=+sm[1];s=sm[2]}const tok=s.split(" ");const act=tok[0];
-  if(act!=="permit"&&act!=="deny")return "% Invalid input: start with permit or deny";let i=1,proto="ip";
-  if(L.type==="ext"){proto=tok[1];if(!["ip","tcp","udp","icmp"].includes(proto))return "% Use ip, tcp, udp or icmp";i=2}
-  const [src,j]=clAddr(tok,i);if(!src)return "% Invalid source (use any, host A.B.C.D, or A.B.C.D WILDCARD)";i=j;let dst={net:0,wild:0xFFFFFFFF},port=null;
-  if(L.type==="ext"){const [d2,k]=clAddr(tok,i);if(!d2)return "% Invalid destination";dst=d2;i=k;if(tok[i]==="eq"){const p=tok[i+1];port=CL_PORTS[p]||+p;if(!port)return "% Invalid port";i+=2}}
-  if(tok.slice(i).filter(x=>x!=="log").length)return "% Invalid input near '"+tok.slice(i).join(" ")+"'";
-  const ace={act,proto,src,dst,port,raw:s,seq};if(seq!=null){L.aces=L.aces.filter(x=>x.seq!==seq);L.aces.push(ace);L.aces.sort((x,y)=>(x.seq||1e9)-(y.seq||1e9))}else L.aces.push(ace)}
-function clAclEval(L,f){/* f={src,dst,proto,port}: returns 'permit'|'deny' */if(!L)return "permit";
-  for(const x of L.aces){const ms=a=>((clIp(a.v)&~x[a.k].wild)>>>0)===((x[a.k].net&~x[a.k].wild)>>>0);
-    if(!ms({v:f.src,k:"src"})||!ms({v:f.dst,k:"dst"}))continue;if(x.proto!=="ip"&&x.proto!==f.proto)continue;if(x.port!=null&&x.port!==f.port)continue;return x.act}return "deny"}
+/* ---------- access lists. An entry is {act, proto, src, dst, seq, raw} and, where the line has them, port (eq), dp and sp (any port test on the
+   destination or the source), icmp (the type) and est (established: only packets that belong to a running connection) ---------- */
+const CL_PROTO=["ip","tcp","udp","icmp","ospf","eigrp","gre","esp","ahp","igmp","pim"],CL_ICMP=["echo","echo-reply","unreachable","host-unreachable","net-unreachable","port-unreachable","packet-too-big","time-exceeded","ttl-exceeded","traceroute","redirect"];
+function clAddr(T,i,ext){/* [{net,wild}, next index], or [null, index of the word that's wrong] */const t=T[i];if(t==null)return [null,i];if(t==="any")return [{net:0,wild:0xFFFFFFFF},i+1];
+  if(t==="host"){const n=clIp(T[i+1]);return n==null?[null,i+1]:[{net:n,wild:0},i+2]}
+  const n=clIp(t),w=clIp(T[i+1]);if(n==null)return [null,i];if(w==null)return ext?[null,i+1]:[{net:n,wild:0},i+1];return [{net:n,wild:w},i+2]}
+function clPortOf(T,i){/* eq 443, neq 80, gt 1023, lt 1024, range 20 21 */const op=["eq","neq","gt","lt","range"].find(o=>o===T[i]);if(!op)return [null,i];const num=x=>x==null?null:/^\d+$/.test(x)?+x<65536?+x:null:CL_PORTS[x]||null,a=num(T[i+1]);if(a==null)return [false,i+1];
+  if(op!=="range")return [{op,a},i+2];const b=num(T[i+2]);return b==null?[false,i+2]:[{op,a:Math.min(a,b),b:Math.max(a,b)},i+3]}
+const clPortFits=(s,n)=>n!=null&&(s.op==="eq"?n===s.a:s.op==="neq"?n!==s.a:s.op==="gt"?n>s.a:s.op==="lt"?n<s.a:n>=s.a&&n<=s.b);
+/* reads one entry into the list. Returns what's wrong with it, or a note about it, or nothing */
+function clAce(L,raw){const F={h:"host",ho:"host",hos:"host",esta:"established",establish:"established"};let T=raw.trim().toLowerCase().split(/\s+/).map(t=>F[t]||t),seq=null,off=0;if(/^\d+$/.test(T[0])){seq=+T[0];T=T.slice(1);off=1}
+  const bad=(i,msg)=>{if(CL)CL.bad=i+off;return T[i]==null&&i?"% Incomplete command.":msg},ext=L.type==="ext";
+  const act=["permit","deny"].find(w=>T[0]&&w.startsWith(T[0])&&(w==="permit"||T[0].length>2));if(!act)return bad(0,"% Invalid input: start with permit or deny");T[0]=act;
+  const x={act,proto:"ip",src:null,dst:{net:0,wild:0xFFFFFFFF},port:null,seq};let i=1,note="";
+  if(ext){if(!CL_PROTO.includes(T[1]))return bad(1,"% Invalid input: after permit or deny comes the protocol, for example ip, tcp, udp or icmp");x.proto=T[1];i=2}
+  const ports=x.proto==="tcp"||x.proto==="udp",addr=k=>{const at=i,[a,j]=clAddr(T,i,ext);i=j;if(!a)return bad(j,`% Invalid ${k} (use any, host A.B.C.D, or A.B.C.D WILDCARD)`);x[k==="source"?"src":"dst"]=a;
+    if(a.wild&&(a.net&a.wild)>>>0){const m=T[at+1];if(clMaskLen(m)>0&&!/^0/.test(m)&&!(CL&&CL.real))note=`(${m} is a subnet mask. An access list wants the wildcard mask, which is ${i2ip(~clIp(m)>>>0)} here. The entry is stored the way you typed it, so it matches the wrong addresses.)`;T[at]=i2ip((a.net&~a.wild)>>>0)}},port=k=>{const [s,j]=clPortOf(T,i);if(s===false)return bad(j,"% Invalid port");i=j;if(s)x[k]=s};
+  let e=addr("source")||ports&&port("sp")||ext&&addr("destination")||ports&&port("dp");if(e)return e;if(x.dp&&x.dp.op==="eq"){x.port=x.dp.a;delete x.dp}
+  if(x.proto==="tcp"&&T[i]==="established"){x.est=true;i++}if(x.proto==="icmp"&&CL_ICMP.includes(T[i]))x.icmp=T[i++];if(/^log(-input)?$/.test(T[i]||""))i++;
+  if(i<T.length)return bad(i,"% Invalid input near '"+T.slice(i).join(" ")+"'");x.raw=T.join(" ");
+  if(seq==null){if(L.aces.some(y=>y.raw===x.raw))return note;x.seq=L.aces.reduce((m,y,k)=>Math.max(m,y.seq!=null?y.seq:(k+1)*10),0)+10}else L.aces=L.aces.filter(y=>y.seq!==seq);
+  L.aces.push(x);L.aces.sort((p,q)=>p.seq-q.seq);return note}
+function clAclLine(L,t,neg){/* a line in an access list: an entry, a remark, or either of them with no in front */
+  const rem=/^(?:\d+\s+)?rem\w*\s*(.*)$/i.exec(t);if(rem){L.rem=(L.rem||[]).filter(r=>r!==rem[1]);if(!neg&&rem[1])L.rem.push(rem[1]);if(!L.rem.length)delete L.rem;return}
+  if(!neg)return clAce(L,t);if(/^\d+$/.test(t.trim())){L.aces=L.aces.filter(x=>x.seq!==+t);return}
+  const M={type:L.type,aces:[]},e=clAce(M,t);if(!M.aces.length)return e;/* eq domain and eq 53 are the same entry */const k=x=>JSON.stringify([x.act,x.proto,x.src,x.dst,x.port,x.dp,x.sp,x.est,x.icmp]);L.aces=L.aces.filter(x=>k(x)!==k(M.aces[0]))}
+/* does an entry fit a packet? p = {src, dst, proto, port, sport, back: it answers a connection from the other side} */
+function clFits(x,p){const m=(v,a)=>((clIp(v)&~a.wild)>>>0)===((a.net&~a.wild)>>>0);
+  return m(p.src,x.src)&&m(p.dst,x.dst)&&(x.proto==="ip"||x.proto===p.proto)&&(x.port==null||x.port===p.port)&&(!x.dp||clPortFits(x.dp,p.port))&&(!x.sp||clPortFits(x.sp,p.sport))&&(!x.est||!!p.back)&&(!x.icmp||x.icmp===(p.back?"echo-reply":"echo"))}
+function clAclEval(L,f){/* f={src,dst,proto,port}: returns 'permit'|'deny' */if(!L)return "permit";const x=L.aces.find(x=>clFits(x,f));return x?x.act:"deny"}
 function clOspfArea(d,i){if(!d.ospf||!i.ip)return null;const ip=clIp(i.ip);for(const n of d.ospf.nets)if(((ip&~n.wild)>>>0)===((n.net&~n.wild)>>>0))return n.area;return null}
-function clShowRun(d){const L=[`hostname ${d.name}`];if(d.enableSecret)L.push("enable secret 9 $9$hidden");Object.entries(d.users).forEach(([u,t])=>L.push(`username ${u} ${t==="secret"?"secret 9 $9$hidden":"password 0 ******"}`));
-  if(d.domain)L.push("ip domain name "+d.domain);if(d.iprouting)L.push("ip routing");if(d.ip6routing)L.push("ipv6 unicast-routing");if(d.snoop.on)L.push("ip dhcp snooping");if(d.snoop.vlans.length)L.push("ip dhcp snooping vlan "+d.snoop.vlans.join(","));
-  Object.entries(d.vlans).filter(([v])=>v!=="1").forEach(([v,n])=>L.push(`vlan ${v}\n name ${n}`));
-  for(const i of Object.values(d.ifs)){const n=Object.keys(d.ifs).find(k=>d.ifs[k]===i);const s=[`interface ${n}`];if(i.desc)s.push(" description "+i.desc);
-    if(i.mode==="access"&&!/^(Vlan|Lo)/.test(n)){s.push(" switchport mode access");if(i.vlan!==1)s.push(" switchport access vlan "+i.vlan)}
-    if(i.mode==="trunk"){s.push(" switchport mode trunk");if(i.native!==1)s.push(" switchport trunk native vlan "+i.native);if(i.allowed!=="all")s.push(" switchport trunk allowed vlan "+i.allowed.join(","))}
-    if(i.routed)s.push(" no switchport");if(i.ps.on){s.push(" switchport port-security");if(i.ps.max!==1)s.push(" switchport port-security maximum "+i.ps.max);if(i.ps.viol!=="shutdown")s.push(" switchport port-security violation "+i.ps.viol);if(i.ps.sticky)s.push(" switchport port-security mac-address sticky")}
-    if(i.ip)s.push(` ip address ${i.ip} ${i.mask}`);i.ipv6.forEach(v=>s.push(" ipv6 address "+v));i.helper.forEach(h=>s.push(" ip helper-address "+h));if(i.accIn)s.push(` ip access-group ${i.accIn} in`);if(i.accOut)s.push(` ip access-group ${i.accOut} out`);
-    if(i.flowIn)s.push(" ip flow ingress");if(i.cg)s.push(` channel-group ${i.cg} mode ${i.cgMode}`);if(i.trust)s.push(" ip dhcp snooping trust");if(i.portfast)s.push(" spanning-tree portfast");if(i.bpduguard)s.push(" spanning-tree bpduguard enable");if(i.shut)s.push(" shutdown");L.push(s.join("\n"))}
-  if(d.ospf){L.push(`router ospf ${d.ospf.pid}`+d.ospf.passive.map(p=>"\n passive-interface "+p).join("")+d.ospf.nets.map(n=>`\n network ${n.k} area ${n.area}`).join(""))}
-  d.routes.forEach(r=>L.push(`ip route ${r.net} ${r.mask} ${r.nh}${r.ad>1?" "+r.ad:""}`));d.r6.forEach(r=>L.push(`ipv6 route ${r.net} ${r.nh}`));
-  Object.entries(d.acls).forEach(([n,A])=>L.push(/^\d+$/.test(n)?A.aces.map(x=>`access-list ${n} ${x.raw}`).join("\n"):`ip access-list ${A.type==="std"?"standard":"extended"} ${n}\n`+A.aces.map(x=>" "+x.raw).join("\n")));
-  if(d.aaa)L.push("aaa new-model");Object.entries(d.authLogin||{}).forEach(([k,v])=>L.push(`aaa authentication login ${k} ${v}`));(d.radius||[]).forEach(r=>L.push(`radius-server host ${r.ip}${r.key?" key 7 ******":""}`));
-  (d.logHosts||[]).forEach(x=>L.push("logging host "+x));if(d.logTrap!=null)L.push("logging trap "+d.logTrap);Object.entries(d.snmpComm||{}).forEach(([c,m])=>L.push(`snmp-server community ${c} ${m}`));Object.entries(d.snmpGroups||{}).forEach(([g,l])=>L.push(`snmp-server group ${g} v3 ${l}`));
-  if(d.flowDst)L.push(`ip flow-export destination ${d.flowDst.ip} ${d.flowDst.port}`);if(d.ntp)L.push("ntp server "+d.ntp);
-  if(!d.httpServer)L.push("no ip http server");L.push(`line vty 0 15\n${d.vty.acl?" access-class "+d.vty.acl+" in\n":""}${d.vty.login==="local"?" login local\n":""} transport input ${d.vty.transport}`);return "Building configuration...\n\n"+L.join("\n!\n")+"\n!\nend"}
-function clShowIpBrief(d){return "Interface   IP-Address       OK? Method Status                 Protocol\n"+Object.entries(d.ifs).map(([n,i])=>`${n.padEnd(12)}${(i.ip||"unassigned").padEnd(17)}YES ${i.ip?"manual":"unset "} ${(i.shut?"administratively down":"up").padEnd(23)}${i.shut?"down":"up"}`).join("\n")}
-function clShowVlan(d){return "VLAN Name                 Status    Ports\n"+Object.entries(d.vlans).map(([v,n])=>`${String(v).padEnd(5)}${String(n).padEnd(21)}active    ${Object.entries(d.ifs).filter(([k,i])=>i.mode==="access"&&!/^(Vlan|Po|Lo)/.test(k)&&!i.cg&&String(i.vlan)===String(v)).map(([k])=>k).join(", ")}`).join("\n")}
-function clShowRoute(d){const L=["Codes: C - connected, S - static, O - OSPF, * - candidate default",""];const def=d.routes.find(r=>r.net==="0.0.0.0"&&r.mask==="0.0.0.0");L.push(def?`Gateway of last resort is ${def.nh} to network 0.0.0.0`:"Gateway of last resort is not set");L.push("");
-  d.routes.forEach(r=>L.push(`${r.net==="0.0.0.0"?"S*":"S "}    ${r.net}/${clMaskLen(r.mask)} [${r.ad}/0] via ${r.nh}`));
-  Object.entries(d.ifs).filter(([n,i])=>i.ip&&!i.shut).forEach(([n,i])=>{const m=clMaskLen(i.mask),net=(clIp(i.ip)&(m?(0xFFFFFFFF<<(32-m))>>>0:0))>>>0;L.push(`C     ${[net>>>24,net>>16&255,net>>8&255,net&255].join(".")}/${m} is directly connected, ${n}`)});
-  return L.join("\n")}
-
 /* ---------- generic matcher (prefix abbreviations, 'no' prefix, 'do' in config modes) ---------- */
-function clMatch(pats,mode,input){let toks=input.trim().split(/\s+/);let neg=false;if(toks[0]==="no"){neg=true;toks=toks.slice(1)}
-  const cands=[];for(const [md,pat,fn] of pats){const modes=md.split("|");const isShow=/^show /.test(pat);if(!modes.includes(mode)&&!isShow&&!(md==="priv"&&mode!=="exec"&&/^(write|copy)/.test(pat)))continue;
-    const P=pat.split(" ");const args=[];let ok=true,exact=0,ti=0;
-    for(let pi=0;pi<P.length;pi++){const p=P[pi];if(p==="REST"){const rest=toks.slice(ti).join(" ");if(!rest){ok=false;break}args.push(rest);ti=toks.length;break}
-      const t=toks[ti];if(t==null){ok=false;break}
-      if(p==="N"){if(!/^\d+$/.test(t)){ok=false;break}args.push(t)}else if(p==="IP"){if(clIp(t)==null){ok=false;break}args.push(t)}else if(p==="W"){args.push(t)}
-      else{const tl=t.toLowerCase();if(!p.startsWith(tl)){ok=false;break}if(tl===p)exact++}ti++}
-    if(ok&&ti===toks.length)cands.push({fn,args,exact,len:P.length,pat})}
-  if(!cands.length)return null;cands.sort((a,b)=>b.exact-a.exact||a.len-b.len);
-  const best=cands[0];const tie=cands.filter(c=>c.exact===best.exact&&c.len===best.len&&c.pat!==best.pat&&!/REST/.test(c.pat+best.pat));
-  if(tie.length)return {amb:true};return {fn:best.fn,args:best.args,neg}}
+const CL_TOK={},clTok=p=>CL_TOK[p]||(CL_TOK[p]=p.split(" "));
+/* walks a pattern along the words typed: a = arguments, i = words used, k = pattern tokens used, then how good the match is */
+function clFit(P,T){const a=[];let i=0,k=0,exact=0,kw=0,spec=0;
+  for(;k<P.length&&i<T.length;k++){const p=P[k],t=T[i];
+    if(p==="REST"){a.push(T.slice(i).join(" "));i=T.length;k++;break}
+    if(p==="IF"){const n=clIfName(t),m=n||T[i+1]==null?null:clIfName(t+T[i+1]);if(!n&&!m)break;a.push(n||m);i+=n?1:2;spec+=2;continue}
+    if(p==="N"||p==="IP"||p==="W"){if(p==="N"?!/^\d+$/.test(t):p==="IP"&&clIp(t)==null)break;a.push(t);spec+=p==="W"?1:2}
+    else{const l=t.toLowerCase();if(!p.startsWith(l))break;kw++;if(p===l)exact++}i++}
+  return {a,i,k,ok:i===T.length&&k===P.length,rank:exact*1e4+kw*100+spec}}
+/* the commands of a mode. clDo: the show, write and copy commands that a device only takes there with do in front of them */
+const clHere=(md,pat,mode)=>md.split("|").includes(mode)||mode==="exec"&&/^show /.test(pat),clDo=(md,pat)=>/^show /.test(pat)||md==="priv"&&/^(write|copy)/.test(pat);
+/* the labs are lenient: outside "real gear" those work in configuration mode without do, with a reminder */
+const clLax=mode=>!["exec","priv","top"].includes(mode)&&!(CL&&CL.real&&CL.devs[CL.dev].kind==="ios");
+/* a device reads word by word, and the letters typed must fit only one keyword at that place. Gives the keywords if there are several */
+function clSeveral(pats,T){let S=pats.map(([,pat])=>({P:clTok(pat),k:0,i:0}));const arg=/^(N|W|IP|IF|REST)$/;
+  for(let i=0;i<T.length;i++){const t=T[i].toLowerCase(),words=new Set();for(const s of S)if(s.i===i&&s.k<s.P.length&&!arg.test(s.P[s.k])&&s.P[s.k].startsWith(t))words.add(s.P[s.k]);if(words.size>1&&!words.has(t))return [...words].sort();
+    S=S.filter(s=>{if(s.i!==i)return s.i>i;const p=s.P[s.k];if(p==null)return false;if(p==="REST"){s.i=T.length;return true}if(!arg.test(p)){if(words.has(t)?p!==t:!p.startsWith(t))return false;s.k++;s.i++;return true}
+      const f=clFit([p],T.slice(i));s.k++;s.i+=f.i;return f.k===1})}
+  return null}
+/* of all patterns that fit, the one with the most words spelled out wins, then the one with the most keywords, then the most specific one */
+function clMatch(all,mode,input){let T=input.trim().split(/\s+/),neg=false;if(T[0].toLowerCase()==="no"&&T.length>1){neg=true;T=T.slice(1)}const own=all.filter(([md,pat])=>clHere(md,pat,mode));
+  return clPick(own,T,neg)||(clLax(mode)?clPick(all.filter(([md,pat])=>clDo(md,pat)),T,neg):null)}
+function clPick(pats,T,neg){let best=null,amb=false;const words=clSeveral(pats,T);if(words)return {amb:true,words};
+  for(const [md,pat,fn] of pats){const f=clFit(clTok(pat),T);if(!f.ok||best&&f.rank<best.rank)continue;
+    amb=!!best&&f.rank===best.rank&&pat!==best.pat&&!/REST/.test(pat+best.pat);if(!best||f.rank>best.rank)best={rank:f.rank,pat,fn,args:f.a}}
+  return !best?null:amb?{amb:true}:{fn:best.fn,args:best.args,neg,pat:best.pat}}
 
 /* ---------- WLC (vendor-neutral) ---------- */
 const CL_WLC=[
@@ -238,66 +244,32 @@ const CL_DNS=[
 ];
 
 /* ---------- lab runner ---------- */
-let CL=null;
+let CL=null;   /* the open lab: L the lab, devs its devices, dev the one you're on, mode and ctx where you are on it */
 function clPats(d){return d.kind==="ios"?CL_IOS:d.kind==="wlc"?CL_WLC:d.kind==="cloud"?CL_CLOUD:CL_DNS}
 function clPrompt(){const d=CL.devs[CL.dev];if(d.kind!=="ios")return d.name+({top:">",wlan:"(wlan "+CL.ctx+")>",ap:"(ap "+CL.ctx+")>",sg:"(sg "+CL.ctx+")>",rt:"(rt "+CL.ctx+")>",zone:"(zone "+CL.ctx+")>"}[CL.mode]||">");
-  return d.name+({exec:">",priv:"#",config:"(config)#",if:CL.ctx&&CL.ctx.length>1?"(config-if-range)#":"(config-if)#",router:"(config-router)#",acl:"(config-"+(d.acls[CL.ctx]&&d.acls[CL.ctx].type==="std"?"std":"ext")+"-nacl)#",vlan:"(config-vlan)#",line:"(config-line)#"}[CL.mode])}
+  return d.name+({exec:">",priv:"#",config:"(config)#",if:CL.ctx&&CL.ctx.length>1?"(config-if-range)#":/\./.test(CL.ctx)?"(config-subif)#":"(config-if)#",router:"(config-router)#",acl:"(config-"+(d.acls[CL.ctx]&&d.acls[CL.ctx].type==="std"?"std":"ext")+"-nacl)#",vlan:"(config-vlan)#",line:"(config-line)#",dhcp:"(dhcp-config)#",other:"(config-router)#"}[CL.mode])}
 function clExec(raw){const d=CL.devs[CL.dev];let c=String(raw||"").trim();if(!c)return "";CL.note="";
   if(/^(\?|help)$/i.test(c))return clHelp(d);
   const lc=c.toLowerCase();
   if(d.kind==="ios"){if(/^end$/.test(lc)||lc==="\u001a"){if(CL.mode!=="exec")CL.mode="priv";return ""}
-    if(/^exit$/.test(lc)){CL.mode={if:"config",router:"config",acl:"config",vlan:"config",line:"config",config:"priv",priv:"exec",exec:"exec"}[CL.mode];return ""}
+    if(/^(ex|exi|exit|qui|quit|logo|logou|logout)$/.test(lc)){CL.mode=CL.mode==="config"?"priv":CL.mode==="priv"||CL.mode==="exec"?"exec":"config";return ""}
     if(/^do\s+/.test(lc)&&!["exec","priv"].includes(CL.mode)){const save=CL.mode;CL.mode="priv";const r=clExec(c.replace(/^do\s+/i,""));CL.mode=save;return r}}
   else{if(/^(exit|end)$/.test(lc)){CL.mode="top";return ""}}
-  if(d.kind==="ios"&&CL.mode==="acl"&&!/^(no\s+)?(\d+\s+)?(permit|deny|remark)\b/i.test(c)){const sv=CL.mode;CL.mode=/^(sh|show)\b/i.test(c)?"priv":"config";const g=clMatch(CL_IOS,CL.mode,c);if(!g){CL.mode=sv;return "% Invalid input: ACL entries start with permit or deny"}if(CL.mode==="priv")CL.mode=sv}
-  const mode=CL.mode;let m=clMatch(clPats(d),mode,c);
+  /* modes that take any line: a show command or a global command still gets through */
+  let m=null;if(d.kind==="ios"&&(CL.mode==="acl"&&!/^(no\s+)?(\d+(\s|$)|(p|pe|per|perm|permi|permit|den|deny|rem|rema|remar|remark)\b)/i.test(c)||CL.mode==="other")){const sv=CL.mode,sh=/^(sh|sho|show)\b/i.test(c),g=clMatch(clPats(d),sh?"priv":"config",c);if(sv==="acl"&&(!g||sh&&!clLax(sv))){CL.bad=0;return "% Invalid input: ACL entries start with permit or deny"}if(sh){if(!clLax(sv)){CL.bad=0;return "% Invalid input detected. Type ? to see what this mode accepts."}m=g}else if(g&&!g.amb)CL.mode="config"}
+  const mode=CL.mode;m=m||clMatch(clPats(d),mode,c);
   if(!m&&d.kind!=="ios"&&CL.mode!=="top"){const g=clMatch(clPats(d),"top",c);if(g){CL.mode="top";m=g}}
-  if(!m&&d.kind==="ios"&&!["exec","priv","config"].includes(CL.mode)){/* IOS falls back to global config for global commands typed in a sub-mode */const g=clMatch(CL_IOS,"config",c);if(g&&!/show/.test(c)){CL.mode="config";m=g}}
+  if(!m&&d.kind==="ios"&&!["exec","priv","config"].includes(CL.mode)){/* IOS falls back to global config for global commands typed in a sub-mode */const g=clMatch(clPats(d),"config",c);if(g&&!/^sh/i.test(c)){if(!g.amb)CL.mode="config";m=g}}
   if(!m){if(d.kind==="ios"&&CL.mode==="exec"&&/^conf/.test(lc))return "% Invalid input. You're in user EXEC mode: type 'enable' first.";if(d.kind==="ios"&&CL.mode==="priv"&&/^(int|vlan|ip |host|router|line|access|user|enable sec|crypto)/.test(lc))return "% Invalid input. Enter 'configure terminal' first.";
-    return "% Invalid input detected. Type ? to see what this mode accepts."}
-  if(m.amb)return `% Ambiguous command: "${c}"`;const r=m.fn(d,m.args,m.neg);return [CL.note,r].filter(Boolean).join("\n")}
-function clHelp(d){const mode=CL.mode;const L=clPats(d).filter(([md])=>md.split("|").includes(mode)||(md==="priv"&&mode!=="exec"&&d.kind==="ios")).map(([,p])=>p.replace(/\bN\b/g,"<number>").replace(/\bW\b/g,"<word>").replace(/\bIP\b/g,"A.B.C.D").replace(/\bREST\b/g,"…"));
-  return "Commands in this mode (keywords can be abbreviated, e.g. 'conf t', 'int gi0/3', 'sw mode acc'):\n  "+[...new Set(L)].slice(0,40).join("\n  ")+(d.kind==="ios"?"\n  exit · end · do <show command> · no <command>":"\n  exit · no <command>")}
-function clStart(id){const L=CL_LABS.find(x=>x.id===id);const devs=L.init();devs.forEach(d=>{if(d.ifs)for(const k in d.ifs)d.ifs[k].name=k});CL={L,devs,dev:0,mode:null,ctx:null,log:{},hist:[],hi:0,cmds:0,hint:-1,sol:false,done:false};
-  CL.devs.forEach((d,i)=>{CL.log[i]=[`${d.kind==="ios"?"Connected to "+d.name+" console. Type ? for help.":d.kind==="wlc"?"Wireless controller "+d.name+" (vendor-neutral CLI). Type ? for help.":d.kind==="cloud"?"Cloud network console (vendor-neutral). Type ? for help.":"DNS server console (vendor-neutral). Type ? for help."}`]});clSetDev(0,true);clShow()}
-function clSetDev(i,silent){CL.dev=i;const d=CL.devs[i];CL.mode=d.kind==="ios"?(d.startMode||"exec"):"top";CL.ctx=null;if(!silent)clShow()}
-function clChecks(){return CL.L.tasks.map(([t,f])=>{let ok=false;try{ok=!!f(CL.devs)}catch(e){ok=false}return [t,ok]})}
-function clShow(){window.scrollTo(0,0);const L=CL.L,ch=clChecks();
-  app.innerHTML=`<div class="topline"><button class="back" onclick="labsHub()">← Labs</button><span class="tag">Obj ${L.obj}</span><span class="tag">${L.tag}</span><span class="counter" id="clcount">${ch.filter(x=>x[1]).length}/${ch.length} done</span></div>
-  <div class="ticket"><div class="h">TASK · ${L.title.toUpperCase()}</div>${L.brief}</div>
-  ${CL.devs.length>1?`<div class="row" style="margin:0 0 6px">${CL.devs.map((d,i)=>`<button class="cldev ${i===CL.dev?"on":""}" onclick="clSetDev(${i})">${d.kind==="ios"?"🖥️":d.kind==="wlc"?"📶":d.kind==="cloud"?"☁️":"🗂️"} ${d.name}</button>`).join("")}</div>`:""}
-  <div class="nlterm" id="clterm">${(CL.log[CL.dev]||[]).map(x=>`<div class="e">${x}</div>`).join("")}</div>
-  <div class="nlin clin"><span class="mono" id="clprompt">${tEsc(clPrompt())}</span><input id="clcmd" class="ans" placeholder="type a command, ? for help" autocomplete="off" autocapitalize="off" spellcheck="false" onkeydown="clKey(event)"><button class="btn" onclick="clCmd()">Run</button></div>
-  <div class="card" id="cltasks">${clTasksHtml(ch)}</div>
-  <div class="row"><button class="btn ghost" onclick="clHint()">💡 Hint</button><button class="btn ghost" onclick="clSolution()">📜 Show solution</button><button class="btn ghost" onclick="clStart('${L.id}')">↺ Reset lab</button></div>
-  <div id="clhint"></div><div id="cldone"></div>`;keyHandler=null;clScroll()}
-function clTasksHtml(ch){return `<h3 style="margin-top:0">✅ Tasks</h3>${ch.map(([t,ok])=>`<div class="cltask ${ok?"ok":""}">${ok?"✔":"○"} ${t}</div>`).join("")}`}
-function clScroll(){const t=document.getElementById("clterm");if(t&&t.scrollHeight!=null)t.scrollTop=t.scrollHeight}
-function clKey(e){const el=document.getElementById("clcmd");if(e.key==="Enter"){clCmd();return}
-  if(e.key==="ArrowUp"&&CL.hist.length){CL.hi=Math.max(0,CL.hi-1);el.value=CL.hist[CL.hi]||"";e.preventDefault()}else if(e.key==="ArrowDown"&&CL.hist.length){CL.hi=Math.min(CL.hist.length,CL.hi+1);el.value=CL.hist[CL.hi]||""}}
-function clCmd(c){const el=document.getElementById("clcmd");if(c==null){c=(el&&el.value||"");if(el)el.value=""}if(!String(c).trim())return;CL.hist.push(c);CL.hi=CL.hist.length;
-  const p=clPrompt();const out=clExec(c);CL.cmds++;(CL.log[CL.dev]=CL.log[CL.dev]||[]).push(`<span class="pr">${tEsc(p)} ${tEsc(c)}</span>${out?"\n"+tEsc(out):""}`);
-  const t=document.getElementById("clterm");if(t)t.innerHTML=CL.log[CL.dev].map(x=>`<div class="e">${x}</div>`).join("");const pr=document.getElementById("clprompt");if(pr)pr.textContent=clPrompt();
-  const ch=clChecks();const tk=document.getElementById("cltasks");if(tk)tk.innerHTML=clTasksHtml(ch);const cc=document.getElementById("clcount");if(cc)cc.textContent=`${ch.filter(x=>x[1]).length}/${ch.length} done`;
-  clScroll();if(el&&el.focus)el.focus();if(!CL.done&&ch.every(x=>x[1]))clFinish();return out}
-function clHint(){const H=CL.L.hints;CL.hint=Math.min(H.length-1,CL.hint+1);const e=document.getElementById("clhint");if(e)e.innerHTML=`<div class="fb"><b class="v">Hint ${CL.hint+1}/${H.length}</b>${H.slice(0,CL.hint+1).map(h=>`<div>• ${h}</div>`).join("")}</div>`}
-function clSolution(){CL.sol=true;const e=document.getElementById("clhint");if(e)e.innerHTML=`<div class="fb"><b class="v">One working solution</b>${CL.L.solution.map(([dev,cmds])=>`<div class="sub" style="margin:6px 0 2px">On ${CL.devs[dev].name}:</div><pre class="mono" style="white-space:pre-wrap;margin:0">${cmds.map(tEsc).join("\n")}</pre>`).join("")}<p class="sub" style="font-size:12px">Type it yourself; reading isn't the same as doing. Other correct answers count too.</p></div>`}
-function clFinish(){CL.done=true;const L=CL.L,stars=CL.sol?1:CL.hint>=0?2:3,prev=S.clab[L.id],first=!prev;const xp=first?40:10;markActive();addXp(xp);record(L.obj,true);
-  if(!prev||stars>prev.stars)S.clab[L.id]={stars,cmds:CL.cmds};qev("case");qev("lab");if(stars===3&&Object.values(S.clab).filter(x=>x.stars===3).length>=5)award("cfgpro");save();hud();if(stars===3){sfx("level");confetti(120)}else sfx("ok");
-  const e=document.getElementById("cldone");if(e)e.innerHTML=`<div class="card" style="text-align:center;margin-top:14px"><p class="sub">Lab complete · ${L.title}</p><div class="big">${"★".repeat(stars)}${"☆".repeat(3-stars)}</div>
-   <p>${stars===3?"Lab complete with no hints and no solution. Mix in practice questions on this objective to lock it in.":stars===2?"Done with a hint. Replay it without one for 3 stars.":"Done with the solution shown. Replay it from memory for 3 stars."}</p><p class="mono">+${xp} XP · ${CL.cmds} commands</p>
-   <div class="lesson" style="text-align:left">${L.wrap}</div>
-   <div class="row" style="justify-content:center"><button class="btn" onclick="clHome()">More config labs</button><button class="btn ghost" onclick="clStart('${L.id}')">Replay</button></div></div>`}
-function clHome(){labsHub();nwGo("lh_cli")}   /* the Config Labs are a section of the labs page */
-
-
+    return d.kind==="ios"&&rgDepth(d,lc.replace(/^no\s+/,"").split(/\s+/))>=lc.replace(/^no\s+/,"").split(/\s+/).length?`% Incomplete command. Type ${c} ? to see what comes next.`:"% Invalid input detected. Type ? to see what this mode accepts."}
+  if(m.amb)return `% Ambiguous command: "${c}"`+(m.words&&(!CL.real||CL.tk)?`\n(More than one word fits there: ${m.words.join(", ")})`:"");const r=m.fn(d,m.args,m.neg);
+  return [CL.note,r,d.kind==="ios"&&!CL.real&&!["exec","priv"].includes(mode)&&/^(show|write|copy) /.test(m.pat)?`(On a real device, put do in front of it here: do ${c})`:""].filter(Boolean).join("\n")}
+function clHelp(d){const mode=CL.mode;const L=(d.kind==="ios"?CL_IOS:clPats(d)).filter(([md])=>md.split("|").includes(mode)||(md==="priv"&&mode!=="exec"&&d.kind==="ios")).map(([,p])=>p.replace(/\bN\b/g,"<number>").replace(/\bW\b/g,"<word>").replace(/\bIP\b/g,"A.B.C.D").replace(/\bIF\b/g,"<interface>").replace(/\bREST\b/g,"…"));
+  return "Commands in this mode (keywords can be abbreviated, e.g. 'conf t', 'int gi0/3', 'sw mode acc'):\n  "+[...new Set(L)].slice(0,40).join("\n  ")+(d.kind==="ios"?"\n  exit, end, do <show command>, no <command>\nThis is a selection. Type a word and then ? to see everything that can follow it, for example: show ?":"\n  exit, no <command>")}
 /* ---------- extensions: MORE CONFIG LABS (NAT/PAT, STP root, router-on-a-stick, FHRP) =================
    Extends the v33 IOS simulator: subinterfaces (Gi0/0.10) + encapsulation dot1Q, ip nat inside/outside + PAT,
    spanning-tree vlan priority/root, HSRP-style standby groups. New labs are pushed onto CL_LABS. */
 {const _ifn=clIfName;clIfName=function(raw){const s=String(raw||"").toLowerCase().replace(/\s+/g,"");const m=s.match(/^(.*\d+\/\d+)\.(\d{1,4})$/);if(m){const b=_ifn(m[1]);return b&&/^Gi/.test(b)?b+"."+(+m[2]):null}return _ifn(raw)}}
-{const ent=CL_IOS.find(e=>e[0]==="config"&&e[1]==="interface REST");const f0=ent[2];
-  ent[2]=(d,a,neg)=>{const n=clIfName(a[0]);if(n&&/\./.test(n)){const par=n.split(".")[0];if(!d.ifs[par])return "% Invalid interface "+par;if(!d.router)return "% Subinterfaces need a router (or a routed port).";
-    if(neg){delete d.ifs[n];return}if(!d.ifs[n])d.ifs[n]=clIf({shut:false,sub:true});CL.mode="if";CL.ctx=[n];return}return f0(d,a,neg)}}
 function clStp(d,v){d.stp=d.stp||{};return d.stp[v]!=null?d.stp[v]:32768}
 function clStpRoot(D,v){/* lowest priority, then lowest MAC wins */let best=null;for(const d of D){if(d.kind!=="ios"||!d.mac)continue;const p=clStp(d,v)+v;if(!best||p<best.p||(p===best.p&&d.mac<best.mac))best={p,mac:d.mac,name:d.name}}return best}
 CL_IOS.push(
@@ -311,51 +283,90 @@ CL_IOS.push(
  ["if","standby N ip IP",(d,a,neg)=>clEachIf(d,i=>{i.hsrp=i.hsrp||{};const g=+a[0];if(neg){delete i.hsrp[g];return}if(a[1]===i.ip)return "% The virtual IP must not be the interface's own address.";i.hsrp[g]=Object.assign({pri:100,pre:false},i.hsrp[g]||{},{vip:a[1]})})],
  ["if","standby N priority N",(d,a,neg)=>clEachIf(d,i=>{i.hsrp=i.hsrp||{};const g=+a[0];i.hsrp[g]=Object.assign({pri:100,pre:false,vip:null},i.hsrp[g]||{});const p=+a[1];if(p>255)return "% Priority 0–255";i.hsrp[g].pri=neg?100:p})],
  ["if","standby N preempt",(d,a,neg)=>clEachIf(d,i=>{i.hsrp=i.hsrp||{};const g=+a[0];i.hsrp[g]=Object.assign({pri:100,pre:false,vip:null},i.hsrp[g]||{});i.hsrp[g].pre=!neg})],
- ["priv","show ip nat translations",d=>{const n=d.nat,acl=n&&d.acls[n.list],out=n&&d.ifs[n.ifn];const ins=Object.entries(d.ifs).find(([k,i])=>i.nat==="inside");
-   if(!n||!acl||!out||out.nat!=="outside"||!ins||!out.ip)return "(no translations: check the NAT rule, the ACL and ip nat inside/outside on both interfaces)";
-   const hosts=["192.168.10.21","192.168.10.35","192.168.10.48"].filter(h=>clAclEval(acl,{src:h,dst:"8.8.8.8",proto:"ip",port:null})==="permit");if(!hosts.length)return "(no translations: the ACL doesn't permit the LAN)";
-   const use=n.overload?hosts:hosts.slice(0,1);return "Pro Inside global          Inside local          Outside global\n"+use.map((h,k)=>`tcp ${(out.ip+":"+(1024+k*7)).padEnd(22)}${(h+":"+(51200+k*311)).padEnd(22)}142.250.72.14:443`).join("\n")+(n.overload?"":"\n% Other inside hosts are waiting: no overload configured.")}],
- ["priv","show spanning-tree vlan N",(d,a)=>{const v=+a[0];const D=CL.devs;const me=clStp(d,v)+v,mac=d.mac||"001a.2b3c.4d00",r=clStpRoot(D,v)||{p:me,mac,name:d.name};return `VLAN${String(v).padStart(4,"0")}\n  Root ID    Priority    ${r.p}\n             Address     ${r.mac}\n${r.name===d.name?"             This bridge is the root\n":"             (root is "+r.name+")\n"}  Bridge ID  Priority    ${me}  (priority ${clStp(d,v)} sys-id-ext ${v})\n             Address     ${mac}`}],
- ["priv","show standby brief",d=>{const L=["Interface   Grp  Pri P State    Active          Standby         Virtual IP"];const D=CL.devs;
-   for(const [n,i] of Object.entries(d.ifs))for(const [g,h] of Object.entries(i.hsrp||{})){const peers=D.flatMap(x=>Object.values(x.ifs).filter(j=>j.hsrp&&j.hsrp[g]&&j.hsrp[g].vip===h.vip).map(j=>({x,j,pri:j.hsrp[g].pri,ip:j.ip})));
-     peers.sort((p,q)=>q.pri-p.pri||clIp(q.ip)-clIp(p.ip));const act=peers[0],sb=peers[1];const st=act&&act.j===i?"Active":"Standby";
-     L.push(`${n.padEnd(12)}${String(g).padEnd(5)}${String(h.pri).padEnd(4)}${h.pre?"P":" "} ${st.padEnd(9)}${(st==="Active"?"local":act?act.ip:"unknown").padEnd(16)}${(st==="Standby"?"local":sb?sb.ip:"unknown").padEnd(16)}${h.vip||"unknown"}`)}
-   return L.length>1?L.join("\n"):"(no standby groups configured)"}]
 );
-{const _run=clShowRun;clShowRun=function(d){let s=_run(d);for(const [n,i] of Object.entries(d.ifs)){const x=[];if(i.encap)x.push(" encapsulation dot1Q "+i.encap);if(i.nat)x.push(" ip nat "+i.nat);for(const [g,h] of Object.entries(i.hsrp||{})){if(h.vip)x.push(` standby ${g} ip ${h.vip}`);if(h.pri!==100)x.push(` standby ${g} priority ${h.pri}`);if(h.pre)x.push(` standby ${g} preempt`)}
-    if(!x.length)continue;const re=new RegExp("^interface "+n.replace(/[./]/g,"\\$&")+"$","m");if(re.test(s))s=s.replace(re,m=>m+"\n"+x.join("\n"));else s+=`\ninterface ${n}\n`+x.join("\n")}
-  const g=[];if(d.nat)g.push(`ip nat inside source list ${d.nat.list} interface ${d.nat.ifn}${d.nat.overload?" overload":""}`);for(const [v,p] of Object.entries(d.stp||{}))g.push(`spanning-tree vlan ${v} priority ${p}`);if(!g.length)return s;return /\nend\s*$/.test(s)?s.replace(/\nend\s*$/,"\n"+g.join("\n")+"\n!\nend"):s+"\n"+g.join("\n")}}
 
-/* ---------- engine glue: state, achievement, labs hub, study pages ---------- */
-{const _f=fresh;fresh=function(){return Object.assign(_f(),{clab:{}})};if(!S.clab)S.clab={};}
-if(CL_LABS.length){ACH.push(["cfgpro","Config Pro","Clear 5 Config Labs with 3 stars"]);
-  const _so=studyObj;studyObj=function(o){_so(o);const l=CL_LABS.filter(x=>x.obj===o);if(l.length)app.innerHTML+=`<h2>⌨️ Config Labs for ${o}</h2><div class="row">${l.map(x=>`<button class="btn ghost" onclick="clStart('${x.id}')">⌨️ ${esc(x.title)}${S.clab[x.id]?" "+"★".repeat(S.clab[x.id].stars):""}</button>`).join("")}</div>`}}
+const CL_KIND={ios:["net",d=>`Connected to ${d.name} console.`],wlc:["path",d=>`Wireless controller ${d.name}, a vendor-neutral command line.`],cloud:["cloud",()=>"Cloud network console, vendor-neutral."],dns:["list",()=>"DNS server console, vendor-neutral."]};
+const tagText=t=>esc(t||"").replace(/ · /g,", ");
+const clFirst=d=>d.kind==="ios"?(d.startMode||"exec"):"top";
+/* a lab's devices, switched on and with their greeting */
+function clOpen(L){const devs=L.init(),log={};devs.forEach((d,i)=>{if(d.ifs)for(const k in d.ifs)d.ifs[k].name=k;log[i]=[`${CL_KIND[d.kind][1](d)} Type ? for help.`]});
+  return {L,devs,dev:0,mode:clFirst(devs[0]),ctx:null,at:{},log,hist:[],cmds:0,hint:-1,sol:false,done:false}}
+function clStart(id){const L=CL_LABS.find(x=>x.id===id);if(!L)return labList();CL=clOpen(L);CL.real=!!(S.clReal||L.bf);CL.run0=clRunNow();clShow()}
+function clChecks(){return CL.L.tasks.map(([t,f])=>{let ok=false;try{ok=!!f(CL.devs)}catch(e){ok=false}return [t,ok]})}
+const clRunNow=()=>CL.devs.filter(d=>d.kind==="ios").map(d=>[d.name,iosRun(d)]);
+const clChanged=()=>{const now=clRunNow();return diffHtml((CL.run0||[]).map(([n,a],i)=>[n,cfgDiff(a,now[i]?now[i][1]:a)]))};
 
-/* ---------- Config Labs as mock-exam PBQs: a live terminal inside the exam, graded on submit ---------- */
-function mkClPbq(L){const devs=L.init();devs.forEach(d=>{if(d.ifs)for(const k in d.ifs)d.ifs[k].name=k});
-  const st={L,devs,dev:0,mode:devs[0].kind==="ios"?(devs[0].startMode||"exec"):"top",ctx:null,log:{},hist:[],hi:0,cmds:0,hint:-1,sol:true,done:true};
-  devs.forEach((d,i)=>{st.log[i]=[`${d.kind==="ios"?"Connected to "+d.name+" console.":d.kind==="wlc"?"Wireless controller "+d.name+".":d.kind==="cloud"?"Cloud network console.":"DNS server console."} Type ? for help.`]});
-  return {pbq:true,lab:true,cl:true,mock:true,touched:false,key:"pbq_cl_"+L.id,s:{id:"cl_"+L.id,title:"Config Lab: "+L.title},L,st,data:{rows:L.tasks.map(t=>({l:t[0]}))},d:domOf(L.obj),obj:L.obj,ans:[],prompt:L.title}}
-function mockClRun(c){if(roundClosed())return "";const q=R&&R.qs[R.i];if(!q||!q.cl)return "";const el=document.getElementById("mcmd");if(c==null){c=el&&el.value||"";if(el)el.value=""}if(!String(c).trim())return "";
-  const keep=CL;CL=q.st;let out="";try{const p=clPrompt();out=clExec(c);q.st.cmds++;q.touched=true;q.st.hist.push(c);q.st.hi=q.st.hist.length;(q.st.log[q.st.dev]=q.st.log[q.st.dev]||[]).push(`<span class="pr">${tEsc(p)} ${tEsc(c)}</span>${out?"\n"+tEsc(out):""}`);
-    const t=document.getElementById("mterm");if(t){t.innerHTML=q.st.log[q.st.dev].map(x=>`<div class="e">${x}</div>`).join("");if(t.scrollHeight!=null)t.scrollTop=t.scrollHeight}
-    const pr=document.getElementById("mprompt");if(pr)pr.textContent=clPrompt()}finally{CL=keep}
-  const ti=document.getElementById("topinfo");if(ti){ti.innerHTML=navTop();tickExam()}if(typeof saveMock==="function")saveMock();if(el&&el.focus)el.focus();return out}
-function mockClKey(e){const q=R&&R.qs[R.i];if(!q||!q.cl)return;if(e.key==="Enter"){mockClRun();return}const el=document.getElementById("mcmd"),s=q.st;
-  if(e.key==="ArrowUp"&&s.hist.length){s.hi=Math.max(0,s.hi-1);el.value=s.hist[s.hi]||"";e.preventDefault&&e.preventDefault()}else if(e.key==="ArrowDown"&&s.hist.length){s.hi=Math.min(s.hist.length,s.hi+1);el.value=s.hist[s.hi]||""}}
-function mockClDev(i){if(roundClosed())return;const q=R&&R.qs[R.i];if(!q||!q.cl)return;const d=q.st.devs[i];q.st.dev=i;q.st.mode=d.kind==="ios"?(d.startMode||"exec"):"top";q.st.ctx=null;if(typeof saveMock==="function")saveMock();showNavQ()}
-function mockClPrompt(q){const keep=CL;CL=q.st;try{return clPrompt()}finally{CL=keep}}
-{const _b=labPbqBody;labPbqBody=function(q){if(!q.cl)return _b(q);const s=q.st;
-  return `<div class="prompt"><b>Configuration task.</b> ${q.L.brief}</div>
-  <div class="card" style="padding:10px 14px"><b>Requirements</b> <span class="sub" style="font-size:12px">(graded when you submit, one point per requirement)</span>${q.L.tasks.map(t=>`<div class="cltask">○ ${t[0]}</div>`).join("")}</div>
-  ${s.devs.length>1?`<div class="row" style="margin:0 0 6px">${s.devs.map((d,i)=>`<button class="cldev ${i===s.dev?"on":""}" onclick="mockClDev(${i})">${d.name}</button>`).join("")}</div>`:""}
-  <div class="nlterm" id="mterm" style="height:230px">${(s.log[s.dev]||[]).map(x=>`<div class="e">${x}</div>`).join("")}</div>
-  <div class="nlin clin"><span class="mono" id="mprompt">${tEsc(mockClPrompt(q))}</span><input id="mcmd" class="ans" placeholder="type a command, ? for help" autocomplete="off" autocapitalize="off" spellcheck="false" onkeydown="mockClKey(event)"><button class="btn" onclick="mockClRun()">Run</button></div>`}}
-{const _g=labPbqGrade;labPbqGrade=function(q){if(!q.cl)return _g(q);const keep=CL;CL=q.st;let res;try{res=clChecks()}finally{CL=keep}
-  let ok=0;q.rowRes=res.map(([t,good])=>{if(good)ok++;record(q.obj,good);return {l:t,good,mine:good?"done":"not met",ans:"see the solution below"}});
-  q.credit=ok/res.length;q.ok=q.credit===1;q.answered=true;q.pick=[];R.xp+=ok*5;return q.credit}}
-{const _s=labSolHtml;labSolHtml=function(L){if(!CL_LABS.includes(L))return _s(L);return `<div class="sub" style="margin-top:6px">One working solution:</div>${L.solution.map(([dev,cmds])=>`<pre class="mono" style="white-space:pre-wrap;margin:4px 0">${cmds.map(tEsc).join("\n")}</pre>`).join("")}`}}
-{const _st=startLab;startLab=function(id){if(!labById(id)&&CL_LABS.some(x=>x.id===id))return clStart(id);return _st(id)}}
-{const _sr=startRound;startRound=function(kind,arg){const r=_sr(kind,arg);
-  if(kind==="mock"&&R&&CL_LABS.length&&!(EXAM.labs||[]).length){const pb=R.qs.filter(q=>q.pbq&&!q.lab);const cand=shuffle(pb.filter(p=>CL_LABS.some(L=>domOf(L.obj)===p.d)));
-    if(cand.length){const p=cand[0];R.qs[R.qs.indexOf(p)]=mkClPbq(pick(CL_LABS.filter(L=>domOf(L.obj)===p.d)));if(typeof showQ==="function")showQ()}}return r}}
+/* ---------- the console ---------- */
+/* the device tabs and the console of a lab (p "cl") or of an exam question (p "m") */
+function clBox(p,C,go){const keep=CL;CL=C;try{return conHtml(p,{log:conLog(C.log[C.dev]||[]),prompt:clPrompt(),ph:"Type a command, ? for help",keys:clKeys(),
+  head:C.devs.length>1?`<div class="lbtabs" role="tablist">${C.devs.map((d,i)=>`<button class="lbtab" role="tab" aria-selected="${i===C.dev}" onclick="${go}(${i})">${ic(CL_KIND[d.kind][0])}${esc(d.name)}</button>`).join("")}</div>`:`<div class="con-h"><span>${esc(C.devs[0].name)}</span></div>`})}finally{CL=keep}}
+/* the keys under the console follow the mode you're in */
+function clKeys(){const d=CL.devs[CL.dev],m=CL.mode;if(d.kind!=="ios")return m==="top"?[["show","show "]]:[["show","show "],["exit","exit",1]];
+  return m==="exec"?[["enable","enable",1],["show","show "]]:m==="priv"?[["conf t","configure terminal",1],["show run","show running-config",1],["show","show "],["save","write memory",1]]:[["exit","exit",1],["end","end",1],["no","no "],["do show","do show "]]}
+function clDraw(p,C){const keep=CL;CL=C;try{put(p+"term",conLog(C.log[C.dev]||[]));const e=document.getElementById(p+"prompt");if(e)e.textContent=clPrompt();put(p+"keys",conKeys(p,clKeys()))}finally{CL=keep}conDownTo(p)}
+/* moves to another device and comes back to the mode you left it in */
+function clGoTo(C,i){C.at[C.dev]=[C.mode,C.ctx];C.dev=i;[C.mode,C.ctx]=C.at[i]||[clFirst(C.devs[i]),null]}
+function clSetDev(i,silent){CL.at={};CL.dev=i;CL.mode=clFirst(CL.devs[i]);CL.ctx=null;if(!silent)clPickDev(i)}
+function clPickDev(i){if(i!==CL.dev)clGoTo(CL,i);put("clbox",clBox("cl",CL,"clPickDev"));conFocus("cl")}
+/* runs one command on the device you're on and writes it to its log */
+function clType(C,c){const keep=CL;CL=C;try{if(!/\?$/.test(c)){C.hist.push(c);C.cmds++}const p=clPrompt(),out=clExec(c);(C.log[C.dev]=C.log[C.dev]||[]).push(conLine(p,c,out));return out}finally{CL=keep}}
+/* Tab finishes a keyword the way IOS does, after "do" and "no" too */
+function clTab(C,line){const keep=CL;CL=C;const mode=C.mode;let l=line.replace(/^\s+/,""),head="";
+  try{const d=C.devs[C.dev],ios=d.kind==="ios",sub=ios&&!["exec","priv"].includes(mode);
+    if(sub&&/^do\s+/i.test(l)){head=/^do\s+/i.exec(l)[0];C.mode="priv"}else if(/^no\s+/i.test(l))head=/^no\s+/i.exec(l)[0];
+    l=l.slice(head.length);const W=l.split(/\s+/),part=W.pop().toLowerCase(),opts=new Set();if(!part)return null;
+    for(const [,pat] of rgPats(d)){const P=pat.split(" ");const f=clFit(P,W);if(f.i<W.length||P[f.k-1]==="REST")continue;const p=P[f.k];if(p&&!/^(N|W|IP|IF|REST)$/.test(p)&&p.startsWith(part))opts.add(p)}
+    if(!W.length&&!head)(sub?["exit","end","do","no"]:["exit"]).forEach(x=>{if(x.startsWith(part))opts.add(x)});
+    const L=[...opts].sort();if(!L.length)return null;const one=shared(L);
+    return {line:head+W.concat(L.length===1?one+" ":one.length>part.length?one:part).join(" "),list:L.length>1&&one.length<=part.length?L:null}
+  }finally{C.mode=mode;CL=keep}}
+const clCon=(p,at,run)=>({hist:()=>at().hist,run,tab:l=>clTab(at(),l),ask:1,say(t){const C=at();(C.log[C.dev]=C.log[C.dev]||[]).push(`<span class="sub">${esc(t)}</span>`);clDraw(p,C)}});
+CONS.cl=clCon("cl",()=>CL,c=>clCmd(c));
+
+/* ---------- a lab on its own ----------
+   Real-gear mode (always on for Break/Fix): nothing is checked until you hand it in. */
+const clHow=()=>CL.done||CL.reveal?"all":CL.real?"hide":"live";
+const clRules=L=>`<p class="note"><b>Real-gear rules.</b> No checkmarks while you work, and errors and <code>?</code> behave like on a real switch: try <code>show ?</code>. ${L.bf?"Run the show command that proves the fault before you change anything. When you close the ticket you explain the root cause in your own words.":"Prove your work with show commands, then hand it in."}</p>`;
+function clShow(){const L=CL.L,ch=clChecks(),how=clHow(),bf=L.bf;
+  labFrame({id:"cl",title:esc(L.title),obj:L.obj,tag:tagText(L.tag)+(CL.real&&!bf?", real gear":""),jobName:bf?"The ticket":"The job",count:labCount(ch,how),leds:reqLeds(ch,how),job:L.brief+(CL.real?clRules(L):""),tasks:reqHtml(ch,how),
+   dev:`<div id="clbox">${clBox("cl",CL,"clPickDev")}</div>`,
+   acts:labActs({over:[bf?"Another fault":"Start over",`clStart('${L.id}')`],sol:"clSolution()",hint:"clHint()",main:CL.real?[bf?"Close the ticket":"Hand it in","clVerify()"]:null})});
+  conDownTo("cl")}
+function clMarks(){const ch=clChecks(),how=clHow();put("cltasks",reqHtml(ch,how));put("clcount",labCount(ch,how));put("clleds",reqLeds(ch,how));return ch}
+function clCmd(c){if(!CL||!String(c||"").trim())return "";const out=clType(CL,c);clDraw("cl",CL);jobFold("cl");const ch=clMarks();if(!CL.done&&!CL.real&&ch.every(x=>x[1]))clFinish();return out}
+function clHint(){if(!CL||CL.done)return;const H=CL.L.hints;CL.hint=Math.min(H.length-1,CL.hint+1);put("clhint",hintCard(H,CL.hint));showPart("clhint")}
+function clSolution(){if(!CL||CL.done)return;CL.sol=true;CL.play=CL.play||{steps:CL.L.solution.flatMap(([dev,cmds])=>cmds.map((c,k)=>[CL.devs[dev].name,c,"",dev,!k])),i:0};put("clhint",playHtml(CL.play,"clPlay"));showPart("clhint")}
+/* the next command of the solution, or all that are left */
+function clPlay(all){const P=CL&&CL.play;if(!P||CL.done)return;
+  do{const [,c,,dev,first]=P.steps[P.i++];if(first){clSetDev(dev,true);put("clbox",clBox("cl",CL,"clPickDev"))}clCmd(c)}while(all&&P.i<P.steps.length&&!CL.done);
+  if(!CL.done)put("clhint",playHtml(P,"clPlay")+(P.i>=P.steps.length&&CL.real?`<p class="note">Now press ${CL.L.bf?"Close the ticket":"Hand it in"}.</p>`:""))}
+function clFinish(){if(CL.done||(CL.real&&!CL.verifying))return;const L=CL.L,f=L.bf?L.faults[L._f||0]:null,lk=f&&CL.real?rgLooked():null,ok=!lk||(!!CL.rc&&lk.proofed);
+  if(!ok)CL.hint=Math.max(CL.hint,0);
+  const clean=CL.real&&!CL.sol&&CL.hint<0&&!CL.reveal&&ok,stars=CL.sol?1:CL.hint>=0?2:3,prev=S.clab[L.id],diff=clChanged();let xp=prev?10:40;
+  CL.done=true;if(!prev||stars>prev.stars)S.clab[L.id]={stars,cmds:CL.cmds};record(L.obj,true);
+  if(clean){if(!S.clabReal[L.id])xp+=20;S.clabReal[L.id]=Date.now();if(Object.keys(S.clabReal).length>=5)award("baremetal");if(CL_BF.every(x=>S.clabReal[x.id]))award("breakfix")}
+  if(stars===3&&Object.values(S.clab).filter(x=>x.stars===3).length>=5)award("cfgpro");
+  markActive();emit("lab",{id:L.id});addXp(xp);save();hud();sfx(stars===3?"level":"ok");if(stars===3)confetti(110);
+  clMarks();put("clhint","");
+  const nx=CL_LABS.slice(CL_LABS.indexOf(L)+1).concat(CL_LABS).find(x=>!S.clab[x.id]&&!x.bf===!L.bf);
+  labEnd("cl",lk?ticketReport({stars,clean,rc:CL.rc,picked:esc(CL.rcPicked||""),cause:esc(f.cause),look:{proofed:lk.proofed,any:lk.anyShow,proof:lk.proof},why:CL.why,model:cap(f.t)+".",self:["whySelf","clwhyself"],tries:CL.ver,xp,diff,about:L.wrap})
+   :labDone({stars,xp,say:(clean?"Real-gear clear. ":CL.real?"Finished, but a real-gear clear needs no hints, no solution and no peek at the checks. ":"")+starsSay(stars),meta:plural(CL.cmds,"command"),diff,wrap:L.wrap}),[L.bf?"Another fault":"Do it again",`clStart('${L.id}')`],nx&&[L.bf?"Next ticket":"Next lab",`clStart('${nx.id}')`])}
+const clHome=()=>labList();
+if(CL_LABS.length)ACH.push(["cfgpro","Config Pro","Clear 5 Config Labs with 3 stars"]);
+
+/* ---------- Config Labs inside a mock exam: a live console, graded when you submit ---------- */
+function mkClPbq(L){const st=Object.assign(clOpen(L),{sol:true,done:true});
+  return {pbq:true,lab:true,cl:true,mock:true,touched:false,key:"pbq_cl_"+L.id,s:{id:"cl_"+L.id,title:L.title},L,f:L._f,st,data:{rows:L.tasks.map(t=>({l:t[0]}))},d:domOf(L.obj),obj:L.obj,ans:[],prompt:L.title}}
+const clQ=()=>{const q=R&&R.qs[R.i];return q&&q.cl&&!roundClosed()?q:null};
+function mockClRun(c){const q=clQ();if(!q||!String(c||"").trim())return "";const out=clType(q.st,c);clDraw("m",q.st);taskTouched(q);return out}
+function mockClDev(i){const q=clQ();if(!q)return;if(i!==q.st.dev)clGoTo(q.st,i);put("mbox",clBox("m",q.st,"mockClDev"));saveMock();conFocus("m")}
+CONS.m=clCon("m",()=>R.qs[R.i].st,c=>mockClRun(c));
+const clSolHtml=L=>L.solution.map(([dev,cmds],k,A)=>`${A.some(x=>x[0]!==A[0][0])?`<p class="note">On ${esc((L.devNames||[])[dev]||`device ${dev+1}`)}</p>`:""}${cmdBlock(cmds)}`).join("");
+TASK.cl={
+  tried:q=>!!q.touched,done:q=>!!q.touched,
+  body:q=>taskBoard(q.L.brief,q.L.tasks,`<div id="mbox">${clBox("m",q.st,"mockClDev")}</div>`),
+  grade(q){const keep=CL;CL=q.st;try{return taskRows(q,clChecks())}finally{CL=keep}},
+  sol(q){q.L._f=q.f;q.L.devNames=q.st.devs.map(d=>d.name);return `<h3>One working solution</h3>${clSolHtml(q.L)}${q.L.wrap?`<div class="lesson">${q.L.wrap}</div>`:""}`},
+  pack(q){const st=Object.assign({},q.st);delete st.L;return {t:"cl",lid:q.L.id,f:q.f,st,touched:!!q.touched}},
+  unpack(o){const L=CL_LABS.find(x=>x.id===o.lid);if(!L||!o.st||!Array.isArray(o.st.devs))return null;const q=mkClPbq(L);q.st=Object.assign({at:{}},o.st,{L});q.f=o.f;q.touched=!!o.touched;return q},
+  go:q=>`clStart('${q.L.id}')`,list:()=>CL_LABS,make:mkClPbq};

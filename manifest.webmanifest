@@ -15,6 +15,9 @@
     { "src": "assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Network+ N10-009", "url": "./exams/network-plus-n10-009/index.html", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192" }] }
+    { "name": "CompTIA Network+", "url": "./exams/network-plus-n10-009/index.html", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "CompTIA A+ Core 1", "url": "./exams/a-plus-core1-220-1201/index.html", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "CompTIA A+ Core 2", "url": "./exams/a-plus-core2-220-1202/index.html", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "CompTIA Security+", "url": "./exams/security-plus-sy0-801/index.html", "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

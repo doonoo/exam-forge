@@ -1,6 +1,6 @@
 /* ----- Reference cheat sheets (original summaries) ----- */
 EXAM.refs=(EXAM.refs||[]).concat([
-{id:"wincmd",t:"Windows command line",html:`
+{id:"wincmd",t:"Windows command line",d:"Commands to type and the consoles to open",html:`
 <table class="cheat"><tr><th>Command</th><th>What it does</th></tr>
 <tr><td class="mono">ipconfig /all · /release · /renew · /flushdns</td><td>Show IP settings; drop and request a DHCP lease; clear the DNS cache</td></tr>
 <tr><td class="mono">ping · tracert · pathping</td><td>Test reachability; list the hops; hops plus per-hop loss statistics</td></tr>
@@ -25,7 +25,7 @@ EXAM.refs=(EXAM.refs||[]).concat([
 <tr><td class="mono">certmgr.msc</td><td>User certificates</td></tr><tr><td class="mono">compmgmt.msc</td><td>Computer Management (many tools in one)</td></tr>
 <tr><td class="mono">msconfig · msinfo32</td><td>Boot options/safe boot; full system information</td></tr><tr><td class="mono">regedit</td><td>Registry editor (back up first)</td></tr>
 <tr><td class="mono">cleanmgr · dfrgui</td><td>Disk Cleanup; optimize/defragment drives</td></tr><tr><td class="mono">dxdiag</td><td>DirectX and display/sound diagnostics</td></tr></table>`},
-{id:"linux",t:"Linux & macOS",html:`
+{id:"linux",t:"Linux & macOS",d:"Commands, permission math, paths and macOS tools",html:`
 <table class="cheat"><tr><th>Command</th><th>Purpose</th></tr>
 <tr><td class="mono">ls -l · pwd · cd</td><td>List with permissions; current directory; change directory</td></tr>
 <tr><td class="mono">cp · mv · rm (-r)</td><td>Copy; move/rename; delete (recursively)</td></tr>
@@ -46,7 +46,7 @@ EXAM.refs=(EXAM.refs||[]).concat([
 <table class="cheat"><tr><td><b>Time Machine</b></td><td>Built-in backup</td></tr><tr><td><b>FileVault</b></td><td>Full-disk encryption</td></tr><tr><td><b>Keychain</b></td><td>Stores passwords and certificates</td></tr>
 <tr><td><b>Spotlight</b></td><td>Search</td></tr><tr><td><b>Disk Utility</b></td><td>Repair and erase disks (First Aid)</td></tr><tr><td><b>Terminal</b></td><td>Command line (zsh)</td></tr>
 <tr><td><b>Force Quit</b></td><td>Cmd+Option+Esc</td></tr><tr><td><b>.dmg / .pkg / .app</b></td><td>Disk image; installer package; application bundle</td></tr></table>`},
-{id:"security",t:"Security & malware removal",html:`
+{id:"security",t:"Security & malware removal",d:"Removal steps, malware types, wireless security, data destruction",html:`
 <h3>Malware removal steps (in order)</h3>
 <table class="cheat"><tr><td>1</td><td><b>Investigate and verify</b> malware symptoms</td></tr>
 <tr><td>2</td><td><b>Quarantine</b> the infected system (disconnect from the network)</td></tr>
@@ -65,7 +65,7 @@ EXAM.refs=(EXAM.refs||[]).concat([
 <tr><td><b>Enterprise</b></td><td>802.1X with RADIUS/TACACS+ instead of a shared password</td></tr><tr><td><b>Avoid</b></td><td>WEP, WPA/TKIP, WPS</td></tr></table>
 <h3>Social engineering</h3><p><b>Phishing</b> (email) · <b>vishing</b> (voice) · <b>smishing</b> (SMS) · <b>whaling</b> (executives) · <b>tailgating</b> (follows you in without consent) · <b>piggybacking</b> (with consent) · <b>shoulder surfing</b> · <b>impersonation</b> · <b>dumpster diving</b> · <b>evil twin</b> (fake access point)</p>
 <h3>Data destruction</h3><p>Physical: shredding, drilling, degaussing (magnetic media only), incineration. Logical: secure erase/wipe before reuse. Get a <b>certificate of destruction</b> from third parties.</p>`},
-{id:"backup",t:"Backups, file systems & editions",html:`
+{id:"backup",t:"Backups, file systems & editions",d:"Backup types, file systems and Windows editions",html:`
 <h3>Backup types</h3>
 <table class="cheat"><tr><th>Type</th><th>Copies</th><th>Restore needs</th></tr>
 <tr><td><b>Full</b></td><td>Everything</td><td>The one full backup</td></tr>
@@ -82,7 +82,7 @@ EXAM.refs=(EXAM.refs||[]).concat([
 <tr><td>Join a domain / Entra ID management</td><td>✘</td><td>✔</td></tr><tr><td>BitLocker</td><td>✘ (device encryption only on some hardware)</td><td>✔</td></tr>
 <tr><td>Group Policy Editor (gpedit.msc)</td><td>✘</td><td>✔</td></tr><tr><td>Remote Desktop host</td><td>✘ (client only)</td><td>✔</td></tr><tr><td>Hyper-V</td><td>✘</td><td>✔</td></tr></table>
 <p class="sub">Upgrade paths, minimum hardware (TPM 2.0, UEFI Secure Boot for Windows 11) and license types (OEM, retail, volume) are covered in 1.2–1.3.</p>`},
-{id:"ops",t:"Operational procedures",html:`
+{id:"ops",t:"Operational procedures",d:"Change management, tickets, safety and remote access",html:`
 <h3>Change management</h3>
 <table class="cheat"><tr><td>1</td><td>Request with <b>purpose</b>, <b>scope</b> and business reason</td></tr><tr><td>2</td><td><b>Risk analysis</b> (risk level) and test in a sandbox</td></tr>
 <tr><td>3</td><td>Written <b>plan</b> with a <b>rollback/backout plan</b></td></tr><tr><td>4</td><td><b>Change advisory board (CAB)</b> approval; schedule a maintenance window</td></tr>

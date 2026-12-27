@@ -144,9 +144,9 @@ USER SETTINGS
 ["tracert lists routers and single-pass timings, not sustained packet-loss percentages per hop.","nslookup checks DNS record resolution rather than measuring router hops or packet loss.","winver only displays the Windows edition, version, and build number in a dialog box."]],
 
 ["1.5","A technician wants to verify their exact active group memberships and confirm a user's login status from an elevated prompt before modifying a disabled account. Which TWO commands accomplish those tasks?",null,
-["whoami /groups to display current security memberships","net user <username> to inspect account status and expiration"],
+["whoami /groups to display current security memberships","net user &lt;username&gt; to inspect account status and expiration"],
 ["md C:\\Temp\\Audit to create a new empty folder","ipconfig /all to check the DHCP lease timer","chkdsk C: /f to scan the volume for bad clusters"],
-"whoami /groups outputs the signed-in user's security identifier and every group membership used for access tokens. net user <username> reports local account properties such as whether it is active, last logon, password expiration, and group membership (and can toggle /active:no or /active:yes). md creates directories, ipconfig /all views IP settings, and chkdsk checks file systems for errors. Exam tip: pair account-status checks with net user and token/group checks with whoami.",
+"whoami /groups outputs the signed-in user's security identifier and every group membership used for access tokens. net user &lt;username&gt; reports local account properties such as whether it is active, last logon, password expiration, and group membership (and can toggle /active:no or /active:yes). md creates directories, ipconfig /all views IP settings, and chkdsk checks file systems for errors. Exam tip: pair account-status checks with net user and token/group checks with whoami.",
 ["md (mkdir) creates a directory on disk and reports nothing about user accounts or groups.","ipconfig /all shows network adapter configuration and DHCP details, not user memberships.","chkdsk repairs file system metadata and bad sectors rather than checking login accounts."]],
 
 // ===== 1.6 Windows settings (4) =====

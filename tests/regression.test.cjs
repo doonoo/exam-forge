@@ -214,7 +214,7 @@ async function main(){
       startRound('mock');navReview();endRound();
       const missed=R.qs.filter(q=>!q.ok).length;
       moreMisses(80);moreMisses(120);
-      const rendered=(document.getElementById("missedList").innerHTML.match(/class="miss"/g)||[]).length;
+      const rendered=(document.getElementById("missedList").innerHTML.match(/class="rv[ "]/g)||[]).length;
       return {missed,rendered};
     })()`);
     return [detail.rendered===detail.missed,detail];
@@ -230,7 +230,7 @@ async function main(){
         picks.forEach(answer);if(q.multi)submitMulti();nextQ();
       }
       if(R.score!==targetScore)throw Error('Unexpected score in fixture');
-      return {exam:EXAM.code,correct:R.score,defeated:GFX.boss.dead,pass:!!S.ach.boss};
+      return {exam:EXAM.code,correct:R.score,defeated:R.fight.dead,pass:!!S.ach.boss};
     })()`)));
     return [detail.every(r=>r.defeated===r.pass && r.pass===(r.correct>=24)),detail];
   });
@@ -442,6 +442,21 @@ async function main(){
     deleted.length===1 && deleted[0]==='exam-forge-v0.1.0',{deleted}
   ]);
 
+  // After an update the start page and the list of exams have to be the same version, so both come from the network first.
+  const served={};
+  for(const online of [true,false]){
+    const put=[],old={ok:true,from:'cache'};
+    Object.assign(sw,{URL,location:{origin:'https://example.org'},Response:{error:()=>({from:'error'})},fetch:async()=>{if(!online)throw Error('offline');return {ok:true,from:'network',clone(){return this}}}});
+    sw.caches.open=async()=>({match:async r=>/unknown/.test(r.url||r)?undefined:old,put:async r=>{put.push(r.url)}});
+    for(const [name,mode] of [['index.html','navigate'],['exams.js','no-cors'],['assets/icons/icon-192.png','no-cors'],['unknown.png','no-cors']]){
+      let answer;handlers.fetch({request:{url:'https://example.org/exam-forge/'+name,method:'GET',mode},respondWith:p=>{answer=p},waitUntil(){}});
+      (served[name]=served[name]||[]).push((await answer).from);
+    }
+  }
+  check('11a','The start page and its list of exams come from the network first, everything else from the offline copy',()=>[
+    JSON.stringify(served)===JSON.stringify({'index.html':['network','cache'],'exams.js':['network','cache'],'assets/icons/icon-192.png':['cache','cache'],'unknown.png':['network','error']}),served
+  ]);
+
   check('12a','Every On Call step keeps its evidence and explains each choice on a retry',()=>{
     const detail=exams.map((_,i)=>game(i).run(`(()=>{
       let decisions=0;
@@ -485,7 +500,7 @@ async function main(){
           keys.add(q.key);
           const correct=keys.size%2===0;
           answer(correct?q.cs[0]:q.opts.findIndex((_,j)=>!q.cs.includes(j)));
-          const fb=document.getElementById('after').innerHTML;
+          const fb=app.innerHTML;
           if(q.ok!==correct||!fb.includes(q.ex)||!q.why.every(w=>fb.includes(w)))throw Error(c.id+' feedback');
           nextQ();
           if(!R.finished||!app.innerHTML.includes('caseNext()')||S.cases[c.id].stars!==3)throw Error(c.id+' results');
@@ -499,6 +514,31 @@ async function main(){
       return restored.run('[EXAM.code,ON_CALL.length,ON_CALL.filter(c=>S.cases[c.id]?.stars===3).length,S.miss.length]').concat(count);
     });
     return [detail.every(([,n,saved,misses,questions])=>n===saved&&n===questions&&misses===Math.ceil(n/2)),detail];
+  });
+  check('09c','The picker has one port for each objective, lit like the panel inside the game, and takes over its look',()=>{
+    const detail=exams.map((_,i)=>{
+      const g=game(i);
+      const inside=g.run(`(()=>{
+        OBJS.forEach(([o],k)=>{for(let n=0;n<10;n++)if(k%4)record(o,n<[0,9,7,3][k%4])});S.theme='ocean';S.unl.ocean=1;S.ui.fs=1.12;save();applyTheme();
+        return [EXAM.code,JSON.stringify(Object.fromEntries(Object.keys(DOMS).map(d=>[d,objsOf(d).length]))),OBJS.map(([o])=>ledOf(objStat(o).p)).join()];
+      })()`);
+      g.run(read('exams.js'));const css={};g.ctx.document.documentElement.style.setProperty=(k,v)=>{css[k]=v};g.run(scripts('index.html'));
+      const card=g.fields.exams.innerHTML.split('</a>').find(s=>s.includes(inside[0]));
+      const lights=[...card.matchAll(/class="jk (\w?)"/g)].map(m=>m[1]).join();
+      const ports=g.run(`JSON.stringify(window.EXAMS.find(x=>x.code===EXAM.code).ports)`);
+      return [inside[0],ports===inside[1],lights===inside[2],css['--bg']==='#06121f'&&css['--fs']===1.12];
+    });
+    return [detail.every(x=>x.slice(1).every(Boolean)),detail];
+  });
+  check('09d','A picker that gets the list of an older version asks again until the ports are there',()=>{
+    const g=environment(),scriptsAsked=[];
+    g.ctx.navigator.serviceWorker={register:()=>new Promise(()=>{}),addEventListener(){}};g.ctx.location={protocol:'https:'};
+    g.ctx.document.body.append=s=>scriptsAsked.push(s);g.ctx.setTimeout=(f,ms,...a)=>{f(...a);return 1};
+    g.run(read('exams.js'));g.run('window.NEWLIST=window.EXAMS;window.EXAMS=window.EXAMS.map(x=>Object.assign({},x,{ports:undefined}))');g.run(scripts('index.html'));
+    const ports=()=>(g.fields.exams.innerHTML.match(/class="jk /g)||[]).length,before=ports();
+    scriptsAsked[0].onload();g.run('window.EXAMS=window.NEWLIST');scriptsAsked[1].onload();
+    const all=g.run('window.EXAMS.reduce((t,x)=>t+Object.values(x.ports).reduce((a,b)=>a+b,0),0)');
+    return [before===0&&ports()===all&&scriptsAsked.length===2&&scriptsAsked.every(s=>s.src==='exams.js'),{before,after:ports(),all,asked:scriptsAsked.length}];
   });
   check('12c','The picker shows the actual number of troubleshooting cases in each game',()=>{
     const detail=exams.map((_,i)=>{
@@ -562,18 +602,21 @@ async function main(){
       const stayRoot=wt.cwd==='C:\\\\';
       const delNoDrives=termExec(wt,'net use Z: /delete');
       termExec(wt,'cd tmp');
-      termExec(wt,'del *.*');
+      const asks=/Are you sure \\(Y\\/N\\)\\?/.test(termExec(wt,'del *.*'));
+      termExec(wt,'n');
+      const kept=Object.keys(wt.files).length===2;
+      termExec(wt,'del *.*');termExec(wt,'y');
       const emptied=Object.keys(wt.files).length===0;
       const lt={shell:'linux',cwd:'/home/tech',user:'tech',host:'host',groups:[],sudoer:true,net:{ip:'10.0.0.2',dns:[]},env:{names:{},up:[]},files:{'/':{t:'d',owner:'root',group:'root',mode:'755'},'/home':{t:'d',owner:'root',group:'root',mode:'755'},'/home/tech':{t:'d',owner:'tech',group:'tech',mode:'755'},'/var':{t:'d',owner:'root',group:'root',mode:'755'},'/var/a.log':{t:'f',owner:'tech',group:'tech',mode:'644',size:2048,content:'err one\\nok two\\nerr three'}}};
-      const found=termExec(lt,'find / -name a.log');
-      const duRoot=termExec(lt,'du -sh /');
+      const found=termExec(lt,'find / -name a.log 2>/dev/null');
+      const duFile=termExec(lt,'du -sh /var/a.log'),duRoot=termExec(lt,'sudo du -sh /');
       const gc=termExec(lt,'grep -c err /var/a.log');
       const gv=termExec(lt,'grep -v err /var/a.log');
       const gm=termExec(lt,'grep onlyone');
       const gd=termExec(lt,'grep err /var');
       const cm=termExec(lt,'chmod 755');
       const co=termExec(lt,'chown root');
-      return {stayRoot,delNoDrives:delNoDrives.includes('could not be found'),emptied,found:found==='/var/a.log',duRoot:duRoot.startsWith('2K'),gc:gc==='2',gv:gv==='ok two',gm:gm.startsWith('Usage:'),gd:gd.includes('Is a directory'),cm:cm.includes('missing operand'),co:co.includes('missing operand')};
+      return {stayRoot,delNoDrives:delNoDrives.includes('could not be found'),asks,kept,emptied,found:found==='/var/a.log',duFile:/^4\\.0K\\s+\\/var\\/a\\.log$/.test(duFile),duRoot:/^\\d+G\\s+\\/$/.test(duRoot),gc:gc==='2',gv:gv==='ok two',gm:gm.startsWith('Usage:'),gd:gd.includes('Is a directory'),cm:cm.includes('missing operand'),co:co.includes('missing operand')};
     })()`);
     return [Object.values(detail).every(Boolean),detail];
   });
@@ -642,7 +685,7 @@ async function main(){
     return [detail.credit===0 && !detail.answered && !detail.obj && !detail.dom,detail];
   });
 
-  check('14a','Seen tracking, Unseen/Bookmarked filters, and bookmarks persist and validate cleanly',()=>{
+  check('14a','Seen tracking, Unseen/Saved filters, and saved questions persist and validate cleanly',()=>{
     const g=game(1);
     const out=g.run(`(()=>{
       startRound('obj',OBJS[0][0]);
@@ -656,7 +699,7 @@ async function main(){
       const customBm=customQs({doms:Object.keys(DOMS),type:'bookmarked',n:10});
       const customUn=customQs({doms:Object.keys(DOMS),type:'unseen',n:10});
       practiceSetup();
-      const uiHasFilters=app.innerHTML.includes('Unseen only') && app.innerHTML.includes('Bookmarked (1)') && app.innerHTML.includes('Bank coverage');
+      const uiHasFilters=app.innerHTML.includes('Unseen only') && app.innerHTML.includes('Saved (1)') && app.innerHTML.includes('Bank coverage');
       let badRejected=false;
       try{checkedProgress({...S,bm:{q0:-5}})}catch{badRejected=true}
       let badSeenRejected=false;
@@ -743,7 +786,7 @@ async function main(){
     g.ctx.c1Backup=c1Backup;
     g.run(read('exams.js'));g.run(scripts('index.html'));
     const card=g.fields.exams.innerHTML.split('</a>').find(s=>s.includes('N10-009'));
-    const cardOk=card.includes('450 XP') && card.includes('82% ready') && card.includes('5d') && card.includes('12d left') && card.includes('Mock paused');
+    const cardOk=['450 XP','82% ready','5-day streak','Exam in 12 days','Mock exam paused','>Continue<'].every(x=>card.includes(x));
     const ops=g.run(`(()=>{
       const all=window._efPicker.buildAllBackup();
       const parsedAll=window._efPicker.parseAllBackup(JSON.stringify(all));
@@ -772,22 +815,22 @@ async function main(){
     return [wMatch.every(Boolean) && cardOk && ops.nExams===2 && ops.c1Ok && ops.oneOk && ops.badOk && ops.badDomOk && ops.rolled && ops.still450 && ops.restored && ops.xp999 && ops.undone && ops.back450,{wMatch,card,ops}];
   });
 
-  check('14e','Personalized Pre-Exam Cram Sheet renders weak objectives, missed items, and bookmarks',()=>{
+  check('14e','Personalized Pre-Exam Cram Sheet renders weak objectives, missed items, and saved questions',()=>{
     const detail=exams.map((_,i)=>game(i).run(`(()=>{
       addMiss(WRITTEN[0]);toggleBookmark(WRITTEN[1].key);
       cramSheet();
       const h=app.innerHTML;
-      return [EXAM.code,h.includes('Pre-Exam Cram Sheet'),h.includes('Priority objectives'),h.includes('Tricky missed questions (1)'),h.includes('Bookmarked questions (1)'),h.includes('window.print')];
+      return [EXAM.code,h.includes('Pre-Exam Cram Sheet'),h.includes('Priority objectives'),h.includes('Tricky missed questions (1)'),h.includes('Saved questions (1)'),h.includes('window.print')];
     })()`));
     return [detail.every(x=>x.slice(1).every(Boolean)),detail];
   });
 
-  check('14f','All 9 Terminal Break/Fix tickets (27 faults) diagnose, explain, verify, and reject shotgun fixes',()=>{
+  check('14f','All 9 Terminal Break/Fix tickets (33 faults) diagnose, explain, verify, and reject shotgun fixes',()=>{
     const detail=[1,2,3].map(i=>game(i).run(`(()=>{
       if(TBF_LABS.length!==3)throw Error(EXAM.code+' expected 3 TBF tickets');
       let faults=0;
       for(const B of TBF_LABS){
-        if(B.faults.length!==3)throw Error(B.id+' expected 3 faults');
+        if(B.faults.length<3)throw Error(B.id+' expected at least 3 faults');
         const baseOk=labChecks(B,B.base()).every(r=>r[1]);
         if(!baseOk)throw Error(B.id+' base fails tasks: '+labChecks(B,B.base()).filter(r=>!r[1]).map(r=>r[0]).join('; '));
         for(let f=0;f<B.faults.length;f++){
@@ -826,7 +869,7 @@ async function main(){
       delete T0.force;
       return {code:EXAM.code,faults,breakfix:!!S.ach.breakfix,explainer:!!S.ach.explainer,shotgunBlocked};
     })()`));
-    return [detail.every(x=>x.faults===9 && x.breakfix && x.explainer && x.shotgunBlocked),detail];
+    return [detail.every((x,i)=>x.faults===[12,11,10][i] && x.breakfix && x.explainer && x.shotgunBlocked),detail];
   });
 
   check('14g','Global Escape closes modals and Cases/Tutor support full keyboard navigation',()=>{
@@ -1011,6 +1054,18 @@ async function main(){
     })()`);
     const ok=Object.values(r).every(Boolean);
     return [ok,r];
+  });
+
+  // 2.0.0: a chosen device in a diagram got the class "set", which also was the class of a settings row, so on a wide screen its name stood beside its box
+  check('18a','A state such as .slot.set never shares its name with a part that has a style of its own',()=>{
+    // bad, good: only a color. big: only a size. hurt: only a short flash. card, nlterm: one element that is both on purpose
+    const onPurpose=['bad','good','big','hurt','card','nlterm'],css=['forge','ticketlab','claude'].map(f=>read('engine/'+f+'.css')).join('\n').replace(/\/\*[^]*?\*\//g,'');
+    const alone=new Set(),state={};
+    for(const [,head] of css.matchAll(/([^{}]+)\{/g))for(const s of head.split(',').map(x=>x.trim())){if(s[0]==='@')continue;
+      const m=/^\.([\w-]+)$/.exec(s);if(m)alone.add(m[1]);
+      for(const c of s.matchAll(/\.([\w-]+)((?:\.[\w-]+)+)/g))c[2].split('.').slice(1).forEach(w=>(state[w]=state[w]||new Set()).add(c[1]))}
+    const both=Object.keys(state).filter(w=>alone.has(w)&&!onPurpose.includes(w)).map(w=>[...state[w]].map(a=>'.'+a+'.'+w).join(' '));
+    return [Object.keys(state).length>60&&alone.size>200&&!both.length,{states:Object.keys(state).length,parts:alone.size,both}];
   });
 
   for(const q of results)console.log(q.status.padEnd(5),q.id.padEnd(3),q.description,'\n         '+JSON.stringify(q.detail));

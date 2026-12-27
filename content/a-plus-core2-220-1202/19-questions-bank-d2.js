@@ -125,7 +125,7 @@ User rpatel is a member of: Support, Users`,
 ["Vishing uses voice telephone calls to manipulate victims rather than printed QR codes.","Smishing delivers fraudulent links through SMS text messages instead of physical stickers.","An evil twin impersonates a wireless access point rather than altering a printed menu barcode."]],
 
 ["2.5","A help desk analyst reviews the suspicious email header snippet in the exhibit. Notice the sender domain spelling and mismatched Reply-To address. What is the BEST immediate action for the technician?",
-`From:    IT Support <alerts@c0mpany-helpdesk.example>
+`From:    IT Support &lt;alerts@c0mpany-helpdesk.example&gt;
 Reply-To: support-desk@external-mail.example
 Subject: URGENT — Mailbox locked in 15 minutes!
 Link text: https://portal.company.example/reset

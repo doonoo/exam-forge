@@ -27,7 +27,7 @@ const VOL=["CPU registers and cache","RAM (system memory)","Swap/page file and t
 EXAM.labs.push(
 /* ---------- 4.1 firewall rule order (PBQ) ---------- */
 {id:"fworder",obj:"4.1",also:["3.2"],icon:"🧮",title:"PBQ: Put the Firewall Rules in Order",
- device:"FIREWALL FW2 · Rule base between LAN (10.1.0.0/16) and server subnet (172.16.1.0/24) · processed top-down, first match wins",
+ device:"Firewall FW2 · Rule base between LAN (10.1.0.0/16) and server subnet (172.16.1.0/24) · processed top-down, first match wins",
  brief:"Arrange four rules so that: the admin <b>jump host 10.1.5.10</b> can SSH to the server <b>172.16.1.10</b>; every other device in the <b>10.1.5.0/24</b> user subnet is blocked from the server subnet completely; other internal users can reach <b>172.16.1.10</b> over HTTPS only; and everything else is denied. The live results update as you change the order.",
  panels:[
   {name:"Rule base",fields:[
@@ -35,7 +35,7 @@ EXAM.labs.push(
    {id:"p2",type:"select",label:"Rule 2",opts:RN,init:RN[1]},
    {id:"p3",type:"select",label:"Rule 3",opts:RN,init:RN[0]},
    {id:"p4",type:"select",label:"Rule 4 (evaluated last)",opts:RN,init:RN[4]},
-   {id:"res",type:"calc",label:"Test traffic",fn:s=>"<table class='cheat'>"+FLOWS.map((f,i)=>{const [a,by]=evalFlow(s,f);return `<tr><td>${f[0]}</td><td><b>${a}</b> (${by==="implicit"?"no match":"rule "+by})</td><td>${a===f[4]?"✅":"❌ should be "+f[4]}</td></tr>`}).join("")+"</table>"}]}],
+   {id:"res",type:"calc",label:"Test traffic",fn:s=>"<table class='cheat'>"+FLOWS.map((f,i)=>{const [a,by]=evalFlow(s,f);return `<tr><td>${f[0]}</td><td><b>${a}</b> (${by==="implicit"?"no match":"rule "+by})</td><td>${a===f[4]?'<i class="led g"></i> as planned':'<i class="led r"></i> should be '+f[4]}</td></tr>`}).join("")+"</table>"}]}],
  tasks:[
   ["The jump host can SSH to the server",s=>flowOk(s,0)],
   ["Other 10.1.5.0/24 users are blocked, even on HTTPS",s=>flowOk(s,1)],
@@ -64,7 +64,7 @@ EXAM.labs.push(
 
 /* ---------- 4.7 order of volatility (PBQ) ---------- */
 {id:"volatility",obj:"4.7",also:["4.8"],icon:"🧊",title:"PBQ: Collect Evidence in Order of Volatility",
- device:"FORENSICS · Compromised finance server, still powered on",
+ device:"Forensics · Compromised finance server, still powered on",
  brief:"You're about to collect evidence from a running server suspected of being compromised. Put the six sources in the order you should collect them, starting with the <b>most volatile</b>.",
  panels:[
   {name:"Collection order",fields:[1,2,3,4,5,6].map(n=>({id:"v"+n,type:"select",label:"Collect #"+n+(n===1?" (first)":n===6?" (last)":""),opts:["(choose)"].concat(VOL),init:"(choose)"}))}],
@@ -75,14 +75,5 @@ EXAM.labs.push(
  hints:["What disappears first when the power goes off?","Data in RAM is lost at shutdown; data on disk survives.","Backups and archives change least, so they come last."],
  solution:VOL.map((v,i)=>["v"+(i+1),v]),
  wrap:"Order of volatility: registers and cache, RAM, swap/page and temp files, disk, remote logs and monitoring data, then archives and backups. Pulling the plug first loses memory-resident malware, keys and network connections. Hash everything and record chain of custody as you go."}
-);
-
-EXAM.sims.push(
- {id:"irphase",obj:"4.7",title:"Incident Response Phases",inst:"Match each action to the incident response phase it belongs to.",pairs:[
-  ["Run a tabletop exercise on a ransomware scenario","Preparation"],["Triage a SIEM alert and confirm it's a real incident","Identification"],["Image the disk and record chain of custody","Investigation"],["EDR isolates the infected laptop from the network","Containment"],["Remove persistence and restore from clean backups","Eradication/recovery"],["Report the breach to the regulator within the legal deadline","Notification/external reporting"],["Hold a root cause analysis and update the playbook","Post-incident"]],n:6},
- {id:"secproto",obj:"3.2",title:"Secure Replacements",inst:"Pick the secure replacement for each insecure protocol or practice.",pairs:[
-  ["Telnet for remote administration","SSH"],["FTP for file transfers","SFTP"],["HTTP for the customer portal","HTTPS"],["SNMPv2c with community strings","SNMPv3"],["LDAP queries in cleartext","LDAPS"],["POP3 for mail retrieval","POP3S"],["Syslog over UDP 514","Syslog over TLS (TCP 6514)"]],n:6},
- {id:"datasrc",obj:"4.8",title:"Pick the Data Source",inst:"Choose the data source that BEST answers each investigation question.",pairs:[
-  ["Who entered the server room at 2 AM?","Badge access logs and surveillance footage"],["How much data left the network, and to where?","NetFlow/IPFIX records"],["What exactly was inside the transfer?","Packet capture"],["What malware was running only in memory?","Memory dump"],["Which accounts had failed sign-ins?","Authentication logs"],["Was this host vulnerable last month?","Vulnerability scan history"],["Who changed the firewall rule?","Audit logs"]],n:6}
 );
 }

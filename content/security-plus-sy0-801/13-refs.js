@@ -1,6 +1,6 @@
 /* ----- Reference cheat sheets (original summaries) ----- */
 EXAM.refs=(EXAM.refs||[]).concat([
-{id:"controls",t:"Controls & cryptography",html:`
+{id:"controls",t:"Controls & cryptography",d:"Control types, CIA, which key to use, PKI",html:`
 <h3>Control categories and types</h3>
 <table class="cheat"><tr><th>Categories (who/what)</th><th>Types (what it does)</th></tr>
 <tr><td><b>Technical</b>: firewalls, encryption, EDR<br><b>Managerial</b>: policies, risk assessments<br><b>Operational</b>: procedures people follow, training<br><b>Physical</b>: locks, fences, guards' barriers</td>
@@ -11,7 +11,7 @@ EXAM.refs=(EXAM.refs||[]).concat([
 <table class="cheat"><tr><td>Confidential message to Bob</td><td>Encrypt with <b>Bob's public key</b></td></tr><tr><td>Digital signature</td><td>Sign the hash with <b>your private key</b>; verify with your public key</td></tr><tr><td>Bulk data / disks</td><td>Symmetric (AES-128/256)</td></tr><tr><td>Key exchange</td><td>Asymmetric (ECDHE, DH)</td></tr></table>
 <h3>PKI quick facts</h3>
 <ul><li>Key pair → <b>CSR</b> → CA signs → certificate. Root → intermediate → leaf (chain of trust).</li><li>Revocation: <b>CRL</b> (published list) vs <b>OCSP</b> (real-time query; stapling = server attaches the answer).</li><li><b>Wildcard</b> *.example.com covers one subdomain level. <b>Self-signed</b>: no outside trust. <b>Key escrow</b>: third party holds keys for recovery.</li><li>Hashing: SHA-256/SHA-3 (good), MD5/SHA-1 (broken). <b>Salt</b> each password; use bcrypt/PBKDF2/Argon2.</li><li>Encryption levels: full disk, partition, volume, file, database, record. Transport: TLS 1.2/1.3, IPsec, SSH.</li></ul>`},
-{id:"attacks",t:"Attacks & indicators",html:`
+{id:"attacks",t:"Attacks & indicators",d:"Malware, credential and network attacks, what they leave behind",html:`
 <h3>Malware</h3>
 <table class="cheat"><tr><td><b>Ransomware</b></td><td>Encrypts/steals data for payment</td></tr><tr><td><b>Trojan</b></td><td>Disguised as legitimate software</td></tr><tr><td><b>Worm</b></td><td>Self-spreading over the network</td></tr><tr><td><b>Virus</b></td><td>Needs a host file and user action</td></tr><tr><td><b>Rootkit</b></td><td>Hides deep in the OS</td></tr><tr><td><b>Logic bomb</b></td><td>Runs when a condition is met</td></tr><tr><td><b>Fileless</b></td><td>Lives in memory, abuses PowerShell/WMI</td></tr><tr><td><b>Keylogger / spyware / adware</b></td><td>Steals keystrokes / activity / shows ads</td></tr></table>
 <h3>Credential and app attacks</h3>
@@ -21,7 +21,7 @@ EXAM.refs=(EXAM.refs||[]).concat([
 <h3>Indicators of compromise</h3>
 <p>Impossible travel · concurrent sessions · mass account lockouts · cleared logs (event 1102) · unknown processes with high CPU · matches on hashes/IPs/domains from threat feeds · odd timestamps · plaintext strings (C2 URLs) in binaries.</p>
 <h3>AI threats</h3><p>Prompt injection (direct and indirect) · poisoning · jailbreaking · evasion · model manipulation · data loss and privacy · bias · hallucinations · agent code execution and session hijacking.</p>`},
-{id:"arch",t:"Architecture & resilience",html:`
+{id:"arch",t:"Architecture & resilience",d:"Cloud responsibility, zones, data protection, resilience",html:`
 <h3>Cloud responsibility</h3>
 <table class="cheat"><tr><th>Model</th><th>Customer manages</th></tr><tr><td>IaaS</td><td>OS, apps, data, identities, network config</td></tr><tr><td>PaaS</td><td>Apps, data, identities</td></tr><tr><td>SaaS</td><td>Data, identities, settings</td></tr></table>
 <p>Deployment: public, private, hybrid, community; multicloud = several providers. Serverless, microservices and IaC change where security work happens — permissions, APIs, templates.</p>
@@ -33,7 +33,7 @@ EXAM.refs=(EXAM.refs||[]).concat([
 <h3>Resilience</h3>
 <table class="cheat"><tr><td>RTO</td><td>Max downtime</td></tr><tr><td>RPO</td><td>Max data loss (time)</td></tr><tr><td>MTTR</td><td>Average repair time</td></tr><tr><td>MTBF</td><td>Average time between failures</td></tr><tr><td>Hot / warm / cold</td><td>Minutes–hours / days / weeks</td></tr></table>
 <p>Backups: full, incremental (since last any), differential (since last full), snapshots; immutable + offsite; test restores. Power: UPS (short), generator (long), redundant PSUs, surge protection. Tests: tabletop, simulation, failover, parallel processing.</p>`},
-{id:"ops",t:"Security operations & incident response",html:`
+{id:"ops",t:"Security operations & incident response",d:"Mitigations, vulnerability cycle, monitoring, identity, response steps",html:`
 <h3>Mitigation toolbox</h3>
 <table class="cheat"><tr><td>WAF</td><td>Layer 7 web attack filtering</td></tr><tr><td>NAC / 802.1X</td><td>Device admission with posture checks</td></tr><tr><td>EDR / XDR</td><td>Endpoint behavior detection and response / across many sources</td></tr><tr><td>DLP</td><td>Blocks sensitive data leaving</td></tr><tr><td>Deception</td><td>Honeypot, honeynet, honeyfile, honeytoken, canary account</td></tr><tr><td>Email</td><td>SPF (senders), DKIM (signature), DMARC (policy+reports), BIMI (logo)</td></tr><tr><td>App security</td><td>Input validation, secure cookies, SAST, code signing, secrets scanning</td></tr><tr><td>OS</td><td>Group Policy, SELinux, allow-list application control</td></tr></table>
 <h3>Vulnerability management cycle</h3><p>Identify (credentialed scans, IPAM, CSPM, code review) → prioritize (CVSS + exposure + exploitation + asset value) → remediate or document an exception with compensating controls → <b>verify</b> by rescanning → report (internal; bug bounty and responsible disclosure externally).</p>
@@ -42,7 +42,7 @@ EXAM.refs=(EXAM.refs||[]).concat([
 <h3>Incident response</h3>
 <table class="cheat"><tr><td>1</td><td>Preparation (plan, roles, training, tabletops, playbooks)</td></tr><tr><td>2</td><td>Identification (detection, advisories, threat hunting)</td></tr><tr><td>3</td><td>Investigation (forensics, chain of custody, legal hold, e-discovery)</td></tr><tr><td>4</td><td>Containment (isolate/quarantine)</td></tr><tr><td>5</td><td>Eradication and recovery</td></tr><tr><td>6</td><td>Notification (stakeholders, customers, law enforcement, regulators)</td></tr><tr><td>7</td><td>Post-incident: lessons learned, root cause, PIR</td></tr></table>
 <p><b>Order of volatility</b>: registers/cache → RAM → swap/temp → disk → remote logs → archives/backups. Windows events: 4624 logon, 4625 failed, 4720 account created, 4732 added to group, 4740 lockout, 1102 log cleared.</p>`},
-{id:"grc",t:"Governance, risk & compliance",html:`
+{id:"grc",t:"Governance, risk & compliance",d:"Governance papers, risk math, third parties, compliance",html:`
 <h3>Governance artifacts</h3>
 <table class="cheat"><tr><td><b>Policy</b></td><td>High-level mandatory rule (AUP, BYOD, clean desk, IR, data classification, access control)</td></tr><tr><td><b>Standard</b></td><td>Mandatory specifics (AES-256, password length, baselines)</td></tr><tr><td><b>Procedure</b></td><td>Step-by-step (SOPs, runbooks)</td></tr><tr><td><b>Guideline</b></td><td>Advice (benchmarks, advisories, reference architectures)</td></tr><tr><td><b>Plans</b></td><td>Business continuity, disaster recovery</td></tr></table>
 <h3>Risk math</h3>

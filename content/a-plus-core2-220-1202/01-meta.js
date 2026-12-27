@@ -1,7 +1,7 @@
 /* ===== CompTIA A+ Core 2 (220-1202): exam data. All questions and notes are original. ===== */
 const EXAM={id:"aplus-core2-220-1202",key:"aplus2-220-1202-v1",codePrefix:"APLUS2",title:"A+ Core 2",code:"220-1202",
  tagline:"Unofficial study game for the CompTIA A+ Core 2 (220-1202) exam: operating systems, security, software troubleshooting and operational procedures.",
- pass:700,questions:90,minutes:90,portObj:"1.5",drillDoms:[1],toolsTitle:"Windows, macOS & Linux tools",
+ pass:700,questions:90,minutes:90,portObj:"1.5",drillDoms:[1,2,4],toolsTitle:"Windows, macOS & Linux tools",
  labsBlurb:"You can also lock down Windows, set NTFS and share permissions, clean up malware, plan backups, and work in the Windows and Linux command lines.",
  ranks:["Help Desk Rookie","Ticket Closer","Desktop Support","Security Minded","OS Wrangler","Malware Hunter","Senior Technician","A+ Legend"],
  domains:{1:["Operating Systems",28],2:["Security",28],3:["Software Troubleshooting",23],4:["Operational Procedures",21]},
@@ -174,29 +174,10 @@ const EXAM={id:"aplus-core2-220-1202",key:"aplus2-220-1202-v1",codePrefix:"APLUS
   ["Linux permissions","r=4, w=2, x=1 for owner, group, others. 755 = rwxr-xr-x; 640 = rw-r-----."],
   ["Wi-Fi security choices","WPA3 (SAE) best; WPA2-AES acceptable; TKIP and WEP are broken. Enterprise mode uses 802.1X with RADIUS."],
   ["AI cautions","AI output can hallucinate, carry bias and be inaccurate; don't paste confidential data into public AI tools; follow the company's AI policy."]],
- sims:[
-  {id:"wintools",obj:"1.4",title:"Pick the Windows Tool",inst:"For each task, choose the Windows tool a technician should open.",pairs:[
-   ["Find out why a service failed to start overnight","Event Viewer (eventvwr.msc)"],["Give a new disk a drive letter and format it","Disk Management (diskmgmt.msc)"],["Roll back a display driver that causes flicker","Device Manager (devmgmt.msc)"],["Run a cleanup script every Friday at 6 PM","Task Scheduler (taskschd.msc)"],["Stop an app from launching at sign-in","Task Manager (Startup apps)"],["Set the PC to boot into Safe Mode next restart","System Configuration (msconfig.exe)"],["See the BIOS version and installed RAM","System Information (msinfo32.exe)"],["Find which process is saturating the disk right now","Resource Monitor (resmon.exe)"],["Add a user to the local Administrators group","Local Users and Groups (lusrmgr.msc)"],["Remove an expired personal certificate","Certificate Manager (certmgr.msc)"]],n:6},
-  {id:"cmds",obj:"1.5",title:"Command Line Match",inst:"Match each situation to the Windows command that handles it.",pairs:[
-   ["Repair corrupted system files","sfc /scannow"],["Fix file system errors on drive D:","chkdsk D: /f"],["Apply a new Group Policy without waiting","gpupdate /force"],["See which policies applied to this user","gpresult /r"],["Map S: to \\\\fs01\\shared","net use"],["See which ports are listening","netstat -ano"],["Check whether DNS resolves a name","nslookup"],["Find which hop is losing packets","pathping"],["Mirror a folder tree to a backup drive","robocopy /MIR"],["Wipe and repartition a USB drive","diskpart"]],n:6},
-  {id:"linux",obj:"1.9",title:"Linux Command Match",inst:"Match each task to the Linux command.",pairs:[
-   ["Show which folder you're in","pwd"],["Make a script executable","chmod"],["Give a file to another user","chown"],["Search a log for 'error'","grep"],["Install a package on Ubuntu","apt"],["Check free disk space","df"],["Run one command as root","sudo"],["Read a command's manual","man"],["See live CPU use per process","top"],["Look up a domain's DNS records","dig"]],n:6},
-  {id:"fs",obj:"1.1",title:"Choose the File System",inst:"Pick the best file system for each situation.",pairs:[
-   ["Windows 11 system drive","NTFS"],["USB drive shared between a Mac and a PC, with 8 GB video files","exFAT"],["Old camera that only reads small SD cards","FAT32"],["New Mac's internal SSD","APFS"],["Ubuntu desktop's root partition","ext4"],["RHEL file server with very large files","XFS"],["Windows Server storage pool focused on integrity","ReFS"]],n:5},
-  {id:"malware",obj:"2.4",title:"Name That Malware",inst:"Match each symptom to the type of malware.",pairs:[
-   ["Files renamed with a new extension and a payment note","Ransomware"],["CPU at 100% all night with no user apps open","Cryptominer"],["Free game installed a hidden remote-access backdoor","Trojan"],["Antivirus can't see the infection; it hides in the OS kernel","Rootkit"],["Every keystroke is sent to an attacker","Keylogger"],["Spouse's phone secretly reports location and messages","Stalkerware"],["Malicious PowerShell runs in memory with no files on disk","Fileless malware"],["Browser floods with ads after a toolbar install","Adware"],["Infection loads before the OS from the boot record","Boot sector virus"]],n:6},
-  {id:"social",obj:"2.5",title:"Spot the Attack",inst:"Match each scenario to the social engineering attack or threat.",pairs:[
-   ["Call from 'the bank' asking for a one-time code","Vishing"],["Text with a fake delivery link","Smishing"],["Poster with a QR code to 'claim parking refunds'","QR code phishing"],["Email aimed only at the CFO","Whaling"],["Someone follows an employee through a badge door","Tailgating"],["Fake 'CoffeeShop' Wi-Fi with the same name as the real one","Evil twin"],["Attacker reads a password over someone's shoulder","Shoulder surfing"],["Thief searches the office trash for printouts","Dumpster diving"],["Vendor's email account is hacked and sends a new bank account for invoices","Business email compromise (BEC)"],["Login form accepts ' OR 1=1 -- and dumps the database","SQL injection"]],n:6},
-  {id:"destroy",obj:"2.9",title:"Data Destruction Decisions",inst:"Choose the best method for each situation.",pairs:[
-   ["Reuse laptops internally with no data left","Overwrite/wipe the drives"],["Destroy old magnetic tapes so they can't be read","Degaussing"],["Hundreds of failed drives must be destroyed with proof","Third-party shredding with a certificate of destruction"],["One failed hard drive with sensitive data, no vendor available","Drill through the platters"],["Quickly reuse a drive within the same team, data isn't sensitive","Standard format"],["Paper and drives must be fully burned","Incineration"]],n:5},
-  {id:"backup",obj:"4.3",title:"Backup Types",inst:"Match each description to the backup type or concept.",pairs:[
-   ["Copies everything every time","Full"],["Copies changes since the last backup of any type","Incremental"],["Copies changes since the last full backup","Differential"],["Builds a new full backup from the last full plus incrementals","Synthetic full"],["3 copies, 2 media types, 1 offsite","3-2-1 rule"],["Daily, weekly and monthly backup sets","Grandfather-father-son"],["Restoring files to a different folder to compare","Alternative location recovery"]],n:5},
-  {id:"remote",obj:"4.9",title:"Remote Access Picks",inst:"Choose the remote access method for each need.",pairs:[
-   ["Graphical session on a Windows 11 Pro PC","RDP"],["Encrypted command line on a Linux server","SSH"],["Screen sharing with a Mac or Linux desktop, cross-platform","VNC"],["Run PowerShell commands on 200 Windows PCs","WinRM"],["Patch and monitor all client PCs from one console","RMM"],["Reach internal servers securely from home first","VPN"],["Display a KVM virtual machine's console","SPICE"]],n:5},
-  {id:"scripts",obj:"4.8",title:"Script File Types",inst:"Match each file to its scripting language.",pairs:[
-   ["logon.bat","Windows batch file"],["deploy.ps1","PowerShell script"],["legacy.vbs","VBScript"],["backup.sh","Linux/macOS shell script"],["inventory.py","Python script"],["widget.js","JavaScript"]],n:5}]
- ,lessons:{},qs:[]};
+lessons:{},qs:[]};
 /* Giveaway ratchet (tests/giveaways.js "single"): questions whose correct option is the only one repeating a key word from the prompt.
    Lower this as those questions get near-miss wrong options; never raise it. Echoes of 2+ words, number tells, lone echoes (the correct
    option is the only one sharing any prompt word) and self-eliminating options are not allowed at all. */
 EXAM.maxSingleEcho=16;
+EXAM.minLesson={s:4,sc:3,tr:4,chars:2700};
+EXAM.requireChk=true;   // every lesson carries the official objective checklist

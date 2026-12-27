@@ -1,7 +1,7 @@
 /* ===== CompTIA A+ Core 1 (220-1201): exam data. All questions and notes are original. ===== */
 const EXAM={id:"aplus-core1-220-1201",key:"aplus1-220-1201-v1",codePrefix:"APLUS1",title:"A+ Core 1",code:"220-1201",
  tagline:"Unofficial study game for the CompTIA A+ Core 1 (220-1201) exam: mobile devices, networking, hardware, virtualization and cloud, and troubleshooting.",
- pass:675,questions:90,minutes:90,portObj:"2.1",drillDoms:[2],
+ pass:675,questions:90,minutes:90,portObj:"2.1",drillDoms:[1,2,3,4,5],
  labsBlurb:"You can also set up firmware, RAID, a small-office router, phones, printers and virtual machines, and repair PCs from the command line.",
  ranks:["Help Desk Rookie","Bench Tech","Field Tech","Desktop Support","Hardware Pro","Network Wrangler","Senior Technician","A+ Legend"],
  domains:{1:["Mobile Devices",13],2:["Networking",23],3:["Hardware",25],4:["Virtualization and Cloud Computing",11],5:["Hardware and Network Troubleshooting",28]},
@@ -141,30 +141,40 @@ const EXAM={id:"aplus-core1-220-1201",key:"aplus1-220-1201-v1",codePrefix:"APLUS
   ["Impact printer","Pins strike an inked ribbon; it can print multipart (carbon-copy) forms."],
   ["NFC range","About 4 cm (1.5 in): tap-to-pay, quick pairing, badges"],
   ["USB speeds","USB 2.0: 480 Mbps · USB 3.0 (3.2 Gen 1): 5 Gbps · USB 3.1 Gen 2: 10 Gbps · USB4/Thunderbolt 3/4: 40 Gbps"]],
- sims:[
-  {id:"ports",title:"Port to Protocol",obj:"2.1",desc:"Match 6 ports to their protocols.",inst:"A firewall review lists these open ports. Identify the protocol for each one.",n:6,
-   pairs:[["Port 22","SSH"],["Port 23","Telnet"],["Port 25","SMTP"],["Port 53","DNS"],["Ports 67/68","DHCP"],["Port 80","HTTP"],["Port 110","POP3"],["Port 143","IMAP"],["Port 389","LDAP"],["Port 443","HTTPS"],["Port 445","SMB/CIFS"],["Port 3389","RDP"],["Ports 20/21","FTP"],["Ports 137–139","NetBIOS/NetBT"]]},
-  {id:"connectors",title:"Pick the Connector",obj:"3.2",desc:"Match 6 jobs to the right cable connector.",inst:"A technician's work orders need these connections. Choose the connector for each one.",n:6,
-   pairs:[["DSL modem to the telephone wall jack","RJ11"],["PC to an Ethernet wall port","RJ45"],["Cable modem to the provider's coax outlet","F-type"],["SFP transceiver fiber patch cable","LC"],["Old multimode fiber with a twist-lock bayonet","ST"],["Square push-pull single fiber connector","SC"],["4-pin power to an older optical drive or fan","Molex"],["Serial console port on an older switch","DB9"],["Charging an older iPhone","Lightning"],["Reversible connector on a modern laptop and phone","USB-C"],["Terminating horizontal cable in a wiring closet","Punchdown block"]]},
-  {id:"raid",title:"RAID for the Requirement",obj:"3.4",desc:"Choose the RAID level that meets each requirement.",inst:"Pick the RAID level that BEST fits each storage requirement.",n:5,
-   pairs:[["Maximum speed and capacity; losing one drive loses everything","RAID 0"],["Two drives; an exact copy so one can fail","RAID 1"],["At least 3 drives; striping with single parity, survives one failure","RAID 5"],["At least 4 drives; dual parity, survives any two failures","RAID 6"],["At least 4 drives; mirrored pairs that are striped for speed","RAID 10"]]},
-  {id:"tools",title:"Network Tool for the Job",obj:"2.8",desc:"Match 6 tasks to the right network tool.",inst:"A technician has these tasks. Pick the tool for each one.",n:6,
-   pairs:[["Attach an RJ45 plug to the end of a cable","Crimper"],["Remove the outer jacket without nicking the wires","Cable stripper"],["Find which channels nearby networks use","Wi-Fi analyzer"],["Trace an unlabeled cable through a wall to the patch panel","Toner probe"],["Seat wires into a 110 block or keystone jack","Punchdown tool"],["Check a new cable for opens, shorts and miswires","Cable tester"],["Test whether a NIC or switch port can send and receive","Loopback plug"],["Copy live traffic to an analyzer without being in the path","Network tap"]]},
-  {id:"printer",title:"Printer Symptom to Cause",obj:"5.6",desc:"Match 6 printer symptoms to the most likely cause.",inst:"The help desk logged these printer problems. Pick the most likely cause for each.",n:6,
-   pairs:[["Vertical lines down every page from a laser printer","Scratched or dirty imaging drum"],["Pages print with strange symbols and random characters","Wrong or corrupt printer driver"],["Laser prints smear and rub off when touched","Failing fuser"],["Paper isn't picked up from the tray at all","Worn pickup rollers"],["Several sheets feed through at once","Worn separation pad"],["Jobs stuck in the queue and new ones won't print","Hung print spooler service"],["Faint, faded prints across the whole page","Low toner or economy mode"],["Faint copy of an earlier image repeats down the page","Ghosting from the drum or cleaning blade"]]},
-  {id:"cloudvm",title:"Cloud & Virtualization Terms",obj:"4.2",desc:"Match 6 descriptions to cloud and virtualization terms.",inst:"An architect describes these needs. Pick the matching term for each.",n:6,
-   pairs:[["Rent VMs and storage; you patch the OS yourself","IaaS"],["Deploy your code; the provider runs the OS and runtime","PaaS"],["Use a finished app in the browser, like webmail","SaaS"],["Hypervisor installed directly on the server hardware","Type 1 hypervisor"],["Hypervisor running as an app on a desktop OS","Type 2 hypervisor"],["Lightweight isolated app sharing the host's kernel","Container"],["Users' desktops run as VMs in the data center","VDI"],["Shared by several organizations with common needs","Community cloud"],["Resources grow and shrink automatically with demand","Elasticity"],["On-premises systems connected to a public cloud","Hybrid cloud"]]},
-  {id:"dnsdhcp",title:"DNS & DHCP Settings",obj:"2.4",desc:"Match 6 needs to the right DNS record or DHCP setting.",inst:"An admin needs to configure these. Choose the DNS record or DHCP feature for each.",n:6,
-   pairs:[["Map a name to an IPv4 address","A record"],["Map a name to an IPv6 address","AAAA record"],["Make www an alias of another hostname","CNAME record"],["Tell other servers where to deliver mail","MX record"],["List which servers may send mail for the domain","SPF (TXT record)"],["Always give the printer the same address from DHCP","Reservation"],["Keep a few addresses in the scope from being handed out","Exclusion"],["The range of addresses DHCP can assign on a subnet","Scope"],["How long a client may keep its address","Lease"]]},
-  {id:"isp",title:"Internet Connection Types",obj:"2.7",desc:"Match 6 descriptions to internet connection types.",inst:"A consultant is comparing internet options. Pick the connection type each description fits.",n:6,
-   pairs:[["Highest latency because the signal travels to orbit","Satellite"],["Light over glass, terminated by an ONT","Fiber"],["Shared coax neighborhood network, DOCSIS modem","Cable"],["Runs over phone lines and slows with distance","DSL"],["Uses a SIM or eSIM and 4G/5G towers","Cellular"],["Fixed wireless antenna aimed at the provider's tower","WISP"]]},
-  {id:"hwsym",title:"Hardware Symptom to Cause",obj:"5.1",desc:"Match 6 hardware symptoms to the most likely cause.",inst:"A bench technician sees these symptoms. Pick the most likely cause for each.",n:6,
-   pairs:[["Clock resets to an old date after every power-off","Dead CMOS battery"],["Bulging, leaking capacitors on the board","Failing motherboard"],["Shuts down under load; heatsink full of dust","Overheating from poor cooling"],["Burning smell from the back of the case","Failing power supply"],["Repeated clicking from a hard drive","Failing drive heads"],["Warning that a drive predicts its own failure","S.M.A.R.T. alert"],["No power at all, no fans, no lights","Dead PSU or power cable"],["Beep pattern at startup and no video","POST hardware error"]]},
-  {id:"display",title:"Display Technologies",obj:"3.1",desc:"Match 6 descriptions to display technologies and parts.",inst:"Pick the display technology or component each description fits.",n:6,
-   pairs:[["Wide viewing angles and accurate color for design work","IPS"],["Very fast response and cheap, but narrow viewing angles","TN"],["High contrast and deep blacks for movies","VA"],["Each pixel makes its own light; true blacks; burn-in risk","OLED"],["Thousands of tiny backlight zones behind an LCD","Mini-LED"],["Powers the fluorescent backlight in older LCDs","Inverter"],["Layer that converts finger touches into input","Digitizer"],["How many pixels fit in an inch of screen","Pixel density"],["How many times per second the image is redrawn","Refresh rate"]]}
- ],
+
  lessons:{},qs:[]};
+/* the tools of the trade: [name, what you do with it, objective, note, other names?] */
+EXAM.tools=[
+ ["Cable stripper","take the outer jacket off a cable without cutting the wires inside","2.8","The first step before crimping or punching down. Check for nicked wires afterward.","wire stripper"],
+ ["Crimper","press an RJ45 or RJ11 plug onto the end of a cable","2.8","It pushes the plug's contacts through the insulation of each wire. It can't connect a wall jack.","crimping tool"],
+ ["Punchdown tool","seat wires in a patch panel, a wall jack or a 110 block","2.8","It presses the wire in and cuts off the rest in one stroke. The blade goes to the outside.","punch down tool"],
+ ["Toner probe","find one cable among many by following a tone","2.8","A tone generator sits on one end, the probe listens at the other. It finds a cable, it doesn't test it.","tone generator"],
+ ["Cable tester","check a network cable for open, shorted or swapped wires","2.8","A simple tester proves the wiring. Only a certifier proves that a run meets Cat 6 or Cat 6a.","cable certifier"],
+ ["Loopback plug","test whether a network port can send and receive without a network","2.8","It connects the port's transmit pins to its receive pins. Pinging 127.0.0.1 tests only the software."],
+ ["Network tap","copy all traffic on a link for a monitoring device","2.8","Hardware in the line, so the switch needs no change. Port mirroring does the same on a managed switch."],
+ ["Wi-Fi analyzer","see signal strength and the channels nearby networks use","2.8","-67 dBm or better is enough for calls. Also count the networks that share your channel."],
+ ["PoE injector","power an access point or camera from a switch that has no PoE","2.5","It sits between the switch and the device and has to match the device's PoE standard."],
+ ["Multimeter","measure voltage, resistance and continuity","3.6","A 12 V line may read 11.4 to 12.6 V. Set it to DC volts for a power supply's output."],
+ ["Power supply tester","check a PC power supply's output voltages outside the PC","3.6","Plug the 24-pin connector in and read all lines at once. It tests without a real load.","PSU tester"],
+ ["ESD strap","keep static electricity from destroying parts while you work","3.5","Wear it on the wrist and clip it to bare metal of the case. Never wear one near high voltage.","antistatic wrist strap"],
+ ["BIOS flashback","update a motherboard's firmware before the CPU can start","3.5","A USB stick in the marked port and a button on the board. It helps when a newer CPU doesn't POST."],
+ ["Plastic spudger","open glued or clipped cases without scratches or short circuits","1.1","Metal tools bend frames and can short the battery. Use picks and gentle heat for glue."],
+ ["powercfg /batteryreport","compare a laptop battery's capacity now with its capacity when new","1.1","It writes an HTML report. Compare full charge capacity with design capacity."],
+ ["Drive dock","connect a bare drive to another PC over USB","3.4","Made for clones and rescue copies. Check that it takes SATA or NVMe, whichever the drive is.","USB-to-SATA adapter"],
+ ["Toner vacuum","remove spilled toner without blowing it back into the air","3.8","Its filter holds the fine powder. A household vacuum lets it through and builds up static."],
+ ["Maintenance kit","renew the fuser and rollers of a laser printer after a set number of pages","3.8","Reset the counter afterward, or the message comes back."],
+ ["Isopropyl alcohol","clean a thermal printer's heating element or remove old thermal paste","3.8","Use 90% or stronger. It dries without a residue. Let the part cool down first."],
+ ["Compressed air","blow dust out of heat sinks, fans and keyboards","5.1","Hold the fan still, keep the can upright and work outside the server room."],
+ ["Diagnostic card","read startup error codes when a PC shows no picture","5.1","Also called a POST card. Many boards have the same display or four error lights built in.","POST card"],
+ ["mdsched.exe","test the memory of a Windows PC at the next restart","5.1","Windows Memory Diagnostic. If it finds errors, test one module at a time.","Windows Memory Diagnostic"],
+ ["S.M.A.R.T. reader","read the health values a drive keeps about itself","5.2","Growing numbers of reallocated or pending sectors mean: copy the data and replace the drive."],
+ ["ipconfig /all","show a Windows PC's address, gateway, DNS and DHCP server","5.5","A 169.254 address means that no DHCP server answered."],
+ ["ping","find out whether another device answers, and how quickly","5.5","Work outward: this PC, the gateway, a public address, a name. Some firewalls ignore pings."],
+ ["tracert","see at which hop the way to a distant host ends","5.5","It lists each router on the way. On Linux and macOS it's traceroute."],
+ ["nslookup","ask a DNS server directly for a name or an address","5.5","If an address answers and its name doesn't, test the DNS server with this."]];
 /* Giveaway ratchet (tests/giveaways.js "single"): questions whose correct option is the only one repeating a key word from the prompt.
    Lower this as those questions get near-miss wrong options; never raise it. Echoes of 2+ words, number tells, lone echoes (the correct
    option is the only one sharing any prompt word) and self-eliminating options are not allowed at all. */
 EXAM.maxSingleEcho=16;
+EXAM.minLesson={s:4,sc:3,tr:4,chars:2700};
+EXAM.requireChk=true;   // every lesson carries the official objective checklist

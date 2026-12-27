@@ -1,5 +1,26 @@
 # Changelog
 
+## 2.0.0 (2026-12-28) — Every mode rebuilt
+
+The whole game is new, in all four exams: one engine, one look, and every mode reworked. Your progress stays: XP, streaks, statistics, stars, trophies, the review pile, a paused mock exam and an open ticket carry over. Only a command-line lab that was left half done inside a paused exam starts over, because its machine is new.
+
+- **New look.** A patch panel with one port per exam objective, lit green, amber or red by your answers. Five tabs (Home, Learn, Practice, Labs, Progress), clear type, one action bar per screen, and layouts made for phones and for wide screens. Everything fits a 320-pixel phone, and the largest text size. All 8 themes are back, Daylight included. The page where you pick an exam shows the same panel for all four.
+- **Command lines like the real ones.** The labs and tickets now run complete simulated systems. **Windows** has cmd, PowerShell, diskpart, nslookup and Notepad. **Linux** has pipes, wildcards, `sudo`, `systemctl`, `journalctl`, `openssl` and a working nano. **Cisco-style** switches and routers read a line word by word, so short forms, `?` and Tab work as they do on real gear. Commands you type out of curiosity get a real answer, and a typo gets the real error. At the end of a Config Lab you see which lines of the configuration you changed.
+- **Network Lab:** PCs and servers follow the simulated network down to speed, duplex and MTU. Config files you edit count once their service has read them. Tab, history, quick keys and a tip for every common command.
+- **Lessons:** the lessons of A+ Core 1, A+ Core 2 and Security+ are three to four times as long. Every item of the official objectives, 2,289 in all four exams, has its own explanation. Tables turn into cards on a phone.
+- **Tutor:** teaches a lesson one idea at a time, checks each one, and goes on where you stopped.
+- **Task boards:** 193 instead of 50, with matching, sorting, ordering and network diagrams, and a reason for every row. The choices stand beside the diagram, or right under it on a phone.
+- **Rapid Fire** has seven games. New: Time Attack, Fact or Fake and Link-Up.
+- **Boss Gauntlet:** every domain has its own boss with its own trick. Being sure hits harder and costs more when you're wrong. The boss stays in view while you read the explanation, so you see your hit land. The final boss takes 24 right answers out of 30.
+- **Mock exam:** a map of all questions, flags, pacing and a pause that keeps boards, labs and tickets as you left them. The report says where the time went and what to study next.
+- **Practice:** a daily session made from what's due, your weak spots and something new. Coach plans the days up to your exam. Review brings missed questions back until they stick.
+- **Flashcards** can be flipped, chosen or typed. **Reference sheets** can be covered up and drilled. Search finds lessons, terms, ports, tools and sheets.
+- **Break/Fix:** 33 faults on the Windows and Linux tickets instead of 27. The fault is in the machine's real state, so any command that shows it counts as proof.
+- **Fixed:** one Network+ question about a web attack showed no answers to pick, and eight texts lost a word in angle brackets. Tests now catch both.
+- **Claude edition:** built from the same engine and content now, with cloud save, a Tutor that reads typed answers, and Ask Claude. The old hand-built Network+ page (`legacy/`) is retired. Its last state is in the git history.
+- **Tests:** every mode, all 325 ticket causes, and more than 25,000 typed commands on every lab machine.
+- **Android build 39.**
+
 ## 1.25.0 (2026-12-25) — A ticket lab in every exam
 
 - **Troubleshoot like it's your job.** Every exam has a ticket lab, at the top of **Hands-On Labs**. You get a complaint, not a diagnosis: question the user, check the equipment, fix the cause, have the user try again, then name the root cause. **67 tickets with 325 possible causes.** Each run picks one cause at random, preferring causes you haven't fixed yet. A debrief explains the evidence, the fix, how to prevent it, and how to tell the causes apart.

@@ -1,6 +1,6 @@
 // Service worker: makes the whole site work offline after the first visit.
 // Bump VERSION whenever you change any file, so installed copies pick up the update.
-const VERSION = "exam-forge-v1.25.0";
+const VERSION = "exam-forge-v2.0.0";
 const PRECACHE = [
   "./",
   "./index.html",
@@ -38,11 +38,11 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
-  // Pages: network first, so an update shows up on the next visit; the cached copy is the offline fallback.
-  if (req.mode === "navigate") {
+  // Pages and the list of exams: network first, so an update shows up on the next visit, and all of it; the cached copy is the offline fallback.
+  if (req.mode === "navigate" || new URL(req.url).pathname.endsWith("/exams.js")) {
     e.respondWith(caches.open(VERSION).then(async cache => {
       try { const res = await fetch(req, { cache: "no-cache" }); if (res && res.ok) { cache.put(req, res.clone()); return res; } throw 0; }
-      catch (_) { return (await cache.match(req, { ignoreSearch: true })) || (await cache.match("./index.html")) || Response.error(); }
+      catch (_) { return (await cache.match(req, { ignoreSearch: true })) || (req.mode === "navigate" && await cache.match("./index.html")) || Response.error(); }
     }));
     return;
   }
@@ -51,8 +51,6 @@ self.addEventListener("fetch", e => {
     const net = fetch(req).then(res => { if (res && res.ok) cache.put(req, res.clone()); return res; }).catch(() => null);
     if (hit) { e.waitUntil(net); return hit; }
     const res = await net;
-    if (res) return res;
-    if (req.mode === "navigate") return (await cache.match("./index.html")) || Response.error();
-    return Response.error();
+    return res || Response.error();
   }));
 });

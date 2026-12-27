@@ -100,7 +100,7 @@ Frame 19: TLSv1.3      Alert (Level: Fatal, Description: Bad Certificate)
 2026-04-12 14:22:08Z  ACTION=BLOCK  PROTO=HTTPS(443)  DST=/api/v2/orders
   RULE=OWASP-942100  DETAIL="SQL injection token 'UNION SELECT' in JSON body"
 2026-04-12 14:22:11Z  ACTION=BLOCK  PROTO=HTTPS(443)  DST=/search?q=
-  RULE=OWASP-941100  DETAIL="Cross-site scripting <script> tag in query string"
+  RULE=OWASP-941100  DETAIL="Cross-site scripting &lt;script&gt; tag in query string"
 2026-04-12 14:22:15Z  ACTION=ALLOW  PROTO=HTTPS(443)  DST=/api/v2/orders`,
  "Web application firewall (WAF)",
  [

@@ -14,7 +14,7 @@ const bit=(id,label,init)=>({id,type:"toggle",label,init,on:"Allowed",off:"Not a
 EXAM.labs=[
 /* ---------- 2.7 / 2.2 Windows hardening ---------- */
 {id:"winsec",obj:"2.7",also:["2.2"],icon:"🛡️",title:"Lock Down a Shared Office PC",
- device:"WINDOWS 11 PRO · Settings, Local Security Policy and Computer Management",
+ device:"Windows 11 Pro · Settings, Local Security Policy and Computer Management",
  brief:"A front-office PC was set up carelessly. Harden it: the Guest account and the default Administrator name are both still in use. Maria uses the PC daily and should not be an admin. A contractor, <b>tlee</b>, must lose access when the contract ends on <b>December 31, 2026</b>. Passwords need at least 12 characters, accounts should lock after 5 bad attempts, and the screen should lock after 10 idle minutes. Keep UAC on, stop USB media from auto-running, and protect the data if the PC is stolen.",
  panels:[
   {name:"Accounts",fields:[
@@ -47,7 +47,7 @@ EXAM.labs=[
 
 /* ---------- 2.2 share + NTFS permissions ---------- */
 {id:"ntfs",obj:"2.2",icon:"🗂️",title:"Set Share and NTFS Permissions",
- device:"FILE SERVER FS01 · D:\\Finance · shared as \\\\fs01\\Finance",
+ device:"File server FS01 · D:\\Finance · shared as \\\\fs01\\Finance",
  brief:"Set permissions on the Finance folder so that, over the network: members of <b>Finance</b> can create, edit and delete files but can't change permissions; <b>Managers</b> can only read; <b>every other domain user</b> has no access. Everyone is a member of Domain Users. Remember: over the network, the more restrictive of share and NTFS permissions wins.",
  panels:[
   {name:"Share permissions",fields:[
@@ -70,7 +70,7 @@ EXAM.labs=[
 
 /* ---------- 2.6 malware removal order ---------- */
 {id:"malware",obj:"2.6",also:["2.4"],icon:"🦠",title:"Clean Up a Malware Infection",
- device:"HOME PC · Windows 11 Home · pop-ups, a fake antivirus alert and a slow browser",
+ device:"Home PC · Windows 11 Home · pop-ups, a fake antivirus alert and a slow browser",
  brief:"A customer's Windows 11 Home PC shows constant pop-ups and a fake 'virus detected' window. Put CompTIA's SOHO malware removal steps in the correct order (assume reimaging won't be needed), and choose how to scan so the malware can't defend itself.",
  panels:[
   {name:"Steps 1–4",fields:[
@@ -97,7 +97,7 @@ EXAM.labs=[
 
 /* ---------- 1.7 Windows client networking ---------- */
 {id:"winnet",obj:"1.7",icon:"🌐",title:"Configure a Traveling Laptop's Networking",
- device:"WINDOWS 11 · Network & internet settings, File Explorer and Defender Firewall",
+ device:"Windows 11 · Network & internet settings, File Explorer and Defender Firewall",
  brief:"Set up a sales rep's laptop. At the hotel tonight it will be on untrusted Wi-Fi. It sometimes tethers to a phone with a small data cap. At the office, web traffic must go through <b>proxy.contoso.com</b> on port <b>8080</b>, except local addresses. It needs the company VPN (<b>vpn.contoso.com</b>), the <b>S:</b> drive mapped to <b>\\\\fs01\\shared</b> at every sign-in, and the PayrollClient app may only accept connections on the domain network.",
  panels:[
   {name:"Wi-Fi & cellular",fields:[
@@ -128,7 +128,7 @@ EXAM.labs=[
 
 /* ---------- 2.8 mobile device policy ---------- */
 {id:"mdm",obj:"2.8",also:["3.3"],icon:"📲",title:"Build a Mobile Security Policy",
- device:"MDM CONSOLE · Policy: 'All company and BYOD phones'",
+ device:"MDM console · Policy: 'All company and BYOD phones'",
  brief:"Write the MDM policy for company and personal (BYOD) phones. Phones must use a real passcode or biometric and be encrypted, lock quickly when idle, wipe after 10 wrong passcodes, install OS updates within a week, block sideloaded apps and rooted/jailbroken devices, be locatable and remotely wipeable, and keep personal data on BYOD phones untouched by IT.",
  panels:[
   {name:"Device lock",fields:[
@@ -156,7 +156,7 @@ EXAM.labs=[
 
 /* ---------- 2.11 browser ---------- */
 {id:"browser",obj:"2.11",also:["3.4"],icon:"🧭",title:"Harden a Web Browser",
- device:"BROWSER SETTINGS · company laptop",
+ device:"Browser settings · company laptop",
  brief:"A user's browser has been redirecting searches since a 'PDF Helper Pro' extension appeared. Clean it up and harden it: patch it, remove anything untrusted, use the company password manager instead of saving passwords in the browser, block pop-ups, encrypt DNS lookups with the company resolver, and stop syncing company browsing data to the user's personal account.",
  panels:[
   {name:"About",fields:[
@@ -183,7 +183,7 @@ EXAM.labs=[
 
 /* ---------- 4.3 backups ---------- */
 {id:"backup",obj:"4.3",icon:"💾",title:"Plan a Backup Schedule",
- device:"BACKUP CONSOLE · Accounting office file server",
+ device:"Backup console · Accounting office file server",
  brief:"Design backups for a small accounting office. Nightly backups must finish quickly and capture each day's changes; a full backup is fine once a week on Sunday. Follow the 3-2-1 rule (the NAS counts as the second onsite copy), keep daily, weekly and monthly restore points, and prove the backups actually work.",
  panels:[
   {name:"Schedule",fields:[
@@ -208,7 +208,7 @@ EXAM.labs=[
 
 /* ---------- 1.9 Linux ---------- */
 {id:"linux",obj:"1.9",icon:"🐧",title:"Fix Linux Permissions and Name Resolution",
- device:"UBUNTU DESKTOP · Terminal (as user jsmith, a sudoer)",
+ device:"Ubuntu desktop · Terminal (as user jsmith, a sudoer)",
  brief:"The deployment script <b>/opt/app/deploy.sh</b> must be owned by user <b>deploy</b> and group <b>webteam</b>. The owner can read, write and run it; the group can read and run it; everyone else gets nothing. Also make <b>intranet.corp</b> resolve to <b>10.0.5.20</b> on this PC before DNS is updated, and do the admin work the safe way.",
  panels:[
   {name:"Ownership",fields:[

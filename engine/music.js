@@ -1,9 +1,8 @@
 /* =====================================================================
-   MUSIC PACK — the 16 hand-written Web Audio tracks from the Network+ game
-   (lo-fi, chiptune, synthwave, ambient, dubstep, techno, epic, drum & bass,
-   trance, piano, rock, punk, blues, boom bap, trap, G-funk). Replaces the
-   engine's 8 generated tracks for every exam. Each track has
-   play(step, time, stepDuration) and is scheduled by the fx.js sequencer.
+   MUSIC — the 16 hand-written Web Audio tracks (lo-fi, chiptune, synthwave,
+   ambient, dubstep, techno, epic, drum & bass, trance, piano, rock, punk,
+   blues, boom bap, trap, G-funk). Each has play(step, time, stepLength),
+   which engine/audio.js calls sixteen times per bar.
    ===================================================================== */
 const NP_TRACKS=(()=>{
   const AUD={get ctx(){return MU.ctx},get mus(){return MU.master},dist:null,_n:null,_nc:null,
@@ -140,5 +139,4 @@ function hat(t,v){noiseHit(t,.03,{vol:v||.016})}
 })();
 {const L=Object.entries(NP_TRACKS).map(([id,T])=>Object.assign(T,{id,n:T.name,mood:T.hype?"hype":"chill"}));
   ["chip","synth"].forEach(id=>{const t=L.find(x=>x.id===id);if(t)t.mood="hype"});
-  TRACKS.length=0;L.forEach(t=>TRACKS.push(t));}
-{const _ms=muStep;muStep=function(T,t){if(T.play){try{T.play(MU.step,t,60/(T.bpm*(typeof muTempo==="function"?muTempo():1))/4)}catch(e){}return}return _ms(T,t)}}
+  L.forEach(t=>TRACKS.push(t));}

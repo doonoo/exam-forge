@@ -5,7 +5,7 @@ const spfOk=v=>{const s=lc(v);return /^v=spf1\s/.test(s)&&/ip4:203\.0\.113\.25(\
 EXAM.labs=[
 /* ---------- 4.1 / 3.2 firewall rules ---------- */
 {id:"fw",obj:"4.1",also:["3.2"],icon:"🧱",title:"Build the Screened Subnet Firewall Rules",
- device:"EDGE FIREWALL FW1 · Rule base for Internet, DMZ (172.16.10.0/24) and LAN (10.10.0.0/16)",
+ device:"Edge firewall FW1 · Rule base for Internet, DMZ (172.16.10.0/24) and LAN (10.10.0.0/16)",
  brief:"The company is moving its public website to the DMZ web server <b>172.16.10.20</b>. Customers must reach it over HTTPS only. The web server needs to query the order database <b>10.10.5.30</b> on TCP 1433 — nothing else from the DMZ may reach the LAN. Admins manage servers only from the jump host <b>10.10.1.5</b> over SSH. Remote desktop from the internet must be closed, and anything not explicitly allowed must be denied. Turn on logging for denied traffic so the SOC can see probes.",
  panels:[
   {name:"Inbound from Internet",fields:[
@@ -33,7 +33,7 @@ EXAM.labs=[
 
 /* ---------- 4.1 email authentication ---------- */
 {id:"mail",obj:"4.1",icon:"✉️",title:"Stop Spoofed Email with SPF, DKIM and DMARC",
- device:"DNS ZONE example.com · Mail settings",
+ device:"DNS zone example.com · Mail settings",
  brief:"Attackers are spoofing <b>@example.com</b> in invoice scams. The company sends mail from its own server <b>203.0.113.25</b> and from its marketing vendor (SPF include <b>_spf.mailvendor.net</b>). Publish one correct SPF record that hard-fails everything else, turn on DKIM signing, and publish DMARC that tells receivers to <b>reject</b> failing mail and send aggregate reports to <b>dmarc@example.com</b>. Finally, block emails containing card numbers from leaving the company.",
  panels:[
   {name:"SPF",fields:[
@@ -59,7 +59,7 @@ EXAM.labs=[
 
 /* ---------- 4.5 identity and access policy ---------- */
 {id:"iam",obj:"4.5",also:["3.2"],icon:"🪪",title:"Write the Identity & Access Policy",
- device:"IDENTITY PROVIDER · Authentication and access policies",
+ device:"Identity provider · Authentication and access policies",
  brief:"After a password-spraying attack and an MFA-fatigue incident, leadership wants modern sign-in security. Require <b>phishing-resistant</b> MFA for everyone. Follow current password guidance: at least <b>14 characters</b>, check new passwords against breached-password lists, and don't force periodic changes (change only on suspected compromise). Lock accounts after <b>10</b> failed attempts. Block sign-ins flagged as impossible travel. Admins should get privileges <b>just in time</b> after approval. Departed employees' accounts must be disabled the same day by the HR feed. Keep two vaulted <b>break-glass</b> accounts with alerts on every use.",
  panels:[
   {name:"Authentication",fields:[
@@ -118,7 +118,7 @@ EXAM.labs=[
 
 /* ---------- 3.4 backup and recovery plan ---------- */
 {id:"dr",obj:"3.4",also:["5.1"],icon:"♻️",title:"Plan Backups and Disaster Recovery",
- device:"BACKUP & DR CONSOLE · Order-processing system",
+ device:"Backup & DR console · Order-processing system",
  brief:"The business impact analysis says the order system can lose at most <b>1 hour</b> of data (RPO) and must be back within <b>4 hours</b> (RTO). Ransomware hit a competitor and deleted their backups, so backups here must be <b>immutable</b> with a copy <b>offsite</b>. Keep 35 days of restore points. Test restores every quarter. The servers need power protection that rides through short outages and long ones.",
  panels:[
   {name:"Backups",fields:[
@@ -143,7 +143,7 @@ EXAM.labs=[
 
 /* ---------- 3.3 data protection ---------- */
 {id:"data",obj:"3.3",also:["4.1"],icon:"🗄️",title:"Protect the Customer Data",
- device:"DATA GOVERNANCE CONSOLE · Customer database and related systems",
+ device:"Data governance console · Customer database and related systems",
  brief:"Set protections for customer data. The <b>data owner</b> (VP of Sales) classifies the customer database as <b>Confidential</b>. Payment card numbers should be replaced in the main database so most systems never hold real numbers. Support agents should see only the last four digits. Laptops that sync customer reports need protection if stolen. Data for an analytics vendor must not identify individuals. Records are kept 7 years, then destroyed so they can't be recovered.",
  panels:[
   {name:"Classification & roles",fields:[

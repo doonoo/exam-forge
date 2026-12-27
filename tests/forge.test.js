@@ -1,9 +1,9 @@
-// Exam Forge engine v1: headless test for any data-driven exam page (A+ Core 1, Core 2, ...).
+// Exam Forge engine 2: headless test for every exam page.
 // Usage: node tests/forge.test.js exams/<exam>/index.html [more pages...]
 // Validates the EXAM content, renders every screen and plays every mode. Exits non-zero on failure.
 const fs = require("fs"), path = require("path");
-// checks shared with the classic Network+ page: the ticket lab, the labs page and the Subnet Walkthrough
-const shared = fs.readFileSync(path.join(__dirname, "ticketlab.page.js"), "utf8");
+// checks that run inside the page: the ticket lab, the labs page and the Subnet Walkthrough, then content, exam tools, pausing, music...
+const shared = ["ticketlab.page.js", "engine.page.js", "shell.page.js", "console.page.js"].map(f => fs.readFileSync(path.join(__dirname, f), "utf8")).join("\n");
 const files = process.argv.slice(2);
 if (!files.length) files.push(...["network-plus-n10-009", "a-plus-core1-220-1201", "a-plus-core2-220-1202", "security-plus-sy0-801"].map(d => path.join(__dirname, "..", "exams", d, "index.html")));
 
@@ -35,7 +35,7 @@ function runPage(file) {
     const playRound = (kind, arg, rightP) => { startRound(kind, arg); ok(R && R.qs.length, kind + " round has questions"); let n = 0;
       while (R && !R.nav && n < 200) { const q = R.qs[R.i]; ok(q && q.prompt && q.opts && q.opts.length >= 2, kind + " question renders");
         ok(app.innerHTML.includes("opt"), kind + " options rendered"); ans(q, Math.random() < rightP); ok(q.answered, kind + " graded");
-        const fb = document.getElementById("after").innerHTML; ok(/Correct|Not quite/.test(fb), kind + " feedback shown"); if (q.why && q.why.length) ok(fb.includes("Why the other answers"), kind + " WHY shown after every answer, right or wrong"); if (!q.ok && q.why && q.pick.length) ok(fb.includes("Your pick:"), kind + " WHY marks the option you picked");
+        const fb = app.innerHTML; ok(/Correct|Not quite/.test(fb), kind + " feedback shown"); ok(fb.includes(q.ex), kind + " explanation shown"); if (q.why && !q.tf) ok(q.w.every((w, k) => fb.includes(q.why[k])), kind + " WHY shown after every answer, right or wrong"); if (!q.ok && !q.tf && q.pick.length) ok(fb.includes("Your pick"), kind + " WHY marks the option you picked");
         if (R.endless && n >= 12) { quitRound(); break; } const last = !R.endless && R.i >= R.qs.length - 1; nextQ(); n++;
         if (last) { ok(/%|correct/i.test(app.innerHTML), kind + " results screen"); break; } } };
 
@@ -81,12 +81,15 @@ function runPage(file) {
       ok(G.single.length <= sc, "correct option is the only one repeating a key word from the prompt: " + G.single.length + " (max " + sc + "; give these near-miss wrong options and lower EXAM.maxSingleEcho): " + G.single.join("; "));
       if (G.single.length < sc) console.log("  note: " + EXAM.id + " has " + G.single.length + " single-word echoes; lower EXAM.maxSingleEcho to " + G.single.length); }
     const lp = longest / single; ok(lp <= 0.4, "answer-length balance: correct option is longest in " + Math.round(lp * 100) + "% of questions (max 40%)");
-    EXAM.sims.forEach(s => { ok(s.id && s.title && s.obj && (s.build || s.pairs.length >= (s.n || 5)), "sim " + s.id + " pairs");
-      ok(new Set(s.pairs.map(p => p[0])).size === s.pairs.length, "sim " + s.id + " duplicate row"); ok(objIds.includes(s.obj), "sim " + s.id + " objective"); });
+    EXAM.sims.forEach(s => { ok(s.id && s.title && s.obj && (s.build || s.pairs.length >= (s.n || 5)), "sim " + s.id + " pairs"); ok(s.desc && simBuild(s).inst, "sim " + s.id + " says what it is and what to do");
+      ok(new Set(s.pairs.map(p => p[0])).size === s.pairs.length, "sim " + s.id + " duplicate row"); ok(objIds.includes(s.obj), "sim " + s.id + " objective"); ok(s.pairs.every(p => p[0] && p[1] && p[2] && p[2].length > 10), "sim " + s.id + " has a reason for every row");
+      for (let k = 0; k < (s.build ? 40 : 6); k++) { const d = simBuild(s); ok(d.rows.length >= 4 && d.rows.every(r => r.w && d.choices.includes(r.a)) && new Set(d.choices).size === d.choices.length && new Set(d.rows.map(r => r.l)).size === d.rows.length, "sim " + s.id + " deals a complete board"); } });
+    ok(new Set(EXAM.sims.map(s => s.id)).size === EXAM.sims.length && new Set(EXAM.sims.map(s => s.title)).size === EXAM.sims.length, "sim ids and titles unique");
+    objIds.forEach(o => ok(EXAM.sims.some(s => s.obj === o), "at least one task board for " + o));
     ok(new Set(EXAM.acr.map(a => a[0])).size === EXAM.acr.length, "duplicate acronym");
     const TL = EXAM.tools || []; ok(new Set(TL.map(t => t[0])).size === TL.length && new Set(TL.map(t => t[1])).size === TL.length, "tools unique");
     TL.forEach(t => ok(objIds.includes(t[2]) && /^[a-z]/.test(t[1]), "tool " + t[0] + " objective and lowercase purpose"));
-    if (TL.length) for (let i = 0; i < 20; i++) { const q = genTool(); ok(q.opts.length === 4 && new Set(q.opts).size === 4, "genTool makes 4 distinct options"); }
+    if (TL.length) for (let i = 0; i < 600; i++) { const q = genTool(); ok(q.opts.length === 4 && new Set(q.opts).size === 4, "genTool makes 4 distinct options"); }
     ok(new Set(EXAM.ports.map(p => p[0] + p[2])).size === EXAM.ports.length, "duplicate port");
     ok(EXAM.questions && EXAM.minutes && EXAM.pass, "exam format");
 
@@ -114,6 +117,9 @@ function runPage(file) {
     S.miss.forEach(m => m.due = 0); playRound("review", undefined, 1);
 
     // mock: 3 PBQs + written, flag, review, submit
+    const labInExam = q => { ok(app.innerHTML.includes(q.L.term ? 'id="tterm"' : "lbscreen"), q.L.id + ": lab PBQ renders its console or settings"); ok(!/cltask (ok|no)/.test(app.innerHTML), q.L.id + ": lab PBQ gives no feedback on the way"); const sol = q.L.solution;
+      if (q.L.term) sol.slice(0, Math.ceil(sol.length / 2)).forEach(x => x === "@elevate" ? (q.st.admin || termElevate()) : termRun(x)); else sol.slice(0, Math.ceil(sol.length / 2)).forEach(([id, v]) => labSet(id, v)); ok(qDone(q), q.L.id + ": lab PBQ counts as answered after a change");
+      (q.L.panels || []).forEach((p, t) => { labTab(t); const dev = document.getElementById("labdev").innerHTML; ok((q.L.panels.length === 1 || dev.includes(esc(p.name))) && p.fields.every(f => !f.label || dev.includes(f.label)), q.L.id + ": lab PBQ shows the part " + p.name + " with its fields"); }); };
     startRound("mock"); ok(R.nav && R.qs.length === EXAM.questions, "mock has " + EXAM.questions + " items (got " + R.qs.length + ")");
     ok(R.qs.filter(q => q.pbq).length === 3, "mock has 3 PBQs");
     const d = {}; R.qs.filter(q => !q.pbq).forEach(q => d[q.d] = (d[q.d] || 0) + 1);
@@ -122,21 +128,30 @@ function runPage(file) {
       if (q.tk) { ok(app.innerHTML.includes("Troubleshooting task") && !qDone(q), "ticket PBQ shows the ticket and starts unanswered"); const f = q.T.pool.find(x => x.id === q.fid); f.sol.forEach(s => nwChange("fix", W => NL.K.step(W, s))); nwMockRc(q.T.pool.find(x => x !== f).id); ok(qDone(q), "ticket PBQ answered after a change"); }
       else if (q.cl) { ok(app.innerHTML.includes("mterm") && !app.innerHTML.includes("cltask ok"), "config lab PBQ shows a terminal and no ticks"); ok(!qDone(q), "config lab PBQ starts unanswered");
         for (const [dev, cmds] of q.L.solution) { if (q.st.devs.length > 1) mockClDev(dev); cmds.slice(0, Math.ceil(cmds.length / 2)).forEach(c => mockClRun(c)); } ok(qDone(q), "config lab PBQ answered after commands"); }
-      else if (q.lab) { ok(app.innerHTML.includes("lbscreen"), "lab PBQ renders its console"); const sol = q.L.solution; if (q.L.term) { sol.slice(0, Math.ceil(sol.length / 2)).forEach(x => x === "@elevate" ? (q.st.admin || termElevate()) : termRun(x)); } else sol.slice(0, Math.ceil(sol.length / 2)).forEach(([id, v]) => labSet(id, v)); ok(qDone(q), "lab PBQ counts as answered after a change"); (q.L.panels || []).forEach((p, t) => { labTab(t); ok(app.innerHTML.includes(esc(p.name)), "lab PBQ tab " + p.name); }); }
+      else if (q.lab) labInExam(q);
       else if (q.pbq) q.data.rows.forEach((r, j) => pbqSet(j, j % 2 ? r.a : q.data.choices[0]));
       else if (i % 9) { (Math.random() < .75 ? q.cs : q.opts.map((o, k) => k).filter(k => !q.cs.includes(k)).slice(0, q.cs.length)).forEach(j => navPick(j)); } });
     navFlag(); navReview(); ok(app.innerHTML.length > 100, "mock review grid");
     navSubmitAsk(1); ok(document.getElementById("modal").innerHTML.includes("Submit"), "submit modal");
     endRound(); ok(R.graded, "mock graded"); ok(R.qs.filter(q => q.pbq).every(q => q.credit >= 0 && q.rowRes), "PBQs graded with partial credit");
-    const tq = R.qs.find(q => q.tk); ok(tq && Math.abs(tq.credit - 2 / 3) < .001 && app.innerHTML.includes("What was wrong") && app.innerHTML.includes("startLab('" + tq.L.id + "')"), "a repaired ticket with the wrong root cause earns 2 of 3 points, and the results explain it");
+    const tq = R.qs.find(q => q.tk), tGo = "nlStart(" + NL_SCEN.indexOf(tq.T) + ")"; ok(tq && Math.abs(tq.credit - 2 / 3) < .001 && app.innerHTML.includes("What was wrong") && TASK.nl.go(tq) === tGo && app.innerHTML.includes(tGo), "a repaired ticket with the wrong root cause earns 2 of 3 points, and the results explain it");
     if (CL_LABS.length && !(EXAM.labs || []).length) { const ex0 = S.exams.length; let seen = 0; for (let k = 0; k < 8; k++) { startRound("mock"); const cq = R.qs.find(q => q.cl); if (cq) { seen++; const j = R.qs.indexOf(cq); navGo(j); for (const [dev, cmds] of cq.L.solution) { if (cq.st.devs.length > 1) mockClDev(dev); cmds.forEach(c => mockClRun(c)); } endRound(); ok(cq.credit === 1 && app.innerHTML.length > 100, "full config lab solution earns full PBQ credit"); } } ok(seen >= 1, "mocks include config lab PBQs"); S.exams.length = ex0; }
     if ((EXAM.labs || []).length) { const lq = R.qs.find(q => q.lab && !q.tk); ok(lq, "mock includes a hands-on lab PBQ"); ok(lq.credit > 0 && lq.credit < 1, "lab PBQ gets partial credit (" + lq.credit + ")");
       ok(app.innerHTML.includes("Practice this lab") && app.innerHTML.includes("Solution"), "mock results show the lab solution"); }
     ok(/\\b\\d{3}\\b/.test(app.innerHTML), "scaled score shown");
-    startLab(tq.L.id); ok(NL.t === tq.T && NL.stage === "work" && !NL.mock, "the results link opens that ticket for practice"); nwForget();
+    // an exam draws one lab at random, so every lab takes its turn here
+    if (LABS.length) { const kept = R; startRound("mock"); LABS.forEach(L => { R.qs[0] = mkLabPbq(L); navGo(0); labInExam(R.qs[0]); }); clearMock(); stopTimer(); R = kept; }
+    nlStart(NL_SCEN.indexOf(tq.T)); ok(NL.t === tq.T && NL.stage === "work" && !NL.mock, "the results link opens that ticket for practice"); nwForget();
 
     // sims
-    EXAM.sims.forEach(s => { startSim(s.id); SM.data.rows.forEach((r, i) => vals["p" + i] = r.a); submitSim(); ok(S.simBest[s.id] === 100, "sim " + s.id + " perfect score"); });
+    const boardFill = (d, set) => { const order = d.kind === "order"; d.rows.forEach((r, i) => { const k = d.choices.indexOf(r.a); ok(k >= 0, "board offers the right answer: " + r.a); set(order ? null : i, k, 1); }); };
+    EXAM.sims.forEach(s => { startSim(s.id); const d = SM.data; ok(app.innerHTML.includes(d.kind === "order" ? 'class="od' : 'class="bd-r'), "board " + s.id + " renders"); boardFill(d, simSet); ok(boardFilled(SM) === d.rows.length, "board " + s.id + " can be filled by tapping");
+      submitSim(); ok(S.simBest[s.id] === 100, "sim " + s.id + " perfect score"); ok(d.rows.every(r => r.w && app.innerHTML.includes(r.w)), "board " + s.id + " gives the reason for every row"); });
+    // a board that isn't right yet: the wrong rows are marked, the best result stays, and only the wrong rows are played again
+    { const s = EXAM.sims.find(x => simKindOf(x) === "match"); startSim(s.id); const d = SM.data; boardFill(d, simSet); const other = d.choices.findIndex(c => c !== d.rows[0].a); simSet(0, other, 1); submitSim();
+      ok(SM.done && SM.pct < 100 && S.simBest[s.id] === 100, "a wrong row lowers the score, not the best result"); ok(app.innerHTML.includes("bd-r done bad"), "the wrong row is marked"); const again = d.rows.map((r, i) => SM.ans[i] === r.a);
+      simFix(); ok(!SM.done && again.every((g, i) => g === (SM.ans[i] === d.rows[i].a)), "Fix keeps the right rows"); simSet(0, d.choices.indexOf(d.rows[0].a), 1); d.rows.forEach((r, i) => { if (SM.ans[i] !== r.a) simSet(i, d.choices.indexOf(r.a), 1); }); submitSim(); ok(SM.pct === 100, "the board can be put right");
+      simTable(s.id); ok((s.pairs || []).every(p => document.getElementById("modal").innerHTML.includes(p[2] || p[1])), "the study table shows every row with its reason"); closeModal(); }
     // hands-on labs
     if ((EXAM.labs || []).length) {
       home(); ok(app.innerHTML.includes("Hands-On Labs"), "home lists labs"); labList(); ok(EXAM.labs.every(L => app.innerHTML.includes("startLab('" + L.id + "')")), "lab hub lists every lab");
@@ -147,14 +162,14 @@ function runPage(file) {
         F.filter(f => f.type === "select").forEach(f => ok(f.opts.map(optV).includes(labState(L)[f.id]), "lab " + L.id + " select " + f.id + " init is an option"));
         if (!L.term) L.solution.forEach(([id, v]) => { const f = F.find(x => x.id === id); if (f.type === "select") ok(f.opts.map(optV).includes(v), "lab " + L.id + " solution value for " + id + " is an option"); });
         ok(labChecks(L, labState(L)).some(r => !r[1]), "lab " + L.id + " isn't solved at the start");
-        startLab(L.id); (L.panels || []).forEach((p, t) => { labTab(t); ok(app.innerHTML.includes("lbscreen"), "lab " + L.id + " tab " + t + " renders"); });
-        labCheck(); ok(!S.labs[L.id] && LB.msg.includes("requirements met"), "lab " + L.id + " partial check reported");
-        if (li % 2) { labHint(); labShowSol(); ok(app.innerHTML.includes("Solution"), "lab " + L.id + " solution shown"); labApply(); ok(S.labs[L.id] && S.labs[L.id].stars === 1, "lab " + L.id + " solved via solution = 1 star"); }
-        else if (L.term) { L.solution.forEach(x => { if (x === "@elevate") { if (!LB.st.admin) termElevate(); } else termRun(x); }); ok(app.innerHTML.includes("nlterm") || S.labs[L.id], "terminal renders");
+        startLab(L.id); (L.panels || []).forEach((p, t) => { labTab(t); ok(els.labdev.innerHTML.includes("lbscreen") && (L.panels.length < 2 || els.labdev.innerHTML.includes(esc(p.name))) && p.fields.filter(f => f.id && !/^(info|calc)$/.test(f.type)).every(f => els.labdev.innerHTML.includes('id="lf_' + f.id + '"')), "lab " + L.id + " tab " + t + " renders every field"); });
+        labCheck(); ok(!S.labs[L.id] && els.labhint.innerHTML.includes("requirements met"), "lab " + L.id + " partial check reported");
+        if (li % 2) { L.hints.forEach((x, n) => { labHint(); ok(els.labhint.innerHTML.includes("Hint " + (n + 1) + " of") && els.labhint.innerHTML.includes(x), "lab " + L.id + " hint " + (n + 1)); }); labShowSol(); ok(els.labhint.innerHTML.includes(L.term ? "labPlay(" : "One working solution"), "lab " + L.id + " solution shown"); labApply(); ok(S.labs[L.id] && S.labs[L.id].stars === 1, "lab " + L.id + " solved via solution = 1 star"); }
+        else if (L.term) { L.solution.forEach(x => { if (x === "@elevate") { if (!LB.st.admin) termElevate(); } else termRun(x); }); ok(els.tterm.innerHTML.includes('class="e"'), "lab " + L.id + " console shows what was typed");
           ok(S.labs[L.id] && S.labs[L.id].stars === 3, "terminal lab " + L.id + " solved by typing its solution = 3 stars: " + labChecks(L, LB.st).filter(r => !r[1]).map(r => r[0]).join("; ")); }
         else { L.solution.forEach(([id, v]) => labSet(id, v, typeof v === "string")); const res = labChecks(L, LB.st); ok(res.every(r => r[1]), "lab " + L.id + " own solution passes: " + res.filter(r => !r[1]).map(r => r[0]).join("; "));
           labCheck(); ok(S.labs[L.id] && S.labs[L.id].stars === 3, "lab " + L.id + " solved unaided = 3 stars"); }
-        const sol = labState(L); if (L.term) labRunSolution(L, sol); else L.solution.forEach(([id, v]) => sol[id] = v); ok(labChecks(L, sol).every(r => r[1]), "lab " + L.id + " solution passes every task: " + labChecks(L, sol).filter(r => !r[1]).map(r => r[0]).join("; "));
+        const sol = labState(L); if (L.term) L.solution.forEach(x => { if (x !== "@elevate") termExec(sol, x); else if (!sol.admin) termSwitch(sol); }); else L.solution.forEach(([id, v]) => sol[id] = v); ok(labChecks(L, sol).every(r => r[1]), "lab " + L.id + " solution passes every task: " + labChecks(L, sol).filter(r => !r[1]).map(r => r[0]).join("; "));
         (L.panels || []).forEach(p => p.fields.filter(f => f.type === "calc").forEach(f => ok(typeof f.fn(sol) === "string" && typeof f.fn(labState(L)) === "string", "lab " + L.id + " calc renders"))); });
       ok(S.ach.tech || EXAM.labs.length < 5, "Bench Pro achievement after 5 labs");
       // wrong configs are rejected
@@ -168,18 +183,12 @@ function runPage(file) {
         const L = labById("ipfix"), s = labState(L); L.solution.forEach(([k, v]) => s[k] = v); const out = L.panels[1].fields[1].fn(s); ok(/Reply from 1\.1\.1\.1/.test(out) && /Address: 10\.20\.30\.40/.test(out), "ipfix test output works when fixed");
         ok(/conflict/i.test(L.panels[1].fields[1].fn(labState(L))), "ipfix shows the IP conflict at the start"); }
       if (labById("vm")) { tryBad("vm", { net: "Bridged" }, 3); tryBad("vm", { ram: "16 GB" }, 1); }
-      if (labById("mfp")) { tryBad("mfp", { ip: "192.168.20.150" }, 0); tryBad("mfp", { path: "\\\\fs02\\scans" }, 5); }
+      if (labById("mfp")) { tryBad("mfp", { ip: "192.168.20.150" }, 0); tryBad("mfp", { path: "\\\\\\\\fs02\\\\scans" }, 5); }
       if (labById("ntfs")) { tryBad("ntfs", { inherit: true }, 2); tryBad("ntfs", { share: "Read" }, 0); tryBad("ntfs", { nFinance: "Full Control", share: "Full Control" }, 0); }
       if (labById("malware")) { const L = labById("malware"), s = labState(L); L.solution.forEach(([k, v]) => s[k] = v); [s.s1, s.s2] = [s.s2, s.s1]; ok(!labChecks(L, s)[0][1], "malware lab rejects swapped first steps"); }
       if (labById("linux")) { tryBad("linux", { tr: true, tx: true }, 1); tryBad("linux", { hosts: "intranet.corp 10.0.5.20" }, 2); }
       if (labById("backup")) { tryBad("backup", { offsite: "USB drive kept in the same office" }, 2); tryBad("backup", { nightly: "Differential" }, 1); }
       if (labById("winsec")) { tryBad("winsec", { uac: "Never notify" }, 6); tryBad("winsec", { tleeExp: "Never" }, 3); }
-      const runT = (id, cmds) => { const L = labById(id), s = labState(L); cmds.forEach(x => x === "@elevate" ? (s.admin = true, s.cwd = "C:\\Windows\\system32") : termExec(s, x)); return labChecks(L, s); };
-      if (labById("t1-disk")) { const r = runT("t1-disk", ["@elevate", "chkdsk D: /r", "robocopy D:\\Projects \\\\fs01\\backup\\Projects /E"]); ok(!r[2][1], "t1-disk: repair before backup is flagged"); }
-      if (labById("t1-wifi")) { const r = runT("t1-wifi", ["netsh wlan connect name=Cafe-Guest", "ping 192.168.10.1"]); ok(!r[3][1], "t1-wifi: joining the cafe network is flagged"); }
-      if (labById("t1-spool")) { const r = runT("t1-spool", ["@elevate", "del C:\\Windows\\System32\\spool\\PRINTERS\\*.*"]); ok(!r[2][1], "t1-spool: files stay locked while the spooler runs"); }
-      if (labById("t1-static")) { const r = runT("t1-static", ["@elevate", 'netsh interface ip set address "Ethernet" static 192.168.10.21 255.255.255.0 192.168.10.1']); ok(!r[0][1], "t1-static: a taken address is rejected"); }
-      if (labById("t-diskpart")) { const r = runT("t-diskpart", ["@elevate", "diskpart", "select disk 0", "clean"]); ok(!r[4][1], "t-diskpart: wiping the system disk is flagged"); }
       if (labById("fworder")) { const RN = labById("fworder").panels[0].fields[0].opts; tryBad("fworder", { p1: RN[1], p2: RN[0] }, 0); tryBad("fworder", { p2: RN[2], p3: RN[1] }, 1); tryBad("fworder", { p4: RN[4] }, 4); }
       if (labById("triage")) { const S = Object.fromEntries(labById("triage").solution); tryBad("triage", { l2: S.l6, l6: S.l2 }, 1); }
       if (labById("volatility")) { const S = Object.fromEntries(labById("volatility").solution); tryBad("volatility", { v1: S.v2, v2: S.v1 }, 0); }
@@ -187,15 +196,16 @@ function runPage(file) {
       // labs appear where you study
       studyObj(EXAM.labs[0].obj); ok(app.innerHTML.includes("startLab("), "study page links its lab");
       PF.dom = String(domOf(EXAM.labs[0].obj)); PF.obj = ""; practiceSetup(); ok(app.innerHTML.includes("Labs for this selection"), "practice setup lists labs"); PF.dom = "all";
+      Object.keys(EXAM.domains).forEach(d => ok(labsForDom(d).length === allLabs().filter(L => [L.obj].concat(L.also).some(o => String(domOf(o)) === d)).length, "labs of domain " + d));
       startRound("obj", EXAM.labs[0].obj); const q0 = R.qs[0]; ans(q0, false); ok(q0.answered && !q0.ok, "wrong answer graded");
-      ok(document.getElementById("after").innerHTML.includes("Hands-on practice"), "missed question suggests a lab"); quitRound();
+      ok(app.innerHTML.includes("Hands-on practice"), "missed question suggests a lab"); quitRound();
     }
     // troubleshooting cases
     if ((EXAM.cases || []).length) {
       ok(new Set(EXAM.cases.map(c => c.id)).size === EXAM.cases.length, "case ids unique");
       EXAM.cases.forEach(c => { ok(objIds.includes(c.obj) && (c.also || []).every(o => objIds.includes(o)), "case " + c.id + " objectives"); ok(c.steps.length >= 3 && c.wrap, "case " + c.id + " has 3+ steps and a wrap-up");
         c.steps.forEach((s, i) => { ok(s.o.length >= 3 && s.o.filter(o => o[1]).length === 1, "case " + c.id + " step " + i + " has exactly one good option"); ok(s.o.every(o => o[2] && o[2].length > 10), "case " + c.id + " step " + i + " feedback for every option"); }); });
-      home(); ok(app.innerHTML.includes("Troubleshooting Cases"), "home lists cases"); caseList(); ok(EXAM.cases.every(c => app.innerHTML.includes(esc(c.title))), "case list shows every case");
+      home(); ok(/onclick="caseList\\(\\)"[^]{0,400}Cases</.test(app.innerHTML), "home opens the cases"); caseList(); ok(app.innerHTML.includes("Troubleshooting Cases") && EXAM.cases.every(c => app.innerHTML.includes(esc(c.title))), "case list shows every case");
       EXAM.cases.forEach((c, ci) => { startCase(c.id); c.steps.forEach((s, i) => { ok(app.innerHTML.includes("Decision " + (i + 1)), "case " + c.id + " shows decision " + (i + 1));
           if (ci === 0) { const bad = s.o.findIndex(o => !o[1]); casePick(bad); ok(CS.miss === i + 1 && CS.i === i, "wrong pick stays on step"); }
           casePick(s.o.findIndex(o => o[1])); });
@@ -214,14 +224,14 @@ function runPage(file) {
       ch = run("pat", [[0, ["en", "conf t", "int gi0/0", "ip nat inside", "int gi0/1", "ip nat outside", "access-list 1 permit 192.168.10.0 0.0.0.255", "ip nat inside source list 1 interface gi0/1"]]]); ok(!ch[3][1], "NAT without overload isn't PAT");
       // real-gear mode + Break/Fix tickets (engine/realgear.js)
       { const real0 = S.clReal; S.clReal = true; const L = CL_LABS.find(x => x.id === "vlan20");
-        clStart(L.id); ok(CL.real && app.innerHTML.includes("REAL GEAR") && app.innerHTML.includes("clVerify()"), "real-gear lab screen");
+        clStart(L.id); ok(CL.real && /real gear/i.test(app.innerHTML) && app.innerHTML.includes("clVerify()"), "real-gear lab screen");
         ok(!clVerify() && !CL.done, "verify fails on an unsolved lab"); ok(/0 of \\d+ requirements met/.test(els.clhint.innerHTML), "verify reports a count only");
         clVerify(); ok(els.clhint.innerHTML.includes("clReveal()"), "reveal offered after two failed verifies");
         let out = clCmd("swtchport mode access"); ok(/\\^\\n% Invalid input detected at '\\^' marker\\./.test(out), "IOS-style invalid input with caret: " + out);
         ok(clCmd("show") === "% Incomplete command.", "incomplete command"); ok(/vlan brief/.test(clCmd("show vlan ?")) || /brief/.test(clCmd("show vlan ?")), "context help after a keyword");
         ok(/configure/.test(clCmd("enable") + clCmd("?")), "context help lists keywords"); ok(clCmd("conf?").trim() === "configure", "partial-word help");
         clStart(L.id); CL.real = true; for (const [, cmds] of L.solution) cmds.forEach(c => clCmd(c));
-        ok(!CL.done && clChecks().every(x => x[1]), "real gear never auto-completes"); ok(!/✔/.test(els.cltasks.innerHTML), "real gear hides checkmarks");
+        ok(!CL.done && clChecks().every(x => x[1]), "real gear never auto-completes"); ok(els.cltasks.innerHTML.includes("cltask") && !/cltask (ok|no)/.test(els.cltasks.innerHTML), "real gear doesn't show which requirements are met");
         ok(clVerify() === true && CL.done && S.clabReal[L.id] && S.clab[L.id].stars === 3, "verify closes a solved real-gear lab with 3 stars");
         clStart(L.id); CL.real = true; clHint(); for (const [, cmds] of L.solution) cmds.forEach(c => clCmd(c)); delete S.clabReal.x; const before = Object.keys(S.clabReal).length; clVerify(); ok(CL.done && Object.keys(S.clabReal).length === before, "hinted real-gear clear earns no gear badge");
         S.clReal = real0;
@@ -232,7 +242,7 @@ function runPage(file) {
           B.faults.forEach((f, i) => { B.force = i; clStart(B.id); ok(CL.real && B._f === i, "break/fix " + B.id + " forced fault " + i);
             ok(!clChecks().every(x => x[1]), "break/fix " + B.id + " fault " + i + " starts broken");
             const fresh0 = B.base(); const good = B.tasks.slice(0, -1).every(([, fn]) => fn(fresh0)); ok(good, "break/fix " + B.id + " working base meets every non-save task");
-            ok(f.t && f.note && f.hint && B.hints.length === B.hints.length && B.hints.slice(-1)[0] === f.hint && B.wrap.includes(f.t), "break/fix " + B.id + " fault " + i + " text");
+            ok(f.t && f.note && f.hint && B.hints.length >= 2 && B.hints.slice(-1)[0] === f.hint && B.wrap.includes(cap(f.t)), "break/fix " + B.id + " fault " + i + " text");
             for (const [dev, cmds] of B.solution) { clSetDev(dev, true); cmds.forEach(c => clCmd(c)); }
             ok(!/Invalid input|Ambiguous|Incomplete/.test(CL.log[CL.dev].join(" ")), "break/fix " + B.id + " fault " + i + " fix has no errors");
             ok(!CL.done, "break/fix " + B.id + " waits for Close ticket"); ok(clVerify() === "why" && !CL.done && els.clhint.innerHTML.includes("clwhy"), "break/fix " + B.id + " fault " + i + " asks for an explanation first");
@@ -269,7 +279,7 @@ function runPage(file) {
         // collateral damage is caught: replacing the trunk list instead of adding to it
         const A = BF.find(x => x.id === "bf_acct"); A.force = 2; clStart(A.id); ["en", "conf t", "int gi0/24", "switchport trunk allowed vlan 30", "end", "wr"].forEach(c => clCmd(c)); ok(!clVerify(), "replacing the allowed list breaks the floor and fails"); delete A.force;
         const P = BF.find(x => x.id === "bf_acl"); P.force = 0; clStart(P.id); ["en", "conf t", "interface gi0/2", "no ip access-group PAYROLL out", "end", "wr"].forEach(c => clCmd(c)); ok(!clVerify(), "removing the ACL opens payroll to everyone and fails"); delete P.force;
-        clHome(); ok(app.innerHTML.includes("🔥 Break/Fix") && BF.every(B => app.innerHTML.includes("clStart('" + B.id + "')")) && app.innerHTML.includes("clToggleReal()"), "the labs page shows every Break/Fix ticket and the real-gear toggle");
+        clHome(); ok(app.innerHTML.includes("Break/Fix") && BF.every(B => app.innerHTML.includes("clStart('" + B.id + "')")) && app.innerHTML.includes("clToggleReal()"), "the labs page shows every Break/Fix ticket and the real-gear toggle");
         clToggleReal(); ok(S.clReal === !real0, "real-gear toggle"); clToggleReal(); }
       clHome(); ok(CL_LABS.every(L => app.innerHTML.includes("clStart('" + L.id + "')")), "the labs page lists every config lab");
       home(); ok(app.innerHTML.includes("labList()"), "home shows labs when only config labs exist"); studyObj("2.1"); ok(app.innerHTML.includes("Config Labs for 2.1"), "study page lists config labs"); }
@@ -322,7 +332,13 @@ function runPage(file) {
     S.daily = { last: dayKey(Date.now() - DAY), streak: 6, best: 6 }; S.fzAt = 0; markActive(); ok(S.daily.streak === 7 && S.freezes === 1, "freeze earned at 7 days");
     S.week = { k: "", xp: 0, hit: false }; S.wgoal = 750; addXp(800); ok(S.week.hit && S.ach.weekly, "weekly goal");
     S.examDate = dayKey(Date.now() + 10 * DAY); ok(daysLeft() === 10, "exam countdown"); home(); ok(app.innerHTML.includes("10<span> days left"), "countdown on home");
-    ok(app.innerHTML.includes("coachHome()") && app.innerHTML.includes("customSetup()") && app.innerHTML.includes("startRound('daily')") && app.innerHTML.includes("rapidHub()") && app.innerHTML.includes("refHome()") && app.innerHTML.includes("tutorHome()") && app.innerHTML.includes(EXAM.code + " Training Grounds") && app.innerHTML.includes('class="continue"') && app.innerHTML.includes('class="mission"') && app.innerHTML.includes(' XP</span></div><div class="bar">'), "home matches the Network+ layout");
+    // home: every mode is one tap away, and every tap opens a real screen
+    { const need = ["studyHome()","tutorHome()","fcHome()","refHome()","cramSheet()","practiceSetup()","coachHome()","reviewHub()","dailyHub()","labList()","simList()","rapidHub()","bossHub()","mockHub()","customSetup()","progressScreen()","settingsScreen()"].concat((EXAM.cases || []).length ? ["caseList()"] : []);
+      const lost = need.filter(g => !app.innerHTML.includes(g)); ok(!lost.length, "home links every mode, missing: " + lost.join(" ")); ok(objIds.every(o => app.innerHTML.includes("objSheet('" + o + "')")), "the patch panel on home has a port for every objective");
+      ok(questsToday().list.every(q => app.innerHTML.includes(esc(q.t))), "home shows today's quests"); ok(dayPlan().slice(0, 1).every(x => app.innerHTML.includes(esc(x.t))), "home shows today's plan");
+      const titles = new Set(); need.forEach(g => { eval(g); ok(app.innerHTML.length > 400, g + " opens a screen"); const t = (app.innerHTML.match(/<h1>([\\s\\S]*?)<\\/h1>/) || [])[1]; ok(t && !titles.has(t), g + " has its own title: " + t); titles.add(t); });
+      objIds.forEach(o => { objSheet(o); ok(els.modal.innerHTML.includes(o) && els.modal.innerHTML.includes("startRound('obj','" + o + "')") && els.modal.innerHTML.includes("tutorStart('" + o + "')"), "port " + o + " opens everything for its objective"); }); closeModal();
+      TABS.forEach(([k, n, go]) => { eval(go); ok(els.tabs.innerHTML.includes(n) && els.tabs.innerHTML.split('aria-current="page"').length === 2, "tab " + n + " opens and is marked"); }); home(); }
     tutorHome(); ok(objIds.every(o => app.innerHTML.includes("tutorStart('" + o + "')")), "tutor home lists every objective"); setExamAsk(); ok(els.modal.innerHTML.includes("examin"), "exam date dialog"); closeModal(); confirmReset(); closeModal();
     { S.q.d = ""; const Q2 = questsToday(); const xq = S.xp; qev(Q2.list[0].id, Q2.list[0].g, true); ok(S.xp >= xq + 40, "quest pays XP"); const xq2 = S.xp; qev(Q2.list[0].id, Q2.list[0].g, true); ok(S.xp === xq2, "quest pays only once"); }
     for (let i = 0; i < 6; i++) S.exams.push({ k: "mock", p: Math.min(100, Math.round((EXAM.pass - 100) / 8) + 10), t: Date.now() }); progressScreen(); ok(/Pass estimate/.test(app.innerHTML) && /calibration/.test(app.innerHTML) && /<svg/.test(app.innerHTML) && passEst().p > 50, "progress: estimate, charts, calibration");
@@ -336,7 +352,8 @@ function runPage(file) {
       const keepC = MU.ctx, keepM = MU.master; MU.ctx = fake; MU.master = fake.createGain();
       for (const T of TRACKS) { const n0 = nodes; for (let st = 0; st < 128; st++) { MU.step = st; muStep(T, st * .1); } ok(nodes - n0 > 60, T.id + " should schedule plenty of notes"); }
       { const keepS = S.snd; S.snd = true; SFXC = fake; for (const k of ["click","ok","bad","timeout","tick","flip","level","achieve","perfect","gameover"]) { const n0 = nodes; sfx(k, 3); ok(nodes > n0, "sfx " + k + " plays"); }
-        SFX_TO = true; { const n0 = nodes; sfx("bad"); ok(nodes > n0 && !SFX_TO, "time-up sound replaces the wrong buzz"); } S.snd = false; { const n0 = nodes; sfx("ok"); ok(nodes === n0, "sound effects off = silent"); } S.snd = keepS; SFXC = null; }
+        { const real = sfx, heard = []; sfx = k => heard.push(k); startRound("blitz"); grade(R.qs[0], []); ok(heard.includes("timeout") && !heard.includes("bad"), "running out of time has its own sound"); heard.length = 0; nextQ(); ans(R.qs[1], false); ok(heard.includes("bad") && !heard.includes("timeout"), "a wrong answer buzzes"); sfx = real; quitRound(); }
+        S.snd = false; { const n0 = nodes; sfx("ok"); ok(nodes === n0, "sound effects off = silent"); } S.snd = keepS; SFXC = null; }
       { const a = S.audio, keep = JSON.stringify(a); a.on = true; MU.tr = null; MU.q = {}; MU.hist = [];
         a.mode = "all"; const seen = new Set(); for (let i = 0; i < TRACKS.length; i++) { const T = muChoose(); seen.add(T.id); MU.tr = T; } ok(seen.size === TRACKS.length, "shuffle plays every track before repeating");
         a.mode = "rock"; ok(muPool("rock").length >= 2 && muPool("rock").every(t => t.genre === "rock"), "rock shuffle"); a.mode = "hiphop"; ok(muPool("hiphop").every(t => t.genre === "hiphop") && muPool("hiphop").length >= 3, "hip-hop shuffle");
@@ -360,24 +377,87 @@ function runPage(file) {
             ok(Math.pow(2, 32 - p) - 2 >= total && Math.pow(2, 31 - p) - 2 < total, "smallest-subnet answer is the smallest that fits " + total); } }
         let hits = 0; for (let i = 0; i < 20; i++) hits += examSet(90).filter(q => q.key.startsWith("sx") || q.key.startsWith("sz")).length; ok(hits >= 20, "harder subnetting is mixed into boss and mock sets"); }
       if (EXAM.portInfo) { for (let i = 0; i < 40; i++) { const q = genPort(); ok(q.ex.includes("Exam tip"), "port drills use the full port reference"); } const rl = refList(); ok(rl.some(x => x.id === "_portref" && x.html.includes("Security")), "Reference has the full port reference"); }
-      if (EXAM.clabs || EXAM.nlabs) { const o = (EXAM.nlabs || EXAM.clabs)[0].obj; const ls = labsFor(o); ok(ls.some(L => L.pseudo), "labsFor includes Config Lab / Network Lab entries");
-        if (EXAM.nlabs) { const nl = labsFor(EXAM.nlabs[0].obj).find(L => L.pseudo === "nl"); startLab(nl.id); ok(NL && NL.t === EXAM.nlabs[0] && nl.icon === NW_LAB.ic, "startLab opens a ticket"); }
-        if (EXAM.clabs) { const cl = labsFor(EXAM.clabs[0].obj).find(L => L.pseudo === "cl"); startLab(cl.id); ok(typeof CL !== "undefined" && CL && CL.L.id === cl.id, "startLab opens a Config Lab"); }
+      if (EXAM.clabs || EXAM.nlabs) { const o = (EXAM.nlabs || EXAM.clabs)[0].obj; const ls = labsFor(o); ok(ls.some(L => L.kind !== "lab"), "labsFor includes Config Lab and ticket entries");
+        if (EXAM.nlabs) { const nl = labsFor(EXAM.nlabs[0].obj).find(L => L.kind === "nl"); startLab(nl.id); ok(NL && NL.t === EXAM.nlabs[0] && nl.sub === plain(NW_LAB.name), "startLab opens a ticket"); }
+        if (EXAM.clabs) { const cl = labsFor(EXAM.clabs[0].obj).find(L => L.kind === "cl"); startLab(cl.id); ok(typeof CL !== "undefined" && CL && CL.L.id === cl.id, "startLab opens a Config Lab"); }
         home(); }
       { const ob = OBJS.find(([o]) => (EXAM.lessons[o] || {}).chk && EXAM.lessons[o].chk.length); if (ob) { studyObj(ob[0]); ok(app.innerHTML.includes("chkAll(true)") && app.innerHTML.includes("Collapse all"), "checklist has expand/collapse all"); chkAll(true); chkAll(false); } }
       { const keep = JSON.stringify({ d: S.dchal, a: S.ach }); S.dchal.streak = 7; save(); ok(S.ach.streak7, "7-day daily streak achievement"); S.dchal.streak = 30; save(); ok(S.ach.streak30, "30-day streak achievement");
         const k = JSON.parse(keep); S.dchal = k.d; S.ach = k.a; save(); }
-      ok(["hardcore", "lightning", "pitcrew", "unstoppable", "centurion", "collector"].every(id => ACH.some(a => a[0] === id)), "new achievements are listed"); xpFloat(10); }
-    // game FX (engine/gamefx.js): boss arena, hit pops, combos, rank stamps, no reveals in the mock
+      ok(["hardcore", "lightning", "pitcrew", "unstoppable", "centurion", "collector"].every(id => ACH.some(a => a[0] === id)), "new achievements are listed"); }
+    // effects (engine/fx.js) and boss fights (engine/boss.js)
     S.audio.arcade = true; S.audio.fx = true; S.audio.shake = true; GFX.log = [];
-    startRound("boss"); { const B = GFX.boss, n = R.qs.length; ok(B && B.r === R && B.max === Math.ceil(n * .8) && B.pmax === n - B.max + 1, "boss fight set up (HP = 80% of questions)"); ok(GFX.log.includes("call intro boss"), "boss FIGHT intro");
-      for (let i = 0; i < n; i++) { ans(R.qs[R.i], true); nextQ(); } ok(B.dead && B.hp === 0 && B.rage, "boss enrages at half HP and is defeated at the pass mark"); ok(GFX.lastRank && GFX.lastRank.rk === "S", "perfect boss = S rank"); }
-    startRound("boss"); { const B = GFX.boss; for (let i = 0; i < R.qs.length; i++) { ans(R.qs[R.i], false); nextQ(); } ok(B.down && !B.dead && B.taunt && GFX.lastRank.rk === "D", "player goes down; boss taunts on misses"); }
+    startRound("boss"); { const F = R.fight, n = R.qs.length; ok(n === 30 && F && F.max === Math.ceil(n * .8) && F.hp === F.max && F.pmax === n - F.max + 1, "final boss: its health is the 80% you need, your hearts are the misses you can afford"); ok(GFX.log.includes("call intro boss"), "the fight is announced");
+      for (let i = 0; i < n; i++) { ans(R.qs[R.i], true); if (i === 11) ok(F.rage && !F.dead, "the final boss is enraged at half health"); if (i === 23) ok(F.dead && F.hp === 0, "the 24th right answer beats it"); ok(app.innerHTML.includes('id="arena"'), "the arena stays on screen"); nextQ(); }
+      ok(R.finished && R.res.pass && GFX.lastRank.rk === "S" && S.ach.boss && app.innerHTML.includes("You beat " + esc(F.name)), "a perfect final boss = S rank and the badge"); }
+    startRound("boss"); { const F = R.fight; for (let i = 0; i < 30; i++) { ans(R.qs[R.i], false); nextQ(); } ok(F.down && !F.dead && F.taunt && GFX.lastRank.rk === "D" && !R.res.pass, "the final boss runs to the end, taunts on misses, and all wrong = D"); }
+    // domain bosses: confidence is the weapon
+    { const HITS = { sure: [3, 2], unsure: [2, 1], guess: [1, 0] }, calmDown = F => { F.rage = false; F.hp = F.max; F.php = F.pmax; }, D = Object.keys(EXAM.domains);
+      ok(D.concat("final").every(k => EXAM.bosses[k] && EXAM.bosses[k].n && EXAM.bosses[k].line && EXAM.bosses[k].say.length >= 3) && new Set(D.concat("final").map(k => EXAM.bosses[k].n)).size === D.length + 1, "every domain has its own boss, and there's a final one");
+      const fight = (d, conf, right) => { const q = R.qs[R.i]; q.sel = right ? q.cs.slice() : q.opts.map((o, i) => i).filter(i => !q.cs.includes(i)).slice(0, q.cs.length); submitAns(conf); return q; };
+      for (const conf of ["sure", "unsure", "guess"]) for (const right of [true, false]) { startRound("fight", D[0]); const F = R.fight; F.hp = 20; const q = fight(D[0], conf, right), extra = right && conf === "sure" && (q.exhibit || q.multi) ? 1 : 0;
+        ok(F.hp === 20 - (right ? HITS[conf][0] + extra : conf === "guess" ? -1 : 0) && F.php === 5 - (right ? 0 : HITS[conf][1]), "a " + conf + " answer that's " + (right ? "right" : "wrong") + " does what the table says"); quitRound(); }
+      // tricks from half health on
+      const enrage = ab => { startRound("fight", D[0]); const F = R.fight; F.ab = ab; F.hp = 13; fight(D[0], "sure", true); ok(F.rage, "enraged at half health"); nextQ(); return F; };
+      { const F = enrage("shield"), hp = F.hp; fight(0, "unsure", true); ok(F.hp === hp, "Firewall stops hits that aren't Sure"); nextQ(); fight(0, "sure", true); ok(F.hp < hp, "Firewall lets Sure through"); quitRound(); }
+      { const F = enrage("rush"); ok(R.qlimit === 25, "Overclock sets a timer"); quitRound(); }
+      { const F = enrage("regen"), hp = F.hp; fight(0, "guess", true); ok(F.hp === hp, "Self-repair takes back 1 health each question"); quitRound(); }
+      { const F = enrage("jam"), q = R.qs[R.i]; useTool("cut"); ok(!q.strike.length && F.tools.cut === 1, "Jammer blocks the tools"); quitRound(); }
+      { enrage("fog"); const q = R.qs[R.i]; q.sel = q.cs.slice(); submitAns("unsure"); ok(!q.answered && confSet().length === 2, "Noise leaves only Sure and Guess"); submitAns("guess"); ok(q.answered, "a guess still counts"); quitRound(); }
+      // tools
+      { startRound("fight", D[0]); const F = R.fight; let q = R.qs[R.i]; const wrong = q.opts.length - q.cs.length; useTool("cut"); ok(q.strike.length === Math.min(2, wrong) && q.strike.every(i => !q.cs.includes(i)) && !F.tools.cut, "Rule out crosses out two wrong answers, once"); useTool("heal"); ok(F.tools.heal === 1, "Repair waits until a heart is missing");
+        fight(0, "sure", false); nextQ(); const php = F.php; useTool("heal"); ok(F.php === php + 1 && !F.tools.heal, "Repair gives a heart back"); q = R.qs[R.i]; useTool("swap"); ok(R.qs[R.i].key !== q.key && !F.tools.swap, "Swap draws another question"); quitRound(); }
+      // winning, losing, the gauntlet
+      { startRound("fight", D[0]); const F = R.fight; while (!F.down && R.qs.length <= 20) { fight(0, "sure", false); if (!F.down) nextQ(); } ok(F.php === 0 && R.over, "out of hearts ends the fight"); nextQ(); ok(R.finished && app.innerHTML.includes("wins this one") && !S.bosses[D[0]], "a lost fight isn't counted as a win"); }
+      for (const d of D) { startRound("fight", d); const F = R.fight; ok(R.pool.length >= 20 && R.pool.every(q => String(domOf(q.obj)) === d), "boss " + d + " asks about its own domain"); let n = 0; while (!F.dead && n++ < 20) { fight(d, "sure", true); if (!F.dead) nextQ(); } const xp0 = S.xp; ok(F.dead, "boss " + d + " falls to sure answers"); nextQ();
+        ok(R.finished && S.bosses[d] && S.bosses[d].h === 5 && S.xp >= xp0 + 50 && app.innerHTML.includes("You beat " + esc(F.name)), "boss " + d + " is on the board, with bonus XP"); }
+      ok(S.ach.gauntlet && S.ach.untouched, "Gauntlet Runner and Untouchable"); bossHub(); ok(D.every(d => app.innerHTML.includes(esc(EXAM.bosses[d].n)) && app.innerHTML.includes("bossIntro('" + d + "')")) && app.innerHTML.includes("bossIntro('final')"), "the gauntlet page lists every boss");
+      for (const k of D.concat("final")) { bossIntro(k); ok(els.modal.innerHTML.includes(esc(EXAM.bosses[k].line)) && els.modal.innerHTML.includes("<svg"), "boss " + k + " introduces itself"); closeModal(); } }
+    // hit pops, combos, and nothing that could give an answer away in a mock
     PF.type = "mixed"; startRound("practice", Object.assign({}, PF)); GFX.log = []; for (let i = 0; i < 6; i++) { ans(R.qs[R.i], true); nextQ(); }
-    ok(GFX.streak === 6 && GFX.log.filter(c => c === "call").length >= 2 && GFX.log.some(c => /^pop (good|crit)/.test(c)), "hit pops and combo callouts"); GFX.log = []; ans(R.qs[R.i], false); ok(GFX.streak === 0 && GFX.log.includes("pop miss") && GFX.log.includes("call lost"), "miss pop and STREAK LOST"); quitRound && quitRound();
-    startRound("mock"); GFX.log = []; R.qs.forEach((q, i) => { if (q.pbq) return; navGo(i); navPick(q.cs[0]); }); ok(GFX.log.every(c => c.startsWith("call intro")), "mock picks never trigger hit FX");
-    S.audio.arcade = false; GFX.log = []; startRound("practice", Object.assign({}, PF)); ans(R.qs[R.i], true); ok(!GFX.log.length, "arcade off = no FX"); S.audio.arcade = true; quitRound && quitRound();
-    startRound("quick"); loop("quick-stamp", 12, 1); ok(GFX.lastRank && "SABCD".includes(GFX.lastRank.rk), "rank on quick-10 results");
+    ok(GFX.streak === 6 && GFX.log.filter(c => c === "call").length === 2 && GFX.log.filter(c => /^pop (good|crit)/.test(c)).length === 6, "hit pops and combo callouts at 3 and 5 in a row"); GFX.log = []; ans(R.qs[R.i], false); ok(GFX.streak === 0 && GFX.log.includes("pop miss") && GFX.log.includes("call lost"), "a miss ends the run"); quitRound();
+    startRound("mock"); GFX.log = []; R.qs.forEach((q, i) => { if (q.pbq) return; navGo(i); navPick(q.cs[0]); }); ok(!GFX.log.length, "mock picks never trigger effects"); quitRound(); clearMock();
+    S.audio.arcade = false; GFX.log = []; startRound("practice", Object.assign({}, PF)); ans(R.qs[R.i], true); ok(!GFX.log.length, "arcade off = no effects"); S.audio.arcade = true; quitRound();
+    startRound("quick"); loop("quick-stamp", 12, 1); ok(GFX.lastRank && GFX.lastRank.rk === "S", "rank on quick-10 results");
+
+    // ---------- the games: every statement is true or false as graded, and the clocks and boards keep their rules ----------
+    { const bold = h => h.split("<b>").slice(1).map(x => x.split("</b>")[0]), kinds = new Set();
+      for (let i = 0; i < 6000; i++) { const q = factQ(), k = q.key[1], b = bold(q.prompt); let t; kinds.add(k);
+        if (k === "p") t = EXAM.ports.some(p => p[2] === b[0] && p[0] === b[1]); else if (k === "a") t = EXAM.acr.some(a => esc(a[0]) === b[0] && esc(a[1]) === b[1]);
+        else if (k === "t") t = EXAM.tools.some(x => esc(x[0]) === b[0] && x[1] === b[1]); else if (k === "o") t = EXAM.osi.items.some(x => cap(x[0]) === b[0] && b[1] === "Layer " + x[1] + ", " + EXAM.osi.layers[x[1]]);
+        else { const s = QBY[q.src]; t = q.prompt.includes("Answer: <b>" + s.c + "</b>"); ok(t || s.w.some(w => q.prompt.includes("Answer: <b>" + w + "</b>")), "the statement shows one of the question's own options"); }
+        ok(q.opts[q.cs[0]] === (t ? "Fact" : "Fake") && q.key[0] === (t ? "f" : "x"), "Fact or Fake grades this right: " + plain(q.prompt)); ok(q.ex && !/undefined|null/.test(q.ex + q.prompt), "Fact or Fake explains itself: " + plain(q.ex)); }
+      ok(kinds.has("a") && kinds.has("q") && kinds.has("p") === !!(EXAM.ports || []).length && kinds.has("t") === (EXAM.tools || []).length > 5 && kinds.has("o") === !!EXAM.osi, "Fact or Fake draws from every list the exam has: " + [...kinds].join("")); }
+    startRound("fact"); ok(R.stopClock && app.innerHTML.includes(">Fact<") && app.innerHTML.includes(">Fake<"), "Fact or Fake shows two buttons"); ans(R.qs[0], true); ok(app.innerHTML.includes(R.qs[0].ex), "and the reason afterwards"); quitRound();
+    startRound("attack"); { const gap = () => Math.round((R.left - 60000) / 1000); ok(R.deadline && R.endless, "Time Attack runs on one clock"); ans(R.qs[0], true); ok(R.deadline == null && gap() === 6, "a right answer adds 6 seconds and stops the clock"); nextQ(); ok(R.deadline && R.left == null, "the clock runs again with the next question");
+      ans(R.qs[1], false); ok(gap() === 2, "a wrong answer takes 4 seconds"); nextQ(); R.deadline = Date.now() + 3000; ans(R.qs[2], false); ok(R.left === 0 && R.over && app.innerHTML.includes("See results"), "out of time ends the game"); nextQ(); ok(R.finished && S.best.attack && S.best.attack.n === 3 && app.innerHTML.includes("points"), "Time Attack keeps your best"); }
+    startRound("link"); { const wrongPair = () => { const j = LK.Rt.findIndex(x => x.k !== LK.L[0].k && !LK.hit.has(x.k)); linkTap("a", 0); linkTap("b", j); }, right = i => { const x = LK.L[i]; linkTap("a", i); linkTap("b", LK.Rt.findIndex(y => y.k === x.k)); };
+      for (let b = 0; b < 12; b++) { ok(LK.L.length === 5 && new Set(LK.L.map(x => x.a)).size === 5 && new Set(LK.L.map(x => x.b)).size === 5, "Link-Up deals five distinct pairs"); if (b === 1) { const u = LK.until, a0 = S.miss.length; wrongPair(); ok(LK.until === u - 4000 && !LK.hit.size && LK.run === 0, "a wrong pair costs 4 seconds"); }
+        ok(LK.L.every(x => app.innerHTML.includes(esc(x.a)) && app.innerHTML.includes(esc(x.b))), "Link-Up shows every term and meaning"); const n = LK.n; for (let i = 0; i < 5; i++) right(i); ok(LK.n === n + 1, "a finished board deals the next one"); }
+      const pts = LK.pts; linkEnd(); ok(R.finished && S.best.link.p === pts && R.qs.filter(q => !q.ok).length === 1 && app.innerHTML.includes("You cleared 12 boards"), "Link-Up results and best score"); }
+    startRound("survival"); ans(R.qs[0], false); nextQ(); ok(R.lives === 2, "Survival takes a life"); for (let i = 0; i < 10; i++) { ans(R.qs[R.i], true); nextQ(); } ok(R.lives === 3 && R.limit < 20, "ten in a row repairs a life while the timer gets shorter"); quitRound();
+    // ---------- Review: three times right, each after a longer break ----------
+    { const keep = JSON.stringify(S.miss), q = WRITTEN[3]; S.miss = []; addMiss(q); ok(S.miss.length === 1 && isDue(S.miss[0]), "a miss is due at once"); reviewHub(); ok(app.innerHTML.includes("1 question due now") && app.innerHTML.includes("pileDrop('" + q.key + "')"), "Review shows the pile");
+      ok(missHit(q.key) === "step" && !isDue(S.miss[0]) && S.miss[0].due > Date.now() + .9 * DAY && missHit(q.key) === false && S.miss[0].box === 1, "right once: back in a day, and not before"); S.miss[0].due = 0; missHit(q.key); ok(S.miss[0].box === 2 && S.miss[0].due > Date.now() + 2.9 * DAY, "right twice: back in three days");
+      S.miss[0].due = 0; startRound("review"); ok(R.qs.length === 1 && R.qs[0].key === q.key, "Review asks the due question"); ans(R.qs[0], true); ok(!S.miss.length && S.ach.review, "the third time it leaves the pile"); quitRound();
+      addMiss(q); S.miss[0].box = 2; S.miss[0].due = 0; startRound("review"); ans(R.qs[0], false); ok(S.miss[0].box === 0 && isDue(S.miss[0]), "a miss starts it over"); quitRound(); pileDrop(q.key); ok(!S.miss.length, "a question can be taken out by hand"); reviewHub(); ok(app.innerHTML.includes("Nothing here yet"), "an empty pile says what to do");
+      [5, 6, 7, 8].forEach(i => addMiss(WRITTEN[i])); startRound("smart"); ok(R.qs.length === 15 && [5, 6, 7, 8].every(i => R.qs.some(x => x.key === WRITTEN[i].key)) && new Set(R.qs.map(x => x.key)).size === 15, "today's session starts from what is due"); quitRound(); S.miss = JSON.parse(keep); }
+    // ---------- a second try, the daily calendar, saved rules, task sets, the half exam ----------
+    startRound("obj", objIds[0]); { const bad = []; for (let i = 0; i < R.qs.length; i++) { const q = R.qs[i]; ans(q, i > 2); if (i < 3) bad.push(q.key); nextQ(); } ok(app.innerHTML.includes("Retry the 3 you missed") && app.innerHTML.includes("startRound('retry')"), "results offer the misses again"); startRound("retry"); ok(R.qs.map(q => q.key).sort().join() === bad.sort().join() && R.qs.every(q => !q.answered), "a second try asks exactly those"); quitRound(); }
+    { const day = dayKey(Date.now() - 3 * DAY), st = JSON.stringify(S.dchal); delete S.dlog[day]; dailyHub(0); ok(app.innerHTML.includes("startRound('daily','" + dayKey(Date.now()) + "')") || app.innerHTML.includes("dailyDay('" + dayKey(Date.now()) + "')"), "the calendar has today"); dailyHub(-1); ok(app.innerHTML.includes("startRound('daily','"), "last month can be played");
+      startRound("daily", day); const keys = R.qs.map(q => q.key).join(); ok(R.qs.length === 10 && keys === dailyQs(day).map(q => q.key).join() && keys !== dailyQs().map(q => q.key).join(), "a missed day has its own ten questions"); for (let i = 0; i < 10; i++) { ans(R.qs[i], i !== 4); nextQ(); }
+      ok(S.dlog[day] === "1111011111" && JSON.stringify(S.dchal) === st, "an older day is logged without touching the streak"); const txt = dailyText(day); ok(txt.includes("9/10") && !R.qs.some(q => txt.includes(plain(q.prompt).slice(0, 20))), "the shared result gives nothing away"); dailyDay(day); ok(els.modal.innerHTML.includes("9/10"), "a played day opens its result"); closeModal(); }
+    { S.presets = []; customSetup(); CG = { doms: [Object.keys(EXAM.domains)[1]], type: "exam", n: 5, qt: 90, lim: 15, end: false }; cgSaveAsk(); document.getElementById("cgname").value = "Fifteen <b>minutes</b>"; cgSave(); ok(S.presets.length === 1 && app.innerHTML.includes("cgSaved(0)") && !app.innerHTML.includes("Fifteen <b>"), "own rules are saved, and their name can't break the page");
+      cgPreset(0); ok(CG.end && CG.n === EXAM.questions, "exam simulation preset"); cgSaved(0); ok(CG.n === 5 && CG.qt === 90 && CG.lim === 15 && CG.type === "exam", "saved rules come back"); startRound("custom", CG); ok(R.qs.length === 5 && R.qs.every(q => q.exhibit || q.multi) && R.deadline > Date.now(), "and play as saved"); quitRound(); customSetup(); cgDrop(0); ok(!S.presets.length, "saved rules can be deleted"); }
+    startRound("tasks"); ok(R.nav && R.qs.length === 6 && R.qs.every(q => q.pbq) && new Set(R.qs.map(q => q.key)).size === 6 && R.total === 1800, "a task set has six different tasks in 30 minutes"); quitRound();
+    startRound("mock", "half"); ok(R.qs.length === Math.round(EXAM.questions / 2) && R.qs.filter(q => q.pbq).length === 2 && R.total === Math.round(EXAM.minutes / 2) * 60, "the half exam is half of everything"); navPick(0); quitRound(); ok(savedMockSummary().form === "half", "a paused half exam stays a half exam"); mockHub(); ok(app.innerHTML.includes("resumeMock()"), "and can be resumed"); clearMock();
+    // ---------- cases: nothing on the page names the right next step before the pick ----------
+    for (const c of CASES.filter(c => c.steps.some(s => s.m)).slice(0, 6)) { startCase(c.id); c.steps.forEach((s, i) => { const bar = (app.innerHTML.match(/aria-current="step" title="([^"]*)"/) || [])[1]; ok(i ? bar === METH_FULL[c.steps[i - 1].m] || !c.steps[i - 1].m : !bar, "case " + c.id + " decision " + (i + 1) + ": the bar shows the step just made, not the one to come");
+        const good = s.o.findIndex(o => o[1]); ok(!app.innerHTML.includes(s.o[good][2]) && !s.o.some(o => o[2].length > 30 && app.innerHTML.includes(o[2]) && !(i && c.steps[i - 1].o.includes(o))), "case " + c.id + " keeps its feedback until the pick"); casePick(good); }); }
+
+    console.log("  " + engineChecks(ok));
+    { const line = shellChecks(ok); if (!/none/.test(line)) console.log("  " + line); }
+    if (typeof NL_IOS !== "undefined") console.log("  " + consoleChecks(ok));
 
     // backup round trip
     const xp = S.xp; ok(xp > 0, "xp earned"); const code = backupCode(); ok(code.startsWith(EXAM.codePrefix + ":"), "backup prefix");
