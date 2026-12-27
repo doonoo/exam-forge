@@ -26,7 +26,7 @@ const CONF=[["guess","Guess"],["unsure","Not sure"],["sure","Sure"]],CONF_N=Obje
 
 function launch(o,qs){
   stopTimer();
-  const round=Object.assign({qs,i:0,score:0,xp:0,streak:0,best:0,t0:Date.now(),notes:"",padOpen:false,from:SCREEN[0]==="round"&&R?R.from:SCREEN,used:new Set(qs.map(q=>q.key))},o);
+  const round=Object.assign({qs,i:0,score:0,xp:0,streak:0,best:0,t0:Date.now(),notes:"",padOpen:false,from:SCREEN[0]==="round"&&R?R.from:SCREEN,used:new Set(qs.flatMap(tags))},o);
   R=round;
   emit("round:start",round);
   showQ();
@@ -36,7 +36,7 @@ function launch(o,qs){
 const KIND={
   practice(f){f=f||PF;const q=genQ(f);return q?launch({kind:"practice",name:"Practice",endless:true,f},[q]):noMatch()},
   quick(f){f=f||PF;const n=f.n||10,name=n===10?"Quick 10":plural(n,"question"),first=genQ(f);if(!first)return noMatch();
-    const qs=f.type==="mixed"||!f.type?[]:shuffle(poolFor(f)).slice(0,n).map(mk);if(f.type!=="unseen"&&f.type!=="bookmarked"){const used=new Set(qs.map(q=>q.key));while(qs.length<n){const q=genQ(f,used);used.add(q.key);qs.push(q)}}
+    const qs=f.type==="mixed"||!f.type?[]:shuffle(poolFor(f)).slice(0,n).map(mk);if(f.type!=="unseen"&&f.type!=="bookmarked"){const used=new Set(qs.map(q=>q.key));while(qs.length<n){const q=genQ(f,used);useQ(used,q);qs.push(q)}}
     return launch({kind:"quick",name,f},qs)},
   obj(o,n){const pool=poolFor({obj:o}),un=shuffle(pool.filter(q=>!S.seen[q.key])),old=shuffle(pool.filter(q=>S.seen[q.key]));return launch({kind:"obj",name:"Objective "+o,obj:o},un.concat(old).slice(0,n||10).map(mk))},
   smart(n){return launch({kind:"smart",name:"Today's session"},smartSet(n||15))},
@@ -150,7 +150,7 @@ function answer(i){if(!canAnswer())return;const q=R.qs[R.i];unstrike(q,i);
   grade(q,[i])}
 function submitMulti(){submitAns()}
 function skipQ(){if(!canSkip()||!canAnswer())return;const q=R.qs[R.i];q.sel=[];q.until=null;stopQuestionTimer();
-  if(R.endless){const n=genQ(R.f,R.used);if(!n)return;R.used.add(n.key);R.qs[R.i]=n}else R.qs.push(R.qs.splice(R.i,1)[0]);
+  if(R.endless){const n=genQ(R.f,R.used);if(!n)return;useQ(R.used,n);R.qs[R.i]=n}else R.qs.push(R.qs.splice(R.i,1)[0]);
   showQ()}
 function toggleStrike(i,ev){if(ev){if(ev.stopPropagation)ev.stopPropagation();if(ev.preventDefault)ev.preventDefault()}
   if(roundClosed())return;const q=R.qs[R.i];if(!q||q.pbq||(!R.nav&&q.answered))return;
@@ -198,7 +198,7 @@ function setConf(k){if(!CONF_N[k])return;const q=R&&R.qs[R.i];if(!q||R.finished)
 
 function nextQ(){if(roundClosed())return;
   if(R.over||(R.lives!=null&&R.lives<=0))return endRound();
-  if(R.endless){const q=R.next?R.next():genQ(R.f,R.used);if(!q){if(!R.next)toast("You've been through every matching question");return endRound()}R.used.add(q.key);R.qs.push(q);R.i++;return showQ()}
+  if(R.endless){const q=R.next?R.next():genQ(R.f,R.used);if(!q){if(!R.next)toast("You've been through every matching question");return endRound()}useQ(R.used,q);R.qs.push(q);R.i++;return showQ()}
   if(R.i<R.qs.length-1){R.i++;showQ()}else endRound()}
 
 /* ---------- tools ---------- */

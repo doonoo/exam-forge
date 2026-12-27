@@ -4,7 +4,7 @@
    things off as you do them.
    ===================================================================== */
 KIND.coach=()=>{const w=coachWeak(3);let qs=[];w.forEach(x=>{const pool=poolFor({obj:x.o}),un=shuffle(pool.filter(q=>!S.seen[q.key])),old=shuffle(pool.filter(q=>S.seen[q.key]));qs=qs.concat(un.slice(0,2),old,un.slice(2)).slice(0,qs.length+4)});
-  qs=qs.map(mk);const used=new Set(qs.map(q=>q.key));while(qs.length<12){const q=genQ({},used);used.add(q.key);qs.push(q)}
+  qs=qs.map(mk);const used=new Set(qs.map(q=>q.key));while(qs.length<12){const q=genQ({},used);useQ(used,q);qs.push(q)}
   return launch({kind:"coach",name:"Coached round",go:"startRound('coach')",was:Object.fromEntries(w.map(x=>[x.o,x.p])),report:coachReport},shuffle(qs).slice(0,12))};
 on("round:end",({r})=>{if(r.kind==="coach"){S.coachN++;award("coached");qev("coach",1)}});
 /* how the three objectives moved */

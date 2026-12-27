@@ -96,8 +96,8 @@ function customQs(c){if(c.type==="drills"){const f=drillFamilies(null,c.fam&&c.f
   const doms=c.doms.map(String),pool=cgPool(c);
   if(c.type==="mistakes"){const keys=new Set(pool.map(q=>q.key));return missPick(c.n,S.miss.filter(m=>keys.has(m.key))).map(fromMiss)}
   if(c.type==="unseen"||c.type==="bookmarked"||c.type==="exam")return shuffle(pool).slice(0,c.n).map(mk);
-  const written=shuffle(pool),out=[],draws=c.type==="mixed"?drillFamilies(doms):[];
-  while(out.length<c.n&&(written.length||draws.length)){if(draws.length&&(!written.length||Math.random()<.25))out.push(pick(draws)());else out.push(mk(written.pop()))}
+  const written=shuffle(pool),out=[],used=new Set(),drills=c.type==="mixed"&&drillFamilies(doms).length;
+  while(out.length<c.n&&(written.length||drills)){const q=drills&&(!written.length||Math.random()<.25)?genDrill(doms,used):mk(written.pop());useQ(used,q);out.push(q)}
   return out}
 KIND.custom=c=>{c=c||CG;const qs=customQs(c);if(!qs.length){toast("No questions match. Change the topics or the source.");return customSetup()}
   const o={kind:"custom",name:"Custom Game",custom:copyOf(c),hideObj:false};if(c.end)o.nav=true;else if(c.qt)o.qlimit=c.qt;if(c.lim){o.deadline=Date.now()+c.lim*6e4;o.total=c.lim*60}

@@ -206,21 +206,23 @@ const DRILLS=[
  ["class","Address classes",D=>EXAM.subnet&&EXAM.ipclass&&inDoms(D,"1.7")&&genIpClass]];
 /* generators for these domains, of these kinds (only). The kind is drawn first, wrong options can come from the whole bank */
 const drillFamilies=(domains,only)=>DRILLS.filter(([k])=>!only||only.includes(k)).map(([,,make])=>make(domains)).filter(Boolean);
-function genDrill(domains){const f=pick(drillFamilies(domains));return f?f():null}
+/* what a question asks about: a drill counts as asked whichever way round its term came. used: a set of these */
+const tags=q=>q.card?[q.key,q.card]:[q.key],useQ=(used,q)=>tags(q).forEach(t=>used.add(t));
+function genDrill(domains,used){const F=drillFamilies(domains);if(!F.length)return null;let q=pick(F)();for(let i=0;used&&i<40&&tags(q).some(t=>used.has(t));i++)q=pick(F)();return q}
 /* f: {dom, obj, type: mixed|written|exam|unseen|bookmarked|drills, drillShare}; not: keys already used this session,
    skipped until the selection runs out */
 function poolFor(f){return WRITTEN.filter(q=>(!f.dom||f.dom==="all"||domOf(q.obj)==f.dom)&&(!f.obj||q.obj===f.obj)&&(f.type!=="exam"||q.exhibit||Array.isArray(q.c))&&(f.type!=="unseen"||!S.seen[q.key])&&(f.type!=="bookmarked"||!!S.bm[q.key]))}
 const drillsFit=f=>!f.obj&&(!f.dom||f.dom==="all"||EXAM.drillDoms.includes(+f.dom));
 function genQ(f={},not){
   const domains=f.dom&&f.dom!=="all"?[String(f.dom)]:null;
-  if(f.type==="drills")return drillsFit(f)?genDrill(domains):null;
-  if(f.drills!==false&&drillsFit(f)&&(!f.type||f.type==="mixed")&&Math.random()<(f.drillShare??.12)){const q=genDrill(domains);if(q)return q}
+  if(f.type==="drills")return drillsFit(f)?genDrill(domains,not):null;
+  if(f.drills!==false&&drillsFit(f)&&(!f.type||f.type==="mixed")&&Math.random()<(f.drillShare??.12)){const q=genDrill(domains,not);if(q)return q}
   let pool=poolFor(f);if(not){const rest=pool.filter(q=>!not.has(q.key));if(rest.length||f.type==="unseen")pool=rest}
   return pool.length?mk(pick(pool)):null}
 /* an exam-shaped set: each domain gets its share of the questions, and nothing repeats */
 function examSet(n){const out=[],used=new Set(),ds=Object.keys(DOMS),counts={};let tot=0;
   ds.forEach(d=>{counts[d]=Math.round(n*DOMS[d][1]/100);tot+=counts[d]});counts[ds[ds.length-1]]+=n-tot;
-  ds.forEach(d=>{const pool=shuffle(WRITTEN.filter(q=>domOf(q.obj)==d));for(let i=0;i<counts[d];i++){const b=pool.find(q=>!used.has(q.key));if(b){used.add(b.key);out.push(mk(b))}else out.push(genDrill())}});
+  ds.forEach(d=>{const pool=shuffle(WRITTEN.filter(q=>domOf(q.obj)==d));for(let i=0;i<counts[d];i++){const b=pool.find(q=>!used.has(q.key));if(b){used.add(b.key);out.push(mk(b))}else{const q=genDrill(null,used);useQ(used,q);out.push(q)}}});
   const qs=shuffle(out);
   if(EXAM.subnet){let k=Math.max(1,Math.round(n*.03));for(let i=0;i<qs.length&&k;i++)if(String(qs[i].d)==="1"&&qs[i].obj!=="1.7"&&Math.random()<.5){qs[i]=genSubHard();k--}}
   return qs}
@@ -261,7 +263,7 @@ function smartSet(n){const due=missPick(Math.round(n*.4),S.miss.filter(m=>isDue(
   const take=(pool,k)=>shuffle(pool.filter(q=>!used.has(q.key))).slice(0,k).forEach(q=>{used.add(q.key);out.push(mk(q))});
   take(WRITTEN.filter(q=>weak.includes(q.obj)),share(.5));
   take(WRITTEN.filter(q=>!S.seen[q.key]),share(.35));
-  if(drillsFit({}))for(let i=0;i<Math.max(0,Math.min(2,n-out.length));i++){const q=genDrill();if(q)out.push(q)}
+  if(drillsFit({}))for(let i=0;i<Math.max(0,Math.min(2,n-out.length));i++){const q=genDrill(null,used);if(q){useQ(used,q);out.push(q)}}
   take(WRITTEN,n-out.length);return shuffle(out.slice(0,n))}
 /* today's ten: the same for everyone on the same day */
 function dailyQs(day){const rnd=seeded(EXAM.id+(day||dayKey()));return sShuffle(WRITTEN,rnd).slice(0,10).map(mk)}

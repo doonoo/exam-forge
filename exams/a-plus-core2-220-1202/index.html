@@ -6450,21 +6450,23 @@ const DRILLS=[
  ["class","Address classes",D=>EXAM.subnet&&EXAM.ipclass&&inDoms(D,"1.7")&&genIpClass]];
 /* generators for these domains, of these kinds (only). The kind is drawn first, wrong options can come from the whole bank */
 const drillFamilies=(domains,only)=>DRILLS.filter(([k])=>!only||only.includes(k)).map(([,,make])=>make(domains)).filter(Boolean);
-function genDrill(domains){const f=pick(drillFamilies(domains));return f?f():null}
+/* what a question asks about: a drill counts as asked whichever way round its term came. used: a set of these */
+const tags=q=>q.card?[q.key,q.card]:[q.key],useQ=(used,q)=>tags(q).forEach(t=>used.add(t));
+function genDrill(domains,used){const F=drillFamilies(domains);if(!F.length)return null;let q=pick(F)();for(let i=0;used&&i<40&&tags(q).some(t=>used.has(t));i++)q=pick(F)();return q}
 /* f: {dom, obj, type: mixed|written|exam|unseen|bookmarked|drills, drillShare}; not: keys already used this session,
    skipped until the selection runs out */
 function poolFor(f){return WRITTEN.filter(q=>(!f.dom||f.dom==="all"||domOf(q.obj)==f.dom)&&(!f.obj||q.obj===f.obj)&&(f.type!=="exam"||q.exhibit||Array.isArray(q.c))&&(f.type!=="unseen"||!S.seen[q.key])&&(f.type!=="bookmarked"||!!S.bm[q.key]))}
 const drillsFit=f=>!f.obj&&(!f.dom||f.dom==="all"||EXAM.drillDoms.includes(+f.dom));
 function genQ(f={},not){
   const domains=f.dom&&f.dom!=="all"?[String(f.dom)]:null;
-  if(f.type==="drills")return drillsFit(f)?genDrill(domains):null;
-  if(f.drills!==false&&drillsFit(f)&&(!f.type||f.type==="mixed")&&Math.random()<(f.drillShare??.12)){const q=genDrill(domains);if(q)return q}
+  if(f.type==="drills")return drillsFit(f)?genDrill(domains,not):null;
+  if(f.drills!==false&&drillsFit(f)&&(!f.type||f.type==="mixed")&&Math.random()<(f.drillShare??.12)){const q=genDrill(domains,not);if(q)return q}
   let pool=poolFor(f);if(not){const rest=pool.filter(q=>!not.has(q.key));if(rest.length||f.type==="unseen")pool=rest}
   return pool.length?mk(pick(pool)):null}
 /* an exam-shaped set: each domain gets its share of the questions, and nothing repeats */
 function examSet(n){const out=[],used=new Set(),ds=Object.keys(DOMS),counts={};let tot=0;
   ds.forEach(d=>{counts[d]=Math.round(n*DOMS[d][1]/100);tot+=counts[d]});counts[ds[ds.length-1]]+=n-tot;
-  ds.forEach(d=>{const pool=shuffle(WRITTEN.filter(q=>domOf(q.obj)==d));for(let i=0;i<counts[d];i++){const b=pool.find(q=>!used.has(q.key));if(b){used.add(b.key);out.push(mk(b))}else out.push(genDrill())}});
+  ds.forEach(d=>{const pool=shuffle(WRITTEN.filter(q=>domOf(q.obj)==d));for(let i=0;i<counts[d];i++){const b=pool.find(q=>!used.has(q.key));if(b){used.add(b.key);out.push(mk(b))}else{const q=genDrill(null,used);useQ(used,q);out.push(q)}}});
   const qs=shuffle(out);
   if(EXAM.subnet){let k=Math.max(1,Math.round(n*.03));for(let i=0;i<qs.length&&k;i++)if(String(qs[i].d)==="1"&&qs[i].obj!=="1.7"&&Math.random()<.5){qs[i]=genSubHard();k--}}
   return qs}
@@ -6505,7 +6507,7 @@ function smartSet(n){const due=missPick(Math.round(n*.4),S.miss.filter(m=>isDue(
   const take=(pool,k)=>shuffle(pool.filter(q=>!used.has(q.key))).slice(0,k).forEach(q=>{used.add(q.key);out.push(mk(q))});
   take(WRITTEN.filter(q=>weak.includes(q.obj)),share(.5));
   take(WRITTEN.filter(q=>!S.seen[q.key]),share(.35));
-  if(drillsFit({}))for(let i=0;i<Math.max(0,Math.min(2,n-out.length));i++){const q=genDrill();if(q)out.push(q)}
+  if(drillsFit({}))for(let i=0;i<Math.max(0,Math.min(2,n-out.length));i++){const q=genDrill(null,used);if(q){useQ(used,q);out.push(q)}}
   take(WRITTEN,n-out.length);return shuffle(out.slice(0,n))}
 /* today's ten: the same for everyone on the same day */
 function dailyQs(day){const rnd=seeded(EXAM.id+(day||dayKey()));return sShuffle(WRITTEN,rnd).slice(0,10).map(mk)}
@@ -6696,7 +6698,7 @@ const CONF=[["guess","Guess"],["unsure","Not sure"],["sure","Sure"]],CONF_N=Obje
 
 function launch(o,qs){
   stopTimer();
-  const round=Object.assign({qs,i:0,score:0,xp:0,streak:0,best:0,t0:Date.now(),notes:"",padOpen:false,from:SCREEN[0]==="round"&&R?R.from:SCREEN,used:new Set(qs.map(q=>q.key))},o);
+  const round=Object.assign({qs,i:0,score:0,xp:0,streak:0,best:0,t0:Date.now(),notes:"",padOpen:false,from:SCREEN[0]==="round"&&R?R.from:SCREEN,used:new Set(qs.flatMap(tags))},o);
   R=round;
   emit("round:start",round);
   showQ();
@@ -6706,7 +6708,7 @@ function launch(o,qs){
 const KIND={
   practice(f){f=f||PF;const q=genQ(f);return q?launch({kind:"practice",name:"Practice",endless:true,f},[q]):noMatch()},
   quick(f){f=f||PF;const n=f.n||10,name=n===10?"Quick 10":plural(n,"question"),first=genQ(f);if(!first)return noMatch();
-    const qs=f.type==="mixed"||!f.type?[]:shuffle(poolFor(f)).slice(0,n).map(mk);if(f.type!=="unseen"&&f.type!=="bookmarked"){const used=new Set(qs.map(q=>q.key));while(qs.length<n){const q=genQ(f,used);used.add(q.key);qs.push(q)}}
+    const qs=f.type==="mixed"||!f.type?[]:shuffle(poolFor(f)).slice(0,n).map(mk);if(f.type!=="unseen"&&f.type!=="bookmarked"){const used=new Set(qs.map(q=>q.key));while(qs.length<n){const q=genQ(f,used);useQ(used,q);qs.push(q)}}
     return launch({kind:"quick",name,f},qs)},
   obj(o,n){const pool=poolFor({obj:o}),un=shuffle(pool.filter(q=>!S.seen[q.key])),old=shuffle(pool.filter(q=>S.seen[q.key]));return launch({kind:"obj",name:"Objective "+o,obj:o},un.concat(old).slice(0,n||10).map(mk))},
   smart(n){return launch({kind:"smart",name:"Today's session"},smartSet(n||15))},
@@ -6820,7 +6822,7 @@ function answer(i){if(!canAnswer())return;const q=R.qs[R.i];unstrike(q,i);
   grade(q,[i])}
 function submitMulti(){submitAns()}
 function skipQ(){if(!canSkip()||!canAnswer())return;const q=R.qs[R.i];q.sel=[];q.until=null;stopQuestionTimer();
-  if(R.endless){const n=genQ(R.f,R.used);if(!n)return;R.used.add(n.key);R.qs[R.i]=n}else R.qs.push(R.qs.splice(R.i,1)[0]);
+  if(R.endless){const n=genQ(R.f,R.used);if(!n)return;useQ(R.used,n);R.qs[R.i]=n}else R.qs.push(R.qs.splice(R.i,1)[0]);
   showQ()}
 function toggleStrike(i,ev){if(ev){if(ev.stopPropagation)ev.stopPropagation();if(ev.preventDefault)ev.preventDefault()}
   if(roundClosed())return;const q=R.qs[R.i];if(!q||q.pbq||(!R.nav&&q.answered))return;
@@ -6868,7 +6870,7 @@ function setConf(k){if(!CONF_N[k])return;const q=R&&R.qs[R.i];if(!q||R.finished)
 
 function nextQ(){if(roundClosed())return;
   if(R.over||(R.lives!=null&&R.lives<=0))return endRound();
-  if(R.endless){const q=R.next?R.next():genQ(R.f,R.used);if(!q){if(!R.next)toast("You've been through every matching question");return endRound()}R.used.add(q.key);R.qs.push(q);R.i++;return showQ()}
+  if(R.endless){const q=R.next?R.next():genQ(R.f,R.used);if(!q){if(!R.next)toast("You've been through every matching question");return endRound()}useQ(R.used,q);R.qs.push(q);R.i++;return showQ()}
   if(R.i<R.qs.length-1){R.i++;showQ()}else endRound()}
 
 /* ---------- tools ---------- */
@@ -9698,13 +9700,13 @@ const arcRound=(o,qs)=>launch(Object.assign({rapid:true,points:0,quiet:true,rush
 /* short enough to read against a clock */
 const quickOk=q=>!q.exhibit&&!Array.isArray(q.c)&&plain(q.prompt).length<190;
 let QUICK=null;const quickPool=()=>QUICK||(QUICK=WRITTEN.filter(quickOk));
-function distinct(n,draw){const out=[],seen=new Set();for(let t=0;out.length<n&&t<n*12;t++){const q=draw();if(!q||(seen.has(q.key)&&t<n*8))continue;seen.add(q.key);out.push(q)}return out}
+function distinct(n,draw){const out=[],seen=new Set();for(let t=0;out.length<n&&t<n*12;t++){const q=draw();if(!q||(t<n*8&&seen.has(q.key))||(t<n*6&&seen.has(q.card)))continue;useQ(seen,q);out.push(q)}return out}
 KIND.rapid=()=>arcRound({kind:"rapid",name:"Classic",limit:25},distinct(20,()=>genQ({drillShare:.35})));
 /* Blitz and Survival ask what the exam asks: no plain recall, and now and then a hard subnetting question */
 KIND.blitz=()=>arcRound({kind:"blitz",name:"Blitz",limit:15},distinct(20,()=>EXAM.subnet&&Math.random()<.04?genSubHard():genQ({drills:false})));
 KIND.survival=()=>arcRound({kind:"survival",name:"Survival",limit:20,lives:3,maxLives:3,endless:true,f:{drills:false}},[genQ({drills:false})]);
 KIND.sprint=()=>arcRound({kind:"sprint",name:"Sprint",limit:10},distinct(25,()=>genDrill()));
-KIND.attack=()=>{const draw=()=>{const left=quickPool().filter(q=>!R||!R.used||!R.used.has(q.key));return Math.random()<.4||!left.length?genDrill():mk(pick(left))};
+KIND.attack=()=>{const draw=()=>{const left=quickPool().filter(q=>!R||!R.used||!R.used.has(q.key));return Math.random()<.4||!left.length?genDrill(null,R&&R.used):mk(pick(left))};
   return arcRound({kind:"attack",name:"Time Attack",endless:true,next:draw,stopClock:true,span:60,plus:6,minus:4,cap:90,deadline:Date.now()+6e4},[draw()])};
 KIND.fact=()=>arcRound({kind:"fact",name:"Fact or Fake",endless:true,next:()=>factQ(R&&R.used),stopClock:true,span:60,plus:3,minus:4,cap:75,deadline:Date.now()+6e4},[factQ()]);
 /* the round clock: paused while an answer is on screen, right answers move on by themselves */
@@ -9961,8 +9963,8 @@ function customQs(c){if(c.type==="drills"){const f=drillFamilies(null,c.fam&&c.f
   const doms=c.doms.map(String),pool=cgPool(c);
   if(c.type==="mistakes"){const keys=new Set(pool.map(q=>q.key));return missPick(c.n,S.miss.filter(m=>keys.has(m.key))).map(fromMiss)}
   if(c.type==="unseen"||c.type==="bookmarked"||c.type==="exam")return shuffle(pool).slice(0,c.n).map(mk);
-  const written=shuffle(pool),out=[],draws=c.type==="mixed"?drillFamilies(doms):[];
-  while(out.length<c.n&&(written.length||draws.length)){if(draws.length&&(!written.length||Math.random()<.25))out.push(pick(draws)());else out.push(mk(written.pop()))}
+  const written=shuffle(pool),out=[],used=new Set(),drills=c.type==="mixed"&&drillFamilies(doms).length;
+  while(out.length<c.n&&(written.length||drills)){const q=drills&&(!written.length||Math.random()<.25)?genDrill(doms,used):mk(written.pop());useQ(used,q);out.push(q)}
   return out}
 KIND.custom=c=>{c=c||CG;const qs=customQs(c);if(!qs.length){toast("No questions match. Change the topics or the source.");return customSetup()}
   const o={kind:"custom",name:"Custom Game",custom:copyOf(c),hideObj:false};if(c.end)o.nav=true;else if(c.qt)o.qlimit=c.qt;if(c.lim){o.deadline=Date.now()+c.lim*6e4;o.total=c.lim*60}
@@ -10068,7 +10070,7 @@ on("totals",()=>{if(!CASES.length)return;if(CASES.some(c=>S.cases[c.id]&&S.cases
    things off as you do them.
    ===================================================================== */
 KIND.coach=()=>{const w=coachWeak(3);let qs=[];w.forEach(x=>{const pool=poolFor({obj:x.o}),un=shuffle(pool.filter(q=>!S.seen[q.key])),old=shuffle(pool.filter(q=>S.seen[q.key]));qs=qs.concat(un.slice(0,2),old,un.slice(2)).slice(0,qs.length+4)});
-  qs=qs.map(mk);const used=new Set(qs.map(q=>q.key));while(qs.length<12){const q=genQ({},used);used.add(q.key);qs.push(q)}
+  qs=qs.map(mk);const used=new Set(qs.map(q=>q.key));while(qs.length<12){const q=genQ({},used);useQ(used,q);qs.push(q)}
   return launch({kind:"coach",name:"Coached round",go:"startRound('coach')",was:Object.fromEntries(w.map(x=>[x.o,x.p])),report:coachReport},shuffle(qs).slice(0,12))};
 on("round:end",({r})=>{if(r.kind==="coach"){S.coachN++;award("coached");qev("coach",1)}});
 /* how the three objectives moved */

@@ -22,13 +22,13 @@ const arcRound=(o,qs)=>launch(Object.assign({rapid:true,points:0,quiet:true,rush
 /* short enough to read against a clock */
 const quickOk=q=>!q.exhibit&&!Array.isArray(q.c)&&plain(q.prompt).length<190;
 let QUICK=null;const quickPool=()=>QUICK||(QUICK=WRITTEN.filter(quickOk));
-function distinct(n,draw){const out=[],seen=new Set();for(let t=0;out.length<n&&t<n*12;t++){const q=draw();if(!q||(seen.has(q.key)&&t<n*8))continue;seen.add(q.key);out.push(q)}return out}
+function distinct(n,draw){const out=[],seen=new Set();for(let t=0;out.length<n&&t<n*12;t++){const q=draw();if(!q||(t<n*8&&seen.has(q.key))||(t<n*6&&seen.has(q.card)))continue;useQ(seen,q);out.push(q)}return out}
 KIND.rapid=()=>arcRound({kind:"rapid",name:"Classic",limit:25},distinct(20,()=>genQ({drillShare:.35})));
 /* Blitz and Survival ask what the exam asks: no plain recall, and now and then a hard subnetting question */
 KIND.blitz=()=>arcRound({kind:"blitz",name:"Blitz",limit:15},distinct(20,()=>EXAM.subnet&&Math.random()<.04?genSubHard():genQ({drills:false})));
 KIND.survival=()=>arcRound({kind:"survival",name:"Survival",limit:20,lives:3,maxLives:3,endless:true,f:{drills:false}},[genQ({drills:false})]);
 KIND.sprint=()=>arcRound({kind:"sprint",name:"Sprint",limit:10},distinct(25,()=>genDrill()));
-KIND.attack=()=>{const draw=()=>{const left=quickPool().filter(q=>!R||!R.used||!R.used.has(q.key));return Math.random()<.4||!left.length?genDrill():mk(pick(left))};
+KIND.attack=()=>{const draw=()=>{const left=quickPool().filter(q=>!R||!R.used||!R.used.has(q.key));return Math.random()<.4||!left.length?genDrill(null,R&&R.used):mk(pick(left))};
   return arcRound({kind:"attack",name:"Time Attack",endless:true,next:draw,stopClock:true,span:60,plus:6,minus:4,cap:90,deadline:Date.now()+6e4},[draw()])};
 KIND.fact=()=>arcRound({kind:"fact",name:"Fact or Fake",endless:true,next:()=>factQ(R&&R.used),stopClock:true,span:60,plus:3,minus:4,cap:75,deadline:Date.now()+6e4},[factQ()]);
 /* the round clock: paused while an answer is on screen, right answers move on by themselves */
