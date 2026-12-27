@@ -43,7 +43,9 @@ const conKeys=(p,K)=>`${CONS[p]&&CONS[p].ask?`<button class="cmd" onclick="conAs
 const conEl=p=>document.getElementById(p+"cmd");
 const conDownTo=p=>{const t=document.getElementById(p+"term");if(t&&t.scrollHeight!=null)t.scrollTop=t.scrollHeight};
 function conFocus(p){conDownTo(p);const e=conEl(p);if(e&&e.focus&&!e.disabled)e.focus({preventScroll:true})}
-function conRun(p,cmd){const C=CONS[p],e=conEl(p);let c=cmd;if(c==null){c=e&&e.value||"";if(e)e.value=""}if(!String(c).trim())return "";C.hi=null;const out=C.run(String(c));conFocus(p);return out}
+/* a question such as "press ENTER when ready" takes an empty line too */
+const conAsked=C=>{const s=C.st&&C.st();return !!(s&&s.sh&&s.sh.ask)};
+function conRun(p,cmd){const C=CONS[p],e=conEl(p);let c=cmd;if(c==null){c=e&&e.value||"";if(e)e.value=""}if(!String(c).trim()&&!conAsked(C))return "";C.hi=null;const out=C.run(String(c));conFocus(p);return out}
 function conPut(p,t){const e=conEl(p);if(!e)return;const v=String(e.value||""),a=e.selectionStart==null?v.length:e.selectionStart,b=e.selectionEnd==null?a:e.selectionEnd;e.value=v.slice(0,a)+t+v.slice(b);if(e.focus)e.focus();try{e.setSelectionRange(a+t.length,a+t.length)}catch(x){}}
 function conHist(p,d){const C=CONS[p],H=C.hist(),e=conEl(p);if(!e||!H.length)return;C.hi=clamp((C.hi==null?H.length:C.hi)+d,0,H.length);e.value=H[C.hi]||"";try{e.setSelectionRange(e.value.length,e.value.length)}catch(x){}}
 function conTab(p){const C=CONS[p],e=conEl(p);if(!e||!C.tab)return;const r=C.tab(String(e.value||""));if(!r)return;if(r.line!=null)e.value=r.line;if(r.list&&r.list.length)C.say(r.list.join("   "));conFocus(p)}

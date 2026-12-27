@@ -132,7 +132,7 @@ function termSwitch(st){st.admin=!st.admin;st.dp=null;st.sh={};
   st.cwd=st.admin?"C:\\Windows\\system32":st.home||"C:\\Users\\"+String(st.user).split("\\").pop();st.log=[`<span class="sub">${st.admin?"Administrator: Command Prompt":"Command Prompt, standard user"}</span>`]}
 function termElevate(){const c=LCTX;if(!c||(c.mock&&roundClosed()))return;termSwitch(c.st);if(c.mock)taskTouched(c);labRender();conFocus("t")}
 function termDraw(p,st){put(p+"term",conLog(st.log||[]));const e=document.getElementById(p+"prompt");if(e)e.textContent=termPrompt(st);conDownTo(p)}
-function termRun(line){const c=LCTX;if(!c||!c.L.term||(c.mock&&roundClosed())||!String(line||"").trim())return "";
+function termRun(line){const c=LCTX;if(!c||!c.L.term||(c.mock&&roundClosed())||!String(line||"").trim()&&!(c.st.sh&&c.st.sh.ask))return "";
   const st=c.st;if(st.sh&&st.sh.ed){shellOf(st).close(st);labRender()}if(st.shell==="linux")LINUX.tick(st);const prompt=termPrompt(st),out=termExec(st,line);termLog(st,line,out,prompt);if(st.sh&&st.sh.ed){labRender();nedFocus("t")}else termDraw("t",st);
   jobFold("lab");termKept();return out}
 function termKept(){const c=LCTX;if(c.mock)return taskTouched(c);const ch=labMarks();if(!c.done&&ch.every(r=>r[1]))labFinish()}

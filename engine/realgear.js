@@ -158,7 +158,7 @@ function tbfScreen(){if(!TBF)return labList();const {B,st}=TBF,ch=labChecks(B,st
   conDownTo("b")}
 function tbfElevate(){if(!TBF||TBF.done)return;termSwitch(TBF.st);tbfDraw();conFocus("b")}
 function tbfExec(line){
-  const c=String(line||"").trim();if(!TBF||TBF.done||!c)return "";
+  const c=String(line||"").trim();if(!TBF||TBF.done||!c&&!(TBF.st.sh&&TBF.st.sh.ask))return "";
   const st=TBF.st,lin=st.shell==="linux";if(st.sh&&st.sh.ed){shellOf(st).close(st);tbfDraw()}if(lin)LINUX.tick(st);
   /* the answer to "Are you sure (Y/N)?" belongs to the command that asked */
   const asked=st.sh&&st.sh.ask&&st.sh.ask.line,prompt=termPrompt(st),before=tbfSnapshot(st,asked||c),out=termExec(st,c);termLog(st,c,out,prompt);
