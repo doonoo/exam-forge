@@ -98,8 +98,11 @@ function simDraw(stay){const x=SM,s=x.s,n=x.data.rows.length,f=boardFilled(x),ok
    ${x.done&&s.note?`<div class="lesson note-b">${s.note}</div>`:""}
    ${x.done?`<div class="actbar"><div class="vd ${ok===n?"ok":"no"}" role="status"><b>${x.pct}%</b><span>${x.tries>1?ok===n?"All right now":"":`+${ok*5} XP`}</span></div>${ok<n?`<button class="btn ghost" onclick="simFix()">Fix ${plural(n-ok,"row")}</button>`:""}<button class="btn" onclick="startSim('${s.id}')">New set</button></div>`
      :`<div class="actbar"><span class="hint">${x.data.kind==="order"?"Tap them in the right order":f<n?`${plural(n-f,"row")} left`:"Ready to check"}</span><button class="btn" onclick="submitSim()" ${f<n?"disabled":""}>Check answers</button></div>`}`,{stay,nav:["simList"],scene:"exam"})}
-function simSet(i,v,byIndex){if(!SM||SM.done)return;boardSet(SM,i,v,byIndex);sfx("click");simDraw(true)}
-function simOpen(i){if(!SM||SM.done)return;SM.act=SM.act===i?-1:i;simDraw(true)}
+function simSet(i,v,byIndex){if(!SM||SM.done)return;boardSet(SM,i,v,byIndex);sfx("click");simDraw(true);rowSee()}
+function simOpen(i){if(!SM||SM.done)return;SM.act=SM.act===i?-1:i;simDraw(true);rowSee()}
+/* the next row opens by itself: bring all of it into view, above the buttons */
+function rowSee(){const $=c=>document.querySelector&&document.querySelector(c),e=$(".bd-r.on"),b=$(".actbar");if(!e||!b||!e.getBoundingClientRect||!window.scrollBy)return;const r=e.getBoundingClientRect(),low=b.getBoundingClientRect().top+12,top=66,d=r.bottom>low?Math.min(r.bottom-low+4,r.top-top):Math.min(0,r.top-top);
+  if(Math.abs(d)>2)window.scrollBy({top:d,behavior:calm?"auto":"smooth"})}
 /* the first check of a set counts; after that you can repair it as often as you like */
 function submitSim(){const x=SM;if(!x||x.done&&x.tries)return;const n=x.data.rows.length;let ok=0;x.data.rows.forEach((r,i)=>{const g=x.ans[i]===r.a;if(g)ok++;if(!x.tries)record(x.s.obj,g)});
   x.pct=Math.round(ok/n*100);x.done=true;x.tries++;
@@ -127,8 +130,8 @@ TASK.sim={
   unpack(o){const s=EXAM.sims.find(x=>x.id===o.sid);if(!s||!o.data||!Array.isArray(o.data.rows)||!Array.isArray(o.data.choices))return null;
     return {pbq:true,key:"pbq_"+s.id,s,data:o.data,act:o.data.kind==="bins"?-1:0,d:domOf(s.obj),obj:s.obj,ans:Array.isArray(o.ans)?o.ans.map(x=>x||undefined):[],prompt:s.title}},
   go:q=>`startSim('${q.s.id}')`,list:()=>EXAM.sims,make:mkPbq};
-function pbqSet(i,v,byIndex){if(roundClosed())return;const q=R.qs[R.i];if(!q||!q.pbq||q.lab)return;boardSet(q,i,v,byIndex);if(R.kind==="mock")saveMock();showNavQ(true)}
-function pbqOpen(i){if(roundClosed())return;const q=R.qs[R.i];if(!q||!q.pbq||q.lab)return;q.act=q.act===i?-1:i;showNavQ(true)}
+function pbqSet(i,v,byIndex){if(roundClosed())return;const q=R.qs[R.i];if(!q||!q.pbq||q.lab)return;boardSet(q,i,v,byIndex);if(R.kind==="mock")saveMock();showNavQ(true);rowSee()}
+function pbqOpen(i){if(roundClosed())return;const q=R.qs[R.i];if(!q||!q.pbq||q.lab)return;q.act=q.act===i?-1:i;showNavQ(true);rowSee()}
 /* n tasks: one of each hands-on kind this exam has, the rest boards. The replaced board's domain is kept, so an exam keeps its weights */
 function taskSet(n,share){const out=sample(EXAM.sims,n).map(mkPbq);
   for(const k of ["lab","cl","nl"]){const K=TASK[k],L=K&&K.list?K.list():[];if(!L.length)continue;

@@ -178,8 +178,9 @@ function grade(q,picks){if(q.answered)return;stopQuestionTimer();const r=R,conf=
   emit("answer",{q,r,ok:q.ok});
   if(R!==r||r.finished)return;
   save();drawQ(true);showVerdict(q)}
-/* bring the right answer into view and announce it */
-function showVerdict(q){const e=document.getElementById("o"+(q.ok?q.pick[0]:q.cs[0]));if(e&&e.scrollIntoView&&e.getBoundingClientRect){const b=e.getBoundingClientRect(),H=window.innerHeight||700;if(b.top<60||b.top>H*.55)try{e.scrollIntoView({block:"center",behavior:calm?"auto":"smooth"})}catch(x){}}
+/* bring the right answer into view, between what stands at the top and the buttons, and announce it */
+function showVerdict(q){const box=k=>{const e=document.getElementById(k)||document.querySelector&&document.querySelector(k);return e&&e.getBoundingClientRect?e.getBoundingClientRect():null},b=box("o"+(q.ok?q.pick[0]:q.cs[0]));
+  if(b&&window.scrollBy){const h=k=>(box(k)||{}).height||0,top=h(".rh")+h("arena")+10,free=(window.innerHeight||700)-h(".actbar")-top;if(b.top<top||b.top+Math.min(b.height,free*.6)>top+free)window.scrollBy({top:b.top-top-Math.max(0,(free-b.height)/2),behavior:calm?"auto":"smooth"})}
   const n=document.getElementById("nextbtn");if(n&&n.focus)try{n.focus({preventScroll:true})}catch(x){}}
 /* confidence can be changed after the answer: the numbers and the review pile follow */
 function confNote(q){if(!q.ok||q.gen)return "";

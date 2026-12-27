@@ -37,7 +37,7 @@ KIND.fight=d=>{const pool=fightQs(d),F=newFight(d,BOSS_HP,5);return launch({kind
 KIND.boss=()=>{const qs=examSet(30),need=bossTarget(30);return launch({kind:"boss",name:"Final boss",fight:newFight("final",need,30-need+1),hudHtml:fightHud,go:"startRound('boss')"},qs)};
 const TOOLS=[["cut","cut","Rule out two"],["heal","heart","Repair"],["swap","swap","New question"]];
 function fightHud(){const F=R.fight,q=R.qs[R.i],p=F.hp/F.max*100;
-  return `<div class="arena ${F.rage&&!F.dead?"rage":""} ${F.dead?"won":""}" id="arena"><div class="bspr" id="bspr">${bossSvg(F.seed,F.dead?"dead":"",F.k)}</div><div class="a-i"><div class="a-n"><b>${esc(F.name)}</b><span class="num" id="bhpt">${F.dead?"Beaten":`${F.hp} of ${F.max}`}</span></div>
+  return `<div class="arena ${F.rage&&!F.dead?"rage":""} ${F.dead?"won":""} ${q.answered?"pin":""}" id="arena"><div class="bspr" id="bspr">${bossSvg(F.seed,F.dead?"dead":"",F.k)}</div><div class="a-i"><div class="a-n"><b>${esc(F.name)}</b><span class="num" id="bhpt">${F.dead?"Beaten":`${F.hp} of ${F.max}`}</span></div>
     <div class="hp" role="img" aria-label="Boss health ${F.hp} of ${F.max}" style="--n:${F.max}"><i id="bhp" style="width:${p}%"></i></div><p class="say" id="bsay">${F.rage&&F.ab&&!F.dead?`<b>${BOSS_AB[F.ab][0]}.</b> ${BOSS_AB[F.ab][1].replace("From half health on, ","").replace(/^./,c=>c.toUpperCase())}`:esc(F.say)}</p></div>
    <div class="a-y"><span class="lives" role="img" aria-label="${F.php} of ${F.pmax} hearts left">${Array.from({length:F.pmax},(_,i)=>`<i class="${i<F.php?"on":""}">${ic("heart")}</i>`).join("")}</span>
     ${F.tools?`<span class="tls">${TOOLS.map(([k,i,l])=>`<button class="ib" onclick="useTool('${k}')" ${!F.tools[k]||q.answered||(F.rage&&F.ab==="jam")||(k==="heal"&&F.php>=F.pmax)?"disabled":""} aria-label="${l}" title="${l}">${ic(i)}</button>`).join("")}</span>`:""}</div></div>`}
@@ -47,17 +47,17 @@ function useTool(k){const F=R&&R.fight;if(!F||!F.tools||!F.tools[k]||(F.rage&&F.
   else{const n=R.pool&&R.pool[BOSS_MAX_Q];if(!n)return;R.qs[R.i]=mk(n);stopQuestionTimer()}
   F.tools[k]=0;sfx("flip");showQ()}
 /* what each answer does. The final boss takes one hit per right answer, so its health is the pass mark */
-on("answer",({q,r,ok})=>{const F=r.fight;if(!F||F.dead&&r.kind==="fight")return;const [x,y]=fxAt("bspr"),final=r.kind==="boss",conf=q.conf||"sure";
+on("answer",({q,r,ok})=>{const F=r.fight;if(!F||F.dead&&r.kind==="fight")return;const final=r.kind==="boss",conf=q.conf||"sure";let pop=null;
   if(ok){if(F.dead){q.note="It's already beaten. Finish the round.";return}
     let d=final?1:HIT[conf][0]+(conf==="sure"&&(q.exhibit||q.multi)?1:0),stop=!final&&F.rage&&F.ab==="shield"&&conf!=="sure";if(stop)d=0;
-    F.hp=Math.max(0,F.hp-d);q.note=stop?"Its shield stopped that one":`${d} damage`;if(d)fxEl("pop dmg"+(d>3?" crit":""),"-"+d,x+rr(-14,14),y,900);sfx("hit");F.hit="hit";
+    F.hp=Math.max(0,F.hp-d);q.note=stop?"Its shield stopped that one":`${d} damage`;if(d)pop=["pop dmg"+(d>3?" crit":""),"-"+d];sfx("hit");F.hit="hit";
     if(!F.hp){F.dead=true;F.say="…";if(!final)r.over=true;r.endLabel="Finish";fxEl("call boss",`<small>${esc(F.name)}</small><b>Beaten</b>`,null,null,1600);fxBurst(120);setTimeout(()=>sfx("level"),250)}
     else if(!F.rage&&F.hp<=F.max/2){F.rage=true;fxEl("call boss",`<small>${esc(F.name)}</small><b>${F.ab?BOSS_AB[F.ab][0]:"Enraged"}</b>`,null,null,1400);if(F.ab==="rush")r.qlimit=25}}
   else{const l=final?1:q.pick.length?HIT[conf][1]:1;F.php=Math.max(0,F.php-l);F.taunt=F.say=pick(F.says.length?F.says:BOSS_FALLBACK.say);F.hit="atk";if(l)sfx("hurt");
     if(!final&&q.pick.length&&conf==="guess"&&F.hp<F.max){F.hp++;q.note="It recovered 1 health"}else q.note=l?`${plural(l,"heart")} lost`:"";
     if(!F.php&&!F.down){F.down=true;if(!final){r.over=true;r.endLabel="See results"}else if(!F.dead)fxEl("call lost","<b>80% is out of reach</b><small>Play on for the practice</small>",null,null,1700)}}
   if(!final&&!F.dead&&F.rage&&F.ab==="regen"&&F.hp<F.max)F.hp++;
-  const h=F.hit;setTimeout(()=>fxPulse("bspr",h,450),30)});
+  const h=F.hit;setTimeout(()=>{/* once the arena stands where it stays */if(pop){const [x,y]=fxAt("bspr");fxEl(...pop,x+rr(-10,14),y,900)}fxPulse("bspr",h,450)},30)});
 
 /* ---------- how it ended ---------- */
 ACH.push(["gauntlet","Gauntlet Runner","Beat the boss of every domain"],["untouched","Untouchable","Beat a boss without losing a heart"]);

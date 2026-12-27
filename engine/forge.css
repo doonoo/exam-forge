@@ -336,6 +336,8 @@ dl.tbl{display:grid;gap:0;margin:0}dl.tbl>div{display:grid;gap:2px 22px;padding:
 svg.boss{display:block;width:88px;height:88px;flex:none;shape-rendering:crispEdges}svg.boss.big{width:132px;height:132px;margin-inline:auto}
 svg.boss{--b0:#ff8f5e;--b1:#5aa9ff;--b2:#2fcbb0;--b3:#a98bff;--b4:#f07ab8;--b5:#86cf5c;--c:var(--boss,#5aa9ff)}
 .b-o{fill:color-mix(in srgb,var(--c) 22%,#05070d)}.b-b{fill:var(--c)}.b-h{fill:color-mix(in srgb,var(--c) 48%,#fff)}.b-e{fill:#ffc861}
+/* after an answer: a short form that stays in view while you read why */
+.arena.pin{position:sticky;top:56px;z-index:14;gap:2px 13px;padding-block:8px}.arena.pin .bspr{grid-row:span 2}.arena.pin .bspr .boss{width:54px;height:54px}.arena.pin :is(.say,.tls){display:none}.arena.pin .a-y{grid-column:2}.arena.pin .lives .i{flex-basis:17px;height:17px}
 .arena.rage svg.boss{--c:#ff5d5d}.arena.rage .b-e{fill:#fff}
 svg.boss.dead{opacity:.45;transform:rotate(180deg)}svg.boss.tame{filter:grayscale(.75);opacity:.8}
 .bosses{display:grid;grid-template-columns:repeat(auto-fit,minmax(156px,1fr));gap:10px}@media (max-width:499px){.bosses>:last-child:nth-child(odd){grid-column:1/-1}}
