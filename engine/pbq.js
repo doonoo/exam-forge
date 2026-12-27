@@ -8,7 +8,7 @@
    Sim: {id, title, desc, obj, inst, pairs:[[row, answer, why]], n?, kind?, more?, note?, build?}
      kind "match" (default) · "bins" few answers, many rows
           "order" is written as steps:[[step, why, label?]] in the right order; the rows are the positions
-          "place" rows are slots of a diagram: map:{w,h,links:[[x1,y1,x2,y2]],nodes:[[x,y,html]],slots:{row:[x,y]}}
+          "place" rows are slots of a diagram: map:{w,h,links:[[x1,y1,x2,y2]],boxes:[[x,y,w,h,radius]],nodes:[[x,y,html]],slots:{row:[x,y]}}
      more: wrong answers that belong to no row. build() makes a fresh set and may leave pairs as examples for the study table.
    A set in play is {inst, rows:[{l,a,w}], choices, kind, map, exhibit?, xname?, mono?}; ans[i] holds what the player put in row i.
    ===================================================================== */
@@ -24,6 +24,12 @@ function simBuild(s){
 function simChoices(all,rows){const need=[...new Set(rows.map(r=>r.a))],rest=all.filter(a=>!need.includes(a)),long=Math.max(...all.map(a=>a.length))>10;
   return shuffle(need.concat(sample(rest,long?Math.max(3,8-need.length):20)))}
 
+/* seven fresh IPv4 addresses to sort: three private, APIPA, loopback, and two public ones, of which one looks private */
+function simIpKinds(inst){const o=()=>rr(1,254),x=()=>rr(0,255),near=pick([[172,pick([15,32,33,rr(34,99)]),"The private block runs from 172.16 to 172.31, so this one is outside."],[192,pick([167,169,186]),"Look at the second number: only 192.168 is private."],[pick([9,11]),x(),"Only addresses that start with 10 belong to 10.0.0.0/8."]]);
+  const all=[[`10.${x()}.${x()}.${o()}`,"Private","Everything that starts with 10 is private."],[`172.${rr(16,31)}.${x()}.${o()}`,"Private","The private block runs from 172.16 to 172.31."],[`192.168.${x()}.${o()}`,"Private","192.168.0.0/16 is private, the usual range of home routers."],
+   [`169.254.${rr(1,254)}.${o()}`,"APIPA","The host gave itself this address because no DHCP server answered."],[pick(["127.0.0.1",`127.${x()}.${x()}.${o()}`]),"Loopback","Everything that starts with 127 means \"this computer\"."],
+   [`${near[0]}.${near[1]}.${x()}.${o()}`,"Public",near[2]],[`${rr(20,99)}.${x()}.${x()}.${o()}`,"Public","It is in none of the reserved blocks, so it can be used on the internet."]];
+  return {inst,kind:"bins",rows:shuffle(all).map(([l,a,w])=>({l:`<code>${l}</code>`,a,w})),choices:["Public","Private","APIPA","Loopback"]}}
 const boardAsk=d=>`<div class="prompt sm">${d.inst}</div>${d.exhibit?logHtml(d.exhibit,d.xname||"Exhibit"):""}`;
 /* ---------- the board: x is {data, ans, act, done}; set and open are the names of the functions a tap calls ---------- */
 function boardHtml(x,set,open){const d=x.data,k=d.kind||"match";
@@ -39,7 +45,7 @@ function rowHtml(x,i,set,open){const d=x.data,r=d.rows[i],v=x.ans[i]||"",on=x.ac
 /* order: tap the steps in the order they happen; tap one again to take it out */
 function orderHtml(x,set){const d=x.data;return `<div class="bd order">${d.choices.map((c,k)=>{const at=x.ans.indexOf(c);return `<button class="od ${at>=0?"on":""}" aria-pressed="${at>=0}" onclick="${set}(null,${k},1)"><span class="od-n">${at>=0?at+1:""}</span>${d.mono?`<code>${esc(c)}</code>`:`<span>${esc(c)}</span>`}</button>`}).join("")}</div>`}
 function placeHtml(x,open){const m=x.data.map,X=v=>(v/m.w*100).toFixed(2)+"%",Y=v=>(v/m.h*100).toFixed(2)+"%";
-  return `<div class="pm" style="aspect-ratio:${m.w}/${m.h}"><svg viewBox="0 0 ${m.w} ${m.h}" aria-hidden="true">${m.links.map(([a,b,c,d])=>`<path d="M${a} ${b}L${c} ${d}"/>`).join("")}</svg>
+  return `<div class="pm" style="aspect-ratio:${m.w}/${m.h}"><svg viewBox="0 0 ${m.w} ${m.h}" aria-hidden="true">${(m.boxes||[]).map(([x,y,w,h,r])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r||0}"/>`).join("")}${m.links.map(([a,b,c,d])=>`<path d="M${a} ${b}L${c} ${d}"/>`).join("")}</svg>
    ${(m.nodes||[]).map(([a,b,t])=>`<span class="pm-n" style="left:${X(a)};top:${Y(b)}">${t}</span>`).join("")}
    ${x.data.rows.map((r,i)=>{const p=m.slots[r.l]||[0,0],v=x.ans[i];return `<button class="pm-s ${x.done?(v===r.a?"ok":"bad"):x.act===i?"on":v?"set":""}" style="left:${X(p[0])};top:${Y(p[1])}" onclick="${open}(${i})" ${x.done?"disabled":""} aria-label="${esc(plain(r.l))}: ${esc(v||"empty")}"><b>${i+1}</b>${v?esc(v):""}</button>`}).join("")}</div>`}
 /* put a choice in a row. With byIndex, v is the position in the list of choices */

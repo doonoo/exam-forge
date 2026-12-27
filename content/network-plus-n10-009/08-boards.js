@@ -160,11 +160,7 @@ EXAM.sims=[
  [c("192.186.50.1"),"Public","Read it again: 186, not 168."],
  [c("169.254.80.12"),"APIPA","The host gave itself this address because no DHCP server answered."],
  [c("127.0.0.1"),"Loopback","The whole 127.0.0.0/8 block means \"this computer\"."]],
- build(){const o=()=>rr(1,254),x=()=>rr(0,255),near=pick([[172,pick([15,32,33,rr(34,99)]),"The private block runs from 172.16 to 172.31, so this one is outside."],[192,pick([167,169,186]),"Only 192.168 is private."],[pick([9,11]),x(),"Only addresses that start with 10 belong to 10.0.0.0/8."]]);
-  const all=[[`10.${x()}.${x()}.${o()}`,"Private","10.0.0.0/8 is private."],[`172.${rr(16,31)}.${x()}.${o()}`,"Private","The private block runs from 172.16 to 172.31."],[`192.168.${x()}.${o()}`,"Private","192.168.0.0/16 is private."],
-   [`169.254.${rr(1,254)}.${o()}`,"APIPA","The host gave itself this address because no DHCP server answered."],[pick(["127.0.0.1",`127.${x()}.${x()}.${o()}`]),"Loopback","The whole 127.0.0.0/8 block means \"this computer\"."],
-   [`${near[0]}.${near[1]}.${x()}.${o()}`,"Public",near[2]],[`${rr(20,99)}.${x()}.${x()}.${o()}`,"Public","It is in none of the reserved blocks, so it can be routed on the internet."]];
-  return {inst:this.inst,kind:"bins",rows:shuffle(all).map(([l,a,w])=>({l:c(l),a,w})),choices:["Public","Private","APIPA","Loopback"]}}},
+ build(){return simIpKinds(this.inst)}},
 
 {id:"ipv6types",obj:"1.8",title:"IPv6 Address Types",n:6,desc:"Identify 6 IPv6 addresses by their first digits.",inst:"A packet capture shows these IPv6 addresses. Identify the type of each one.",pairs:[
  [c("2600:1f18:4a3:6e00::25"),"Global unicast","Everything in 2000::/3 (it starts with 2 or 3) is routable on the internet."],
