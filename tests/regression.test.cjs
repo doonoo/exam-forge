@@ -442,6 +442,21 @@ async function main(){
     deleted.length===1 && deleted[0]==='exam-forge-v0.1.0',{deleted}
   ]);
 
+  // After an update the start page and the list of exams have to be the same version, so both come from the network first.
+  const served={};
+  for(const online of [true,false]){
+    const put=[],old={ok:true,from:'cache'};
+    Object.assign(sw,{URL,location:{origin:'https://example.org'},Response:{error:()=>({from:'error'})},fetch:async()=>{if(!online)throw Error('offline');return {ok:true,from:'network',clone(){return this}}}});
+    sw.caches.open=async()=>({match:async r=>/unknown/.test(r.url||r)?undefined:old,put:async r=>{put.push(r.url)}});
+    for(const [name,mode] of [['index.html','navigate'],['exams.js','no-cors'],['assets/icons/icon-192.png','no-cors'],['unknown.png','no-cors']]){
+      let answer;handlers.fetch({request:{url:'https://example.org/exam-forge/'+name,method:'GET',mode},respondWith:p=>{answer=p},waitUntil(){}});
+      (served[name]=served[name]||[]).push((await answer).from);
+    }
+  }
+  check('11a','The start page and its list of exams come from the network first, everything else from the offline copy',()=>[
+    JSON.stringify(served)===JSON.stringify({'index.html':['network','cache'],'exams.js':['network','cache'],'assets/icons/icon-192.png':['cache','cache'],'unknown.png':['network','error']}),served
+  ]);
+
   check('12a','Every On Call step keeps its evidence and explains each choice on a retry',()=>{
     const detail=exams.map((_,i)=>game(i).run(`(()=>{
       let decisions=0;
@@ -514,6 +529,16 @@ async function main(){
       return [inside[0],ports===inside[1],lights===inside[2],css['--bg']==='#06121f'&&css['--fs']===1.12];
     });
     return [detail.every(x=>x.slice(1).every(Boolean)),detail];
+  });
+  check('09d','A picker that gets the list of an older version asks again until the ports are there',()=>{
+    const g=environment(),scriptsAsked=[];
+    g.ctx.navigator.serviceWorker={register:()=>new Promise(()=>{}),addEventListener(){}};g.ctx.location={protocol:'https:'};
+    g.ctx.document.body.append=s=>scriptsAsked.push(s);g.ctx.setTimeout=(f,ms,...a)=>{f(...a);return 1};
+    g.run(read('exams.js'));g.run('window.NEWLIST=window.EXAMS;window.EXAMS=window.EXAMS.map(x=>Object.assign({},x,{ports:undefined}))');g.run(scripts('index.html'));
+    const ports=()=>(g.fields.exams.innerHTML.match(/class="jk /g)||[]).length,before=ports();
+    scriptsAsked[0].onload();g.run('window.EXAMS=window.NEWLIST');scriptsAsked[1].onload();
+    const all=g.run('window.EXAMS.reduce((t,x)=>t+Object.values(x.ports).reduce((a,b)=>a+b,0),0)');
+    return [before===0&&ports()===all&&scriptsAsked.length===2&&scriptsAsked.every(s=>s.src==='exams.js'),{before,after:ports(),all,asked:scriptsAsked.length}];
   });
   check('12c','The picker shows the actual number of troubleshooting cases in each game',()=>{
     const detail=exams.map((_,i)=>{

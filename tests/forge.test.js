@@ -117,6 +117,9 @@ function runPage(file) {
     S.miss.forEach(m => m.due = 0); playRound("review", undefined, 1);
 
     // mock: 3 PBQs + written, flag, review, submit
+    const labInExam = q => { ok(app.innerHTML.includes(q.L.term ? 'id="tterm"' : "lbscreen"), q.L.id + ": lab PBQ renders its console or settings"); ok(!/cltask (ok|no)/.test(app.innerHTML), q.L.id + ": lab PBQ gives no feedback on the way"); const sol = q.L.solution;
+      if (q.L.term) sol.slice(0, Math.ceil(sol.length / 2)).forEach(x => x === "@elevate" ? (q.st.admin || termElevate()) : termRun(x)); else sol.slice(0, Math.ceil(sol.length / 2)).forEach(([id, v]) => labSet(id, v)); ok(qDone(q), q.L.id + ": lab PBQ counts as answered after a change");
+      (q.L.panels || []).forEach((p, t) => { labTab(t); const dev = document.getElementById("labdev").innerHTML; ok((q.L.panels.length === 1 || dev.includes(esc(p.name))) && p.fields.every(f => !f.label || dev.includes(f.label)), q.L.id + ": lab PBQ shows the part " + p.name + " with its fields"); }); };
     startRound("mock"); ok(R.nav && R.qs.length === EXAM.questions, "mock has " + EXAM.questions + " items (got " + R.qs.length + ")");
     ok(R.qs.filter(q => q.pbq).length === 3, "mock has 3 PBQs");
     const d = {}; R.qs.filter(q => !q.pbq).forEach(q => d[q.d] = (d[q.d] || 0) + 1);
@@ -125,7 +128,7 @@ function runPage(file) {
       if (q.tk) { ok(app.innerHTML.includes("Troubleshooting task") && !qDone(q), "ticket PBQ shows the ticket and starts unanswered"); const f = q.T.pool.find(x => x.id === q.fid); f.sol.forEach(s => nwChange("fix", W => NL.K.step(W, s))); nwMockRc(q.T.pool.find(x => x !== f).id); ok(qDone(q), "ticket PBQ answered after a change"); }
       else if (q.cl) { ok(app.innerHTML.includes("mterm") && !app.innerHTML.includes("cltask ok"), "config lab PBQ shows a terminal and no ticks"); ok(!qDone(q), "config lab PBQ starts unanswered");
         for (const [dev, cmds] of q.L.solution) { if (q.st.devs.length > 1) mockClDev(dev); cmds.slice(0, Math.ceil(cmds.length / 2)).forEach(c => mockClRun(c)); } ok(qDone(q), "config lab PBQ answered after commands"); }
-      else if (q.lab) { ok(app.innerHTML.includes(q.L.term ? 'id="tterm"' : "lbscreen"), "lab PBQ renders its console or settings"); ok(!/cltask (ok|no)/.test(app.innerHTML), "lab PBQ gives no feedback on the way"); const sol = q.L.solution; if (q.L.term) { sol.slice(0, Math.ceil(sol.length / 2)).forEach(x => x === "@elevate" ? (q.st.admin || termElevate()) : termRun(x)); } else sol.slice(0, Math.ceil(sol.length / 2)).forEach(([id, v]) => labSet(id, v)); ok(qDone(q), "lab PBQ counts as answered after a change"); (q.L.panels || []).forEach((p, t) => { labTab(t); ok(app.innerHTML.includes(esc(p.name)), "lab PBQ tab " + p.name); }); }
+      else if (q.lab) labInExam(q);
       else if (q.pbq) q.data.rows.forEach((r, j) => pbqSet(j, j % 2 ? r.a : q.data.choices[0]));
       else if (i % 9) { (Math.random() < .75 ? q.cs : q.opts.map((o, k) => k).filter(k => !q.cs.includes(k)).slice(0, q.cs.length)).forEach(j => navPick(j)); } });
     navFlag(); navReview(); ok(app.innerHTML.length > 100, "mock review grid");
@@ -136,6 +139,8 @@ function runPage(file) {
     if ((EXAM.labs || []).length) { const lq = R.qs.find(q => q.lab && !q.tk); ok(lq, "mock includes a hands-on lab PBQ"); ok(lq.credit > 0 && lq.credit < 1, "lab PBQ gets partial credit (" + lq.credit + ")");
       ok(app.innerHTML.includes("Practice this lab") && app.innerHTML.includes("Solution"), "mock results show the lab solution"); }
     ok(/\\b\\d{3}\\b/.test(app.innerHTML), "scaled score shown");
+    // an exam draws one lab at random, so every lab takes its turn here
+    if (LABS.length) { const kept = R; startRound("mock"); LABS.forEach(L => { R.qs[0] = mkLabPbq(L); navGo(0); labInExam(R.qs[0]); }); clearMock(); stopTimer(); R = kept; }
     nlStart(NL_SCEN.indexOf(tq.T)); ok(NL.t === tq.T && NL.stage === "work" && !NL.mock, "the results link opens that ticket for practice"); nwForget();
 
     // sims

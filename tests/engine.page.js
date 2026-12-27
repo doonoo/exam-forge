@@ -102,6 +102,11 @@ function egExam(ok) {
     ok(R.qs[bk].flag && egSame(R.qs[bk].strike, [out]) && egSame(R.qs[bk].sel.slice().sort(), q.cs.slice().sort()), "flag, crossed-out answer and picks are back"); quitRound(); discardMock(); ok(!hasSavedMock(), "and it can be thrown away"); }
   { const q = mk(WRITTEN.find(x => !Array.isArray(x.c))), s = JSON.parse(JSON.stringify(serializeMockQ(q))), right = q.cs[0]; s.opts[right] = "an older wording"; s.opts[egWrong(q)] = "another older wording"; s.sel = [right];
     const z = restoreMockQ(s); ok(z.opts[right] === q.c && egSame(z.opts.slice().sort(), q.opts.slice().sort()) && egSame(z.sel, [right]), "an answer that an update reworded shows its new text, and the pick stays"); }
+  // a lab paused in an older version: solved stays solved, a half-solved command line starts over, and settings get the fields that are new since then
+  for (const L of LABS) { const run = n => { const q = mkLabPbq(L); const some = L.solution.slice(0, n); some.forEach(x => { if (!L.term) q.st[x[0]] = x[1]; else if (x === "@elevate") q.st.admin = true; else termExec(q.st, x); }); q.touched = true; const o = JSON.parse(JSON.stringify(serializeMockQ(q))); ok(!L.term || o.v === 2, L.id + ": the pack says which machine it is from"); delete o.v; return o; };
+    const done = run(L.solution.length), half = run(1); ok(!L.term || !labChecks(L, half.st).every(r => r[1]), L.id + " isn't solved by one step");
+    ok(labChecks(L, restoreMockQ(done).st).every(r => r[1]) && restoreMockQ(done).touched, L.id + ": solved before the update, solved after it"); ok(restoreMockQ(half).touched === !L.term, L.id + ": half-solved before the update");
+    if (!L.term) { const id = L.solution[L.solution.length - 1][0]; delete half.st[id]; ok(id in restoreMockQ(half).st, L.id + ": a new field starts out as in a new lab"); } }
   return kinds;
 }
 
@@ -157,6 +162,10 @@ function egSprint(ok) {
 
 /* ---------- 9. Config Lab: setups that look right but aren't ---------- */
 function egConfig(ok) {
+  // a switch counts as saved when it would boot with the same settings, in whatever order they are listed
+  { const W = nlCopyOf(nwNew(NL_SCEN[0], NL_SCEN[0].pool[0].id).W), id = Object.keys(W.devs).find(k => W.devs[k].kind === "ios"), d = W.devs[id]; d.start = iosRun(d); const B = d.start.split(/\n(?! )/), off = () => nlUnsaved(W).includes(id);
+    ok(!off(), "a saved switch"); d.start = [B[0], ...B.slice(1).reverse()].join("\n"); ok(!off(), "the order of the blocks doesn't matter"); const k = B.findIndex(b => /^interface/.test(b) && b.includes("\n")); d.start = B.map((b, i) => i === k ? b.split("\n")[0] : b).join("\n"); ok(off(), "a setting that isn't saved is noticed");
+    const m = B.findIndex((b, i) => i > k && /^interface/.test(b)); d.start = B.map((b, i) => i === k ? b.split("\n")[0] : i === m ? b + "\n" + B[k].split("\n").slice(1).join("\n") : b).join("\n"); ok(off(), "also when it stands under another interface"); }
   const has = id => CL_LABS.some(l => l.id === id), run = (id, cmds) => { clStart(id); for (const [dev, list] of cmds) { clSetDev(dev, true); for (const c of list) clCmd(c); } return clChecks().map(x => x[1]); }, iface = (d, n) => CL.devs[d].ifs[n];
   // modes, abbreviations and errors
   clStart("vlan20"); ok(/Invalid input/.test(clExec("conf t")) && /enable/.test(clExec("conf t")), "conf t before enable says what's missing"); clExec("en"); ok(CL.mode === "priv", "en is enable"); ok(/configure terminal/.test(clExec("vlan 20")), "a configuration command in the wrong mode says so");

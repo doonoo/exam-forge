@@ -237,6 +237,11 @@ textarea+.btn{margin-top:10px}
     const undoBtn = document.getElementById("undoAll");
     if (undoBtn) undoBtn.hidden = !anyUndo();
   };
+  /* The first visit after an update: the older service worker (up to 1.25.0) answers with its own copy of exams.js and fetches the new one behind it. Ask again until it has arrived. */
+  const newList = n => {
+    if (!n || (window.EXAMS || []).every(x => x.ports)) return;
+    const s = document.createElement("script"); s.src = "exams.js"; s.onload = () => { renderExams(); setTimeout(newList, 300, n - 1); }; document.body.append(s);
+  };
   const buildAllBackup = () => {
     const exams = {};
     for (const x of examsList()) {
@@ -427,6 +432,7 @@ textarea+.btn{margin-top:10px}
   showNet();
 
   if ("serviceWorker" in navigator && typeof location !== "undefined" && /^https?:$/.test(location.protocol) && !window.Capacitor) {
+    newList(8); navigator.serviceWorker.addEventListener("controllerchange", () => newList(1));
     navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(() => {
       stored = true; showNet();
     }).catch(() => {});

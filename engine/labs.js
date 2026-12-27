@@ -153,8 +153,9 @@ TASK.lab={
   body(q){LCTX=q;return taskBoard(q.L.brief,q.L.tasks,`<div id="labdev">${labPanelHtml(q)}</div>`)},
   grade:q=>taskRows(q,labChecks(q.L,q.st)),
   sol:q=>`<h3>Solution</h3>${labSolHtml(q.L)}`,
-  pack:q=>({t:"lab",lid:q.L.id,st:q.st,tab:q.tab,touched:q.touched}),
-  unpack(o){const L=labById(o.lid);if(!L||!o.st||typeof o.st!=="object")return null;return Object.assign(mkLabPbq(L),{st:o.st,tab:+o.tab||0,touched:!!o.touched})},
+  pack:q=>({t:"lab",v:2,lid:q.L.id,st:q.st,tab:q.tab,touched:q.touched}),
+  /* a field that is new since the exam was paused starts out as in a new lab. Before 2.0.0 a command-line lab ran on a simpler machine: unless it was solved, it starts over */
+  unpack(o){const L=labById(o.lid);if(!L||!o.st||typeof o.st!=="object")return null;const q=mkLabPbq(L);Object.assign(q,{st:Object.assign(q.st,o.st),tab:+o.tab||0,touched:!!o.touched});return L.term&&o.v!==2&&!labChecks(L,q.st).every(r=>r[1])?mkLabPbq(L):q},
   go:q=>`startLab('${q.L.id}')`,list:()=>LABS,make:mkLabPbq};
 const cmdBlock=L=>`<pre class="cmds">${L.map(x=>x==="@elevate"?"(open Command Prompt with Run as administrator)":esc(x)).join("\n")}</pre>`;
 const labSolHtml=L=>(L.term?cmdBlock(L.solution):labSolTable(L))+(L.wrap?`<div class="lesson">${L.wrap}</div>`:"");

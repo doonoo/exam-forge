@@ -8954,8 +8954,9 @@ TASK.lab={
   body(q){LCTX=q;return taskBoard(q.L.brief,q.L.tasks,`<div id="labdev">${labPanelHtml(q)}</div>`)},
   grade:q=>taskRows(q,labChecks(q.L,q.st)),
   sol:q=>`<h3>Solution</h3>${labSolHtml(q.L)}`,
-  pack:q=>({t:"lab",lid:q.L.id,st:q.st,tab:q.tab,touched:q.touched}),
-  unpack(o){const L=labById(o.lid);if(!L||!o.st||typeof o.st!=="object")return null;return Object.assign(mkLabPbq(L),{st:o.st,tab:+o.tab||0,touched:!!o.touched})},
+  pack:q=>({t:"lab",v:2,lid:q.L.id,st:q.st,tab:q.tab,touched:q.touched}),
+  /* a field that is new since the exam was paused starts out as in a new lab. Before 2.0.0 a command-line lab ran on a simpler machine: unless it was solved, it starts over */
+  unpack(o){const L=labById(o.lid);if(!L||!o.st||typeof o.st!=="object")return null;const q=mkLabPbq(L);Object.assign(q,{st:Object.assign(q.st,o.st),tab:+o.tab||0,touched:!!o.touched});return L.term&&o.v!==2&&!labChecks(L,q.st).every(r=>r[1])?mkLabPbq(L):q},
   go:q=>`startLab('${q.L.id}')`,list:()=>LABS,make:mkLabPbq};
 const cmdBlock=L=>`<pre class="cmds">${L.map(x=>x==="@elevate"?"(open Command Prompt with Run as administrator)":esc(x)).join("\n")}</pre>`;
 const labSolHtml=L=>(L.term?cmdBlock(L.solution):labSolTable(L))+(L.wrap?`<div class="lesson">${L.wrap}</div>`:"");
@@ -10381,8 +10382,8 @@ function nlGuards(W,H){/* security the healthy network had and this one lost: [{
     if(h.snoop&&h.snoop.on&&(!w.snoop.on||h.snoop.vlans.some(v=>!w.snoop.vlans.includes(v))))add(id,"DHCP snooping is off");
     if(h.vty&&h.vty.transport==="ssh"&&w.vty.transport!=="ssh")add(id,"the remote console no longer insists on SSH")}
   return out}
-function nlUnsaved(W){/* switches and routers whose running config differs from what they'd boot with. Learned sticky MACs count only if the port was touched */
-  const strip=t=>String(t||"").split("\n").filter(l=>!/mac-address sticky [0-9a-f]{4}\./.test(l)).join("\n");return Object.keys(W.devs).filter(id=>W.devs[id].kind==="ios"&&strip(iosRun(W.devs[id]))!==strip(W.devs[id].start))}
+function nlUnsaved(W){/* switches and routers whose running config differs from what they'd boot with. Learned sticky MACs count only if the port was touched, and the order of the blocks never: an update may print them in another one */
+  const strip=t=>String(t||"").split("\n").filter(l=>!/mac-address sticky [0-9a-f]{4}\./.test(l)).join("\n").split(/\n(?! )/).filter(b=>b&&b!=="!").sort().join("\n");return Object.keys(W.devs).filter(id=>W.devs[id].kind==="ios"&&strip(iosRun(W.devs[id]))!==strip(W.devs[id].start))}
 function nlDrift(W,H){/* leftovers: settings that differ from the documented network. [{on,add:[],del:[]}] */const out=[];
   const lines=d=>{let ctx="";return iosRun(d).split("\n").filter(l=>l&&l!=="!"&&!/^(Building|Current|end$)/.test(l)&&!/mac-address sticky [0-9a-f]{4}\./.test(l)).map(l=>{if(l[0]!==" "){ctx=l;return l}return ctx+" ›"+l})};
   for(const id in H.devs){const h=H.devs[id],w=W.devs[id];if(!w)continue;let a,b;if(h.kind==="ios"){a=lines(h);b=lines(w)}else if(h.kind==="host"){const f=x=>[x.nic.dhcp?"address from DHCP":`static ${x.nic.ip} ${x.nic.mask} gateway ${x.nic.gw||"none"}`,`DNS ${(x.nic.dns||[]).filter(Boolean).join(", ")||"automatic"}`,`speed ${x.nic.speed} duplex ${x.nic.duplex}`,"MTU "+x.nic.mtu].concat((x.dhcp||[]).map(s=>`scope ${s.name} ${s.from}-${s.to} router ${s.gw} DNS ${[].concat(s.dns).join(",")}${s.on?"":" (off)"}`),Object.keys(x.zone||{}).map(n=>`A ${n} ${x.zone[n]}`),(x.fwd||[]).map(q=>"forwarder "+q));a=f(h);b=f(w)}else continue;
