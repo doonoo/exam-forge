@@ -570,7 +570,7 @@ figure{margin:0}
 @media (min-width:760px){:root{--side:24px;--bar:0px}
  h1{font-size:33px}h2{font-size:21px}.prompt{font-size:22px}.prompt.sm{font-size:18.5px}
  .top{display:flex;align-items:center;gap:14px;max-width:1080px;height:64px;margin:0 auto;padding:0 var(--side)}.top::after{content:"";position:absolute;left:50%;bottom:0;width:100vw;margin-left:-50vw;border-bottom:1px solid var(--line)}
- .hud{display:contents}.tabs{position:static;order:2;flex:1;justify-content:center;height:64px;padding:0;border:0;background:none;backdrop-filter:none;gap:2px}.lvl{order:3;min-width:92px}.sync{order:3}.tools{order:4;margin-right:-10px}
+ .hud{display:contents}.tabs{position:static;order:2;flex:1;justify-content:center;height:64px;padding:0;border:0;background:none;backdrop-filter:none;gap:2px}.lvl{order:3;flex:none;min-width:92px}.sync{order:3}.tools{order:4;margin-right:-10px}
  .tab{flex:none;display:flex;align-items:center;gap:7px;padding:0 13px;font-size:15px}.tab .i{width:19px;height:19px}.tab::before{top:auto;bottom:0;left:13px;right:13px;width:auto;border-radius:3px 3px 0 0}
  .wrap{padding-top:28px;padding-bottom:36px}
  .rows.two,.map{grid-template-columns:1fr 1fr}.rows.two>:last-child:nth-child(odd),.map>:last-child:nth-child(odd){grid-column:1/-1}
@@ -5477,6 +5477,22 @@ const QBY=Object.fromEntries(WRITTEN.map(q=>[q.key,q]));
 const scaled=p=>Math.max(100,Math.min(900,Math.round((100+8*p)/10)*10));
 const passPct=()=>(EXAM.pass-100)/8;
 
+/* ---------- the edition ----------
+   The website and the Android app keep the save on the device. The Claude edition (engine/claude.js) replaces parts of
+   this: where "All exams" goes, how the save is written and read, and what the backup and settings screens say about it. */
+const EDITION={
+  home:`href="../../index.html" title="All exams"`,
+  light:"",                         /* a link light on the settings button */
+  pack:s=>s,                        /* what is written to the device */
+  read:raw=>checkedProgress(raw),   /* and back into a save of this engine */
+  saveLead:()=>`Your ${EXAM.code} progress is saved on this device. Keep a copy before you clear browser data or change phones.`,
+  saveRows:()=>"",
+  saveLine:()=>"Everything stays on this device unless you copy it",
+  /* a way to ask about what is on the screen: ask("q",question) after an answer, ask("o",objective) in a lesson, ask("t") in the Tutor */
+  ask:()=>"",
+  tutorTop:()=>"",                  /* under the heading of the Tutor page */
+  step:()=>false};                  /* draws a step of a Tutor lesson its own way and says so by returning true */
+
 /* ---------- saved state ----------
    Only add fields: progress.js merges an old save into these defaults and checks it. */
 const KEY=EXAM.key,MOCK_SAVE=KEY+":mock";
@@ -5494,11 +5510,16 @@ const DEFAULTS={v:1,xp:0,dom:{},obj:{},miss:[],ach:{},fc:{},studied:{},simBest:{
   /* 2.0: what you did each day, best scores, bosses beaten, daily results, saved custom games, lesson parts read, one-tap answers */
   log:{},best:{},bosses:{},dlog:{},presets:[],read:{},tap1:false,
   /* flashcards: how you answer and new cards a day */
-  fcm:"flip",fcNew:10,fcCount:0,chests:0};
+  fcm:"flip",fcNew:10,fcCount:0,chests:0,
+  /* when the whole save was last replaced on purpose (a restore or a reset) */
+  epoch:0};
 function fresh(){return copyOf(DEFAULTS)}
 /* progress.js loads the save once every module is ready */
 let S=fresh();
-function save(){emit("saving");return persistProgress()}
+/* save(true) is housekeeping, such as rolling today's quests. It isn't something you did, so it doesn't make this copy
+   look newer than another one, and neither does a trophy that is found on the way */
+let hushed=false;
+function save(quiet){const was=hushed;hushed=was||quiet===true;emit("saving");const ok=persistProgress(hushed);hushed=was;return ok}
 /* one line per day: a answers, c correct, x XP, r reviews cleared, f flashcards rated, n new cards, l labs and cases, s lessons, e exams */
 const LOG_DAYS=200;
 function logDay(k,n){const d=dayKey(),L=S.log[d]=S.log[d]||{};L[k]=(L[k]||0)+(n==null?1:n);const days=Object.keys(S.log);if(days.length>LOG_DAYS)days.sort().slice(0,days.length-LOG_DAYS).forEach(x=>delete S.log[x])}
@@ -5519,7 +5540,9 @@ function daysLeft(){const m=String(S.examDate||"").match(/^(\d{4})-(\d{1,2})-(\d
 
 /* ---------- levels, XP, achievements ---------- */
 const RANKS=EXAM.ranks||["Rookie","Apprentice","Technician","Specialist","Pro","Expert","Master","Legend"];
-function level(){let l=1,need=100,x=S.xp;while(x>=need){x-=need;l++;need=Math.round(need*1.25)}return {l,x,need,name:RANKS[Math.min(RANKS.length-1,Math.floor((l-1)/3))]}}
+/* XP for the first level, how much more each next one takes, and how many levels a rank lasts */
+const PACE=Object.assign({xp:100,grow:1.25,rank:3},EXAM.pace);
+function level(){let l=1,need=PACE.xp,x=S.xp;while(x>=need){x-=need;l++;need=Math.round(need*PACE.grow)}return {l,x,need,name:RANKS[Math.min(RANKS.length-1,Math.floor((l-1)/PACE.rank))]}}
 const weekXp=()=>S.week.k===weekKey()?S.week.xp:0;
 function addXp(n){n=n||0;const k=weekKey();if(S.week.k!==k)S.week={k,xp:0,hit:false};S.week.xp+=n;
   if(!S.week.hit&&S.week.xp>=S.wgoal){S.week.hit=true;award("weekly")}
@@ -5537,7 +5560,7 @@ const ACH=[["first","First Steps","Answer your first question"],["ten","On a Rol
 const ACH_P={study:()=>[Object.keys(S.studied).length,10],cards:()=>[S.fcCount||0,50],week:()=>[S.daily.best,7],calib:()=>[S.cf.sure.n+S.cf.unsure.n+S.cf.guess.n,50],chest:()=>[S.chests||0,5],daily3:()=>[S.dchal.best,3],
   streak7:()=>[S.dchal.best,7],streak30:()=>[S.dchal.best,30],centurion:()=>[answered(),1000],collector:()=>[THEMES.filter(themeOk).length,4],lv5:()=>[level().l,5],weekly:()=>[weekXp(),S.wgoal]};
 function award(id){if(S.ach[id])return;S.ach[id]=Date.now();const a=ACH.find(x=>x[0]===id);if(a)toast(`<b>${esc(a[1])}</b> ${esc(a[2])}`,"trophy");save();emit("award",id)}
-const answered=()=>Object.values(S.obj||{}).reduce((t,o)=>t+(o.a||0),0);
+const answered=(s=S)=>Object.values(s.dom||{}).reduce((t,d)=>t+(d.a||0),0);
 /* achievements that follow from totals: checked after anything is saved */
 let achBusy=false;
 function achCheck(){if(achBusy)return;achBusy=true;
@@ -5808,7 +5831,7 @@ const THEMES=[
  {id:"royal",n:"Royal",chest:1,v:{bg:"#100b1d",panel:"#191230",panel2:"#22193f",line:"#34285c",text:"#eee8fb",muted:"#a499c4",accent:"#c084fc",accent2:"#fbbf24"}},
  {id:"neon",n:"Neon Arcade",chest:1,v:{bg:"#07040f",panel:"#110a1f",panel2:"#180f2c",line:"#2c1d4f",text:"#f2ecff",muted:"#9d8fc7",accent:"#ff3ea5",accent2:"#22d3ee"}}];
 const labsCleared=()=>["labs","clab","nlab","tbf"].reduce((t,k)=>t+Object.keys(S[k]||{}).length,0);
-function themeOk(t){if(t.chest)return !!S.unl[t.id];if(t.lvl)return level().l>=t.lvl;if(t.streak)return S.daily.best>=t.streak;if(t.labsN)return labsCleared()>=t.labsN;return true}
+function themeOk(t){if(t.chest||S.unl[t.id])return !!S.unl[t.id];if(t.lvl)return level().l>=t.lvl;if(t.streak)return S.daily.best>=t.streak;if(t.labsN)return labsCleared()>=t.labsN;return true}
 const themeNeed=t=>t.chest?"Found in a quest chest":t.lvl?`Reach level ${t.lvl}`:t.streak?`Study ${t.streak} days in a row`:t.labsN?`Finish ${t.labsN} labs`:"";
 function applyTheme(){const de=document.documentElement,t=THEMES.find(x=>x.id===S.theme)||THEMES[0];if(!de)return;if(de.classList)de.classList.toggle("light",t.id==="light");
   if(de.style&&de.style.setProperty)["bg","panel","panel2","line","text","muted","accent","accent2"].forEach(k=>{if(t.v&&t.v[k])de.style.setProperty("--"+k,t.v[k]);else if(de.style.removeProperty)de.style.removeProperty("--"+k)});
@@ -5817,9 +5840,9 @@ function setTheme(id){const t=THEMES.find(x=>x.id===id);if(!t||!themeOk(t))retur
 function setFs(f){S.ui.fs=f;save();applyTheme();if(modalOpen())closeModal();else settingsScreen(true)}
 
 /* ---------- header ---------- */
-function drawHud(){put("top",`<a class="lhome" href="../../index.html" title="All exams" aria-label="All exams">${JACK}</a><button class="lsub" onclick="home()"><b>${EXAM.title}</b><small>${EXAM.code}</small></button>
+function drawHud(){put("top",`<a class="lhome" ${EDITION.home} aria-label="All exams">${JACK}</a><button class="lsub" onclick="home()"><b>${EXAM.title}</b><small>${EXAM.code}</small></button>
   <button class="lvl" onclick="trophies()" title="Your level and trophies"><span id="rank"></span><span class="xpbar"><i id="xpfill"></i></span></button><button id="sync" class="sync" onclick="saveScreen()" hidden></button>
-  <span class="tools"><button class="ib" onclick="openCalc()" aria-label="Calculator" title="Calculator">${ic("calc")}</button><button class="ib" id="sndbtn" onclick="fxPanel()" aria-label="Music and sound" title="Music and sound">${ic("music")}</button><button class="ib" onclick="settingsScreen()" aria-label="Settings" title="Settings">${ic("gear")}</button></span>`)}
+  <span class="tools"><button class="ib" onclick="openCalc()" aria-label="Calculator" title="Calculator">${ic("calc")}</button><button class="ib" id="sndbtn" onclick="fxPanel()" aria-label="Music and sound" title="Music and sound">${ic("music")}</button><button class="ib" id="setbtn" onclick="settingsScreen()" aria-label="Settings" title="Settings">${ic("gear")}${EDITION.light}</button></span>`)}
 function hud(){const L=level();put("rank",`<b>Level ${L.l}</b><span>${L.name}</span>`);const f=document.getElementById("xpfill");if(f&&f.style)f.style.width=Math.round(L.x/L.need*100)+"%";applyTheme()}
 
 /* =====================================================================
@@ -5923,7 +5946,7 @@ function nextBar(q){const [c,h,t]=verdict(q),last=!R.endless&&R.i>=R.qs.length-1
   return `<div class="actbar"><div class="vd ${c}" role="status"><b>${h}</b><span>${t}</span></div>${R.endless&&!end?`<button class="btn ghost" onclick="endRound()">End</button>`:""}<button class="btn" id="nextbtn" onclick="nextQ()">${end?R.endLabel||"See results":last?"See results":"Next"}</button></div>`}
 function afterHtml(q){const L=EXAM.lessons[q.obj],lab=q.ok?null:labsFor(q.obj)[0];
   return `<div id="after">${tagRound()&&q.confGraded&&!inFight()?`<div class="cfrow"><span>How sure were you?</span>${seg("How sure were you?",CONF,q.conf,k=>`setConf('${k}')`)}</div>${confNote(q)?`<p class="cfnote" id="confnote">${confNote(q)}</p>`:""}`:""}
-   <div class="qlinks">${L?`<button class="lk" onclick="lessonPeek('${q.obj}')">${ic("learn")}Notes for ${q.obj}</button>`:""}${lab?`<button class="lk" onclick="leaveFor('startLab(\\'${lab.id}\\')','Hands-on practice')">${ic("labs")}Hands-on practice: ${esc(plain(lab.title))}</button>`:""}</div></div>`}
+   <div class="qlinks">${L?`<button class="lk" onclick="lessonPeek('${q.obj}')">${ic("learn")}Notes for ${q.obj}</button>`:""}${lab?`<button class="lk" onclick="leaveFor('startLab(\\'${lab.id}\\')','Hands-on practice')">${ic("labs")}Hands-on practice: ${esc(plain(lab.title))}</button>`:""}${EDITION.ask("q",q)}</div></div>`}
 function lessonPeek(o){const L=EXAM.lessons[o]||{};sheet(`${o} ${esc(OBJ_T[o])}`,`<div class="lesson"><p>${L.sum||""}</p>${(L.k||[]).length?`<ul>${L.k.map(k=>`<li>${k}</li>`).join("")}</ul>`:""}${(L.tr||[]).length?`<h3>Common traps</h3><ul>${L.tr.map(k=>`<li>${k}</li>`).join("")}</ul>`:""}</div>`,`<button class="btn" onclick="closeModal()">Back to the question</button>`)}
 function roundKeys(e){if(typing(e)||!R||R.finished)return;const q=R.qs[R.i],k=e.key;
   if(q.answered){if(k==="Enter"||k==="ArrowRight")nextQ();else if(/^[sug]$/i.test(k)&&q.confGraded)setConf({s:"sure",u:"unsure",g:"guess"}[k.toLowerCase()]);return}
@@ -6103,7 +6126,7 @@ function moreMisses(limit){if(!R||!R.finished)return;R.show=limit;put("missedLis
 function reviewRow(q,open){if(q.pbq)return pbqReview(q,open);const none=!(q.pick&&q.pick.length);
   return `<details class="rv" ${open?"open":""}><summary><i class="led ${q.answered?qLight(q):q.pick||R&&R.finished?"r":""}"></i><span class="rv-q">${esc(plain(q.prompt))}</span><span class="rv-o">${q.obj}</span></summary>
    <div class="rv-b">${promptHtml(q,"sm")}${exhibitHtml(q)}${none&&R&&R.finished?`<p class="cfnote">${R.nav?"You didn't answer this one.":"Time ran out on this one."}</p>`:""}<div class="opts">${q.opts.map((_,i)=>optHtml(q,i)).join("")}</div>
-    <div class="qlinks">${canBm(q)?`<button class="lk" onclick="toggleBookmark('${q.key}')">${ic("star")}${isBm(q.key)?"Saved":"Save this question"}</button>`:""}<button class="lk" onclick="lessonPeek('${q.obj}')">${ic("learn")}Notes for ${q.obj}</button></div></div></details>`}
+    <div class="qlinks">${canBm(q)?`<button class="lk" onclick="toggleBookmark('${q.key}')">${ic("star")}${isBm(q.key)?"Saved":"Save this question"}</button>`:""}<button class="lk" onclick="lessonPeek('${q.obj}')">${ic("learn")}Notes for ${q.obj}</button>${EDITION.ask("q",q)}</div></div></details>`}
 
 /* =====================================================================
    HANDS-ON TASKS (performance-based questions)
@@ -6240,8 +6263,9 @@ function pbqOpen(i){if(roundClosed())return;const q=R.qs[R.i];if(!q||!q.pbq||q.l
 function taskSet(n,share){const out=sample(EXAM.sims,n).map(mkPbq);
   for(const k of ["lab","cl","nl"]){const K=TASK[k],L=K&&K.list?K.list():[];if(!L.length)continue;
     for(let c=0;c<(share||1);c++){const left=shuffle(out.filter(q=>taskKey(q)==="sim")),used=new Set(out.map(q=>q.key));if(!left.length)break;
-      const p=left.find(q=>L.some(x=>domOf(x.obj)===q.d))||left[0],same=L.filter(x=>domOf(x.obj)===p.d),from=same.length?same:L;
-      let made=K.make(pick(from));for(let t=0;t<6&&used.has(made.key);t++)made=K.make(pick(from));out[out.indexOf(p)]=made}}
+      /* one from the domain of the task it replaces if there is one left, never the same one twice */
+      const p=left.find(q=>L.some(x=>domOf(x.obj)===q.d))||left[0];
+      for(const x of shuffle(L.filter(x=>domOf(x.obj)===p.d)).concat(shuffle(L))){const made=K.make(x);if(!used.has(made.key)){out[out.indexOf(p)]=made;break}}}}
   return out}
 /* how a task is shown in the results */
 function pbqReview(q,open){const K=taskOf(q),c=Math.round((q.credit||0)*100);
@@ -9125,6 +9149,150 @@ function swNext(ok){const s=SW.steps[SW.i];SW.log.push({q:s.q,a:(s.a.length<3&&/
    <div class="actbar"><button class="btn ghost" onclick="${SW.kind==="one"?"swStart('plan')":"vlsmStart()"}">${SW.kind==="one"?"Try a VLSM plan":"Try one without help"}</button><button class="btn" onclick="swStart('${SW.kind}')">Another one</button></div>`,{nav:["swHome"],scene:"home"})}
 
 /* =====================================================================
+   OLD SAVES — the first Network+ game (the Claude version up to 42) keeps
+   its progress in its own shape: questions are cq0.. and hq0.., days have no
+   leading zeros, a mistake holds the whole question.
+   OLD.read() turns such a save into one of this engine's. OLD.write() keeps
+   the old fields filled and puts this engine's save beside them in one new
+   field, `forge`. So a page that still runs the old game can go on with what
+   you did here, and what it adds is read back: when both parts carry the same
+   time stamp `forge` is complete, otherwise the old game wrote last and its
+   numbers win.
+   ===================================================================== */
+const OLD=(()=>{
+  const SPLIT=181,KNOWN=654;   /* cq0-cq180 were the first list, hq0-hq472 the second */
+  const keyIn=k=>{const m=/^([ch])q(\d+)$/.exec(k||"");if(!m||(m[1]==="c"&&+m[2]>=SPLIT))return null;const q="q"+(m[1]==="c"?+m[2]:SPLIT+ +m[2]);return QBY[q]?q:null};
+  const keyOut=k=>{const i=+k.slice(1);return i<SPLIT?"cq"+i:"hq"+(i-SPLIT)};
+  const dayIn=s=>{const m=/^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s||"");return m?`${m[1]}-${m[2].padStart(2,"0")}-${m[3].padStart(2,"0")}`:""};
+  const dayOut=s=>String(s||"").replace(/-0/g,"-");
+  /* a whole number from 0 to max, whatever was stored */
+  const whole=(x,max)=>{const n=Math.round(+x);return Number.isFinite(n)&&n>0?Math.min(n,max==null?Number.MAX_SAFE_INTEGER:max):0};
+  const tally=x=>{const a=whole(x&&x.a);return {c:Math.min(whole(x&&x.c),a),a}};
+  /* rebuild an object: f(key, value) gives [new key, new value], or nothing to leave it out */
+  const remap=(o,f)=>{const out={};for(const k of Object.keys(o||{})){const e=f(k,o[k]);if(e)out[e[0]]=e[1]}return out};
+  const sum=o=>Object.values(o||{}).reduce((t,x)=>t+whole(x),0);
+  const flipped=o=>Object.fromEntries(Object.entries(o).map(([a,b])=>[b,a]));
+
+  /* trophies and themes that had another id. Anything not listed kept its id */
+  const TROPHY={quests:"quest",treasure:"chest",week:"weekly",tutor:"scholar",scholar:"study",flawless:"perfect",cleanup:"review",coach:"coached",calibrated:"calib"},TROPHY_OUT=flipped(TROPHY);
+  const THEME={default:"dark",light:"light",fiber:"neon",synth:"neon",amber:"sunset",redteam:"sunset",matrix:"terminal",ice:"ocean",gold:"royal"};
+  const THEME_OUT={dark:"default",light:"light",forest:"default",ocean:"ice",sunset:"amber",terminal:"matrix",royal:"gold",neon:"fiber"};
+  /* what to play: the old game had one list for modes and tracks */
+  const TUNES={automix:"mix",autohype:"auto",auto:"auto",shufall:"all",shufhype:"hype",shufchill:"chill",shufrock:"rock",shufhiphop:"hiphop",shuffav:"fav"};
+  const TUNES_OUT={mix:"automix",auto:"autohype",all:"shufall",hype:"shufhype",chill:"shufchill",rock:"shufrock",hiphop:"shufhiphop",fav:"shuffav"};
+  const near=(x,list)=>list.reduce((a,b)=>Math.abs(b-x)<Math.abs(a-x)?b:a);
+  const caseStars=(right,n)=>{const wrong=n-right;return wrong<=0?3:wrong<=2?2:1};
+
+  const is=d=>!!d&&typeof d==="object"&&!Array.isArray(d)&&!!d.dom&&typeof d.dom==="object"&&typeof d.xp==="number"&&d.v===undefined;
+
+  /* r: what the old game saved. s: this engine's save that came with it, or a new one */
+  function convert(r,own){
+    const s=own||fresh(),at=whole(r.t),days=r.daily||{},week=r.week||{},stats=r.stats||{};
+    /* answers */
+    const oldXp=whole(r.xp);
+    Object.assign(s,{xp:oldXp,t:at,epoch:whole(r.epoch),snBest:whole(r.snBest),spBest:whole(r.spBest),freezes:whole(r.freezes,2),coachN:whole((r.coach||{}).n),chests:whole(stats.chests),fcCount:Math.max(s.fcCount,whole(stats.card)),
+      examDate:/^\d{4}-\d\d-\d\d$/.test(r.examDate)?r.examDate:"",sw:{one:whole((r.sw||{}).one),plan:whole((r.sw||{}).plan)},luck:sum(r.luck)});
+    s.dom=remap(r.dom,(d,x)=>DOMS[d]&&whole(x&&x.a)&&[d,tally(x)]);
+    s.obj=remap(r.obj,(o,x)=>OBJ_T[o]&&whole(x&&x.a)&&[o,tally(x)]);
+    s.cf=Object.fromEntries(["sure","unsure","guess"].map(k=>{const x=tally((r.cf||{})[k]);return [k,{n:x.a,ok:x.c}]}));
+    s.seen=remap(r.seen,k=>keyIn(k)&&[keyIn(k),1]);
+    s.bm=remap(r.bm,(k,t)=>keyIn(k)&&[keyIn(k),whole(t)||1]);
+    /* flashcards keep their box and date. The old OSI deck is gone: its cards are key facts and drills now */
+    for(const k of Object.keys(r.fc||{})){const m=/^f([pa])(.+)$/.exec(k),x=r.fc[k];if(!m||!x)continue;const c=m[1]+m[2],b=whole(x.b,4),due=whole(x.due),was=s.fc[c];if(!was||was.b!==b||was.due!==due)s.fc[c]={b,due,iv:FC_INT[b]}}
+    /* Review holds written questions. A port or acronym you missed becomes a flashcard that is due now */
+    const pile=new Map(s.miss.map(m=>[m.key,m]));
+    for(const m of r.miss||[]){const q=keyIn(m&&m.key);if(q){pile.set(q,{key:q,box:whole(m.box,GRAD-1),due:whole(m.due)});continue}
+      const g=/^(p|a|m)[pnma](.+)$/.exec(m&&m.key||"");if(g){const c=(g[1]==="p"?"p":"a")+g[2];s.fc[c]={b:0,due:at,iv:0}}}
+    s.miss=[...pile.values()].slice(-80);
+    /* lessons and labs */
+    s.studied=remap(r.studied,o=>OBJ_T[o]&&[o,s.studied[o]||at||1]);
+    for(const o of Object.keys(r.tutor||{})){const x=r.tutor[o]||{},f=/^(\d+)\/(\d+)$/.exec(x.f||"");if(!OBJ_T[o]||(s.tut[o]&&s.tut[o].t>=whole(x.t)))continue;
+      s.tut[o]={p:Math.min(100,f&&+f[2]?pct0(+f[1],+f[2]):pct0(whole(x.m),whole(x.n))),t:whole(x.t),m:whole(x.m),n:whole(x.n),r:(Array.isArray(x.r)?x.r:[]).map(String).slice(0,12)}}
+    s.simBest=Object.assign(s.simBest,remap(r.simBest,(id,p)=>id!=="vlsm"&&[id,whole(p,100)]));
+    s.vlsmBest=Math.max(s.vlsmBest,Math.round(whole((r.simBest||{}).vlsm,100)/25));
+    s.clab=Object.assign(s.clab,remap(r.clab,(id,x)=>whole(x&&x.stars)&&[id,{stars:whole(x.stars,3),cmds:whole(x.cmds)}]));
+    s.nlab=Object.assign(s.nlab,remap(r.nlab,(id,x)=>whole(x&&x.stars)&&[id,Object.assign({},x,{stars:whole(x.stars,3),probes:whole(x.probes),f:remap(x.f,(k,n)=>[k,whole(n,3)])})]));
+    for(const c of CASES){const right=(r.ts||{})[c.id];if(right==null)continue;const stars=caseStars(whole(right),c.steps.length),was=s.cases[c.id];if(!was||was.stars<stars)s.cases[c.id]={stars,t:was?was.t:at}}
+    /* days, weeks and exams */
+    s.daily={last:dayIn(days.last),streak:whole(days.streak),best:Math.max(whole(days.best),whole(days.streak))};
+    const done=dayIn(days.done!=null?days.done:days.last),D=s.dchal;
+    if(!own)s.dchal={last:done,streak:s.daily.streak,best:s.daily.best};
+    else if(done>D.last)s.dchal={last:done,streak:D.last&&dayKey(new Date(done+"T12:00").getTime()-DAY)===D.last?D.streak+1:1,best:Math.max(D.best,1)};
+    s.fzAt=s.daily.streak&&s.daily.streak%7===0?s.daily.streak:0;
+    s.wgoal=whole(week.goal)||1500;s.week={k:dayIn(week.start),xp:whole(week.xp),hit:whole(week.xp)>=s.wgoal};
+    for(const x of r.rh||[]){const d=dayIn(x&&x.d);if(d)s.rh[d]=whole(x.p,100)}
+    const have=new Set(s.exams.map(e=>e.k+e.t));
+    for(const e of r.ex||[])if(e&&/^(mock|boss)$/.test(e.k)&&!have.has(e.k+whole(e.t)))s.exams.push({k:e.k,p:whole(e.p,100),t:whole(e.t),d:{},s:0});
+    s.exams.sort((a,b)=>a.t-b.t);s.exams=s.exams.slice(-59);
+    /* a best score from before the old game kept a history */
+    for(const [k,best] of [["mock",whole(r.mockBest,100)],["boss",whole(r.bossBest,100)]])if(best>Math.max(0,...s.exams.filter(e=>e.k===k).map(e=>e.p)))s.exams.unshift({k,p:best,t:Math.max(0,(s.exams[0]?s.exams[0].t:at)-DAY),d:{},s:0});
+    const rapid=r.rapidBest||{},blitz=whole(rapid.blitz),alive=whole(rapid.survival);
+    if(blitz>((s.best.blitz||{}).p||0))s.best.blitz={p:blitz,c:0,n:0,t:at};
+    if(alive&&!s.best.survival)s.best.survival={p:0,c:alive,n:alive,t:at};
+    for(const id of Object.keys(r.ach||{})){const k=TROPHY[id]||id;if(r.ach[id]&&!s.ach[k]&&ACH.some(a=>a[0]===k))s.ach[k]=1}
+    s.unl=Object.assign({},r.unl,s.unl);
+    if(own)return s;
+    /* settings, only when there are none of this engine's yet */
+    const a=r.audio||{},fs=+((r.ui||{}).fs)||1,look=THEME[r.theme]||"dark";
+    s.conf=r.conf!==false;s.ui.fs=near(fs,[.9,1,1.12,1.25]);s.theme=look;s.snd=a.sfx!==false;
+    if(!["dark","light"].includes(look))s.unl[look]=1;   /* the look you were using stays unlocked */
+    if(r.unl&&r.unl.ice)s.unl.royal=1;if(r.unl&&r.unl.redteam)s.unl.neon=1;
+    const one=TRACKS.some(t=>t.id===a.track);
+    Object.assign(s.audio,{on:a.music!==false,vol:Math.min(1,Math.round((a.mv==null?.35:+a.mv||0)*18)/10),mode:one?"track":TUNES[a.track]||"mix",track:one?a.track:"",rot:({16:.5,32:1,64:2,128:4})[a.bars]||1,fav:remap(a.fav,k=>a.fav[k]&&[k,1]),off:remap(a.off,k=>a.off[k]&&[k,1])});
+    for(const k of ["fx","arcade","shake","bg","announce","intense"])if(typeof a[k]==="boolean")s.audio[k]=a[k];
+    return s}
+
+  function read(r){
+    if(!is(r))throw new Error("That is not a valid backup.");
+    let own=null;try{if(r.forge)own=checkedProgress(r.forge)}catch{}
+    const same=own&&own.epoch===whole(r.epoch);   /* after a restore in the old game the rest of the old save counts for nothing */
+    return same&&own.t===whole(r.t)?own:checkedProgress(convert(r,same?own:null))}
+
+  /* s: the save. was: the old fields as they were last read, for the few that have no place in this engine */
+  function write(s,was){
+    const o=Object.assign({},was),stats=o.stats||{},ts=o.ts||{},tut=o.tutor||{},cards=remap(o.fc,(k,x)=>/^fo/.test(k)&&[k,x]);
+    const luck=Object.assign({1:0,2:0,3:0,4:0,5:0},o.luck),most=Object.keys(DOMS).sort((a,b)=>((s.dom[b]||{}).a||0)-((s.dom[a]||{}).a||0))[0];luck[most]=Math.max(0,whole(luck[most])+s.luck-sum(luck));
+    for(const k of Object.keys(s.fc)){const m=/^[pa]/.test(k);if(m)cards["f"+k]={b:s.fc[k].b,due:s.fc[k].due}}
+    const known=k=>+k.slice(1)<KNOWN,track=s.audio.mode==="track"?s.audio.track:TUNES_OUT[s.audio.mode]||"automix";
+    Object.assign(o,{epoch:s.epoch||0,xp:s.xp,lastXp:s.xp,t:s.t,snBest:s.snBest,spBest:s.spBest,freezes:s.freezes,conf:s.conf,examDate:s.examDate,sw:s.sw,q:null,unl:s.unl,ui:{fs:s.ui.fs},clab:s.clab,nlab:s.nlab,luck,fc:cards,
+      dom:Object.fromEntries(Object.keys(DOMS).map(d=>[d,s.dom[d]||{c:0,a:0}])),obj:s.obj,
+      cf:Object.fromEntries(Object.entries(s.cf).map(([k,x])=>[k,{c:x.ok,a:x.n}])),
+      seen:remap(s.seen,k=>known(k)&&[keyOut(k),1]),bm:remap(s.bm,(k,t)=>known(k)&&[keyOut(k),t]),
+      miss:s.miss.filter(m=>known(m.key)).slice(-60).map(m=>({key:keyOut(m.key),d:domOf(QBY[m.key].obj),obj:QBY[m.key].obj,box:m.box,due:m.due})),
+      studied:remap(s.studied,o=>[o,1]),
+      simBest:Object.assign({},s.simBest,s.vlsmBest?{vlsm:s.vlsmBest*25}:null),
+      ts:Object.fromEntries(CASES.filter(c=>s.cases[c.id]).map(c=>{const n=c.steps.length,st=s.cases[c.id].stars;return [c.id,ts[c.id]!=null&&caseStars(ts[c.id],n)===st?ts[c.id]:st===3?n:st===2?n-1:Math.max(0,n-3)]})),
+      tutor:remap(s.tut,(k,x)=>{const n=x.n||Math.max(1,(lessonOf(k).s||[]).length);return [k,tut[k]&&tut[k].t===x.t?tut[k]:{m:x.n?x.m:x.p>=80?n:n-1,n,r:x.r||[],t:x.t,f:`${Math.round(x.p/100*3)}/3`}]}),
+      daily:{last:dayOut(s.daily.last),streak:s.daily.streak,best:s.daily.best,done:dayOut(s.dchal.last)},
+      week:{start:dayOut(s.week.k),xp:s.week.xp,goal:s.wgoal},
+      coach:{last:(o.coach||{}).last||"",n:s.coachN},
+      rh:Object.keys(s.rh).sort().slice(-120).map(d=>({d:dayOut(d),p:s.rh[d]})),
+      ex:s.exams.map(e=>({t:e.t,k:e.k,p:e.p})),mockBest:Math.max(0,...s.exams.filter(e=>e.k==="mock").map(e=>e.p)),bossBest:Math.max(0,...s.exams.filter(e=>e.k==="boss").map(e=>e.p)),
+      rapidBest:Object.assign({},o.rapidBest,s.best.blitz?{blitz:s.best.blitz.p}:null,s.best.survival?{survival:Math.max(whole((o.rapidBest||{}).survival),s.best.survival.c)}:null),
+      ach:Object.assign({},o.ach,remap(s.ach,k=>[TROPHY_OUT[k]||k,1])),
+      theme:THEME[o.theme]===s.theme?o.theme:THEME_OUT[s.theme]||"default",
+      stats:Object.assign({},stats,{ans:Math.max(whole(stats.ans),answered(s)),chests:s.chests,card:Math.max(whole(stats.card),s.fcCount)}),
+      audio:Object.assign({},o.audio,{v20:1,v26:1,music:s.audio.on,track,mv:Math.round(s.audio.vol/1.8*100)/100,sfx:s.snd,bars:({.5:16,1:32,2:64,4:128})[s.audio.rot]||32,fav:s.audio.fav,off:s.audio.off},Object.fromEntries(["fx","arcade","shake","bg","announce","intense"].map(k=>[k,s.audio[k]])))});
+    o.forge=s;return o}
+
+  /* a mock exam the old game paused. Written questions, drills, Config Labs and tickets carry over; the old matching tasks don't exist any more */
+  function mock(d){
+    if(!d||d.v!==1||d.savedAt||!Array.isArray(d.qs)||!d.qs.length||!(d.rem>0))return null;
+    const qs=d.qs.map(x=>{const base={flag:!!(x&&x.flag),secs:0,sel:x&&x.sel||[],strike:x&&x.strike||[],first:null};
+      if(!x)return null;if(x.t==="nl")return x;
+      if(x.t==="cl")return {t:"cl",lid:x.id,st:x.st,touched:whole((x.st||{}).cmds)>0,flag:base.flag,secs:0};
+      if(x.t==="bank"){const b=QBY[keyIn(x.key)];if(!b)return null;const right=[].concat(b.c),all=right.concat(b.w);
+        if(x.opts.length!==all.length||!all.every(o=>x.opts.includes(o)))return Object.assign({t:"w",key:b.key},base,(q=>({opts:q.opts,cs:q.cs,sel:[],strike:[]}))(mk(b)));
+        return Object.assign({t:"w",key:b.key,opts:x.opts,cs:x.opts.map((o,i)=>right.includes(o)?i:-1).filter(i=>i>=0)},base)}
+      if(x.t==="gen"&&x.q&&x.opts){const right=[].concat(x.q.c),cs=x.opts.map((o,i)=>right.includes(o)?i:-1).filter(i=>i>=0);
+        return {t:"g",secs:0,first:null,q:{key:x.key,obj:OBJ_T[x.q.obj]?x.q.obj:objsOf(x.q.d)[0][0],prompt:x.q.prompt,exhibit:x.q.exhibit||null,c:x.q.c,w:x.q.ds||[],ex:x.q.ex||"",why:x.q.why||[],opts:x.opts,cs,multi:cs.length>1,d:+x.q.d,gen:true,hard:!!x.q.hard,sel:base.sel,flag:base.flag,strike:base.strike}}}
+      return null});
+    const at=qs.slice(0,(d.i||0)+1).filter(Boolean).length-1;
+    return {v:1,savedAt:whole(d.at)||Date.now(),i:Math.max(0,at),rem:d.rem,form:"full",total:EXAM.minutes*60,notes:String(d.notes||""),qs:qs.filter(Boolean)}}
+
+  return {code:"NETPLUS1",is,read,write,mock}})();
+
+/* =====================================================================
    SUBNETTING — the typed-answer IPv4 trainer, the VLSM planner, and the pictures that
    explain an answer. Turned on per exam with EXAM.subnet=true.
    ===================================================================== */
@@ -9902,9 +10070,11 @@ const KIN=[["netstat","netstat / ss","nmap","resmon.exe","vulnerability scanner"
 const isKit=n=>/^Kali/.test(n);
 const kin=(a,b)=>isKit(a)||isKit(b)||KIN.some(g=>g.includes(a)&&g.includes(b));
 const related=(a,b)=>{const x=a.toLowerCase(),y=b.toLowerCase(),w=s=>s.split(/[ /(]/)[0];return x.includes(y)||y.includes(x)||(w(x)!=="http"&&w(y)!=="https"&&(w(x).startsWith(w(y))||w(y).startsWith(w(x))))};
+/* SMB also ran on the NetBIOS ports, so those two never stand in for each other */
+const portKin=(a,b)=>related(a[2],b[2])||[a,b].every(x=>/SMB|NetBIOS/.test(x[2]));
 function tf(key,obj,text,fact,ex,o){return Object.assign({key,obj,prompt:text,exhibit:null,c:fact?"Fact":"Fake",w:[fact?"Fake":"Fact"],opts:["Fake","Fact"],cs:[fact?1:0],multi:false,d:domOf(obj),answered:false,sel:[],strike:[],ex,why:[""],gen:true,tf:true},o)}
 const FACT=[
- ()=>{const P=EXAM.ports||[];if(!P.length)return;const p=pick(P),fact=Math.random()<.5,o=fact?p:pick(P.filter(x=>x[0]!==p[0]&&!related(x[2],p[2])));return tf((fact?"fp":"xp")+p[0]+"-"+o[0],EXAM.portObj,`<b>${p[2]}</b> uses port <b>${o[0]}</b> by default.`,fact,`${p[2]} uses ${p[1]?p[1]+" ":""}${p[0]}.${fact?` ${p[3]}`:` ${o[0]} is ${o[2]}.`}`)},
+ ()=>{const P=EXAM.ports||[];if(!P.length)return;const p=pick(P),fact=Math.random()<.5,o=fact?p:pick(P.filter(x=>x[0]!==p[0]&&!portKin(x,p)));return tf((fact?"fp":"xp")+p[0]+"-"+o[0],EXAM.portObj,`<b>${p[2]}</b> uses port <b>${o[0]}</b> by default.`,fact,`${p[2]} uses ${p[1]?p[1]+" ":""}${p[0]}.${fact?` ${p[3]}`:` ${o[0]} is ${o[2]}.`}`)},
  ()=>{const a=pick(EXAM.acr),fact=Math.random()<.5,pool=EXAM.acr.filter(x=>x[0]!==a[0]&&!related(x[1],a[1])&&!related(x[0],a[0])),near=pool.filter(x=>x[0][0]===a[0][0]),o=fact?a:pick(near.length?near:pool);
    return tf((fact?"fa":"xa")+a[0]+"-"+o[0],a[2]||EXAM.portObj,`<b>${esc(a[0])}</b> stands for <b>${esc(o[1])}</b>.`,fact,`${esc(a[0])} is ${esc(a[1])}.${a[3]?" "+a[3]:""}${fact?"":` ${esc(cap(o[1]))} is ${esc(o[0])}.`}`)},
  ()=>{const T=EXAM.tools||[];if(T.length<6)return;const t=pick(T),fact=Math.random()<.5,pool=T.filter(x=>x[0]!==t[0]&&!kin(x[0],t[0])),near=pool.filter(x=>x[2]===t[2]),o=fact?t:pick(near.length>3?near:pool);if(!o)return;
@@ -9952,7 +10122,7 @@ on("round:end",({r,n})=>{if(!r.rapid||!n)return;const b=S.best[r.kind],p=r.point
   if(r.kind==="blitz"&&r.score>=15)award("lightning");if(r.kind==="sprint"&&r.score>=22)award("pitcrew");if(r.best>=20)award("unstoppable");if(r.kind==="survival"&&n>=25)award("survivor")});
 LAST.rapid=r=>{const {n,pct}=r.res;return `<div class="arcres"><div class="res-n"><b class="big num">${(r.points||0).toLocaleString()}</b><span>points${r.newBest?`<em class="nb">${r.prev?"New best":"First score"}</em>`:""}</span></div>${n?rankHtml(rankOf(pct)):""}</div><p>${r.score} of ${n} right, ${pct}%.${!r.newBest&&r.prev?` Your best is ${r.prev.toLocaleString()}.`:r.prev?` That beats ${r.prev.toLocaleString()}.`:""}</p>`};
 function rapidHub(){view(`${pageHead("Rapid Fire","Short games against the clock. Every answer still counts toward your stats, and every miss goes to Review.",{back:["Practice","playHub()"]})}
-   <div class="rows">${GAMES.map((g,i)=>{const b=S.best[g.id];return rowBtn({icon:g.icon,t:g.n,d:g.d,go:`startRound('${g.id}')`,m:b?b.p.toLocaleString():"",mc:b?"g":"",cls:i?"":"hot"})}).join("")}</div>
+   <div class="rows">${GAMES.map((g,i)=>{const b=S.best[g.id];return rowBtn({icon:g.icon,t:g.n,d:g.d,go:`startRound('${g.id}')`,m:b?b.p?b.p.toLocaleString():`${b.c} right`:"",mc:b?"g":"",cls:i?"":"hot"})}).join("")}</div>
    <p class="note">The number is your best score. Ten right in a row starts Fever: double points until you miss.</p>`,{tab:"practice",nav:["rapidHub"]})}
 
 /* =====================================================================
@@ -10340,7 +10510,7 @@ function studyObj(o,tab){const L=lessonOf(o),P=partsOf(o),i=OBJS.findIndex(x=>x[
    sc:()=>`<p class="lead">Decide what you'd say, then look.</p><div class="lesson">${(L.sc||[]).map(([q,a])=>`<details class="fold sc-q"><summary>${q}</summary><p>${a}</p></details>`).join("")}</div>`,
    tr:()=>`<p class="lead">These pairs and details cost people points.</p><div class="lesson"><ul class="traps">${(L.tr||[]).map(x=>`<li>${x}</li>`).join("")}</ul></div>`,
    do:()=>doPart(o)};
-  focusView(`<div class="rh"><button class="ib" onclick="studyHome()" aria-label="Back to Learn">${ic("left")}</button><div class="rh-m"><div class="rh-t"><b>${o} ${esc(OBJ_T[o])}</b></div>${leds(P.map(([k])=>(S.read[o]||[]).includes(k)?"g":k===at?" now":""),"Parts read")}</div><button class="ib" onclick="objSheet('${o}')" aria-label="Everything for ${o}">${ic("more")}</button></div>
+  focusView(`<div class="rh"><button class="ib" onclick="studyHome()" aria-label="Back to Learn">${ic("left")}</button><div class="rh-m"><div class="rh-t"><b>${o} ${esc(OBJ_T[o])}</b></div>${leds(P.map(([k])=>(S.read[o]||[]).includes(k)?"g":k===at?" now":""),"Parts read")}</div>${EDITION.ask("o",o)}<button class="ib" onclick="objSheet('${o}')" aria-label="Everything for ${o}">${ic("more")}</button></div>
    <div class="ptabs" role="tablist" aria-label="Parts of the lesson">${P.map(([k,n])=>`<button role="tab" id="pt_${k}" aria-selected="${k===at}" onclick="partGo('${k}')">${n}</button>`).join("")}</div>
    <h1 class="lt">${esc(OBJ_T[o])}</h1>
    ${P.map(([k])=>`<div class="part" id="pp_${k}" role="tabpanel" aria-labelledby="pt_${k}" ${k===at?"":"hidden"}>${body[k]()}</div>`).join("")}
@@ -10377,14 +10547,17 @@ function lessonGrade(q){q.answered=true;q.pick=q.sel.slice().sort((a,b)=>a-b);q.
    steps: card (read) · recall (say it, then look) · sc (a situation, then look) · q (a question; the last three are final) */
 let TU=null;
 const tutorOld=o=>S.tut[o]&&(S.tut[o].p<80||Date.now()-S.tut[o].t>21*DAY);
+/* what you couldn't explain the last time */
+const goOver=x=>Array.isArray(x.r)&&x.r.length?`. Go over: ${x.r.slice(0,3).map(t=>esc(plain(String(t)))).join(", ")}`:"";
 function tutorHome(){const m=OBJS.filter(([o])=>S.tut[o]).length,nx=OBJS.find(([o])=>tutorOld(o))||OBJS.find(([o])=>!S.tut[o]);
   view(`${pageHead("Tutor","Pick an objective. You get one idea at a time, say things back in your own words, and finish with a 3-question final check.",{back:["Learn","studyHome()"]})}
-   ${Object.entries(DOMS).map(([d,v])=>`<h2>${esc(v[0])}</h2><div class="rows">${objsOf(d).map(([o,t])=>{const x=S.tut[o];return rowBtn({lead:`<i class="led ${x?ledOf(x.p/100):""}"></i>`,t:`${o} ${esc(t)}`,d:x?`Final check ${x.p}% ${agoWord(x.t)}${tutorOld(o)?", worth another pass":""}`:"",m:x?"":"new",go:`tutorStart('${o}')`,cls:"slim"})}).join("")}</div>`).join("")}
+   ${EDITION.tutorTop()}
+   ${Object.entries(DOMS).map(([d,v])=>`<h2>${esc(v[0])}</h2><div class="rows">${objsOf(d).map(([o,t])=>{const x=S.tut[o];return rowBtn({lead:`<i class="led ${x?ledOf(x.p/100):""}"></i>`,t:`${o} ${esc(t)}`,d:x?`Final check ${x.p}% ${agoWord(x.t)}${tutorOld(o)?", worth another pass":""}${goOver(x)}`:"",m:x?"":"new",go:`tutorStart('${o}')`,cls:"slim"})}).join("")}</div>`).join("")}
    <div class="actbar"><span class="hint">${m} of ${OBJS.length} finished</span>${nx?`<button class="btn" onclick="tutorStart('${nx[0]}')">${S.tut[nx[0]]?"Refresh":"Start"} ${nx[0]}</button>`:""}</div>`,{tab:"learn",nav:["tutorHome"],scene:"study"})}
 const agoWord=t=>{const d=Math.floor((Date.now()-t)/DAY);return d<1?"today":d===1?"yesterday":d<60?`${d} days ago`:`${Math.round(d/30)} months ago`};
 function tutorCards(o){const L=lessonOf(o),c=[];if(L.sum)c.push({t:"card",c:{h:"The big idea",b:`<p>${L.sum}</p>`}});
   const K=L.k||[];for(let i=0;i<K.length;i+=2)c.push({t:"card",c:{h:"Key points",b:`<ul class="keys">${K.slice(i,i+2).map(k=>`<li>${k}</li>`).join("")}</ul>`}});
-  (L.s||[]).forEach(s=>c.push({t:"card",c:{h:noPic(s[0]),b:s[1]}}));
+  (L.s||[]).forEach((s,k)=>c.push({t:"card",k,c:{h:noPic(s[0]),b:s[1]}}));
   if(!c.length)c.push({t:"card",c:{h:esc(OBJ_T[o]),b:"<p>This objective has practice questions only.</p>"}});return c}
 function tutorStart(o){const L=lessonOf(o),pool=shuffle(poolFor({obj:o})),final=pool.splice(0,3),teach=tutorCards(o),rec=sample((L.chk||[]).filter(c=>plain(c[1]).length>25),Math.min(4,(L.chk||[]).length)),sc=sample(L.sc||[],2),steps=[];let q=0;
   teach.forEach((c,i)=>{steps.push(c);if(i%3===2){if(q<2&&pool.length){steps.push({t:"q",q:mk(pool.pop())});q++}else if(rec.length>1){const r=rec.pop();steps.push({t:"recall",h:r[0],b:r[1]})}}});
@@ -10392,11 +10565,12 @@ function tutorStart(o){const L=lessonOf(o),pool=shuffle(poolFor({obj:o})),final=
   rec.forEach(r=>steps.push({t:"recall",h:r[0],b:r[1]}));sc.forEach(s=>steps.push({t:"sc",h:s[0],b:s[1]}));
   if((L.tr||[]).length)steps.push({t:"card",c:{h:"Don't mix these up",b:`<ul class="traps">${L.tr.map(t=>`<li>${t}</li>`).join("")}</ul>`}});
   final.forEach(x=>steps.push({t:"q",q:mk(x),final:true}));
-  TU={o,steps,i:0,ok:0,n:0,rec:0,recN:0,from:SCREEN[0]==="round"?["tutorHome"]:SCREEN,pool};tutorShow()}
+  TU={o,steps,i:0,ok:0,n:0,rec:0,recN:0,left:[],from:SCREEN[0]==="round"?["tutorHome"]:SCREEN,pool};emit("lesson:start",TU);tutorShow()}
 const tuNext=()=>{TU.i++;tutorShow()};
 function tutorShow(){const T=TU,s=T.steps[T.i];if(!s)return tutorEnd();const q=s.t==="q"?s.q:null,n=T.steps.length,nf=T.steps.filter((x,i)=>x.final&&i<=T.i).length;
-  const head=`<div class="rh"><button class="ib" onclick="tutorLeave()" aria-label="Leave the lesson">${ic("x")}</button><div class="rh-m"><div class="rh-t"><b>${T.o} ${esc(OBJ_T[T.o])}</b><span>${T.i+1} of ${n}</span></div>${meter(T.i/n*100,"thin")}</div>${q?bmBtnHtml(q):""}</div>`;
-  const go=(h,foot,keys)=>focusView(head+h+`<div class="actbar">${foot}</div>`,{scene:"study",nav:["tutorHome"],keys,stay:s.seen||q&&(q.answered||q.sel.length)});
+  const head=`<div class="rh"><button class="ib" onclick="tutorLeave()" aria-label="Leave the lesson">${ic("x")}</button><div class="rh-m"><div class="rh-t"><b>${T.o} ${esc(OBJ_T[T.o])}</b><span>${T.i+1} of ${n}</span></div>${meter(T.i/n*100,"thin")}</div>${q&&!q.answered?"":EDITION.ask("t")}${q?bmBtnHtml(q):""}</div>`;
+  const go=(h,foot,keys)=>focusView(head+h+`<div class="actbar">${foot}</div>`,{scene:"study",nav:["tutorHome"],keys,stay:s.seen||s.stay||q&&(q.answered||q.sel.length)});
+  if(EDITION.step(s,T,go))return;
   if(s.t==="card")return go(`<div class="tcard"><h1>${s.c.h}</h1><div class="lesson">${s.c.b}</div></div>`,`<span class="hint"></span><button class="btn" onclick="tuNext()">Got it</button>`,e=>{if(!typing(e)&&(e.key==="Enter"||e.key==="ArrowRight"))tuNext()});
   if(s.t==="recall"||s.t==="sc"){const rc=s.t==="recall";return go(`<div class="tcard"><p class="tk">${rc?"Say it in your own words before you look":"What would you do?"}</p><h1 class="${rc?"":"sc"}">${s.h}</h1>${s.seen?`<div class="lesson"><p>${s.b}</p></div>`:""}</div>`,
     s.seen?`<span class="hint">How did you do?</span><button class="btn ghost" onclick="tuRecall(false)">Not yet</button><button class="btn" onclick="tuRecall(true)">I had it</button>`:`<span class="hint">Out loud works best</span><button class="btn" onclick="tuLook()">Show me</button>`,
@@ -10405,14 +10579,15 @@ function tutorShow(){const T=TU,s=T.steps[T.i];if(!s)return tutorEnd();const q=s
    q.answered?`<div class="vd ${q.ok?"ok":"no"}" role="status"><b>${q.ok?"Correct":"Not quite"}</b><span>${q.ok?"":s.added?"You'll get another one like it":"It's in Review now"}</span></div><button class="btn" onclick="tuNext()">Continue</button>`:`<span class="hint">${q.multi?`${q.sel.length} of ${q.cs.length} chosen`:"Pick an answer"}</span>`,
    e=>{if(typing(e))return;const k=+e.key;if(!q.answered&&k>=1&&k<=q.opts.length)tutorPick(k-1);else if(q.answered&&e.key==="Enter")tuNext()})}
 function tuLook(){TU.steps[TU.i].seen=true;sfx("flip");tutorShow()}
-function tuRecall(ok){const T=TU,s=T.steps[T.i];if(s.t==="recall"){T.recN++;if(ok)T.rec++;fcMark(chkKey(T.o,s.h),ok)}tuNext()}
+/* a term you couldn't explain comes back as a flashcard, and the Tutor page lists it next time */
+function tuRecall(ok){const T=TU,s=T.steps[T.i];if(s.t==="recall"){T.recN++;if(ok)T.rec++;else T.left.push(plain(s.h));fcMark(chkKey(T.o,s.h),ok)}tuNext()}
 /* tapping a chosen option takes it back; the last choice of a "choose two" grades it */
 function tutorPick(i){const T=TU,s=T.steps[T.i],q=s.q;if(q.answered)return;
   if(q.multi){const j=q.sel.indexOf(i);if(j>=0){q.sel.splice(j,1);return tutorShow()}q.sel.push(i);if(q.sel.length<q.cs.length)return tutorShow()}else q.sel=[i];
   lessonGrade(q);T.n++;if(q.ok)T.ok++;else if((T.more||0)<2&&T.pool&&T.pool.length){T.more=(T.more||0)+1;s.added=true;T.steps.push({t:"q",q:mk(T.pool.pop()),more:true})}
   tutorShow()}
-function tutorEnd(){const T=TU,p=pct0(T.ok,T.n),nx=OBJS[OBJS.findIndex(x=>x[0]===T.o)+1];if(!T.saved){T.saved=true;S.tut[T.o]={p,t:Date.now()};award("scholar");addXp(15);logDay("s");markActive();emit("lesson",{o:T.o,p});save()}
-  focusView(`<div class="ph"><h1>Lesson done</h1><div class="ph-r"><button class="ib" onclick="tutorLeave()" aria-label="Close">${ic("x")}</button></div></div><section class="res"><div class="res-n"><b class="big num">${T.ok}/${T.n}</b><span>questions right</span></div>${T.recN?`<p>You could explain ${T.rec} of ${T.recN} terms without looking.${T.rec<T.recN?" The others are in your flashcards now.":""}</p>`:""}<p>${p>=80?"That's settled. Practice it once more in a few days.":"Read the lesson once more, then practice it."}</p><p class="res-x">+15 XP</p></section>
+function tutorEnd(){const T=TU,p=pct0(T.ok,T.n),nx=OBJS[OBJS.findIndex(x=>x[0]===T.o)+1];if(!T.saved){T.saved=true;S.tut[T.o]=Object.assign({p,t:Date.now(),r:T.left.slice(0,12)},T.ideas);award("scholar");addXp(15);logDay("s");markActive();emit("lesson",{o:T.o,p});save()}
+  focusView(`<div class="ph"><h1>Lesson done</h1><div class="ph-r"><button class="ib" onclick="tutorLeave()" aria-label="Close">${ic("x")}</button></div></div><section class="res"><div class="res-n"><b class="big num">${T.ok}/${T.n}</b><span>questions right</span></div>${T.recN?`<p>You could explain ${T.rec} of ${T.recN} terms without looking.${T.rec<T.recN?" The others are in your flashcards now.":""}</p>`:""}${T.ideas&&T.ideas.n?`<p>You explained ${T.ideas.m} of ${plural(T.ideas.n,"idea")} in your own words.</p>`:""}${T.left.length?`<p>Go over: ${T.left.map(esc).join(", ")}.</p>`:""}<p>${p>=80?"That's settled. Practice it once more in a few days.":"Read the lesson once more, then practice it."}</p><p class="res-x">+15 XP</p></section>
    <div class="rows">${rowBtn({icon:"learn",t:"Read the full lesson",go:`studyObj('${T.o}')`,cls:"slim"})}${nx?rowBtn({icon:"tutor",t:`Next: ${nx[0]} ${esc(nx[1])}`,go:`tutorStart('${nx[0]}')`,cls:"slim"}):""}${rowBtn({icon:"coach",t:"Back to today's plan",go:"coachHome()",cls:"slim"})}</div>
    <div class="actbar"><button class="btn ghost" onclick="tutorStart('${T.o}')">Again</button><button class="btn" onclick="startRound('obj','${T.o}')">Practice ${T.o}</button></div>`,{scene:"home"})}
 function tutorLeave(){const f=TU&&TU.from;TU=null;openScreen(f&&f[0]!=="round"?f:["tutorHome"])}
@@ -10570,8 +10745,8 @@ const QUESTS=[["ans",20,"Answer 20 questions",0,60,["Practice","practiceSetup()"
   ["lab",1,"Finish a hands-on lab",2,70,["Labs","labList()"]],["case",1,"Close a troubleshooting case",2,70,["Cases","caseList()"]],["fc",20,"Rate 20 flashcards",2,50,["Flashcards","fcHome()"]],["sim",1,"Score 80% on a Sim Lab task",2,70,["Sim Lab","simList()"]],["study",2,"Mark 2 objectives as studied",2,50,["Study guide","studyHome()"]],["coach",1,"Finish a coached round",2,70,["Coach","coachHome()"]]]
  .filter(q=>(q[0]!=="lab"||(EXAM.labs||[]).length||(EXAM.nlabs||[]).length)&&(q[0]!=="case"||(EXAM.cases||[]).length));
 const QXP=Object.fromEntries(QUESTS.map(q=>[q[0],q[4]])),QGO=Object.fromEntries(QUESTS.map(q=>[q[0],q[5]]));
-function questsToday(){const d=dayKey();if(S.q.d!==d){const rnd=seeded(EXAM.id+"q"+d),one=t=>sShuffle(QUESTS.filter(q=>q[3]===t),rnd)[0];S.q={d,list:[one(0),one(1),one(2)].filter(Boolean).map(q=>({id:q[0],g:q[1],t:q[2],n:0})),claimed:false};save()}
-  let fx=false;(S.q.list||[]).forEach(q=>{if(!isFinite(q.n)){q.n=0;fx=true}});if(fx)save();return S.q}
+function questsToday(){const d=dayKey();if(S.q.d!==d){const rnd=seeded(EXAM.id+"q"+d),one=t=>sShuffle(QUESTS.filter(q=>q[3]===t),rnd)[0];S.q={d,list:[one(0),one(1),one(2)].filter(Boolean).map(q=>({id:q[0],g:q[1],t:q[2],n:0})),claimed:false};save(true)}
+  let fx=false;(S.q.list||[]).forEach(q=>{if(!isFinite(q.n)){q.n=0;fx=true}});if(fx)save(true);return S.q}
 /* something happened: n more of it, or with isMax the best value so far */
 function qev(ev,n,isMax){n=n==null?1:Number(n);if(!isFinite(n))n=0;const Q=questsToday();let ch=false;
   Q.list.forEach(q=>{if(q.id!==ev||q.n>=q.g)return;q.n=isMax?Math.max(q.n,n):q.n+n;if(q.n>=q.g){q.n=q.g;ch=true;toast(`Quest done: ${esc(q.t)}`,"quest")}});
@@ -10633,17 +10808,19 @@ function storageNotice(message){
   if(label)label.textContent=message;
   if(changed&&message)toast(esc(message),"warn");
 }
-function persistProgress(){
+function persistProgress(quiet){
   if(unreadableSave)return false;
+  let ok=true;
+  if(!quiet)S.t=Date.now();
   try{
-    S.t=Date.now();
-    localStorage.setItem(KEY,JSON.stringify(S));
+    localStorage.setItem(KEY,JSON.stringify(EDITION.pack(S)));
     if(saveWarning)storageNotice("");
-    return true;
   }catch{
     storageNotice("Progress is only in memory. Download a backup before leaving.");
-    return false;
+    ok=false;
   }
+  emit("saved",{quiet:!!quiet,ok});
+  return ok;
 }
 function checkedProgress(data){
   const object=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
@@ -10692,26 +10869,33 @@ function checkedProgress(data){
   tidy(state.bosses,v=>object(v)&&count(v.w)&&count(v.t));
   tidy(state.dlog,v=>text(v)&&/^[01]{1,40}$/.test(v));
   tidy(state.read,v=>Array.isArray(v)&&v.every(text));
+  for(const v of Object.values(state.tut))if("r" in v&&!(Array.isArray(v.r)&&v.r.every(text)))delete v.r;
   state.presets=state.presets.filter(v=>object(v)&&text(v.n)&&object(v.c)&&Array.isArray(v.c.doms));
   if(!["flip","pick","type"].includes(state.fcm))state.fcm="flip";
   return state;
 }
+/* Network+ also reads what the first game saved (engine/oldsave.js) */
+const OLDER=typeof OLD==="undefined"?null:OLD;
 function backupFile(){return {format:"exam-forge",version:1,examId:EXAM.id,progress:S}}
 function backupCode(){return EXAM.codePrefix+":"+btoa(unescape(encodeURIComponent(JSON.stringify(S))))}
 function readBackup(input){
   const raw=String(input||"").trim();
-  const code=raw.match(/^([A-Za-z0-9_-]+):(.+)$/);
-  if(code&&code[1]!==EXAM.codePrefix)throw new Error("This code belongs to a different exam.");
-  const data=JSON.parse(code?decodeURIComponent(escape(atob(code[2]))):raw);
+  /* a code that went through a mail or a chat can have line breaks in it */
+  const code=raw.match(/^([A-Za-z0-9_-]+):([A-Za-z0-9+/=\s]+)$/);
+  if(code&&code[1]!==EXAM.codePrefix&&!(OLDER&&code[1]===OLDER.code))throw new Error("This code belongs to a different exam.");
+  const data=JSON.parse(code?decodeURIComponent(escape(atob(code[2].replace(/\s+/g,"")))):raw);
   const wrapped=data&&typeof data==="object"&&("format" in data||"examId" in data||"progress" in data);
   if(wrapped){
     if(data.format!=="exam-forge"||data.version!==1)throw new Error("Unsupported backup format or version.");
     if(data.examId!==EXAM.id)throw new Error("This file belongs to a different exam.");
   }
-  return {state:checkedProgress(wrapped?data.progress:data),legacy:!wrapped&&!code};
+  const progress=wrapped?data.progress:data;
+  if(OLDER&&OLDER.is(progress))return {state:OLDER.read(progress),legacy:false};
+  return {state:checkedProgress(progress),legacy:!wrapped&&!code};
 }
 function parseBackup(input){return readBackup(input).state}
-function hasPreviousSave(){try{return !!localStorage.getItem(PREVIOUS_SAVE)}catch{return false}}
+/* the save that the last restore replaced */
+function previousSave(){try{const x=localStorage.getItem(PREVIOUS_SAVE);return x?EDITION.read(JSON.parse(x)):null}catch{return null}}
 function restoreMessage(message){
   const label=document.getElementById("bkmsg");
   if(label)label.textContent=message;
@@ -10719,7 +10903,7 @@ function restoreMessage(message){
 function restoreAsk(undo=false){
   pendingRestore=null;
   try{
-    pendingRestore=undo?{state:checkedProgress(JSON.parse(localStorage.getItem(PREVIOUS_SAVE))),legacy:false}:
+    pendingRestore=undo?{state:EDITION.read(JSON.parse(localStorage.getItem(PREVIOUS_SAVE))),legacy:false}:
       readBackup(document.getElementById("rcode").value);
   }catch(error){
     restoreMessage(error instanceof SyntaxError?"That is not a valid backup.":error.message);
@@ -10728,9 +10912,9 @@ function restoreAsk(undo=false){
   const {state,legacy}=pendingRestore,exam=esc(EXAM.title+" ("+EXAM.code+")");
   sheet("Replace your progress?",(legacy?
     `<p>This older file doesn't say which exam it is for. Check its file name before you go on.</p><label class="ckl"><input id="legacyConfirm" type="checkbox"> This backup is for ${exam}</label>`:
-    `<p>${undo?"This is your save from before the last restore.":"This backup is for "+exam+"."}</p>`)+
-    `<table class="cheat"><tr><th></th><th>Now</th><th>After</th></tr><tr><td>XP</td><td class="num">${S.xp.toLocaleString()}</td><td class="num">${state.xp.toLocaleString()}</td></tr><tr><td>Questions answered</td><td class="num">${answered().toLocaleString()}</td><td class="num">${Object.values(state.obj).reduce((t,o)=>t+o.a,0).toLocaleString()}</td></tr></table>
-    <p class="note">What you have now is kept on this device, so you can undo this once.</p>`,
+    `<p>${undo?"This is the save you had before this one.":"This backup is for "+exam+"."}</p>`)+
+    `<table class="cheat"><tr><th></th><th>Now</th><th>After</th></tr><tr><td>XP</td><td class="num">${S.xp.toLocaleString()}</td><td class="num">${state.xp.toLocaleString()}</td></tr><tr><td>Questions answered</td><td class="num">${answered().toLocaleString()}</td><td class="num">${answered(state).toLocaleString()}</td></tr></table>
+    <p class="note">What you have now is kept on this device, so you can go back once.</p>`,
     `<button class="btn ghost" onclick="pendingRestore=null;closeModal()">Cancel</button><button class="btn" onclick="doRestore()">Restore</button>`,"ask");
 }
 function doRestore(){
@@ -10740,9 +10924,10 @@ function doRestore(){
   }
   const next=pendingRestore.state;
   let previous,wrote=false;
+  next.epoch=next.t=Date.now();
   try{
-    previous=unreadableSave?localStorage.getItem(KEY):JSON.stringify(S);
-    const serialized=JSON.stringify(next);
+    previous=unreadableSave?localStorage.getItem(KEY):JSON.stringify(EDITION.pack(S));
+    const serialized=JSON.stringify(EDITION.pack(next));
     localStorage.setItem(PREVIOUS_SAVE,previous);
     if(localStorage.getItem(PREVIOUS_SAVE)!==previous)throw new Error("Snapshot failed");
     localStorage.setItem(KEY,serialized);
@@ -10763,7 +10948,7 @@ function loadProgress(){
   let raw;
   try{
     raw=localStorage.getItem(KEY);
-    if(raw)S=checkedProgress(JSON.parse(raw));
+    if(raw){const x=JSON.parse(raw);S=EDITION.read(x);emit("loaded",x)}
   }catch{
     unreadableSave=!!raw;
     storageNotice(unreadableSave?"Could not read the old save. Automatic saving is paused to preserve it. Restore a valid backup.":
@@ -10772,12 +10957,13 @@ function loadProgress(){
 }
 
 /* ---------- backup screen ---------- */
-function saveScreen(){view(`${pageHead("Backup and restore",`Your ${EXAM.code} progress is saved on this device. Keep a copy before you clear browser data or change phones.`,{back:["Settings","settingsScreen()"]})}
-   <p id="storageStatus" role="status" class="warnline">${esc(saveWarning)}</p>
+function saveScreen(){const was=previousSave();view(`${pageHead("Backup and restore",EDITION.saveLead(),{back:["Settings","settingsScreen()"]})}
+   <p id="storageStatus" role="status" class="warnline">${esc(saveWarning)}</p>${EDITION.saveRows()}
    <div class="rows">${rowBtn({icon:"save",t:"Download a backup",d:"One file with everything: stats, streaks, labs and trophies",go:"downloadBackup()",cls:"hot"})}${rowBtn({icon:"note",t:"Copy a backup code",d:"Paste it in a note or a message to yourself",go:"copyCode()"})}</div><p id="bkmsg" class="note" role="status"></p>
    <h2>Restore</h2><p class="lead">Choose a backup file, or paste a code or the text of a file.</p>
    <textarea id="rcode" class="ans" rows="4" placeholder="Paste a backup code here" aria-label="Backup code or file contents"></textarea>
-   <div class="row"><label class="btn ghost filebtn">Choose a file<input type="file" accept=".json,.txt,application/json,text/plain" onchange="restoreFile(this)"></label><button class="btn" onclick="restoreAsk()">Restore</button>${hasPreviousSave()?`<button class="btn ghost" onclick="restoreAsk(true)">Undo last restore</button>`:""}</div>`,{tab:"progress",nav:["saveScreen"],scene:"home"})}
+   <div class="row"><label class="btn ghost filebtn">Choose a file<input type="file" accept=".json,.txt,application/json,text/plain" onchange="restoreFile(this)"></label><button class="btn" onclick="restoreAsk()">Restore</button></div>
+   ${was&&(was.xp||answered(was))?`<div class="rows">${rowBtn({icon:"undo",t:"Go back to the save before",d:`${was.xp.toLocaleString()} XP and ${plural(answered(was),"answer")}${was.t?`, last used ${shortDate(was.t)}`:""}`,go:"restoreAsk(true)"})}</div>`:""}`,{tab:"progress",nav:["saveScreen"],scene:"home"})}
 function restoreFile(el){const f=el&&el.files&&el.files[0];if(!f)return;f.text().then(t=>{const b=document.getElementById("rcode");if(b)b.value=t;restoreAsk()}).catch(()=>restoreMessage("That file can't be read. Open it and paste its contents instead."))}
 async function downloadBackup(){const name=`${EXAM.id}-backup-${dayKey()}.json`,data=JSON.stringify(backupFile(),null,1);
   try{const dl=window.claude&&window.claude.use?await window.claude.use("downloads").catch(()=>null):null;if(dl){await dl.save({filename:name,data});restoreMessage("Backup file saved.");return}
@@ -10821,7 +11007,7 @@ function calibration(){const c=S.cf,n=c.sure.n+c.unsure.n+c.guess.n;if(!n)return
    <p class="key"><span><i class="sw1 mkk"></i>right answers</span><span><i class="sw1 rgk"></i>where it should be</span></p><p>${say}${S.luck?` You guessed ${plural(S.luck,"answer")} right by luck; those don't count toward readiness.`:""}</p>`}
 
 /* ---------- progress ---------- */
-function levelCard(){const L=level(),nx=RANKS.findIndex(r=>r===L.name)+1,at=nx*3+1;return `<section class="lvc"><div class="lv-n num" aria-hidden="true">${L.l}</div><div><b>Level ${L.l}, ${esc(L.name)}</b>${meter(L.x/L.need*100)}<small>${(L.need-L.x).toLocaleString()} XP to level ${L.l+1}${nx<RANKS.length?`. ${esc(RANKS[nx])} at level ${at}`:""}. ${S.xp.toLocaleString()} XP in all.</small></div></section>`}
+function levelCard(){const L=level(),nx=RANKS.findIndex(r=>r===L.name)+1,at=nx*PACE.rank+1;return `<section class="lvc"><div class="lv-n num" aria-hidden="true">${L.l}</div><div><b>Level ${L.l}, ${esc(L.name)}</b>${meter(L.x/L.need*100)}<small>${(L.need-L.x).toLocaleString()} XP to level ${L.l+1}${nx<RANKS.length?`. ${esc(RANKS[nx])} at level ${at}`:""}. ${S.xp.toLocaleString()} XP in all.</small></div></section>`}
 function progressScreen(){const r=readiness(),pe=passEst(),ex=S.exams.slice(-12),rh=Object.keys(S.rh).sort().slice(-40),A=activity(),got=ACH.filter(a=>S.ach[a[0]]),sc=seenCount(),wk=Object.keys(S.log).filter(k=>dayTime(k)>=dayTime(dayKey())-29*DAY),a30=wk.reduce((t,k)=>t+(S.log[k].a||0),0),c30=wk.reduce((t,k)=>t+(S.log[k].c||0),0);
   const done30=wk.length?`${plural(a30,"answer")} in the last 30 days${a30?`, ${pct0(c30,a30)}% right`:""}.`:"Everything you do from today shows up here.";
   view(`${pageHead("Progress","",{right:`<button class="ib" onclick="settingsScreen()" aria-label="Settings" title="Settings">${ic("gear")}</button>`})}
@@ -10856,10 +11042,10 @@ function settingsScreen(stay){const dl=daysLeft();
    <div class="sws">${swToggle(S.conf!==false,flip("conf",S.conf!==false),"Ask how sure I am","Sure, Unsure or Guess with every practice answer")}${swToggle(S.tap1,flip("tap1",S.tap1),"One-tap answers","Tapping an option answers right away")}</div>
    <h2>Look</h2>${themeCards()}<p class="lbl2">Text size</p>${seg("Text size",[[.9,"Small"],[1,"Normal"],[1.12,"Large"],[1.25,"Largest"]],S.ui.fs,v=>`setFs(${v})`)}
    <h2>Sound and effects</h2><div class="rows">${rowBtn({icon:"music",t:"Music player",d:S.audio.on&&MU.tr?`Playing ${esc(MU.tr.n)}`:"16 tracks, off until you start one",go:"fxPanel()"})}</div><div class="sws">${soundSwitches()}</div>
-   <h2>Your data</h2><div class="rows">${rowBtn({icon:"save",t:"Backup and restore",d:"Everything stays on this device unless you copy it",go:"saveScreen()"})}${rowBtn({icon:"trophy",t:"Trophies",d:`${ACH.filter(a=>S.ach[a[0]]).length} of ${ACH.length} earned`,go:"trophies()"})}</div>
+   <h2>Your data</h2><div class="rows">${rowBtn({icon:"save",t:"Backup and restore",d:EDITION.saveLine(),go:"saveScreen()"})}${rowBtn({icon:"trophy",t:"Trophies",d:`${ACH.filter(a=>S.ach[a[0]]).length} of ${ACH.length} earned`,go:"trophies()"})}</div>
    <div class="row"><button class="btn danger ghost" onclick="confirmReset()">Reset all progress</button></div>`,{tab:"progress",nav:["settingsScreen"],scene:"home",stay})}
 const themeScreen=()=>settingsScreen();
-function resetProgress(){unreadableSave=false;pendingRestore=null;S=fresh();R=null;clearMock();if(typeof nwForget==="function")nwForget();save();closeModal();hud();home()}
+function resetProgress(){unreadableSave=false;pendingRestore=null;S=fresh();S.epoch=Date.now();R=null;clearMock();if(typeof nwForget==="function")nwForget();save();closeModal();hud();home()}
 on("escape",()=>{pendingRestore=null});
 on("saving",achCheck);
 loadProgress();

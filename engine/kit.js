@@ -142,7 +142,7 @@ const THEMES=[
  {id:"royal",n:"Royal",chest:1,v:{bg:"#100b1d",panel:"#191230",panel2:"#22193f",line:"#34285c",text:"#eee8fb",muted:"#a499c4",accent:"#c084fc",accent2:"#fbbf24"}},
  {id:"neon",n:"Neon Arcade",chest:1,v:{bg:"#07040f",panel:"#110a1f",panel2:"#180f2c",line:"#2c1d4f",text:"#f2ecff",muted:"#9d8fc7",accent:"#ff3ea5",accent2:"#22d3ee"}}];
 const labsCleared=()=>["labs","clab","nlab","tbf"].reduce((t,k)=>t+Object.keys(S[k]||{}).length,0);
-function themeOk(t){if(t.chest)return !!S.unl[t.id];if(t.lvl)return level().l>=t.lvl;if(t.streak)return S.daily.best>=t.streak;if(t.labsN)return labsCleared()>=t.labsN;return true}
+function themeOk(t){if(t.chest||S.unl[t.id])return !!S.unl[t.id];if(t.lvl)return level().l>=t.lvl;if(t.streak)return S.daily.best>=t.streak;if(t.labsN)return labsCleared()>=t.labsN;return true}
 const themeNeed=t=>t.chest?"Found in a quest chest":t.lvl?`Reach level ${t.lvl}`:t.streak?`Study ${t.streak} days in a row`:t.labsN?`Finish ${t.labsN} labs`:"";
 function applyTheme(){const de=document.documentElement,t=THEMES.find(x=>x.id===S.theme)||THEMES[0];if(!de)return;if(de.classList)de.classList.toggle("light",t.id==="light");
   if(de.style&&de.style.setProperty)["bg","panel","panel2","line","text","muted","accent","accent2"].forEach(k=>{if(t.v&&t.v[k])de.style.setProperty("--"+k,t.v[k]);else if(de.style.removeProperty)de.style.removeProperty("--"+k)});
@@ -151,7 +151,7 @@ function setTheme(id){const t=THEMES.find(x=>x.id===id);if(!t||!themeOk(t))retur
 function setFs(f){S.ui.fs=f;save();applyTheme();if(modalOpen())closeModal();else settingsScreen(true)}
 
 /* ---------- header ---------- */
-function drawHud(){put("top",`<a class="lhome" href="../../index.html" title="All exams" aria-label="All exams">${JACK}</a><button class="lsub" onclick="home()"><b>${EXAM.title}</b><small>${EXAM.code}</small></button>
+function drawHud(){put("top",`<a class="lhome" ${EDITION.home} aria-label="All exams">${JACK}</a><button class="lsub" onclick="home()"><b>${EXAM.title}</b><small>${EXAM.code}</small></button>
   <button class="lvl" onclick="trophies()" title="Your level and trophies"><span id="rank"></span><span class="xpbar"><i id="xpfill"></i></span></button><button id="sync" class="sync" onclick="saveScreen()" hidden></button>
-  <span class="tools"><button class="ib" onclick="openCalc()" aria-label="Calculator" title="Calculator">${ic("calc")}</button><button class="ib" id="sndbtn" onclick="fxPanel()" aria-label="Music and sound" title="Music and sound">${ic("music")}</button><button class="ib" onclick="settingsScreen()" aria-label="Settings" title="Settings">${ic("gear")}</button></span>`)}
+  <span class="tools"><button class="ib" onclick="openCalc()" aria-label="Calculator" title="Calculator">${ic("calc")}</button><button class="ib" id="sndbtn" onclick="fxPanel()" aria-label="Music and sound" title="Music and sound">${ic("music")}</button><button class="ib" id="setbtn" onclick="settingsScreen()" aria-label="Settings" title="Settings">${ic("gear")}${EDITION.light}</button></span>`)}
 function hud(){const L=level();put("rank",`<b>Level ${L.l}</b><span>${L.name}</span>`);const f=document.getElementById("xpfill");if(f&&f.style)f.style.width=Math.round(L.x/L.need*100)+"%";applyTheme()}

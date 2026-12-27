@@ -19,17 +19,19 @@ function storageNotice(message){
   if(label)label.textContent=message;
   if(changed&&message)toast(esc(message),"warn");
 }
-function persistProgress(){
+function persistProgress(quiet){
   if(unreadableSave)return false;
+  let ok=true;
+  if(!quiet)S.t=Date.now();
   try{
-    S.t=Date.now();
-    localStorage.setItem(KEY,JSON.stringify(S));
+    localStorage.setItem(KEY,JSON.stringify(EDITION.pack(S)));
     if(saveWarning)storageNotice("");
-    return true;
   }catch{
     storageNotice("Progress is only in memory. Download a backup before leaving.");
-    return false;
+    ok=false;
   }
+  emit("saved",{quiet:!!quiet,ok});
+  return ok;
 }
 function checkedProgress(data){
   const object=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
@@ -78,26 +80,33 @@ function checkedProgress(data){
   tidy(state.bosses,v=>object(v)&&count(v.w)&&count(v.t));
   tidy(state.dlog,v=>text(v)&&/^[01]{1,40}$/.test(v));
   tidy(state.read,v=>Array.isArray(v)&&v.every(text));
+  for(const v of Object.values(state.tut))if("r" in v&&!(Array.isArray(v.r)&&v.r.every(text)))delete v.r;
   state.presets=state.presets.filter(v=>object(v)&&text(v.n)&&object(v.c)&&Array.isArray(v.c.doms));
   if(!["flip","pick","type"].includes(state.fcm))state.fcm="flip";
   return state;
 }
+/* Network+ also reads what the first game saved (engine/oldsave.js) */
+const OLDER=typeof OLD==="undefined"?null:OLD;
 function backupFile(){return {format:"exam-forge",version:1,examId:EXAM.id,progress:S}}
 function backupCode(){return EXAM.codePrefix+":"+btoa(unescape(encodeURIComponent(JSON.stringify(S))))}
 function readBackup(input){
   const raw=String(input||"").trim();
-  const code=raw.match(/^([A-Za-z0-9_-]+):(.+)$/);
-  if(code&&code[1]!==EXAM.codePrefix)throw new Error("This code belongs to a different exam.");
-  const data=JSON.parse(code?decodeURIComponent(escape(atob(code[2]))):raw);
+  /* a code that went through a mail or a chat can have line breaks in it */
+  const code=raw.match(/^([A-Za-z0-9_-]+):([A-Za-z0-9+/=\s]+)$/);
+  if(code&&code[1]!==EXAM.codePrefix&&!(OLDER&&code[1]===OLDER.code))throw new Error("This code belongs to a different exam.");
+  const data=JSON.parse(code?decodeURIComponent(escape(atob(code[2].replace(/\s+/g,"")))):raw);
   const wrapped=data&&typeof data==="object"&&("format" in data||"examId" in data||"progress" in data);
   if(wrapped){
     if(data.format!=="exam-forge"||data.version!==1)throw new Error("Unsupported backup format or version.");
     if(data.examId!==EXAM.id)throw new Error("This file belongs to a different exam.");
   }
-  return {state:checkedProgress(wrapped?data.progress:data),legacy:!wrapped&&!code};
+  const progress=wrapped?data.progress:data;
+  if(OLDER&&OLDER.is(progress))return {state:OLDER.read(progress),legacy:false};
+  return {state:checkedProgress(progress),legacy:!wrapped&&!code};
 }
 function parseBackup(input){return readBackup(input).state}
-function hasPreviousSave(){try{return !!localStorage.getItem(PREVIOUS_SAVE)}catch{return false}}
+/* the save that the last restore replaced */
+function previousSave(){try{const x=localStorage.getItem(PREVIOUS_SAVE);return x?EDITION.read(JSON.parse(x)):null}catch{return null}}
 function restoreMessage(message){
   const label=document.getElementById("bkmsg");
   if(label)label.textContent=message;
@@ -105,7 +114,7 @@ function restoreMessage(message){
 function restoreAsk(undo=false){
   pendingRestore=null;
   try{
-    pendingRestore=undo?{state:checkedProgress(JSON.parse(localStorage.getItem(PREVIOUS_SAVE))),legacy:false}:
+    pendingRestore=undo?{state:EDITION.read(JSON.parse(localStorage.getItem(PREVIOUS_SAVE))),legacy:false}:
       readBackup(document.getElementById("rcode").value);
   }catch(error){
     restoreMessage(error instanceof SyntaxError?"That is not a valid backup.":error.message);
@@ -114,9 +123,9 @@ function restoreAsk(undo=false){
   const {state,legacy}=pendingRestore,exam=esc(EXAM.title+" ("+EXAM.code+")");
   sheet("Replace your progress?",(legacy?
     `<p>This older file doesn't say which exam it is for. Check its file name before you go on.</p><label class="ckl"><input id="legacyConfirm" type="checkbox"> This backup is for ${exam}</label>`:
-    `<p>${undo?"This is your save from before the last restore.":"This backup is for "+exam+"."}</p>`)+
-    `<table class="cheat"><tr><th></th><th>Now</th><th>After</th></tr><tr><td>XP</td><td class="num">${S.xp.toLocaleString()}</td><td class="num">${state.xp.toLocaleString()}</td></tr><tr><td>Questions answered</td><td class="num">${answered().toLocaleString()}</td><td class="num">${Object.values(state.obj).reduce((t,o)=>t+o.a,0).toLocaleString()}</td></tr></table>
-    <p class="note">What you have now is kept on this device, so you can undo this once.</p>`,
+    `<p>${undo?"This is the save you had before this one.":"This backup is for "+exam+"."}</p>`)+
+    `<table class="cheat"><tr><th></th><th>Now</th><th>After</th></tr><tr><td>XP</td><td class="num">${S.xp.toLocaleString()}</td><td class="num">${state.xp.toLocaleString()}</td></tr><tr><td>Questions answered</td><td class="num">${answered().toLocaleString()}</td><td class="num">${answered(state).toLocaleString()}</td></tr></table>
+    <p class="note">What you have now is kept on this device, so you can go back once.</p>`,
     `<button class="btn ghost" onclick="pendingRestore=null;closeModal()">Cancel</button><button class="btn" onclick="doRestore()">Restore</button>`,"ask");
 }
 function doRestore(){
@@ -126,9 +135,10 @@ function doRestore(){
   }
   const next=pendingRestore.state;
   let previous,wrote=false;
+  next.epoch=next.t=Date.now();
   try{
-    previous=unreadableSave?localStorage.getItem(KEY):JSON.stringify(S);
-    const serialized=JSON.stringify(next);
+    previous=unreadableSave?localStorage.getItem(KEY):JSON.stringify(EDITION.pack(S));
+    const serialized=JSON.stringify(EDITION.pack(next));
     localStorage.setItem(PREVIOUS_SAVE,previous);
     if(localStorage.getItem(PREVIOUS_SAVE)!==previous)throw new Error("Snapshot failed");
     localStorage.setItem(KEY,serialized);
@@ -149,7 +159,7 @@ function loadProgress(){
   let raw;
   try{
     raw=localStorage.getItem(KEY);
-    if(raw)S=checkedProgress(JSON.parse(raw));
+    if(raw){const x=JSON.parse(raw);S=EDITION.read(x);emit("loaded",x)}
   }catch{
     unreadableSave=!!raw;
     storageNotice(unreadableSave?"Could not read the old save. Automatic saving is paused to preserve it. Restore a valid backup.":
@@ -158,12 +168,13 @@ function loadProgress(){
 }
 
 /* ---------- backup screen ---------- */
-function saveScreen(){view(`${pageHead("Backup and restore",`Your ${EXAM.code} progress is saved on this device. Keep a copy before you clear browser data or change phones.`,{back:["Settings","settingsScreen()"]})}
-   <p id="storageStatus" role="status" class="warnline">${esc(saveWarning)}</p>
+function saveScreen(){const was=previousSave();view(`${pageHead("Backup and restore",EDITION.saveLead(),{back:["Settings","settingsScreen()"]})}
+   <p id="storageStatus" role="status" class="warnline">${esc(saveWarning)}</p>${EDITION.saveRows()}
    <div class="rows">${rowBtn({icon:"save",t:"Download a backup",d:"One file with everything: stats, streaks, labs and trophies",go:"downloadBackup()",cls:"hot"})}${rowBtn({icon:"note",t:"Copy a backup code",d:"Paste it in a note or a message to yourself",go:"copyCode()"})}</div><p id="bkmsg" class="note" role="status"></p>
    <h2>Restore</h2><p class="lead">Choose a backup file, or paste a code or the text of a file.</p>
    <textarea id="rcode" class="ans" rows="4" placeholder="Paste a backup code here" aria-label="Backup code or file contents"></textarea>
-   <div class="row"><label class="btn ghost filebtn">Choose a file<input type="file" accept=".json,.txt,application/json,text/plain" onchange="restoreFile(this)"></label><button class="btn" onclick="restoreAsk()">Restore</button>${hasPreviousSave()?`<button class="btn ghost" onclick="restoreAsk(true)">Undo last restore</button>`:""}</div>`,{tab:"progress",nav:["saveScreen"],scene:"home"})}
+   <div class="row"><label class="btn ghost filebtn">Choose a file<input type="file" accept=".json,.txt,application/json,text/plain" onchange="restoreFile(this)"></label><button class="btn" onclick="restoreAsk()">Restore</button></div>
+   ${was&&(was.xp||answered(was))?`<div class="rows">${rowBtn({icon:"undo",t:"Go back to the save before",d:`${was.xp.toLocaleString()} XP and ${plural(answered(was),"answer")}${was.t?`, last used ${shortDate(was.t)}`:""}`,go:"restoreAsk(true)"})}</div>`:""}`,{tab:"progress",nav:["saveScreen"],scene:"home"})}
 function restoreFile(el){const f=el&&el.files&&el.files[0];if(!f)return;f.text().then(t=>{const b=document.getElementById("rcode");if(b)b.value=t;restoreAsk()}).catch(()=>restoreMessage("That file can't be read. Open it and paste its contents instead."))}
 async function downloadBackup(){const name=`${EXAM.id}-backup-${dayKey()}.json`,data=JSON.stringify(backupFile(),null,1);
   try{const dl=window.claude&&window.claude.use?await window.claude.use("downloads").catch(()=>null):null;if(dl){await dl.save({filename:name,data});restoreMessage("Backup file saved.");return}
@@ -207,7 +218,7 @@ function calibration(){const c=S.cf,n=c.sure.n+c.unsure.n+c.guess.n;if(!n)return
    <p class="key"><span><i class="sw1 mkk"></i>right answers</span><span><i class="sw1 rgk"></i>where it should be</span></p><p>${say}${S.luck?` You guessed ${plural(S.luck,"answer")} right by luck; those don't count toward readiness.`:""}</p>`}
 
 /* ---------- progress ---------- */
-function levelCard(){const L=level(),nx=RANKS.findIndex(r=>r===L.name)+1,at=nx*3+1;return `<section class="lvc"><div class="lv-n num" aria-hidden="true">${L.l}</div><div><b>Level ${L.l}, ${esc(L.name)}</b>${meter(L.x/L.need*100)}<small>${(L.need-L.x).toLocaleString()} XP to level ${L.l+1}${nx<RANKS.length?`. ${esc(RANKS[nx])} at level ${at}`:""}. ${S.xp.toLocaleString()} XP in all.</small></div></section>`}
+function levelCard(){const L=level(),nx=RANKS.findIndex(r=>r===L.name)+1,at=nx*PACE.rank+1;return `<section class="lvc"><div class="lv-n num" aria-hidden="true">${L.l}</div><div><b>Level ${L.l}, ${esc(L.name)}</b>${meter(L.x/L.need*100)}<small>${(L.need-L.x).toLocaleString()} XP to level ${L.l+1}${nx<RANKS.length?`. ${esc(RANKS[nx])} at level ${at}`:""}. ${S.xp.toLocaleString()} XP in all.</small></div></section>`}
 function progressScreen(){const r=readiness(),pe=passEst(),ex=S.exams.slice(-12),rh=Object.keys(S.rh).sort().slice(-40),A=activity(),got=ACH.filter(a=>S.ach[a[0]]),sc=seenCount(),wk=Object.keys(S.log).filter(k=>dayTime(k)>=dayTime(dayKey())-29*DAY),a30=wk.reduce((t,k)=>t+(S.log[k].a||0),0),c30=wk.reduce((t,k)=>t+(S.log[k].c||0),0);
   const done30=wk.length?`${plural(a30,"answer")} in the last 30 days${a30?`, ${pct0(c30,a30)}% right`:""}.`:"Everything you do from today shows up here.";
   view(`${pageHead("Progress","",{right:`<button class="ib" onclick="settingsScreen()" aria-label="Settings" title="Settings">${ic("gear")}</button>`})}
@@ -242,10 +253,10 @@ function settingsScreen(stay){const dl=daysLeft();
    <div class="sws">${swToggle(S.conf!==false,flip("conf",S.conf!==false),"Ask how sure I am","Sure, Unsure or Guess with every practice answer")}${swToggle(S.tap1,flip("tap1",S.tap1),"One-tap answers","Tapping an option answers right away")}</div>
    <h2>Look</h2>${themeCards()}<p class="lbl2">Text size</p>${seg("Text size",[[.9,"Small"],[1,"Normal"],[1.12,"Large"],[1.25,"Largest"]],S.ui.fs,v=>`setFs(${v})`)}
    <h2>Sound and effects</h2><div class="rows">${rowBtn({icon:"music",t:"Music player",d:S.audio.on&&MU.tr?`Playing ${esc(MU.tr.n)}`:"16 tracks, off until you start one",go:"fxPanel()"})}</div><div class="sws">${soundSwitches()}</div>
-   <h2>Your data</h2><div class="rows">${rowBtn({icon:"save",t:"Backup and restore",d:"Everything stays on this device unless you copy it",go:"saveScreen()"})}${rowBtn({icon:"trophy",t:"Trophies",d:`${ACH.filter(a=>S.ach[a[0]]).length} of ${ACH.length} earned`,go:"trophies()"})}</div>
+   <h2>Your data</h2><div class="rows">${rowBtn({icon:"save",t:"Backup and restore",d:EDITION.saveLine(),go:"saveScreen()"})}${rowBtn({icon:"trophy",t:"Trophies",d:`${ACH.filter(a=>S.ach[a[0]]).length} of ${ACH.length} earned`,go:"trophies()"})}</div>
    <div class="row"><button class="btn danger ghost" onclick="confirmReset()">Reset all progress</button></div>`,{tab:"progress",nav:["settingsScreen"],scene:"home",stay})}
 const themeScreen=()=>settingsScreen();
-function resetProgress(){unreadableSave=false;pendingRestore=null;S=fresh();R=null;clearMock();if(typeof nwForget==="function")nwForget();save();closeModal();hud();home()}
+function resetProgress(){unreadableSave=false;pendingRestore=null;S=fresh();S.epoch=Date.now();R=null;clearMock();if(typeof nwForget==="function")nwForget();save();closeModal();hud();home()}
 on("escape",()=>{pendingRestore=null});
 on("saving",achCheck);
 loadProgress();

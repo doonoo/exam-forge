@@ -548,7 +548,7 @@ figure{margin:0}
 @media (min-width:760px){:root{--side:24px;--bar:0px}
  h1{font-size:33px}h2{font-size:21px}.prompt{font-size:22px}.prompt.sm{font-size:18.5px}
  .top{display:flex;align-items:center;gap:14px;max-width:1080px;height:64px;margin:0 auto;padding:0 var(--side)}.top::after{content:"";position:absolute;left:50%;bottom:0;width:100vw;margin-left:-50vw;border-bottom:1px solid var(--line)}
- .hud{display:contents}.tabs{position:static;order:2;flex:1;justify-content:center;height:64px;padding:0;border:0;background:none;backdrop-filter:none;gap:2px}.lvl{order:3;min-width:92px}.sync{order:3}.tools{order:4;margin-right:-10px}
+ .hud{display:contents}.tabs{position:static;order:2;flex:1;justify-content:center;height:64px;padding:0;border:0;background:none;backdrop-filter:none;gap:2px}.lvl{order:3;flex:none;min-width:92px}.sync{order:3}.tools{order:4;margin-right:-10px}
  .tab{flex:none;display:flex;align-items:center;gap:7px;padding:0 13px;font-size:15px}.tab .i{width:19px;height:19px}.tab::before{top:auto;bottom:0;left:13px;right:13px;width:auto;border-radius:3px 3px 0 0}
  .wrap{padding-top:28px;padding-bottom:36px}
  .rows.two,.map{grid-template-columns:1fr 1fr}.rows.two>:last-child:nth-child(odd),.map>:last-child:nth-child(odd){grid-column:1/-1}

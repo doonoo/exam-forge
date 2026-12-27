@@ -53,7 +53,7 @@ function studyObj(o,tab){const L=lessonOf(o),P=partsOf(o),i=OBJS.findIndex(x=>x[
    sc:()=>`<p class="lead">Decide what you'd say, then look.</p><div class="lesson">${(L.sc||[]).map(([q,a])=>`<details class="fold sc-q"><summary>${q}</summary><p>${a}</p></details>`).join("")}</div>`,
    tr:()=>`<p class="lead">These pairs and details cost people points.</p><div class="lesson"><ul class="traps">${(L.tr||[]).map(x=>`<li>${x}</li>`).join("")}</ul></div>`,
    do:()=>doPart(o)};
-  focusView(`<div class="rh"><button class="ib" onclick="studyHome()" aria-label="Back to Learn">${ic("left")}</button><div class="rh-m"><div class="rh-t"><b>${o} ${esc(OBJ_T[o])}</b></div>${leds(P.map(([k])=>(S.read[o]||[]).includes(k)?"g":k===at?" now":""),"Parts read")}</div><button class="ib" onclick="objSheet('${o}')" aria-label="Everything for ${o}">${ic("more")}</button></div>
+  focusView(`<div class="rh"><button class="ib" onclick="studyHome()" aria-label="Back to Learn">${ic("left")}</button><div class="rh-m"><div class="rh-t"><b>${o} ${esc(OBJ_T[o])}</b></div>${leds(P.map(([k])=>(S.read[o]||[]).includes(k)?"g":k===at?" now":""),"Parts read")}</div>${EDITION.ask("o",o)}<button class="ib" onclick="objSheet('${o}')" aria-label="Everything for ${o}">${ic("more")}</button></div>
    <div class="ptabs" role="tablist" aria-label="Parts of the lesson">${P.map(([k,n])=>`<button role="tab" id="pt_${k}" aria-selected="${k===at}" onclick="partGo('${k}')">${n}</button>`).join("")}</div>
    <h1 class="lt">${esc(OBJ_T[o])}</h1>
    ${P.map(([k])=>`<div class="part" id="pp_${k}" role="tabpanel" aria-labelledby="pt_${k}" ${k===at?"":"hidden"}>${body[k]()}</div>`).join("")}
@@ -90,14 +90,17 @@ function lessonGrade(q){q.answered=true;q.pick=q.sel.slice().sort((a,b)=>a-b);q.
    steps: card (read) · recall (say it, then look) · sc (a situation, then look) · q (a question; the last three are final) */
 let TU=null;
 const tutorOld=o=>S.tut[o]&&(S.tut[o].p<80||Date.now()-S.tut[o].t>21*DAY);
+/* what you couldn't explain the last time */
+const goOver=x=>Array.isArray(x.r)&&x.r.length?`. Go over: ${x.r.slice(0,3).map(t=>esc(plain(String(t)))).join(", ")}`:"";
 function tutorHome(){const m=OBJS.filter(([o])=>S.tut[o]).length,nx=OBJS.find(([o])=>tutorOld(o))||OBJS.find(([o])=>!S.tut[o]);
   view(`${pageHead("Tutor","Pick an objective. You get one idea at a time, say things back in your own words, and finish with a 3-question final check.",{back:["Learn","studyHome()"]})}
-   ${Object.entries(DOMS).map(([d,v])=>`<h2>${esc(v[0])}</h2><div class="rows">${objsOf(d).map(([o,t])=>{const x=S.tut[o];return rowBtn({lead:`<i class="led ${x?ledOf(x.p/100):""}"></i>`,t:`${o} ${esc(t)}`,d:x?`Final check ${x.p}% ${agoWord(x.t)}${tutorOld(o)?", worth another pass":""}`:"",m:x?"":"new",go:`tutorStart('${o}')`,cls:"slim"})}).join("")}</div>`).join("")}
+   ${EDITION.tutorTop()}
+   ${Object.entries(DOMS).map(([d,v])=>`<h2>${esc(v[0])}</h2><div class="rows">${objsOf(d).map(([o,t])=>{const x=S.tut[o];return rowBtn({lead:`<i class="led ${x?ledOf(x.p/100):""}"></i>`,t:`${o} ${esc(t)}`,d:x?`Final check ${x.p}% ${agoWord(x.t)}${tutorOld(o)?", worth another pass":""}${goOver(x)}`:"",m:x?"":"new",go:`tutorStart('${o}')`,cls:"slim"})}).join("")}</div>`).join("")}
    <div class="actbar"><span class="hint">${m} of ${OBJS.length} finished</span>${nx?`<button class="btn" onclick="tutorStart('${nx[0]}')">${S.tut[nx[0]]?"Refresh":"Start"} ${nx[0]}</button>`:""}</div>`,{tab:"learn",nav:["tutorHome"],scene:"study"})}
 const agoWord=t=>{const d=Math.floor((Date.now()-t)/DAY);return d<1?"today":d===1?"yesterday":d<60?`${d} days ago`:`${Math.round(d/30)} months ago`};
 function tutorCards(o){const L=lessonOf(o),c=[];if(L.sum)c.push({t:"card",c:{h:"The big idea",b:`<p>${L.sum}</p>`}});
   const K=L.k||[];for(let i=0;i<K.length;i+=2)c.push({t:"card",c:{h:"Key points",b:`<ul class="keys">${K.slice(i,i+2).map(k=>`<li>${k}</li>`).join("")}</ul>`}});
-  (L.s||[]).forEach(s=>c.push({t:"card",c:{h:noPic(s[0]),b:s[1]}}));
+  (L.s||[]).forEach((s,k)=>c.push({t:"card",k,c:{h:noPic(s[0]),b:s[1]}}));
   if(!c.length)c.push({t:"card",c:{h:esc(OBJ_T[o]),b:"<p>This objective has practice questions only.</p>"}});return c}
 function tutorStart(o){const L=lessonOf(o),pool=shuffle(poolFor({obj:o})),final=pool.splice(0,3),teach=tutorCards(o),rec=sample((L.chk||[]).filter(c=>plain(c[1]).length>25),Math.min(4,(L.chk||[]).length)),sc=sample(L.sc||[],2),steps=[];let q=0;
   teach.forEach((c,i)=>{steps.push(c);if(i%3===2){if(q<2&&pool.length){steps.push({t:"q",q:mk(pool.pop())});q++}else if(rec.length>1){const r=rec.pop();steps.push({t:"recall",h:r[0],b:r[1]})}}});
@@ -105,11 +108,12 @@ function tutorStart(o){const L=lessonOf(o),pool=shuffle(poolFor({obj:o})),final=
   rec.forEach(r=>steps.push({t:"recall",h:r[0],b:r[1]}));sc.forEach(s=>steps.push({t:"sc",h:s[0],b:s[1]}));
   if((L.tr||[]).length)steps.push({t:"card",c:{h:"Don't mix these up",b:`<ul class="traps">${L.tr.map(t=>`<li>${t}</li>`).join("")}</ul>`}});
   final.forEach(x=>steps.push({t:"q",q:mk(x),final:true}));
-  TU={o,steps,i:0,ok:0,n:0,rec:0,recN:0,from:SCREEN[0]==="round"?["tutorHome"]:SCREEN,pool};tutorShow()}
+  TU={o,steps,i:0,ok:0,n:0,rec:0,recN:0,left:[],from:SCREEN[0]==="round"?["tutorHome"]:SCREEN,pool};emit("lesson:start",TU);tutorShow()}
 const tuNext=()=>{TU.i++;tutorShow()};
 function tutorShow(){const T=TU,s=T.steps[T.i];if(!s)return tutorEnd();const q=s.t==="q"?s.q:null,n=T.steps.length,nf=T.steps.filter((x,i)=>x.final&&i<=T.i).length;
-  const head=`<div class="rh"><button class="ib" onclick="tutorLeave()" aria-label="Leave the lesson">${ic("x")}</button><div class="rh-m"><div class="rh-t"><b>${T.o} ${esc(OBJ_T[T.o])}</b><span>${T.i+1} of ${n}</span></div>${meter(T.i/n*100,"thin")}</div>${q?bmBtnHtml(q):""}</div>`;
-  const go=(h,foot,keys)=>focusView(head+h+`<div class="actbar">${foot}</div>`,{scene:"study",nav:["tutorHome"],keys,stay:s.seen||q&&(q.answered||q.sel.length)});
+  const head=`<div class="rh"><button class="ib" onclick="tutorLeave()" aria-label="Leave the lesson">${ic("x")}</button><div class="rh-m"><div class="rh-t"><b>${T.o} ${esc(OBJ_T[T.o])}</b><span>${T.i+1} of ${n}</span></div>${meter(T.i/n*100,"thin")}</div>${q&&!q.answered?"":EDITION.ask("t")}${q?bmBtnHtml(q):""}</div>`;
+  const go=(h,foot,keys)=>focusView(head+h+`<div class="actbar">${foot}</div>`,{scene:"study",nav:["tutorHome"],keys,stay:s.seen||s.stay||q&&(q.answered||q.sel.length)});
+  if(EDITION.step(s,T,go))return;
   if(s.t==="card")return go(`<div class="tcard"><h1>${s.c.h}</h1><div class="lesson">${s.c.b}</div></div>`,`<span class="hint"></span><button class="btn" onclick="tuNext()">Got it</button>`,e=>{if(!typing(e)&&(e.key==="Enter"||e.key==="ArrowRight"))tuNext()});
   if(s.t==="recall"||s.t==="sc"){const rc=s.t==="recall";return go(`<div class="tcard"><p class="tk">${rc?"Say it in your own words before you look":"What would you do?"}</p><h1 class="${rc?"":"sc"}">${s.h}</h1>${s.seen?`<div class="lesson"><p>${s.b}</p></div>`:""}</div>`,
     s.seen?`<span class="hint">How did you do?</span><button class="btn ghost" onclick="tuRecall(false)">Not yet</button><button class="btn" onclick="tuRecall(true)">I had it</button>`:`<span class="hint">Out loud works best</span><button class="btn" onclick="tuLook()">Show me</button>`,
@@ -118,14 +122,15 @@ function tutorShow(){const T=TU,s=T.steps[T.i];if(!s)return tutorEnd();const q=s
    q.answered?`<div class="vd ${q.ok?"ok":"no"}" role="status"><b>${q.ok?"Correct":"Not quite"}</b><span>${q.ok?"":s.added?"You'll get another one like it":"It's in Review now"}</span></div><button class="btn" onclick="tuNext()">Continue</button>`:`<span class="hint">${q.multi?`${q.sel.length} of ${q.cs.length} chosen`:"Pick an answer"}</span>`,
    e=>{if(typing(e))return;const k=+e.key;if(!q.answered&&k>=1&&k<=q.opts.length)tutorPick(k-1);else if(q.answered&&e.key==="Enter")tuNext()})}
 function tuLook(){TU.steps[TU.i].seen=true;sfx("flip");tutorShow()}
-function tuRecall(ok){const T=TU,s=T.steps[T.i];if(s.t==="recall"){T.recN++;if(ok)T.rec++;fcMark(chkKey(T.o,s.h),ok)}tuNext()}
+/* a term you couldn't explain comes back as a flashcard, and the Tutor page lists it next time */
+function tuRecall(ok){const T=TU,s=T.steps[T.i];if(s.t==="recall"){T.recN++;if(ok)T.rec++;else T.left.push(plain(s.h));fcMark(chkKey(T.o,s.h),ok)}tuNext()}
 /* tapping a chosen option takes it back; the last choice of a "choose two" grades it */
 function tutorPick(i){const T=TU,s=T.steps[T.i],q=s.q;if(q.answered)return;
   if(q.multi){const j=q.sel.indexOf(i);if(j>=0){q.sel.splice(j,1);return tutorShow()}q.sel.push(i);if(q.sel.length<q.cs.length)return tutorShow()}else q.sel=[i];
   lessonGrade(q);T.n++;if(q.ok)T.ok++;else if((T.more||0)<2&&T.pool&&T.pool.length){T.more=(T.more||0)+1;s.added=true;T.steps.push({t:"q",q:mk(T.pool.pop()),more:true})}
   tutorShow()}
-function tutorEnd(){const T=TU,p=pct0(T.ok,T.n),nx=OBJS[OBJS.findIndex(x=>x[0]===T.o)+1];if(!T.saved){T.saved=true;S.tut[T.o]={p,t:Date.now()};award("scholar");addXp(15);logDay("s");markActive();emit("lesson",{o:T.o,p});save()}
-  focusView(`<div class="ph"><h1>Lesson done</h1><div class="ph-r"><button class="ib" onclick="tutorLeave()" aria-label="Close">${ic("x")}</button></div></div><section class="res"><div class="res-n"><b class="big num">${T.ok}/${T.n}</b><span>questions right</span></div>${T.recN?`<p>You could explain ${T.rec} of ${T.recN} terms without looking.${T.rec<T.recN?" The others are in your flashcards now.":""}</p>`:""}<p>${p>=80?"That's settled. Practice it once more in a few days.":"Read the lesson once more, then practice it."}</p><p class="res-x">+15 XP</p></section>
+function tutorEnd(){const T=TU,p=pct0(T.ok,T.n),nx=OBJS[OBJS.findIndex(x=>x[0]===T.o)+1];if(!T.saved){T.saved=true;S.tut[T.o]=Object.assign({p,t:Date.now(),r:T.left.slice(0,12)},T.ideas);award("scholar");addXp(15);logDay("s");markActive();emit("lesson",{o:T.o,p});save()}
+  focusView(`<div class="ph"><h1>Lesson done</h1><div class="ph-r"><button class="ib" onclick="tutorLeave()" aria-label="Close">${ic("x")}</button></div></div><section class="res"><div class="res-n"><b class="big num">${T.ok}/${T.n}</b><span>questions right</span></div>${T.recN?`<p>You could explain ${T.rec} of ${T.recN} terms without looking.${T.rec<T.recN?" The others are in your flashcards now.":""}</p>`:""}${T.ideas&&T.ideas.n?`<p>You explained ${T.ideas.m} of ${plural(T.ideas.n,"idea")} in your own words.</p>`:""}${T.left.length?`<p>Go over: ${T.left.map(esc).join(", ")}.</p>`:""}<p>${p>=80?"That's settled. Practice it once more in a few days.":"Read the lesson once more, then practice it."}</p><p class="res-x">+15 XP</p></section>
    <div class="rows">${rowBtn({icon:"learn",t:"Read the full lesson",go:`studyObj('${T.o}')`,cls:"slim"})}${nx?rowBtn({icon:"tutor",t:`Next: ${nx[0]} ${esc(nx[1])}`,go:`tutorStart('${nx[0]}')`,cls:"slim"}):""}${rowBtn({icon:"coach",t:"Back to today's plan",go:"coachHome()",cls:"slim"})}</div>
    <div class="actbar"><button class="btn ghost" onclick="tutorStart('${T.o}')">Again</button><button class="btn" onclick="startRound('obj','${T.o}')">Practice ${T.o}</button></div>`,{scene:"home"})}
 function tutorLeave(){const f=TU&&TU.from;TU=null;openScreen(f&&f[0]!=="round"?f:["tutorHome"])}

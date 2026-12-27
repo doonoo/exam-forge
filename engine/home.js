@@ -9,8 +9,8 @@ const QUESTS=[["ans",20,"Answer 20 questions",0,60,["Practice","practiceSetup()"
   ["lab",1,"Finish a hands-on lab",2,70,["Labs","labList()"]],["case",1,"Close a troubleshooting case",2,70,["Cases","caseList()"]],["fc",20,"Rate 20 flashcards",2,50,["Flashcards","fcHome()"]],["sim",1,"Score 80% on a Sim Lab task",2,70,["Sim Lab","simList()"]],["study",2,"Mark 2 objectives as studied",2,50,["Study guide","studyHome()"]],["coach",1,"Finish a coached round",2,70,["Coach","coachHome()"]]]
  .filter(q=>(q[0]!=="lab"||(EXAM.labs||[]).length||(EXAM.nlabs||[]).length)&&(q[0]!=="case"||(EXAM.cases||[]).length));
 const QXP=Object.fromEntries(QUESTS.map(q=>[q[0],q[4]])),QGO=Object.fromEntries(QUESTS.map(q=>[q[0],q[5]]));
-function questsToday(){const d=dayKey();if(S.q.d!==d){const rnd=seeded(EXAM.id+"q"+d),one=t=>sShuffle(QUESTS.filter(q=>q[3]===t),rnd)[0];S.q={d,list:[one(0),one(1),one(2)].filter(Boolean).map(q=>({id:q[0],g:q[1],t:q[2],n:0})),claimed:false};save()}
-  let fx=false;(S.q.list||[]).forEach(q=>{if(!isFinite(q.n)){q.n=0;fx=true}});if(fx)save();return S.q}
+function questsToday(){const d=dayKey();if(S.q.d!==d){const rnd=seeded(EXAM.id+"q"+d),one=t=>sShuffle(QUESTS.filter(q=>q[3]===t),rnd)[0];S.q={d,list:[one(0),one(1),one(2)].filter(Boolean).map(q=>({id:q[0],g:q[1],t:q[2],n:0})),claimed:false};save(true)}
+  let fx=false;(S.q.list||[]).forEach(q=>{if(!isFinite(q.n)){q.n=0;fx=true}});if(fx)save(true);return S.q}
 /* something happened: n more of it, or with isMax the best value so far */
 function qev(ev,n,isMax){n=n==null?1:Number(n);if(!isFinite(n))n=0;const Q=questsToday();let ch=false;
   Q.list.forEach(q=>{if(q.id!==ev||q.n>=q.g)return;q.n=isMax?Math.max(q.n,n):q.n+n;if(q.n>=q.g){q.n=q.g;ch=true;toast(`Quest done: ${esc(q.t)}`,"quest")}});

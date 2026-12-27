@@ -52,6 +52,22 @@ const QBY=Object.fromEntries(WRITTEN.map(q=>[q.key,q]));
 const scaled=p=>Math.max(100,Math.min(900,Math.round((100+8*p)/10)*10));
 const passPct=()=>(EXAM.pass-100)/8;
 
+/* ---------- the edition ----------
+   The website and the Android app keep the save on the device. The Claude edition (engine/claude.js) replaces parts of
+   this: where "All exams" goes, how the save is written and read, and what the backup and settings screens say about it. */
+const EDITION={
+  home:`href="../../index.html" title="All exams"`,
+  light:"",                         /* a link light on the settings button */
+  pack:s=>s,                        /* what is written to the device */
+  read:raw=>checkedProgress(raw),   /* and back into a save of this engine */
+  saveLead:()=>`Your ${EXAM.code} progress is saved on this device. Keep a copy before you clear browser data or change phones.`,
+  saveRows:()=>"",
+  saveLine:()=>"Everything stays on this device unless you copy it",
+  /* a way to ask about what is on the screen: ask("q",question) after an answer, ask("o",objective) in a lesson, ask("t") in the Tutor */
+  ask:()=>"",
+  tutorTop:()=>"",                  /* under the heading of the Tutor page */
+  step:()=>false};                  /* draws a step of a Tutor lesson its own way and says so by returning true */
+
 /* ---------- saved state ----------
    Only add fields: progress.js merges an old save into these defaults and checks it. */
 const KEY=EXAM.key,MOCK_SAVE=KEY+":mock";
@@ -69,11 +85,16 @@ const DEFAULTS={v:1,xp:0,dom:{},obj:{},miss:[],ach:{},fc:{},studied:{},simBest:{
   /* 2.0: what you did each day, best scores, bosses beaten, daily results, saved custom games, lesson parts read, one-tap answers */
   log:{},best:{},bosses:{},dlog:{},presets:[],read:{},tap1:false,
   /* flashcards: how you answer and new cards a day */
-  fcm:"flip",fcNew:10,fcCount:0,chests:0};
+  fcm:"flip",fcNew:10,fcCount:0,chests:0,
+  /* when the whole save was last replaced on purpose (a restore or a reset) */
+  epoch:0};
 function fresh(){return copyOf(DEFAULTS)}
 /* progress.js loads the save once every module is ready */
 let S=fresh();
-function save(){emit("saving");return persistProgress()}
+/* save(true) is housekeeping, such as rolling today's quests. It isn't something you did, so it doesn't make this copy
+   look newer than another one, and neither does a trophy that is found on the way */
+let hushed=false;
+function save(quiet){const was=hushed;hushed=was||quiet===true;emit("saving");const ok=persistProgress(hushed);hushed=was;return ok}
 /* one line per day: a answers, c correct, x XP, r reviews cleared, f flashcards rated, n new cards, l labs and cases, s lessons, e exams */
 const LOG_DAYS=200;
 function logDay(k,n){const d=dayKey(),L=S.log[d]=S.log[d]||{};L[k]=(L[k]||0)+(n==null?1:n);const days=Object.keys(S.log);if(days.length>LOG_DAYS)days.sort().slice(0,days.length-LOG_DAYS).forEach(x=>delete S.log[x])}
@@ -94,7 +115,9 @@ function daysLeft(){const m=String(S.examDate||"").match(/^(\d{4})-(\d{1,2})-(\d
 
 /* ---------- levels, XP, achievements ---------- */
 const RANKS=EXAM.ranks||["Rookie","Apprentice","Technician","Specialist","Pro","Expert","Master","Legend"];
-function level(){let l=1,need=100,x=S.xp;while(x>=need){x-=need;l++;need=Math.round(need*1.25)}return {l,x,need,name:RANKS[Math.min(RANKS.length-1,Math.floor((l-1)/3))]}}
+/* XP for the first level, how much more each next one takes, and how many levels a rank lasts */
+const PACE=Object.assign({xp:100,grow:1.25,rank:3},EXAM.pace);
+function level(){let l=1,need=PACE.xp,x=S.xp;while(x>=need){x-=need;l++;need=Math.round(need*PACE.grow)}return {l,x,need,name:RANKS[Math.min(RANKS.length-1,Math.floor((l-1)/PACE.rank))]}}
 const weekXp=()=>S.week.k===weekKey()?S.week.xp:0;
 function addXp(n){n=n||0;const k=weekKey();if(S.week.k!==k)S.week={k,xp:0,hit:false};S.week.xp+=n;
   if(!S.week.hit&&S.week.xp>=S.wgoal){S.week.hit=true;award("weekly")}
@@ -112,7 +135,7 @@ const ACH=[["first","First Steps","Answer your first question"],["ten","On a Rol
 const ACH_P={study:()=>[Object.keys(S.studied).length,10],cards:()=>[S.fcCount||0,50],week:()=>[S.daily.best,7],calib:()=>[S.cf.sure.n+S.cf.unsure.n+S.cf.guess.n,50],chest:()=>[S.chests||0,5],daily3:()=>[S.dchal.best,3],
   streak7:()=>[S.dchal.best,7],streak30:()=>[S.dchal.best,30],centurion:()=>[answered(),1000],collector:()=>[THEMES.filter(themeOk).length,4],lv5:()=>[level().l,5],weekly:()=>[weekXp(),S.wgoal]};
 function award(id){if(S.ach[id])return;S.ach[id]=Date.now();const a=ACH.find(x=>x[0]===id);if(a)toast(`<b>${esc(a[1])}</b> ${esc(a[2])}`,"trophy");save();emit("award",id)}
-const answered=()=>Object.values(S.obj||{}).reduce((t,o)=>t+(o.a||0),0);
+const answered=(s=S)=>Object.values(s.dom||{}).reduce((t,d)=>t+(d.a||0),0);
 /* achievements that follow from totals: checked after anything is saved */
 let achBusy=false;
 function achCheck(){if(achBusy)return;achBusy=true;

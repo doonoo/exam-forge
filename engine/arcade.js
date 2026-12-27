@@ -45,9 +45,11 @@ const KIN=[["netstat","netstat / ss","nmap","resmon.exe","vulnerability scanner"
 const isKit=n=>/^Kali/.test(n);
 const kin=(a,b)=>isKit(a)||isKit(b)||KIN.some(g=>g.includes(a)&&g.includes(b));
 const related=(a,b)=>{const x=a.toLowerCase(),y=b.toLowerCase(),w=s=>s.split(/[ /(]/)[0];return x.includes(y)||y.includes(x)||(w(x)!=="http"&&w(y)!=="https"&&(w(x).startsWith(w(y))||w(y).startsWith(w(x))))};
+/* SMB also ran on the NetBIOS ports, so those two never stand in for each other */
+const portKin=(a,b)=>related(a[2],b[2])||[a,b].every(x=>/SMB|NetBIOS/.test(x[2]));
 function tf(key,obj,text,fact,ex,o){return Object.assign({key,obj,prompt:text,exhibit:null,c:fact?"Fact":"Fake",w:[fact?"Fake":"Fact"],opts:["Fake","Fact"],cs:[fact?1:0],multi:false,d:domOf(obj),answered:false,sel:[],strike:[],ex,why:[""],gen:true,tf:true},o)}
 const FACT=[
- ()=>{const P=EXAM.ports||[];if(!P.length)return;const p=pick(P),fact=Math.random()<.5,o=fact?p:pick(P.filter(x=>x[0]!==p[0]&&!related(x[2],p[2])));return tf((fact?"fp":"xp")+p[0]+"-"+o[0],EXAM.portObj,`<b>${p[2]}</b> uses port <b>${o[0]}</b> by default.`,fact,`${p[2]} uses ${p[1]?p[1]+" ":""}${p[0]}.${fact?` ${p[3]}`:` ${o[0]} is ${o[2]}.`}`)},
+ ()=>{const P=EXAM.ports||[];if(!P.length)return;const p=pick(P),fact=Math.random()<.5,o=fact?p:pick(P.filter(x=>x[0]!==p[0]&&!portKin(x,p)));return tf((fact?"fp":"xp")+p[0]+"-"+o[0],EXAM.portObj,`<b>${p[2]}</b> uses port <b>${o[0]}</b> by default.`,fact,`${p[2]} uses ${p[1]?p[1]+" ":""}${p[0]}.${fact?` ${p[3]}`:` ${o[0]} is ${o[2]}.`}`)},
  ()=>{const a=pick(EXAM.acr),fact=Math.random()<.5,pool=EXAM.acr.filter(x=>x[0]!==a[0]&&!related(x[1],a[1])&&!related(x[0],a[0])),near=pool.filter(x=>x[0][0]===a[0][0]),o=fact?a:pick(near.length?near:pool);
    return tf((fact?"fa":"xa")+a[0]+"-"+o[0],a[2]||EXAM.portObj,`<b>${esc(a[0])}</b> stands for <b>${esc(o[1])}</b>.`,fact,`${esc(a[0])} is ${esc(a[1])}.${a[3]?" "+a[3]:""}${fact?"":` ${esc(cap(o[1]))} is ${esc(o[0])}.`}`)},
  ()=>{const T=EXAM.tools||[];if(T.length<6)return;const t=pick(T),fact=Math.random()<.5,pool=T.filter(x=>x[0]!==t[0]&&!kin(x[0],t[0])),near=pool.filter(x=>x[2]===t[2]),o=fact?t:pick(near.length>3?near:pool);if(!o)return;
@@ -95,5 +97,5 @@ on("round:end",({r,n})=>{if(!r.rapid||!n)return;const b=S.best[r.kind],p=r.point
   if(r.kind==="blitz"&&r.score>=15)award("lightning");if(r.kind==="sprint"&&r.score>=22)award("pitcrew");if(r.best>=20)award("unstoppable");if(r.kind==="survival"&&n>=25)award("survivor")});
 LAST.rapid=r=>{const {n,pct}=r.res;return `<div class="arcres"><div class="res-n"><b class="big num">${(r.points||0).toLocaleString()}</b><span>points${r.newBest?`<em class="nb">${r.prev?"New best":"First score"}</em>`:""}</span></div>${n?rankHtml(rankOf(pct)):""}</div><p>${r.score} of ${n} right, ${pct}%.${!r.newBest&&r.prev?` Your best is ${r.prev.toLocaleString()}.`:r.prev?` That beats ${r.prev.toLocaleString()}.`:""}</p>`};
 function rapidHub(){view(`${pageHead("Rapid Fire","Short games against the clock. Every answer still counts toward your stats, and every miss goes to Review.",{back:["Practice","playHub()"]})}
-   <div class="rows">${GAMES.map((g,i)=>{const b=S.best[g.id];return rowBtn({icon:g.icon,t:g.n,d:g.d,go:`startRound('${g.id}')`,m:b?b.p.toLocaleString():"",mc:b?"g":"",cls:i?"":"hot"})}).join("")}</div>
+   <div class="rows">${GAMES.map((g,i)=>{const b=S.best[g.id];return rowBtn({icon:g.icon,t:g.n,d:g.d,go:`startRound('${g.id}')`,m:b?b.p?b.p.toLocaleString():`${b.c} right`:"",mc:b?"g":"",cls:i?"":"hot"})}).join("")}</div>
    <p class="note">The number is your best score. Ten right in a row starts Fever: double points until you miss.</p>`,{tab:"practice",nav:["rapidHub"]})}

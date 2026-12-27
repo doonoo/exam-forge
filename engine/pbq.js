@@ -133,8 +133,9 @@ function pbqOpen(i){if(roundClosed())return;const q=R.qs[R.i];if(!q||!q.pbq||q.l
 function taskSet(n,share){const out=sample(EXAM.sims,n).map(mkPbq);
   for(const k of ["lab","cl","nl"]){const K=TASK[k],L=K&&K.list?K.list():[];if(!L.length)continue;
     for(let c=0;c<(share||1);c++){const left=shuffle(out.filter(q=>taskKey(q)==="sim")),used=new Set(out.map(q=>q.key));if(!left.length)break;
-      const p=left.find(q=>L.some(x=>domOf(x.obj)===q.d))||left[0],same=L.filter(x=>domOf(x.obj)===p.d),from=same.length?same:L;
-      let made=K.make(pick(from));for(let t=0;t<6&&used.has(made.key);t++)made=K.make(pick(from));out[out.indexOf(p)]=made}}
+      /* one from the domain of the task it replaces if there is one left, never the same one twice */
+      const p=left.find(q=>L.some(x=>domOf(x.obj)===q.d))||left[0];
+      for(const x of shuffle(L.filter(x=>domOf(x.obj)===p.d)).concat(shuffle(L))){const made=K.make(x);if(!used.has(made.key)){out[out.indexOf(p)]=made;break}}}}
   return out}
 /* how a task is shown in the results */
 function pbqReview(q,open){const K=taskOf(q),c=Math.round((q.credit||0)*100);
