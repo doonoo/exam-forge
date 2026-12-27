@@ -157,7 +157,7 @@ EXAM.cases=[
    ["Leave it at that, because the drive is encrypted",false,"Its VPN certificate still opens the company's network."]]},
   {q:"Personal data was on it. What else?",r:"Report to the data protection officer\nEncryption proven by the MDM record\nDecision: documented, no notice needed",o:[
    ["Document everything, and let the data protection team decide",true,"Whether clients or authorities have to be told is a legal question. The proof of encryption helps."],
-   ["Nothing, because encrypted data can't be lost",false,"Often no notice is needed then, but that has to be decided and written down."],
+   ["Do nothing more, because encrypted data can't be lost",false,"Often no notice is needed then, but that has to be decided and written down."],
    ["Tell all clients today by email",false,"The law and the contracts say who is told, when and how."],
    ["Remove the laptop from the inventory",false,"The record stays, with the date and the story of the loss."]]}],
  wrap:"Report at once. Encryption protects the drive, revoking protects the company, and the paperwork protects everyone afterwards."},
@@ -234,7 +234,7 @@ EXAM.cases=[
    ["\"No, a cable to the screen is broken. Your files are fine.\"",true,"Plain words, and an answer to the worry behind the question."],
    ["\"No, that's not at all how viruses work.\"",false,"True, but it makes the customer feel stupid."],
    ["\"The eDP connector has lost its contact.\"",false,"The customer doesn't know what that is."],
-   ["\"It could be. We'll see when it's open.\"",false,"You know the cause, so say it."]]},
+   ["\"It could be a virus. We'll see once the lid is open.\"",false,"You know the cause, so say it."]]},
   {q:"The laptop was repaired and picked up. What's the last step?",r:"Two days later: all is well.\nNote in the ticket, ticket closed.",o:[
    ["Call after two days and ask whether everything works",true,"Two minutes, and an angry customer comes back as a regular one."],
    ["Write into the ticket that the customer is difficult",false,"Customers may ask to read such notes. Write down facts."],

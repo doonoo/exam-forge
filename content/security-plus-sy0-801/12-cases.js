@@ -55,7 +55,7 @@ EXAM.cases=[
    ["Saturday's documents, on a newly installed server",true,"The back door is in the system, not in the documents. So only the documents come from the backup."],
    ["The complete server of Saturday",false,"With the back door in it."],
    ["The complete server of Thursday",false,"It's clean, but two days of work would be lost without need."],
-   ["Friday's server, after a virus scan",false,"A scan can't promise that a back door is gone."]]},
+   ["Friday's complete server, after a full virus scan",false,"A scan can't promise that a back door is gone."]]},
   {m:6,q:"The server is back. Who has to know what happened?",r:"Legal: personal data was read\nAuthority informed after 41 hours",o:[
    ["Management and legal, who decide on authorities and customers",true,"If personal data was touched, there are deadlines, often 72 hours or less."],
    ["Nobody, because all files have been restored",false,"The attackers were in the network for days and could read everything."],
@@ -134,7 +134,7 @@ EXAM.cases=[
   {m:7,q:"How do you prevent the next one?",r:"Whole account    public access blocked\nCSPM             2 more open buckets found",o:[
    ["Block public access for the whole account, and let a CSPM check it",true,"The safe setting becomes the default, and a tool watches it every hour."],
    ["Give buckets long names that nobody can guess",false,"This one was found, too. A secret name isn't a lock."],
-   ["Check all buckets by hand once a year",false,"This one was open for three months."],
+   ["Check all buckets by hand once a year, and note the result",false,"This one was open for three months."],
    ["Let only the storage team upload files",false,"The upload wasn't the problem. The reading was."]]}],
  wrap:"Close it, read the log, let legal decide about the notices, and make the safe setting the default. Be kind to researchers: this one found it before the headlines did."},
 
@@ -158,7 +158,7 @@ EXAM.cases=[
    ["Whether the mailbox is nearly full",false,"That has nothing to do with it."]]},
   {q:"Which rule protects payments best?",r:"New bank details   call back, known number\nOver $10,000       two people",o:[
    ["Two people approve, and new bank details are confirmed by a call",true,"One person can be deceived. Two people and a phone call rarely are."],
-   ["Payments over $100,000 need an email from the CFO",false,"That's exactly what the attacker sent."],
+   ["Payments over $100,000 need a signed-off email from the CFO",false,"That's exactly what the attacker sent."],
    ["Urgent payments are possible only before noon",false,"Attackers get up early, too."],
    ["Every payment to a new supplier waits for a day",false,"It helps a little, but nobody checks anything during that day."]]}],
  wrap:"Urgent, secret, new bank account: stop and call back. A real address proves only that the mailbox sent it. A process with two people is stronger than one careful person."},
@@ -229,7 +229,7 @@ EXAM.cases=[
   {m:5,q:"The machines are gone. What else do you look for?",r:"10:31   user \"support-tmp\", admin\n10:32   second key for it\nBoth deleted",o:[
    ["New users, keys and roles that were created with this key",true,"That's how attackers come back after you've closed the first door."],
    ["The sum on this month's bill",false,"Ask the provider for a refund later. First make sure that they're out."],
-   ["Other repositories of the same developer",false,"A good idea for tomorrow. The attacker is in your cloud today."],
+   ["Other public repositories of the same developer",false,"A good idea for tomorrow. The attacker is in your cloud today."],
    ["Nothing, because the key no longer works",false,"This one doesn't. The one from 10:32 does."]]},
   {m:7,q:"What prevents it best?",r:"Push with a key in it     rejected\nPipeline                  keys valid for 1 hour",o:[
    ["A scanner that stops secrets before the push, and keys that expire",true,"The first catches the mistake, the second makes it harmless."],

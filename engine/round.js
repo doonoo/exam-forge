@@ -54,13 +54,14 @@ function showQ(){
   const q=R.qs[R.i];if(!q.t0)q.t0=Date.now();
   if(R.left!=null&&!q.answered){R.deadline=Date.now()+R.left;R.left=null}
   drawQ();
-  const limit=R.rapid?R.limit*(q.multi||q.exhibit?1.6:1):R.qlimit;
+  /* a game gives reading time on top of its limit; a limit you set yourself in a Custom Game is exact */
+  const limit=R.rapid?R.limit*(q.multi||q.exhibit?2:1)+Math.min(12,Math.floor(plain(q.prompt).split(/\s+/).length/5)):R.qlimit;
   if(limit&&!q.answered)startQuestionTimer(q,limit*1000);
   if(R.deadline)tickExam();
 }
 function drawQ(stay){const q=R.qs[R.i];
   focusView(`${roundHead(q)}${R.hudHtml?R.hudHtml():""}${scratchpadHtml()}
-   <div class="qmeta"><span class="qobj">${q.obj} ${esc(OBJ_T[q.obj]||"")}</span>${q.answered?"":`<button class="ib ${R.ruling?"on":""}" id="cutbtn" onclick="ruleOut()" aria-pressed="${!!R.ruling}" aria-label="Rule out answers" title="Rule out answers">${ic("cut")}</button>`}${bmBtnHtml(q)}</div>
+   <div class="qmeta"><span class="qobj">${q.obj} ${esc(OBJ_T[q.obj]||"")}</span>${q.answered||R.rapid?"":`<button class="ib ${R.ruling?"on":""}" id="cutbtn" onclick="ruleOut()" aria-pressed="${!!R.ruling}" aria-label="Rule out answers" title="Rule out answers">${ic("cut")}</button>`}${bmBtnHtml(q)}</div>
    ${promptHtml(q)}${exhibitHtml(q)}
    ${q.tf?tfHtml(q):`<div class="opts">${q.opts.map((_,i)=>optHtml(q,i,"tapOpt")).join("")}</div>`}
    ${q.answered?afterHtml(q):""}
@@ -83,7 +84,7 @@ function roundHead(q){const n=R.qs.length,long=R.endless||n>40;
    <div class="rh-m"><div class="rh-t"><b>${esc(R.name)}</b><span id="rcount">${R.endless?plural(R.qs.filter(x=>x.answered).length,"answer"):`${R.i+1} of ${n}`}</span></div>${leds(L,R.endless?"Your last answers":`Question ${R.i+1} of ${n}`)}</div>
    ${R.rapid?`<b class="rh-s num" id="rscore">${(R.points||0).toLocaleString()}</b>`:""}${R.lives!=null&&R.maxLives!==0?`<span class="lives" role="img" aria-label="${plural(Math.max(0,R.lives),"life","lives")} left">${Array.from({length:R.maxLives||3},(_,i)=>`<i class="${i<R.lives?"on":""}">${ic("heart")}</i>`).join("")}</span>`:""}
    ${R.deadline?`<b class="rh-s num" id="clock"></b>`:""}
-   <button class="ib wide ${R.padOpen?"on":""}" id="padbtn" onclick="toggleScratchpad()" aria-label="Notes" title="Notes">${ic("note")}</button><button class="ib wide" onclick="openCalc()" aria-label="Calculator" title="Calculator">${ic("calc")}</button>
+   ${R.rapid?"":`<button class="ib wide ${R.padOpen?"on":""}" id="padbtn" onclick="toggleScratchpad()" aria-label="Notes" title="Notes">${ic("note")}</button><button class="ib wide" onclick="openCalc()" aria-label="Calculator" title="Calculator">${ic("calc")}</button>`}
    <button class="ib" onclick="roundMenu()" aria-label="Tools and settings">${ic("more")}</button></div>${R.limit||R.qlimit||R.span?`<div class="timer"><i id="tbar"></i></div>`:""}`}
 /* before the answer: how sure are you? */
 function answerBar(q){const ready=q.sel.length===q.cs.length,dis=ready?"":"disabled";
@@ -208,9 +209,10 @@ function scratchpadHtml(){return R&&R.padOpen?`<div id="scratchpad" class="pad">
 function toggleScratchpad(){if(!R)return;R.padOpen=!R.padOpen;redrawQ();if(R.padOpen){const t=document.getElementById("padtxt");if(t&&t.focus)t.focus()}}
 function setScratchpad(v){if(!R)return;R.notes=String(v==null?"":v);if(R.kind==="mock")saveMock()}
 function clearScratchpad(){if(!R)return;R.notes="";const t=document.getElementById("padtxt");if(t)t.value="";if(R.kind==="mock")saveMock()}
-function roundMenu(){if(!R)return;const q=R.qs[R.i],fs=S.ui.fs||1;
-  sheet("Tools",`<div class="rows">${rowBtn({icon:"note",t:R.padOpen?"Hide notes":"Notes",d:"A scratchpad for this round",go:"closeModal();toggleScratchpad()"})}${rowBtn({icon:"calc",t:"Calculator",d:EXAM.subnet?"Standard and subnetting":"Standard",go:"closeModal();openCalc()"})}${rowBtn({icon:"music",t:"Music and sound",d:MU.tr?"Now playing: "+esc(MU.tr.n):"Music is off",go:"closeModal();fxPanel()"})}</div>
-   <div class="sws">${R.nav||inFight()?"":swToggle(S.conf!==false,"S.conf=S.conf===false;save();roundMenu();redrawQ()","Ask how sure I am","Guesses come back in Review")}${R.nav||R.rapid||inFight()?"":swToggle(S.tap1,"S.tap1=!S.tap1;save();roundMenu();redrawQ()","Answer with one tap","Off: tap an answer, then confirm")}</div>
+/* a game against the clock has no notes, no calculator and nothing to cross out */
+function roundMenu(){if(!R)return;const q=R.qs[R.i],fs=S.ui.fs||1,plainRound=!R.nav&&!R.rapid&&!inFight();
+  sheet("Tools",`<div class="rows">${R.rapid?"":`${rowBtn({icon:"note",t:R.padOpen?"Hide notes":"Notes",d:"A scratchpad for this round",go:"closeModal();toggleScratchpad()"})}${rowBtn({icon:"calc",t:"Calculator",d:EXAM.subnet?"Standard and subnetting":"Standard",go:"closeModal();openCalc()"})}`}${rowBtn({icon:"music",t:"Music and sound",d:MU.tr?"Now playing: "+esc(MU.tr.n):"Music is off",go:"closeModal();fxPanel()"})}</div>
+   ${plainRound?`<div class="sws">${swToggle(S.conf!==false,"S.conf=S.conf===false;save();roundMenu();redrawQ()","Ask how sure I am","Guesses come back in Review")}${swToggle(S.tap1,"S.tap1=!S.tap1;save();roundMenu();redrawQ()","Answer with one tap","Off: tap an answer, then confirm")}</div>`:""}
    <p class="lbl2">Text size</p>${seg("Text size",[[.9,"Small"],[1,"Normal"],[1.12,"Large"],[1.25,"Largest"]],fs,f=>`S.ui.fs=${f};save();applyTheme();roundMenu()`)}`,
    `<button class="btn ghost" onclick="closeModal();askQuit()">${R.kind==="mock"?"Save and exit":"Leave this round"}</button>`)}
 /* leaving: finished answers always count */

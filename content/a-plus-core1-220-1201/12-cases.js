@@ -96,7 +96,7 @@ EXAM.cases=[
  steps:[
   {m:1,q:"What do you do first?",r:"Pages printed        214,300\nMaintenance kit      due at 200,000\nTest page            toner rubs off,\n                     ghost image 94 mm lower",o:[
    ["Print a test page and read the printer's counters",true,"The test page shows the fault without any PC. The counter shows what's overdue."],
-   ["Put in a new toner cartridge",false,"The text is dark enough. See what the printer says first."],
+   ["Put in a new toner cartridge and print again",false,"The text is dark enough. See what the printer says first."],
    ["Reinstall the driver on the PCs",false,"A driver can't make toner fall off the paper."],
    ["Clean the pickup rollers of the tray",false,"That helps against jams and double pages."]]},
   {m:2,q:"The toner rubs off. Which step of the printing process has failed?",r:"processing > charging > exposing >\ndeveloping > transferring > FUSING >\ncleaning",o:[
@@ -171,7 +171,7 @@ EXAM.cases=[
    ["Change the Wi-Fi password",false,"A password has nothing to do with noise."]]},
   {m:5,q:"What's the best fix?",r:"5 GHz on, channel 44, 40 MHz\nClients on 5 GHz: 19 of 21",o:[
    ["Turn on 5 GHz and move the laptops to the new band",true,"The oven can't reach that band, and it has many more channels."],
-   ["Make the 2.4 GHz channel 40 MHz wide",false,"A wider channel catches even more noise."],
+   ["Make the 2.4 GHz channel 40 MHz wide for more speed",false,"A wider channel catches even more noise."],
    ["Set the access point to full power",false,"The laptops' answers would still drown in the noise."],
    ["Hide the network name",false,"The noise doesn't care about names."]]},
   {m:5,q:"Two old scanners can use only 2.4 GHz. Which channel do you choose for them?",r:"Channel 1    3 neighbors   -80 dBm\nChannel 6    7 neighbors   -58 dBm\nChannel 11   1 neighbor    -85 dBm   chosen",o:[
@@ -236,7 +236,7 @@ EXAM.cases=[
    ["Wait until it comes back",false,"The provider may not know about it yet."]]},
   {m:5,q:"The repair will take until 2 p.m. What do you do for the users?",r:"Hotspot for 10 people, data limit watched\n1:40 p.m.  modem online, all tests OK",o:[
    ["Tell them the time, and set up a hotspot for urgent work",true,"An honest time and a way to go on. Test everything again when the line is back."],
-   ["Tell them that it'll be back in ten minutes",false,"You know that it won't. A broken promise costs more trust than bad news."],
+   ["Tell them that it'll be back in ten minutes, to calm them",false,"You know that it won't. A broken promise costs more trust than bad news."],
    ["Say nothing until it works",false,"Thirty people will call you, one after the other."],
    ["Connect the office to the neighbor's Wi-Fi",false,"Not without permission, and not with company data."]]}],
  wrap:"The extent of a fault shows where it is: everyone, and only the internet, means the way out. Test step by step up to the modem, then hand the provider your results and keep the users informed."},

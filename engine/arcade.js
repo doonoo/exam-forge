@@ -6,12 +6,12 @@
    Every game keeps your best score in S.best.
    ===================================================================== */
 const GAMES=[
- {id:"rapid",n:"Classic",icon:"bolt",d:"20 questions, 25 seconds each. Speed and runs score."},
+ {id:"rapid",n:"Classic",icon:"bolt",d:"20 questions and quick drills, 25 seconds each plus reading time."},
  {id:"attack",n:"Time Attack",icon:"clock",d:"One minute. A right answer adds 6 seconds, a wrong one takes 4."},
  {id:"fact",n:"Fact or Fake",icon:"swap",d:"One minute of true-or-false statements about ports, terms and tools."},
  {id:"link",n:"Link-Up",icon:"link",d:"Pair each term with its meaning. Clear as many boards as you can in 90 seconds."},
- {id:"survival",n:"Survival",icon:"heart",d:"Three lives, and the timer gets shorter. Ten in a row repairs one."},
- {id:"blitz",n:"Blitz",icon:"play",d:"20 questions, only 15 seconds each."},
+ {id:"survival",n:"Survival",icon:"heart",d:"Exam questions, three lives, and the timer gets shorter. Ten in a row repairs a life."},
+ {id:"blitz",n:"Blitz",icon:"play",d:"20 exam questions, only 15 seconds each plus reading time."},
  {id:"sprint",n:"Sprint",icon:"skip",d:"A warm-up: 25 quick drills, 10 seconds each."}];
 
 /* ---------- question games ---------- */
@@ -21,8 +21,9 @@ const quickOk=q=>!q.exhibit&&!Array.isArray(q.c)&&plain(q.prompt).length<190;
 let QUICK=null;const quickPool=()=>QUICK||(QUICK=WRITTEN.filter(quickOk));
 function distinct(n,draw){const out=[],seen=new Set();for(let t=0;out.length<n&&t<n*12;t++){const q=draw();if(!q||(seen.has(q.key)&&t<n*8))continue;seen.add(q.key);out.push(q)}return out}
 KIND.rapid=()=>arcRound({kind:"rapid",name:"Classic",limit:25},distinct(20,()=>genQ({drillShare:.35})));
-KIND.blitz=()=>arcRound({kind:"blitz",name:"Blitz",limit:15},distinct(20,()=>genQ({drillShare:.35})));
-KIND.survival=()=>arcRound({kind:"survival",name:"Survival",limit:20,lives:3,maxLives:3,endless:true,f:{drillShare:.35}},[genQ({drillShare:.35})]);
+/* Blitz and Survival ask what the exam asks: no plain recall, and now and then a hard subnetting question */
+KIND.blitz=()=>arcRound({kind:"blitz",name:"Blitz",limit:15},distinct(20,()=>EXAM.subnet&&Math.random()<.04?genSubHard():genQ({drills:false})));
+KIND.survival=()=>arcRound({kind:"survival",name:"Survival",limit:20,lives:3,maxLives:3,endless:true,f:{drills:false}},[genQ({drills:false})]);
 KIND.sprint=()=>arcRound({kind:"sprint",name:"Sprint",limit:10},distinct(25,()=>genDrill()));
 KIND.attack=()=>{const draw=()=>{const left=quickPool().filter(q=>!R||!R.used||!R.used.has(q.key));return Math.random()<.4||!left.length?genDrill():mk(pick(left))};
   return arcRound({kind:"attack",name:"Time Attack",endless:true,next:draw,stopClock:true,span:60,plus:6,minus:4,cap:90,deadline:Date.now()+6e4},[draw()])};

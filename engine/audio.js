@@ -43,7 +43,7 @@ const fxOpen=()=>{const m=document.getElementById("modal");return !!(m&&m.innerH
 const fxRedraw=()=>{if(fxOpen())fxPanel()};
 function muToggle(){S.audio.on=!S.audio.on;save();if(S.audio.on)muPlay(muChoose(),true);else muStop();fxRedraw()}
 function muNext(){if(!S.audio.on){S.audio.on=true;save()}if(S.audio.mode==="track"&&TRACKS.length){const i=TRACKS.findIndex(t=>t.id===S.audio.track);S.audio.track=TRACKS[(i+1)%TRACKS.length].id;save()}muPlay(muChoose(),true);fxRedraw()}
-function muPrev(){const T=TRACKS.find(t=>t.id===MU.hist.pop());if(!T)return;if(!S.audio.on){S.audio.on=true;save()}MU.back=true;muPlay(T,true);fxRedraw()}
+function muPrev(){const id=MU.hist.pop(),T=TRACKS.find(t=>t.id===id);if(!T)return;S.audio.on=true;if(S.audio.mode==="track")S.audio.track=id;save();MU.back=true;muPlay(T,true);fxRedraw()}
 function muSet(k,v){S.audio[k]=v;if(k==="vol"&&MU.master)MU.master.gain.value=v*.5;if(k==="track")S.audio.mode="track";save();if((k==="mode"||k==="track")&&S.audio.on)muPlay(muChoose(),true);if(k!=="vol")fxRedraw()}
 function muPickTrack(id){S.audio.on=true;muSet("track",id)}
 function muFav(id){if(S.audio.fav[id])delete S.audio.fav[id];else S.audio.fav[id]=1;save();fxRedraw()}
