@@ -123,11 +123,11 @@ CONS.t={hist:()=>LCTX.st.hist||[],run:c=>termRun(c),tab:l=>termTab(LCTX.st,l),sa
 /* ---------- labs inside a mock exam: graded per requirement, without feedback on the way ---------- */
 function mkLabPbq(L){return {pbq:true,lab:true,mock:true,key:"pbq_lab_"+L.id,L,st:labState(L),tab:0,touched:false,d:domOf(L.obj),obj:L.obj,prompt:L.title,s:{title:bareTitle(L.title)},data:{rows:L.tasks.map(t=>({l:t[0]}))},ans:[]}}
 /* what every hands-on question shows above its device */
-const taskJob=(brief,tasks)=>`<div class="prompt sm">${brief}</div><details class="job" open><summary>Requirements<small>one point each, graded when you submit</small></summary>${reqHtml(tasks.map(t=>[t[0],false]),"hide")}</details>`;
+const taskBoard=(brief,tasks,dev)=>`<div class="wb"><section class="wb-a"><div class="prompt sm">${brief}</div><details class="job" open><summary>Requirements<small>one point each, graded when you submit</small></summary>${reqHtml(tasks.map(t=>[t[0],false]),"hide")}</details></section><section class="wb-b">${dev}</section></div>`;
 const taskRows=(q,res)=>{let ok=0;q.rowRes=res.map(([t,good])=>{if(good)ok++;record(q.obj,good);return {l:t,good,mine:good?"Done":"Not met",ans:"See the solution"}});R.xp+=ok*4;return ok/res.length};
 TASK.lab={
   tried:q=>!!q.touched,done:q=>!!q.touched,
-  body(q){LCTX=q;return `${taskJob(q.L.brief,q.L.tasks)}<div id="labdev">${labPanelHtml(q)}</div>`},
+  body(q){LCTX=q;return taskBoard(q.L.brief,q.L.tasks,`<div id="labdev">${labPanelHtml(q)}</div>`)},
   grade:q=>taskRows(q,labChecks(q.L,q.st)),
   sol:q=>`<h3>Solution</h3>${labSolHtml(q.L)}`,
   pack:q=>({t:"lab",lid:q.L.id,st:q.st,tab:q.tab,touched:q.touched}),

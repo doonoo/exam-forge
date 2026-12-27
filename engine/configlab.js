@@ -372,7 +372,7 @@ CONS.m=clCon("m",()=>R.qs[R.i].st,c=>mockClRun(c));
 const clSolHtml=L=>L.solution.map(([dev,cmds],k,A)=>`${A.some(x=>x[0]!==A[0][0])?`<p class="note">On ${esc((L.devNames||[])[dev]||`device ${dev+1}`)}</p>`:""}${cmdBlock(cmds)}`).join("");
 TASK.cl={
   tried:q=>!!q.touched,done:q=>!!q.touched,
-  body:q=>`${taskJob(q.L.brief,q.L.tasks)}<div id="mbox">${clBox("m",q.st,"mockClDev")}</div>`,
+  body:q=>taskBoard(q.L.brief,q.L.tasks,`<div id="mbox">${clBox("m",q.st,"mockClDev")}</div>`),
   grade(q){const keep=CL;CL=q.st;try{return taskRows(q,clChecks())}finally{CL=keep}},
   sol(q){q.L._f=q.f;q.L.devNames=q.st.devs.map(d=>d.name);return `<h3>One working solution</h3>${clSolHtml(q.L)}${q.L.wrap?`<div class="lesson">${q.L.wrap}</div>`:""}`},
   pack(q){const st=Object.assign({},q.st);delete st.L;return {t:"cl",lid:q.L.id,f:q.f,st,touched:!!q.touched}},

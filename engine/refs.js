@@ -26,7 +26,7 @@ function refShow(id,find){const L=refList(),i=L.findIndex(x=>x.id===id),r=L[i];i
    ${r.filter?`<label class="find">${ic("search")}<input class="ans" type="search" value="${esc(find||"")}" placeholder="Filter" oninput="refFilter(this.value)" aria-label="Filter"></label>`:""}
    ${table?`<div class="row">${swToggle(false,"refCover()","Cover the answers","Tap a row to check yourself").replace('class="sw"','class="sw" id="rcov"')}</div>`:""}
    <div class="lesson sheetx" id="refbody" onclick="refPeek(event)">${r.html}</div>
-   <div class="actbar"><button class="btn ghost" onclick="refShow('${L[(i+1)%L.length].id}')">Next sheet</button>${r.drill?`<button class="btn" onclick="startRound('drill','${r.drill}')">Drill this</button>`:""}</div>`,{tab:"learn",nav:["refHome"],scene:"study"});
+   <div class="actbar"><span class="hint"></span><button class="btn ghost" onclick="refShow('${L[(i+1)%L.length].id}')">Next sheet</button>${r.drill?`<button class="btn" onclick="startRound('drill','${r.drill}')">Drill this</button>`:""}</div>`,{tab:"learn",nav:["refHome"],scene:"study"});
   if(find)refFilter(find)}
 /* hide everything but the first column; a tap on a row shows it */
 function refCover(){RC=!RC;const b=document.getElementById("refbody"),s=document.getElementById("rcov");if(b&&b.classList)b.classList.toggle("cover",RC);if(s&&s.setAttribute)s.setAttribute("aria-checked",RC);if(!RC&&b&&b.querySelectorAll)b.querySelectorAll("tr.peek").forEach(t=>t.classList.remove("peek"))}

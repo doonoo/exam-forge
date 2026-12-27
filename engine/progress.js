@@ -224,7 +224,7 @@ function progressScreen(){const r=readiness(),pe=passEst(),ex=S.exams.slice(-12)
    <div class="h2r"><h2>Trophies</h2><button class="lk" onclick="trophies()">See all ${ACH.length}</button></div>${got.length?`<div class="tros">${got.sort((a,b)=>S.ach[b[0]]-S.ach[a[0]]).slice(0,4).map(tro).join("")}</div>`:`<p class="lead">Answer your first question to earn the first one.</p>`}`,{tab:"progress",nav:["progressScreen"],scene:"home"})}
 /* ---------- trophies ---------- */
 const tro=a=>{const t=S.ach[a[0]],p=!t&&ACH_P[a[0]]?ACH_P[a[0]]():null;return `<div class="tro ${t?"got":""}">${ic(t?"trophy":"lock")}<div><b>${esc(a[1])}</b><small>${esc(a[2])}</small>${p?`${meter(p[0]/p[1]*100,"thin")}<small class="num">${Math.min(p[0],p[1]).toLocaleString()} of ${p[1].toLocaleString()}</small>`:t>1e12?`<small>${shortDate(t)}</small>`:""}</div></div>`};
-function trophies(){const got=ACH.filter(a=>S.ach[a[0]]).sort((a,b)=>S.ach[b[0]]-S.ach[a[0]]),near=a=>{const p=ACH_P[a[0]]&&ACH_P[a[0]]();return p?p[0]/p[1]:-1},left=ACH.filter(a=>!S.ach[a[0]]).sort((a,b)=>near(b)-near(a));
+function trophies(){achCheck();const got=ACH.filter(a=>S.ach[a[0]]).sort((a,b)=>S.ach[b[0]]-S.ach[a[0]]),near=a=>{const p=ACH_P[a[0]]&&ACH_P[a[0]]();return p?p[0]/p[1]:-1},left=ACH.filter(a=>!S.ach[a[0]]).sort((a,b)=>near(b)-near(a));
   view(`${pageHead("Trophies",`${got.length} of ${ACH.length} earned.`,{back:["Progress","progressScreen()"]})}${meter(got.length/ACH.length*100)}
    ${got.length?`<h2>Earned</h2><div class="tros">${got.map(tro).join("")}</div>`:""}${left.length?`<h2>Still to get</h2><div class="tros">${left.map(tro).join("")}</div>`:""}`,{tab:"progress",nav:["trophies"],scene:"home"})}
 
