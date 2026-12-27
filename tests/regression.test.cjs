@@ -1031,6 +1031,18 @@ async function main(){
     return [ok,r];
   });
 
+  // 2.0.0: a chosen device in a diagram got the class "set", which also was the class of a settings row, so on a wide screen its name stood beside its box
+  check('18a','A state such as .slot.set never shares its name with a part that has a style of its own',()=>{
+    // bad, good: only a color. big: only a size. hurt: only a short flash. card, nlterm: one element that is both on purpose
+    const onPurpose=['bad','good','big','hurt','card','nlterm'],css=['forge','ticketlab','claude'].map(f=>read('engine/'+f+'.css')).join('\n').replace(/\/\*[^]*?\*\//g,'');
+    const alone=new Set(),state={};
+    for(const [,head] of css.matchAll(/([^{}]+)\{/g))for(const s of head.split(',').map(x=>x.trim())){if(s[0]==='@')continue;
+      const m=/^\.([\w-]+)$/.exec(s);if(m)alone.add(m[1]);
+      for(const c of s.matchAll(/\.([\w-]+)((?:\.[\w-]+)+)/g))c[2].split('.').slice(1).forEach(w=>(state[w]=state[w]||new Set()).add(c[1]))}
+    const both=Object.keys(state).filter(w=>alone.has(w)&&!onPurpose.includes(w)).map(w=>[...state[w]].map(a=>'.'+a+'.'+w).join(' '));
+    return [Object.keys(state).length>60&&alone.size>200&&!both.length,{states:Object.keys(state).length,parts:alone.size,both}];
+  });
+
   for(const q of results)console.log(q.status.padEnd(5),q.id.padEnd(3),q.description,'\n         '+JSON.stringify(q.detail));
   const fail=results.filter(x=>x.status==='FAIL').length,errors=results.filter(x=>x.status==='ERROR').length;
   console.log(`\n${results.length} checks, ${results.length-fail-errors} passed, ${fail} failed, ${errors} harness errors`);

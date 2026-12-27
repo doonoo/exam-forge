@@ -108,7 +108,7 @@ function tkFlow(ok) { const t = NL_SCEN[0], c = t.pool[0], keep = S.nlab; S.nlab
   S.nlab = keep; }
 
 /* ---------- 6. a ticket as a mock exam question ---------- */
-function tkMock(ok) { const X = { pause: mockExit, load: mockLoad, resume: mockResume, save: mockSave };
+function tkMock(ok) { const X = { pause: quitRound, load: loadMock, resume: resumeMock, save: saveMock };
   const total = EXAM.questions, ex = (S.exams || []).length, solve = (q, c) => { for (const s of c.sol) nwChange("fix", W => NL.K.step(W, s)); };
   for (let k = 0; k < 9; k++) { startRound("mock"); const i = R.qs.findIndex(q => q.tk); ok(i >= 0 && R.qs.filter(q => q.tk).length === 1 && R.qs.filter(q => q.pbq).length === 3 && R.qs.length === total, "a mock exam has exactly one ticket among its 3 tasks");
     const q = R.qs[i], c = q.T.pool.find(f => f.id === q.fid); navGo(i); ok(q.T.lvl < 3 && !qDone(q), "an untouched ticket is unanswered");

@@ -205,7 +205,7 @@ MODEL ANSWER: ${ask?s.a||"the main points of the notes":asText(s.b)}
 
 ${HOW}`};
   s.stay=false;return s}
-const VERDICT={RIGHT:["ok","Right"],PARTLY:["part","Partly right"],WRONG:["no","Not yet"],ANSWER:["",""],HINT:["","Hint"]};
+const VERDICT={RIGHT:["ok","Right"],PARTLY:["partly","Partly right"],WRONG:["no","Not yet"],ANSWER:["",""],HINT:["","Hint"]};
 /* split Claude's reply: the word on the first line, the text, and the next question */
 function tyRead(t,whole){const m=/^\W*(RIGHT|PARTLY|WRONG|ANSWER|HINT)\b[*:.\s]*?(?:\n|$)/.exec(String(t).trimStart()),first=String(t).trimStart();
   if(!m&&!whole&&!/\n/.test(first))return {v:"",body:"",q:""};

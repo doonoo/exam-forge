@@ -67,7 +67,7 @@ function orderHtml(x,set){const d=x.data;return `<div class="bd order">${d.choic
 function placeHtml(x,open){const m=x.data.map,X=v=>(v/m.w*100).toFixed(2)+"%",Y=v=>(v/m.h*100).toFixed(2)+"%";
   return `<div class="pm" style="aspect-ratio:${m.w}/${m.h}"><svg viewBox="0 0 ${m.w} ${m.h}" aria-hidden="true">${(m.boxes||[]).map(([x,y,w,h,r])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r||0}"/>`).join("")}${m.links.map(([a,b,c,d])=>`<path d="M${a} ${b}L${c} ${d}"/>`).join("")}</svg>
    ${(m.nodes||[]).map(([a,b,t])=>`<span class="pm-n" style="left:${X(a)};top:${Y(b)}">${t}</span>`).join("")}
-   ${x.data.rows.map((r,i)=>{const p=m.slots[r.l]||[0,0],v=x.ans[i];return `<button class="pm-s ${x.done?(v===r.a?"ok":"bad"):x.act===i?"on":v?"set":""}" style="left:${X(p[0])};top:${Y(p[1])}" onclick="${open}(${i})" ${x.done?"disabled":""} aria-label="${esc(plain(r.l))}: ${esc(v||"empty")}"><b>${i+1}</b>${v?esc(v):""}</button>`}).join("")}</div>`}
+   ${x.data.rows.map((r,i)=>{const p=m.slots[r.l]||[0,0],v=x.ans[i];return `<button class="pm-s ${x.done?(v===r.a?"ok":"bad"):x.act===i?"on":v?"put":""}" style="left:${X(p[0])};top:${Y(p[1])}" onclick="${open}(${i})" ${x.done?"disabled":""} aria-label="${esc(plain(r.l))}: ${esc(v||"empty")}"><b>${i+1}</b>${v?esc(v):""}</button>`}).join("")}</div>`}
 /* put a choice in a row. With byIndex, v is the position in the list of choices */
 function boardSet(x,i,v,byIndex){const d=x.data;if(byIndex)v=d.choices[v];
   if(i==null){const at=x.ans.indexOf(v);if(at>=0)x.ans.splice(at,1);else if(x.ans.length<d.rows.length)x.ans.push(v);return}

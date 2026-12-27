@@ -31,7 +31,11 @@ function shLinux(ok) {
   let n = 0; const M = shMachines("linux");
   for (const [id, make] of M) { const st = make();
     for (const c of SH_LINUX) { const out = shSay(st, c); n++; ok(!shOdd(c, out), id + ": " + JSON.stringify(c) + " answers " + JSON.stringify(out.slice(0, 160))); }
-    ok(/^\S+@\S+:.+[$#]$/.test(termPrompt(st)), id + " still has a prompt"); }
+    ok(/^\S+@\S+:.+[$#]$/.test(termPrompt(st)), id + " still has a prompt");
+    // the log and systemctl agree about when a running service started
+    const s2 = make(); shSay(s2, "systemctl list-units --type=service").split("\n").map(l => /^ +(\S+)\.service +loaded +active +running/.exec(l)).filter(Boolean).forEach(([, u]) => {
+      const at = (/ since \S+ \d{4}-(\d\d)-(\d\d) (\d\d:\d\d:\d\d)/.exec(shSay(s2, "systemctl status " + u)) || []).slice(1), log = shSay(s2, "sudo journalctl -u " + u).split("\n").filter(l => l.includes("Started " + u + ".service")).pop() || "", m = /^(\S+) +(\d+) (\S+)/.exec(log) || [];
+      ok(at.length && m[1] && "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ").indexOf(m[1]) + 1 === +at[0] && +m[2] === +at[1] && m[3] === at[2], id + ": " + u + " started at " + at.join(" ") + ", but the log says " + log); }); }
   // everything the help lists is there and has a page in the manual
   LINUX.groups.forEach(([g, l]) => l.split(" ").forEach(c => { ok(LINUX.simulates(c), "help lists " + c + ", which works"); ok(LINUX.man[c] && LINUX.man[c].what && LINUX.man[c].ex.length, "man " + c); }));
   // published test values

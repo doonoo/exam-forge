@@ -346,8 +346,8 @@ button.db:hover .db-n{text-decoration:underline;text-underline-offset:3px}
 .pm{position:relative;width:100%;max-width:540px;margin:0 auto 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}.pm svg{position:absolute;inset:0;width:100%;height:100%}.pm rect{fill:color-mix(in srgb,var(--muted) 9%,transparent);stroke:color-mix(in srgb,var(--muted) 62%,transparent);stroke-width:1.5;vector-effect:non-scaling-stroke}.pm path{stroke:var(--muted);stroke-width:2.5;fill:none;opacity:.6;vector-effect:non-scaling-stroke}
 .pm-n,.pm-s{position:absolute;transform:translate(-50%,-50%);text-align:center;font-size:13px;line-height:1.2}
 .pm-n{white-space:nowrap;padding:4px 7px;border-radius:6px;background:var(--panel);color:var(--muted)}
-.pm-s{display:grid;place-items:center;gap:2px;min-width:42px;max-width:31%;min-height:38px;padding:4px 8px;border:2px dashed var(--accent2);border-radius:9px;background:var(--panel2);font-weight:600}.pm-s b{font-size:12px;color:var(--muted)}
-.pm-s.on{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}.pm-s.set{border-style:solid;border-color:var(--accent)}.pm-s.ok{border-style:solid;border-color:var(--green)}.pm-s.bad{border-style:solid;border-color:var(--red)}
+.pm-s{display:grid;place-items:center;gap:2px;min-width:42px;max-width:31%;min-height:38px;padding:4px 8px;border:2px dashed var(--accent2);border-radius:9px;background:var(--panel2);font-weight:600}.pm-s b{font-size:12px;color:var(--muted)}@media (max-width:359px){.pm-s{gap:0;padding:2px 4px;font-size:12px;line-height:1.1}}
+.pm-s.on{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}.pm-s.put{border-style:solid;border-color:var(--accent)}.pm-s.ok{border-style:solid;border-color:var(--green)}.pm-s.bad{border-style:solid;border-color:var(--red)}
 .tbl,.swscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 dl.tbl{display:grid;gap:0;margin:0}dl.tbl>div{display:grid;gap:2px 22px;padding:11px 0;border-top:1px solid var(--line)}dl.tbl dt{color:color-mix(in srgb,var(--text) 72%,var(--muted));font-size:15px;line-height:1.45}dl.tbl dd{margin:0}dl.tbl dd span{display:block;color:var(--muted);font-size:14.5px;line-height:1.45}
 .note-b{padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
@@ -539,7 +539,7 @@ figure{margin:0}
 /* ---------- subnetting ---------- */
 .typed{display:flex;flex-wrap:wrap;gap:9px;max-width:560px}.typed .ans{flex:1 1 190px;font:500 18px var(--mono)}
 .bits{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.bo{padding:8px 4px 6px;border:1px solid var(--line);border-radius:9px;background:var(--panel);text-align:center}.bo.on{border-color:var(--accent2)}.bo span{display:flex;justify-content:center;gap:1px}.bo i{flex:0 1 13px;padding:3px 0;border-radius:2px;font:500 12px/1.2 var(--mono);text-align:center}.bo .n{background:color-mix(in srgb,var(--accent2) 34%,transparent)}.bo .h{background:color-mix(in srgb,var(--amber) 30%,transparent)}.bo b{display:block;margin-top:5px;font:600 15px var(--mono)}
-.blk{display:flex;align-items:stretch;gap:3px;margin-top:10px!important}.blk span{flex:1;min-width:0;display:grid;align-content:center;min-height:46px;padding:4px 2px;border:1px solid var(--line);border-radius:6px;background:var(--panel);text-align:center;line-height:1.2}.blk b{font:500 13.5px var(--mono)}.blk small{color:var(--on);font:600 12px var(--mono)}.blk .on{background:var(--accent);border-color:var(--accent);color:var(--on)}.blk>i{align-self:center;color:var(--muted);font-style:normal}
+.steps8{display:flex;align-items:stretch;gap:3px;margin-top:10px!important}.steps8 span{flex:1;min-width:0;display:grid;align-content:center;min-height:46px;padding:4px 2px;border:1px solid var(--line);border-radius:6px;background:var(--panel);text-align:center;line-height:1.2}.steps8 b{font:500 13.5px var(--mono)}.steps8 small{color:var(--on);font:600 12px var(--mono)}.steps8 .on{background:var(--accent);border-color:var(--accent);color:var(--on)}.steps8>i{align-self:center;color:var(--muted);font-style:normal}
 .swbar{position:relative;height:44px;border:1px solid var(--line);border-radius:7px;background:repeating-linear-gradient(90deg,var(--panel) 0 calc(12.5% - 1px),var(--line) 0 12.5%);overflow:hidden}.swbar div{position:absolute;top:0;bottom:0;display:grid;place-items:center;border-right:2px solid var(--bg);color:#06101f;font:600 13px var(--mono);overflow:hidden}
 .swbar-n{display:flex;justify-content:space-between;margin-top:3px!important;color:var(--muted);font:400 12px var(--mono)}
 .c0{background:#3d8de6}.c1{background:#17a98c}.c2{background:#cc8410}.c3{background:#a86be0}.swbar .bad{background:repeating-linear-gradient(135deg,var(--red) 0 7px,color-mix(in srgb,var(--red) 60%,#000) 7px 14px);color:#fff}
@@ -563,7 +563,7 @@ figure{margin:0}
 .trks{display:grid;max-height:330px;overflow-y:auto}.trk{display:flex;align-items:center;gap:4px;border-top:1px solid var(--line)}.trk-p{flex:1;min-width:0;padding:9px 0;line-height:1.3}.trk-p b{display:block;font-weight:500}.trk-p small{color:var(--muted)}.trk.now b{color:var(--accent)}.trk .ib{width:40px;height:40px}
 .gfx{position:fixed;z-index:70;pointer-events:none;font-weight:700}
 .gfx.pop{transform:translate(-50%,-50%);font-size:24px;color:var(--accent);text-shadow:0 2px 0 var(--bg);animation:pop .85s ease-out forwards}.gfx.good{color:var(--green)}.gfx.crit{color:var(--amber);font-size:32px}.gfx.miss,.gfx.dmg{color:var(--red)}@keyframes pop{0%{opacity:0;transform:translate(-50%,-20%) scale(.7)}18%{opacity:1;transform:translate(-50%,-60%) scale(1.08)}100%{opacity:0;transform:translate(-50%,-190%)}}
-.gfx.call,.gfx.lvl{left:0;right:0;top:34%;display:grid;justify-items:center;gap:2px;padding:18px;text-align:center;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--bg) 90%,transparent) 18% 82%,transparent);animation:call 1.4s ease-out forwards}.gfx.call b,.gfx.lvl b{font-size:34px;line-height:1.1;letter-spacing:-.02em}.gfx.call small,.gfx.lvl small{color:var(--muted);font-size:16px;font-weight:500}.gfx.fev b{color:var(--amber)}.gfx.lost b,.gfx.intro.boss b{color:var(--red)}.gfx.lvl b{color:var(--accent)}@keyframes call{0%{opacity:0;transform:scale(1.12)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
+.gfx.call,.gfx.lvup{left:0;right:0;top:34%;display:grid;justify-items:center;gap:2px;padding:18px;text-align:center;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--bg) 90%,transparent) 18% 82%,transparent);animation:call 1.4s ease-out forwards}.gfx.call b,.gfx.lvup b{font-size:34px;line-height:1.1;letter-spacing:-.02em}.gfx.call small,.gfx.lvup small{color:var(--muted);font-size:16px;font-weight:500}.gfx.fev b{color:var(--amber)}.gfx.lost b,.gfx.intro.boss b{color:var(--red)}.gfx.lvup b{color:var(--accent)}@keyframes call{0%{opacity:0;transform:scale(1.12)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
 #fxcv{position:fixed;inset:0;width:100%;height:100%;z-index:75;pointer-events:none}
 #fxbg{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 .shk{animation:shk .34s}.shk2{animation:shk .5s 1}@keyframes shk{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
@@ -671,7 +671,7 @@ figure{margin:0}
 /* what is on the screen, or what came out of the printer */
 .nwview{display:flex;justify-content:center;margin-bottom:12px}.nwview:empty{display:none}
 .nbscr{display:flex;align-items:center;justify-content:center;width:min(100%,360px);aspect-ratio:16/9;padding:12px;border:6px solid #1c2740;border-radius:9px;background:#000;color:#dfe7f5;font-size:13.5px;line-height:1.5;text-align:center;overflow:hidden;overflow-wrap:anywhere}.nbscr small{font-size:12px;opacity:.85}
-.nbscr.desk{background:linear-gradient(160deg,#1d5fa8,#0c2c57)}.nbscr.dim{background:#07090d;color:#2b3140}.nbscr.blue{background:#0a5bb5;text-align:left}.nbscr.txt{align-items:flex-start;justify-content:flex-start;font-family:var(--mono);font-size:12px;text-align:left;white-space:pre-wrap}.nbscr.white{background:#f3f5f9;color:#18202f}.nbscr.ph{width:150px;aspect-ratio:10/17;border-width:7px;border-radius:20px;background:linear-gradient(170deg,#233a66,#0c1730);font-size:15px}
+.nbscr.desk{background:linear-gradient(160deg,#1d5fa8,#0c2c57)}.nbscr.dim{background:#07090d;color:#2b3140}.nbscr.blue{background:#0a5bb5;text-align:left}.nbscr.txt{align-items:flex-start;justify-content:flex-start;font-family:var(--mono);font-size:12px;text-align:left;white-space:pre-wrap}.nbscr.white{background:#f3f5f9;color:#18202f}.nbscr.phn{width:150px;aspect-ratio:10/17;border-width:7px;border-radius:20px;background:linear-gradient(170deg,#233a66,#0c1730);font-size:15px}
 .nbpg{width:148px;height:190px;border-radius:2px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.45)}
 
 /* ---------- hints, checks and the root cause ---------- */
@@ -700,7 +700,7 @@ figure{margin:0}
  .nwdo.pick{flex-direction:column;align-items:stretch;gap:7px}.nwdo.pick>div{max-width:none}.nwf{grid-template-columns:1fr;gap:4px}
  .nwterm.nlterm{max-height:280px;padding:10px 11px;font-size:12px}
  .nwxl li{grid-template-columns:1fr;gap:0}
- .nwask .qt{padding:7px 10px;font-size:14px}.nwchips.typed{display:grid;grid-auto-flow:column;grid-template-rows:repeat(3,auto);justify-content:start;margin-inline:-14px;padding-inline:14px;overflow-x:auto;scrollbar-width:none}.nwchips.typed button{white-space:nowrap}}
+ .nwask .qt{padding:7px 10px;font-size:14px}.nwchips.many{display:grid;grid-auto-flow:column;grid-template-rows:repeat(3,auto);justify-content:start;margin-inline:-14px;padding-inline:14px;overflow-x:auto;scrollbar-width:none}.nwchips.many button{white-space:nowrap}}
 /* very small phones: comes last, it has to win over the phone rules above */
 @container nwmap (max-width:345px){.nwn{font-size:11.5px}.nwn b{gap:2px}.nwn span{font-size:9.6px}.nwn .nwic{width:13px;height:13px}}
 @container nwmap (max-width:300px){.nwn .nwic{display:none}.nwn span{white-space:normal;text-align:center;line-height:1.1}}
@@ -6221,7 +6221,7 @@ function orderHtml(x,set){const d=x.data;return `<div class="bd order">${d.choic
 function placeHtml(x,open){const m=x.data.map,X=v=>(v/m.w*100).toFixed(2)+"%",Y=v=>(v/m.h*100).toFixed(2)+"%";
   return `<div class="pm" style="aspect-ratio:${m.w}/${m.h}"><svg viewBox="0 0 ${m.w} ${m.h}" aria-hidden="true">${(m.boxes||[]).map(([x,y,w,h,r])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r||0}"/>`).join("")}${m.links.map(([a,b,c,d])=>`<path d="M${a} ${b}L${c} ${d}"/>`).join("")}</svg>
    ${(m.nodes||[]).map(([a,b,t])=>`<span class="pm-n" style="left:${X(a)};top:${Y(b)}">${t}</span>`).join("")}
-   ${x.data.rows.map((r,i)=>{const p=m.slots[r.l]||[0,0],v=x.ans[i];return `<button class="pm-s ${x.done?(v===r.a?"ok":"bad"):x.act===i?"on":v?"set":""}" style="left:${X(p[0])};top:${Y(p[1])}" onclick="${open}(${i})" ${x.done?"disabled":""} aria-label="${esc(plain(r.l))}: ${esc(v||"empty")}"><b>${i+1}</b>${v?esc(v):""}</button>`}).join("")}</div>`}
+   ${x.data.rows.map((r,i)=>{const p=m.slots[r.l]||[0,0],v=x.ans[i];return `<button class="pm-s ${x.done?(v===r.a?"ok":"bad"):x.act===i?"on":v?"put":""}" style="left:${X(p[0])};top:${Y(p[1])}" onclick="${open}(${i})" ${x.done?"disabled":""} aria-label="${esc(plain(r.l))}: ${esc(v||"empty")}"><b>${i+1}</b>${v?esc(v):""}</button>`}).join("")}</div>`}
 /* put a choice in a row. With byIndex, v is the position in the list of choices */
 function boardSet(x,i,v,byIndex){const d=x.data;if(byIndex)v=d.choices[v];
   if(i==null){const at=x.ans.indexOf(v);if(at>=0)x.ans.splice(at,1);else if(x.ans.length<d.rows.length)x.ans.push(v);return}
@@ -6688,7 +6688,7 @@ on("round:end",({r,n,pct})=>{if(r.kind==="practice"||!n)return;GFX.lastRank=rank
 on("results",()=>{const b=app.querySelector&&app.querySelector(".res .big");if(b)fxCount(b)});
 function fxCount(el){if(!fxDom()||typeof requestAnimationFrame==="undefined")return;const txt=el.textContent||"",m=txt.match(/^\d[\d,]*/);if(!m)return;const to=+m[0].replace(/,/g,"");if(!(to>1))return;
   const post=txt.slice(m[0].length),t0=performance.now(),f=()=>{const p=Math.min(1,(performance.now()-t0)/700);el.textContent=Math.round(to*(1-Math.pow(1-p,3))).toLocaleString("en-US")+post;if(p<1)requestAnimationFrame(f)};f()}
-on("level",l=>{if(R&&R.nav&&!R.finished)return;const t=THEMES.find(x=>x.lvl===l);if(fxOn()){GFX.log.push("levelup");fxBurst(120);fxEl("lvl",`<small>Level up</small><b>${l}</b><span>${esc(level().name)}</span>${t?`<small>New theme: ${t.n}</small>`:""}`,null,null,2400)}else toast(`<b>Level ${l}</b> ${esc(level().name)}`,"level")});
+on("level",l=>{if(R&&R.nav&&!R.finished)return;const t=THEMES.find(x=>x.lvl===l);if(fxOn()){GFX.log.push("levelup");fxBurst(120);fxEl("lvup",`<small>Level up</small><b>${l}</b><span>${esc(level().name)}</span>${t?`<small>New theme: ${t.n}</small>`:""}`,null,null,2400)}else toast(`<b>Level ${l}</b> ${esc(level().name)}`,"level")});
 
 /* ---------- a burst of cable colors ---------- */
 const GB={cv:null,cx:null,parts:[],run:false},GB_COL=["#3ee6c4","#5aa9ff","#ffb547","#ff6b6b","#3ee68a","#c79bff"];
@@ -6989,7 +6989,7 @@ const conns=st=>procs(st).map(p=>{const m=/(\d+\.\d+\.\d+\.\d+)(?::(\d+))?/.exec
 function journal(st){const L=[],t0=Date.parse((st.now||"2026-12-03T09:14:00")+"Z"),b=+boot(st),add=(t,by,text,o)=>L.push(Object.assign({t:+t,by,text},o)),own=(p,auth)=>{const f=(st.files||{})[p];if(f&&typeof f.content==="string")toLines(f.content).forEach(l=>{const m=/^([A-Z][a-z]{2})\s+(\d+) (\d+):(\d+):(\d+) \S+ ([^:]+): (.*)$/.exec(l);if(m)add(Date.UTC(new Date(t0).getUTCFullYear(),MON.indexOf(m[1]),+m[2],+m[3],+m[4],+m[5]),m[6].trim(),m[7],{auth,u:/^sshd/.test(m[6])?"ssh":null})})};
   add(b,"kernel","Linux version 6.8.0-49-generic (buildd@lcy02-amd64-103) #49-Ubuntu SMP PREEMPT_DYNAMIC");add(b+2e3,"kernel",`EXT4-fs (${mounts(st)["/"].dev.split("/").pop()}): mounted filesystem with ordered data mode`);add(b+5e3,"kernel","e1000 0000:03:00.0 eth0: NIC Link is Up 1000 Mbps Full Duplex, Flow Control: RX");
   const sd="systemd[1]",up=(t,u)=>add(t,sd,`Started ${u.n}.service - ${u.d}.`,{u:u.n}),down=(t,u,why)=>why==="signal"?(add(t,sd,`${u.n}.service: Main process exited, code=killed, status=9/KILL`,{u:u.n}),add(t,sd,`${u.n}.service: Failed with result 'signal'.`,{u:u.n,p:3})):why&&why!=="stop"?(add(t,sd,`${u.n}.service: Main process exited, code=exited, status=1/FAILURE`,{u:u.n}),add(t,sd,`${u.n}.service: Failed with result '${why}'.`,{u:u.n,p:3})):(add(t-900,sd,`Stopping ${u.n}.service - ${u.d}...`,{u:u.n}),add(t,sd,`${u.n}.service: Deactivated successfully.`,{u:u.n}),add(t,sd,`Stopped ${u.n}.service - ${u.d}.`,{u:u.n}));
-  for(const n of units(st)){const u=unit(st,n),D=(st.did||[]).filter(x=>x[1]===n),was=Object.assign({},u,D.length?D[0][3]:null);if(!was.never)up(b+(8+hash(n)%7)*1e3,u);if(!was.active&&!was.never)down(+since(st,was),u,was.failed);D.forEach(x=>x[2]==="start"?up(+new Date(x[0]+"Z"),u):down(+new Date(x[0]+"Z"),u,x[2]))}
+  for(const n of units(st)){const u=unit(st,n),D=(st.did||[]).filter(x=>x[1]===n),was=Object.assign({},u,D.length?D[0][3]:null);if(!was.never)up(was.active?+since(st,was):b+(8+hash(n)%7)*1e3,u);if(!was.active&&!was.never)down(+since(st,was),u,was.failed);D.forEach(x=>x[2]==="start"?up(+new Date(x[0]+"Z"),u):down(+new Date(x[0]+"Z"),u,x[2]))}
   /* jobs that were removed since still stand in the log */
   for(const [u,l] of Object.keys(st.cron||{}).flatMap(u=>jobs(st,u).map(l=>[u,l])).concat(st.cronOld||[]))for(const k of [3,2,1]){const t=Math.floor(t0/3e5)*3e5-(k-1)*3e5+1e3,c=`CRON[${6100+k*7+hash(l)%600}]`;add(t,c,`pam_unix(cron:session): session opened for user ${u}(uid=${uid(st,u)}) by ${u}(uid=0)`,{u:"cron",auth:true});add(t+1,c,`(${u}) CMD (${l.replace(/^(\S+\s+){5}/,"")})`,{u:"cron"})}
   if(ufwOn(st)&&!EXT)ufwList(st).filter(r=>r.a!=="allow"&&r.f).forEach((r,i)=>[47,12].forEach(m=>add(t0-(m+i*3)*6e4,"kernel",`[UFW BLOCK] IN=eth0 OUT= SRC=${r.f} DST=${st.net.ip} LEN=60 PROTO=TCP SPT=${40100+m*13} DPT=22 WINDOW=64240 SYN`)));
@@ -9658,7 +9658,7 @@ const nwLogHtml=x=>`<div class="e">${x.c!=null?`<span class="pr hang" style="--h
 function nwConHtml(){const {K,W,sel}=NL,c=nwCon(sel),C=K.con(W,sel);if(nwEd())return `${nedHtml("nw",{},c.s.box)}<p class="note nwtip" id="nwtip">${NL.tip}</p>`;
   return `<div class="nwview" id="nwview">${C.view||""}</div><div class="nlterm nwterm ${K.wide?"wide":""}" id="nwterm" tabindex="0" role="log" aria-label="Output">${c.log.map(nwLogHtml).join("")||`<div class="e dim">${C.hello}</div>`}</div>
   ${C.typed?`<div class="nwin"><label class="mono" id="nwpr" for="nwcmd">${tEsc(K.prompt(W,sel,c.s))}</label><div class="nwinr"><textarea id="nwcmd" class="ans" rows="1" placeholder="${C.ph||"type a command"}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" onkeydown="nwKey(event)" oninput="nwGrow(this)"></textarea><button class="btn" onclick="nwRun()">Run</button></div>${C.keys?`<div class="con-k" id="nwkeys" onmousedown="event.preventDefault()" role="group" aria-label="Quick keys">${conKeys("nw",C.keys)}</div>`:""}</div>`:""}
-  <div class="nwchips ${C.typed&&C.chips.length>6?"typed":""}" role="group" aria-label="${C.typed?"Common commands":"What you can check"}">${C.chips.map(x=>{const [cmd,lab]=[].concat(x);return `<button class="${C.typed?"cmd":""}" onclick="nwChip(${tEsc(JSON.stringify(cmd))})">${tEsc(lab||cmd)}</button>`}).join("")}</div>
+  <div class="nwchips ${C.typed&&C.chips.length>6?"many":""}" role="group" aria-label="${C.typed?"Common commands":"What you can check"}">${C.chips.map(x=>{const [cmd,lab]=[].concat(x);return `<button class="${C.typed?"cmd":""}" onclick="nwChip(${tEsc(JSON.stringify(cmd))})">${tEsc(lab||cmd)}</button>`}).join("")}</div>
   ${C.book?`<details class="fold nwbook"><summary>Configuration snippets</summary><div>${C.book.map(([n,s],k)=>`<button onclick="nwSnip(${k})"><b>${n}</b><span class="mono">${tEsc(s)}</span></button>`).join("")}</div></details>`:""}
   <p class="note nwtip" id="nwtip">${NL.tip}</p>`}
 const nwGrow=e=>{const n=String(e.value).split("\n").length;e.rows=Math.min(7,Math.max(1,n))};
@@ -9839,16 +9839,14 @@ function labList(stay){LCTX=null;labHub({items:labItems(),doms:Object.keys(DOMS)
 
 /* =====================================================================
    NETWORK SIMULATOR — the world behind the Network Lab tickets: switching (VLANs, trunks, spanning tree,
-   port security, PoE), routing (static, OSPF, ACLs, NAT), DHCP, DNS, time, firewalls and Wi-Fi, with
-   Cisco-style, Windows and Linux consoles. Everything a console prints is worked out from the same
-   state that decides whether a packet arrives. Only the Network+ pages load this file.
-   Order: engine, IOS, hosts, topologies, repairs, packet trace, ticket builder, help, kit for ticketlab.js.
-   ===================================================================== */
-/* ================= v42: NETWORK LAB, a simulated network you troubleshoot and repair =================
+   port security, PoE), routing (static, OSPF, ACLs, NAT), DHCP, DNS, time, firewalls and Wi-Fi.
+   Everything a console prints is worked out from the same state that decides whether a packet arrives,
+   so any repair that would work on real gear works here.
    A world W is plain JSON: {devs:{ID:device}, links:[{a:"PC1:eth0",b:"SW1:Gi0/5",cable:"ok"}], inet:{ip:{...}}, now}.
-   Switches and routers are Config Lab devices (clIos), so their consoles run the same command parser. Nothing is canned:
-   every ping, show command and browser result is worked out from W, so any repair that would work on real gear works here.
-   Order of the code: engine, building blocks, faults, tickets, screens, mock exam. The console of the switches and routers is in ios.js. */
+   Switches and routers are Config Lab devices (clIos). Their console is in ios.js, the one of the PCs and
+   servers in netbox.js. Only the Network+ pages load these three files.
+   Order: engine, building blocks, faults, tickets, packet trace, tips, screens, mock exam.
+   ===================================================================== */
 const NL_T0=Date.UTC(2026,10,30,14,20,11);               /* the lab's clock starts Monday 30 Nov 2026, 2:20 PM */
 
 /* ---------- small helpers ---------- */
@@ -11922,7 +11920,7 @@ function bitsHtml(ipI,p){const at=Math.ceil(p/8)-1;return `<div class="bits" rol
 /* the interesting octet cut into blocks, with the block the address falls in. open: don't show yet which one that is */
 function blocksHtml(ipI,p,open){const {nth,bl,v,lo,hi}=octOf(ipI,p),n=256/bl,k=lo/bl,from=n<=8?0:open?0:clamp(k-3,0,n-7),to=n<=8?n:from+7,B=[];
   for(let j=from;j<to;j++)B.push(`<span class="${!open&&j===k?"on":""}"><b>${j*bl}</b>${!open&&j===k&&v!==lo?`<small>${v}</small>`:""}</span>`);
-  return `<div class="blk" role="img" aria-label="The ${nth} octet in steps of ${bl}${open?"":`: ${v} falls in the block from ${lo} to ${hi}`}">${from?'<i>…</i>':""}${B.join("")}${to<n?'<i>…</i>':""}</div><p class="note">The ${nth} octet in steps of ${bl}. ${open?`Which block holds ${v}?`:`${v} falls in the block that starts at ${lo} and ends at ${hi}.`}</p>`}
+  return `<div class="steps8" role="img" aria-label="The ${nth} octet in steps of ${bl}${open?"":`: ${v} falls in the block from ${lo} to ${hi}`}">${from?'<i>…</i>':""}${B.join("")}${to<n?'<i>…</i>':""}</div><p class="note">The ${nth} octet in steps of ${bl}. ${open?`Which block holds ${v}?`:`${v} falls in the block that starts at ${lo} and ends at ${hi}.`}</p>`}
 /* a /24 filled with subnets. rows: [{at, size, bad, l}] */
 const barHtml=(rows,label)=>`<div class="swbar" role="img" aria-label="${label||"The block"}">${rows.map(r=>`<div class="c${r.i%4} ${r.bad?"bad":""}" style="left:${r.at/2.56}%;width:${r.size/2.56}%">${r.size>=32?r.l:""}</div>`).join("")}</div><div class="swbar-n"><span>.0</span><span>.64</span><span>.128</span><span>.192</span><span>.255</span></div>`;
 

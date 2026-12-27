@@ -31,7 +31,7 @@ function bitsHtml(ipI,p){const at=Math.ceil(p/8)-1;return `<div class="bits" rol
 /* the interesting octet cut into blocks, with the block the address falls in. open: don't show yet which one that is */
 function blocksHtml(ipI,p,open){const {nth,bl,v,lo,hi}=octOf(ipI,p),n=256/bl,k=lo/bl,from=n<=8?0:open?0:clamp(k-3,0,n-7),to=n<=8?n:from+7,B=[];
   for(let j=from;j<to;j++)B.push(`<span class="${!open&&j===k?"on":""}"><b>${j*bl}</b>${!open&&j===k&&v!==lo?`<small>${v}</small>`:""}</span>`);
-  return `<div class="blk" role="img" aria-label="The ${nth} octet in steps of ${bl}${open?"":`: ${v} falls in the block from ${lo} to ${hi}`}">${from?'<i>…</i>':""}${B.join("")}${to<n?'<i>…</i>':""}</div><p class="note">The ${nth} octet in steps of ${bl}. ${open?`Which block holds ${v}?`:`${v} falls in the block that starts at ${lo} and ends at ${hi}.`}</p>`}
+  return `<div class="steps8" role="img" aria-label="The ${nth} octet in steps of ${bl}${open?"":`: ${v} falls in the block from ${lo} to ${hi}`}">${from?'<i>…</i>':""}${B.join("")}${to<n?'<i>…</i>':""}</div><p class="note">The ${nth} octet in steps of ${bl}. ${open?`Which block holds ${v}?`:`${v} falls in the block that starts at ${lo} and ends at ${hi}.`}</p>`}
 /* a /24 filled with subnets. rows: [{at, size, bad, l}] */
 const barHtml=(rows,label)=>`<div class="swbar" role="img" aria-label="${label||"The block"}">${rows.map(r=>`<div class="c${r.i%4} ${r.bad?"bad":""}" style="left:${r.at/2.56}%;width:${r.size/2.56}%">${r.size>=32?r.l:""}</div>`).join("")}</div><div class="swbar-n"><span>.0</span><span>.64</span><span>.128</span><span>.192</span><span>.255</span></div>`;
 

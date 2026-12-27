@@ -6,7 +6,7 @@ Object.assign(EXAM.kitIcons,{
  wave:'<path d="M10 16.4h.1M6.8 12.8a4.6 4.6 0 0 1 6.4 0M4 9.6a8.600 8.600 0 0 1 12 0M1.600 6.400a12 12 0 0 1 16.800 0"/>',
  key:'<circle cx="6.600" cy="13.200" r="3.200"/><path d="M9 11l7-7M13.200 6.600l2.200 2.200"/>',
  mdm:'<path d="M3 17V5.600L10 2.400l7 3.200V17z"/><path d="M7 9h.1M10 9h.1M13 9h.1M7 12.400h.1M13 12.400h.1M9 17v-3.400h2V17"/>'});
-const phScr=h=>["ph",h];
+const phScr=h=>["phn",h];
 const phApp=s=>{const w=nbWalk(),{go,no}=w,A=s.app,say="It opens for a second, and then I'm back on the home screen.";go("scr","The user taps on ShiftClock.");
   if(!s.mdm.ok)return no("mdm","The company's management sees a phone without a screen lock and blocks all company apps.","It says my organization is blocking it.",phScr("ShiftClock<br><small>Blocked by your organization</small>"));go("mdm","The phone follows the company's rules, so company apps may start.");
   if(s.free<1)return no("stor","The app wants to save something as it starts, and there's no room left.",say,phScr("ShiftClock<br><small>has stopped</small>"));go("stor","There's room for its data.");

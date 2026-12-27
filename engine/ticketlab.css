@@ -68,7 +68,7 @@
 /* what is on the screen, or what came out of the printer */
 .nwview{display:flex;justify-content:center;margin-bottom:12px}.nwview:empty{display:none}
 .nbscr{display:flex;align-items:center;justify-content:center;width:min(100%,360px);aspect-ratio:16/9;padding:12px;border:6px solid #1c2740;border-radius:9px;background:#000;color:#dfe7f5;font-size:13.5px;line-height:1.5;text-align:center;overflow:hidden;overflow-wrap:anywhere}.nbscr small{font-size:12px;opacity:.85}
-.nbscr.desk{background:linear-gradient(160deg,#1d5fa8,#0c2c57)}.nbscr.dim{background:#07090d;color:#2b3140}.nbscr.blue{background:#0a5bb5;text-align:left}.nbscr.txt{align-items:flex-start;justify-content:flex-start;font-family:var(--mono);font-size:12px;text-align:left;white-space:pre-wrap}.nbscr.white{background:#f3f5f9;color:#18202f}.nbscr.ph{width:150px;aspect-ratio:10/17;border-width:7px;border-radius:20px;background:linear-gradient(170deg,#233a66,#0c1730);font-size:15px}
+.nbscr.desk{background:linear-gradient(160deg,#1d5fa8,#0c2c57)}.nbscr.dim{background:#07090d;color:#2b3140}.nbscr.blue{background:#0a5bb5;text-align:left}.nbscr.txt{align-items:flex-start;justify-content:flex-start;font-family:var(--mono);font-size:12px;text-align:left;white-space:pre-wrap}.nbscr.white{background:#f3f5f9;color:#18202f}.nbscr.phn{width:150px;aspect-ratio:10/17;border-width:7px;border-radius:20px;background:linear-gradient(170deg,#233a66,#0c1730);font-size:15px}
 .nbpg{width:148px;height:190px;border-radius:2px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.45)}
 
 /* ---------- hints, checks and the root cause ---------- */
@@ -97,7 +97,7 @@
  .nwdo.pick{flex-direction:column;align-items:stretch;gap:7px}.nwdo.pick>div{max-width:none}.nwf{grid-template-columns:1fr;gap:4px}
  .nwterm.nlterm{max-height:280px;padding:10px 11px;font-size:12px}
  .nwxl li{grid-template-columns:1fr;gap:0}
- .nwask .qt{padding:7px 10px;font-size:14px}.nwchips.typed{display:grid;grid-auto-flow:column;grid-template-rows:repeat(3,auto);justify-content:start;margin-inline:-14px;padding-inline:14px;overflow-x:auto;scrollbar-width:none}.nwchips.typed button{white-space:nowrap}}
+ .nwask .qt{padding:7px 10px;font-size:14px}.nwchips.many{display:grid;grid-auto-flow:column;grid-template-rows:repeat(3,auto);justify-content:start;margin-inline:-14px;padding-inline:14px;overflow-x:auto;scrollbar-width:none}.nwchips.many button{white-space:nowrap}}
 /* very small phones: comes last, it has to win over the phone rules above */
 @container nwmap (max-width:345px){.nwn{font-size:11.5px}.nwn b{gap:2px}.nwn span{font-size:9.6px}.nwn .nwic{width:13px;height:13px}}
 @container nwmap (max-width:300px){.nwn .nwic{display:none}.nwn span{white-space:normal;text-align:center;line-height:1.1}}

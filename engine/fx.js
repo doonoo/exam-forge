@@ -35,7 +35,7 @@ on("round:end",({r,n,pct})=>{if(r.kind==="practice"||!n)return;GFX.lastRank=rank
 on("results",()=>{const b=app.querySelector&&app.querySelector(".res .big");if(b)fxCount(b)});
 function fxCount(el){if(!fxDom()||typeof requestAnimationFrame==="undefined")return;const txt=el.textContent||"",m=txt.match(/^\d[\d,]*/);if(!m)return;const to=+m[0].replace(/,/g,"");if(!(to>1))return;
   const post=txt.slice(m[0].length),t0=performance.now(),f=()=>{const p=Math.min(1,(performance.now()-t0)/700);el.textContent=Math.round(to*(1-Math.pow(1-p,3))).toLocaleString("en-US")+post;if(p<1)requestAnimationFrame(f)};f()}
-on("level",l=>{if(R&&R.nav&&!R.finished)return;const t=THEMES.find(x=>x.lvl===l);if(fxOn()){GFX.log.push("levelup");fxBurst(120);fxEl("lvl",`<small>Level up</small><b>${l}</b><span>${esc(level().name)}</span>${t?`<small>New theme: ${t.n}</small>`:""}`,null,null,2400)}else toast(`<b>Level ${l}</b> ${esc(level().name)}`,"level")});
+on("level",l=>{if(R&&R.nav&&!R.finished)return;const t=THEMES.find(x=>x.lvl===l);if(fxOn()){GFX.log.push("levelup");fxBurst(120);fxEl("lvup",`<small>Level up</small><b>${l}</b><span>${esc(level().name)}</span>${t?`<small>New theme: ${t.n}</small>`:""}`,null,null,2400)}else toast(`<b>Level ${l}</b> ${esc(level().name)}`,"level")});
 
 /* ---------- a burst of cable colors ---------- */
 const GB={cv:null,cx:null,parts:[],run:false},GB_COL=["#3ee6c4","#5aa9ff","#ffb547","#ff6b6b","#3ee68a","#c79bff"];
