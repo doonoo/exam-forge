@@ -1,9 +1,8 @@
 // Checks for what every exam page shares: the ticket lab (Network Lab, Repair Bench, Help Desk, Incident Desk),
 // the Hands-On Labs page and the Subnet Walkthrough.
 //
-// This file does nothing by itself. tests/netplus.test.js and tests/forge.test.js add it to the page's own script,
-// so it sees the game's functions, and then call sharedChecks(ok). It returns one line for the log.
-// The classic Network+ game and the exam pages differ in a few names, hence the typeof tests.
+// This file does nothing by itself. tests/forge.test.js adds it to the page's own script, so it sees the game's
+// functions, and then calls sharedChecks(ok). It returns one line for the log.
 
 // "The fix for A also cures B" is allowed only where the repair ends in the same configuration or the same step
 // (a port that is reset is also switched on, a corrected route is also a present route). ticket:A>B
@@ -19,7 +18,7 @@ const tkAll = f => { for (const t of NL_SCEN) for (const c of t.pool) f(t, c); }
 
 /* ---------- 1. the tickets themselves: complete, and every option can be the right one ---------- */
 function tkContent(ok) {
-  const objs = new Set((typeof EXAM !== "undefined" ? EXAM.objs : OBJS).map(o => o[0]));
+  const objs = new Set(EXAM.objs.map(o => o[0]));
   ok(NL_SCEN.length >= 14, "at least 14 tickets"); ok(new Set(NL_SCEN.map(t => t.id)).size === NL_SCEN.length, "ticket ids are unique");
   ok([1, 2, 3].every(l => NL_SCEN.some(t => t.lvl === l)), "tickets on all three levels");
   for (const t of NL_SCEN) { const at = "ticket " + t.id;
@@ -109,8 +108,8 @@ function tkFlow(ok) { const t = NL_SCEN[0], c = t.pool[0], keep = S.nlab; S.nlab
   S.nlab = keep; }
 
 /* ---------- 6. a ticket as a mock exam question ---------- */
-function tkMock(ok) { const X = typeof mockExit === "function" ? { pause: mockExit, load: mockLoad, resume: mockResume, save: mockSave } : { pause: quitRound, load: loadMock, resume: resumeMock, save: saveMock };
-  const total = typeof EXAM !== "undefined" ? EXAM.questions : 90, ex = (S.exams || []).length, solve = (q, c) => { for (const s of c.sol) nwChange("fix", W => NL.K.step(W, s)); };
+function tkMock(ok) { const X = { pause: mockExit, load: mockLoad, resume: mockResume, save: mockSave };
+  const total = EXAM.questions, ex = (S.exams || []).length, solve = (q, c) => { for (const s of c.sol) nwChange("fix", W => NL.K.step(W, s)); };
   for (let k = 0; k < 9; k++) { startRound("mock"); const i = R.qs.findIndex(q => q.tk); ok(i >= 0 && R.qs.filter(q => q.tk).length === 1 && R.qs.filter(q => q.pbq).length === 3 && R.qs.length === total, "a mock exam has exactly one ticket among its 3 tasks");
     const q = R.qs[i], c = q.T.pool.find(f => f.id === q.fid); navGo(i); ok(q.T.lvl < 3 && !qDone(q), "an untouched ticket is unanswered");
     ok(app.innerHTML.includes("Troubleshooting task") && app.innerHTML.includes("nwmap") && !/nwVerify|nwHint\(/.test(app.innerHTML), "it shows the ticket without hints or a check"); tkClean(ok, app.innerHTML, "mock ticket");
@@ -122,15 +121,15 @@ function tkMock(ok) { const X = typeof mockExit === "function" ? { pause: mockEx
   startRound("mock"); const j = R.qs.findIndex(q => q.tk), key = R.qs[j].key; endRound(); ok(!S.miss.some(m => m.key === key), "a ticket never lands in Review"); ok(R.qs[j].credit === 0 && R.qs[j].rowRes.every(r => r.mine === "Not attempted"), "an untouched ticket scores nothing"); if (S.exams) S.exams.length = ex; NL = null; }
 
 /* ---------- 7. the Hands-On Labs page ---------- */
-function tkHub(ok) { const keep = S.nlab; S.nlab = {}; nwForget(); (typeof labList === "function" ? labList : labsHub)(); const H = () => app.innerHTML + document.getElementById("lhbody").innerHTML;
+function tkHub(ok) { const keep = S.nlab; S.nlab = {}; nwForget(); labList(); const H = () => app.innerHTML + document.getElementById("lhbody").innerHTML;
   ok(H().includes("Hands-On Labs") && H().includes("nlRandom()") && H().includes("nlHome()") && H().includes(NW_LAB.name), "the labs page opens with the ticket lab"); tkClean(ok, H(), "labs page"); ok(!H().includes("nlResume()"), "nothing to resume");
   ok(LH.items.length >= 10 && LH.items.every(x => LH_KINDS.some(k => k[0] === x.k) && x.t && x.go && x.sub), "every lab has a section, a title and a target"); ok(new Set(LH.items.map(x => x.go)).size === LH.items.length, "no lab is listed twice");
   LH.items.forEach(x => { ok(app.innerHTML.includes(x.go), "listed: " + x.t); ok(typeof eval(x.go.split("(")[0]) === "function", x.go + " exists"); });
   // every row opens its lab
-  for (const x of LH.items.slice()) { app.innerHTML = ""; eval(x.go); ok(app.innerHTML.length > 200, x.go + " opens " + x.t); tkClean(ok, app.innerHTML, x.t); if (typeof stopTimer === "function") stopTimer(); } (typeof labList === "function" ? labList : labsHub)();
+  for (const x of LH.items.slice()) { app.innerHTML = ""; eval(x.go); ok(app.innerHTML.length > 200, x.go + " opens " + x.t); tkClean(ok, app.innerHTML, x.t); if (typeof stopTimer === "function") stopTimer(); } labList();
   // the domain filter shows exactly that domain's labs, and "All" brings everything back
   for (const [d] of LH.doms) { const L = LH.items.filter(x => lhDom(x) === d); if (!L.length) continue; lhPick(d); const b = document.getElementById("lhbody").innerHTML; LH.items.forEach(x => ok(b.includes(x.go) === (lhDom(x) === d), "domain " + d + " filter: " + x.t)); } lhPick(""); ok(LH.items.every(x => document.getElementById("lhbody").innerHTML.includes(x.go)), "all labs again");
-  nlStart(0); (typeof labList === "function" ? labList : labsHub)(); ok(app.innerHTML.includes("nlResume()"), "an open ticket can be resumed from the labs page"); nwForget(); S.nlab = keep; home(); return LH.items.length; }
+  nlStart(0); labList(); ok(app.innerHTML.includes("nlResume()"), "an open ticket can be resumed from the labs page"); nwForget(); S.nlab = keep; home(); return LH.items.length; }
 
 /* ---------- 8. exact console output, written by hand from how real gear answers (Network Lab) ---------- */
 const TK_NET = [ // ticket, cause ("" = the healthy network), device, command, what the output must contain (or not, with a leading "!")

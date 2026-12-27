@@ -23,11 +23,11 @@ Don't type "(Choose two.)" in the prompt (the game adds it), then run `npm run b
 
 ## Adding a troubleshooting ticket
 
-Tickets for the Network Lab, Repair Bench, Help Desk and Incident Desk live in `content/<exam-id>/` as `EXAM.nlabs` entries. Give each ticket at least three causes that explain the same complaint, and give every cause its own evidence, repair and prevention. The tests prove all of that for every cause. [The ticket lab](https://github.com/doonoo/exam-forge/blob/main/docs/DEV_GUIDE.md#the-ticket-lab-engineticketlabjs) in the developer guide explains the fields.
+Tickets for the Network Lab, Repair Bench, Help Desk and Incident Desk live in `content/<exam-id>/` as `EXAM.nlabs` entries. Give each ticket at least three causes that explain the same complaint, and give every cause its own evidence, repair and prevention. The tests prove all of that for every cause. [The ticket lab](https://github.com/doonoo/exam-forge/blob/main/docs/DEV_GUIDE.md#the-ticket-lab) in the developer guide explains the fields.
 
-## The classic CompTIA Network+ game
+## The Claude edition
 
-`legacy/netplus-classic/index.html` is the original hand-built CompTIA Network+ game (new questions go at the end of the `HARD5` array there). It is kept for the Claude artifact build only and is no longer served on the website or in the APK. Content for the website goes in `content/network-plus-n10-009/`. Its ticket lab, labs page and phone layout are generated from `engine/` and `content/network-plus-n10-009/`, so change them there. If you change the classic file, run `node tests/netplus.test.js legacy/netplus-classic/index.html`.
+The Network+ game on claude.ai (Net+ Game Master) is built from the same engine and content, with `engine/claude.js` on top. A new question or fix reaches it with its next update. `node tests/claude.test.js` builds and checks it.
 
 ## Adding a new exam
 

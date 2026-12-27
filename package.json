@@ -6,7 +6,7 @@
   "license": "MIT",
   "scripts": {
     "pretest": "npm run build:exams",
-    "test": "node tests/netplus.test.js && node tests/forge.test.js && node tests/regression.test.cjs",
+    "test": "node tests/forge.test.js && node tests/claude.test.js && node tests/regression.test.cjs",
     "build:exams": "python3 scripts/build-exam.py",
     "start": "npx --yes serve .",
     "build:www": "sh scripts/build-www.sh",
