@@ -17,8 +17,9 @@ html.light :is(.log,.fwacl,.nlterm){--bg:#0a0f1d;--panel:#111a2e;--panel2:#17223
 
 *{box-sizing:border-box;margin:0}
 html:has(.focus){scroll-padding:70px 0 92px}
-html{background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:dark}
-html.light{color-scheme:light}
+html{background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* claude.ai wraps a page in a document that sets :root{color-scheme:light}, so this has to be more specific */
+html:root{color-scheme:dark}html.light:root{color-scheme:light}
 body{min-height:100dvh;background:var(--bg);color:var(--text);font:400 16px/1.55 var(--sans);-webkit-font-smoothing:antialiased;overflow-wrap:break-word}
 button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 button{padding:0;border:0;background:none;text-align:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
