@@ -99,6 +99,22 @@ function runPage(file) {
     PF.type = "exam"; for (let i = 0; i < 40; i++) { const q = genQ(PF); ok(q.exhibit || q.multi, "exam-style practice gives exhibits or Choose-two"); }
     PF.type = "written"; for (let i = 0; i < 60; i++) ok(/^q\\d/.test(genQ(PF).key), "written practice gives no drills");
     PF.type = "drills"; practiceSetup(); for (let i = 0; i < 20; i++) ok(!/^q\\d/.test(genQ(PF).key), "drills practice gives only drills"); PF.type = "mixed";
+    // topics: any number of objectives and domains together
+    { const [o1, o2, o3] = [objIds[0], objIds[1], objIds[objIds.length - 1]], dk = Object.keys(DOMS), od = d => objsOf(d).map(x => x[0]), sel = () => (app.innerHTML.match(/class="port sel/g) || []).length, on = s => new RegExp('pp-all on"').test(app.innerHTML) === s;
+      const pool = () => [...new Set(poolFor(PF).map(q => q.obj))].sort().join();
+      practiceSetup(); ok(on(true) && sel() === 0, "practice starts with every topic");
+      pfTopic(o1); pfTopic(o3); ok(sel() === 2 && on(false) && pool() === [o1, o3].sort().join(), "two objectives from different domains can be picked together");
+      ok((app.innerHTML.match(/aria-pressed="true" class="port sel/g) || []).length === 2, "picked ports say so to a screen reader");
+      for (let i = 0; i < 40; i++) ok([o1, o3].includes(genQ(PF).obj), "questions come only from the picked objectives");
+      startRound("quick", Object.assign({}, PF, { n: 10 })); ok(R.qs.length === 10 && R.qs.every(q => [o1, o3].includes(q.obj)), "a round of 10 stays inside the picked objectives");
+      const kept = R.f.objs.join(); quitRound(); practiceSetup(); pfTopic(o2); ok(R === null || R.f.objs.join() === kept, "a later pick leaves a played round alone"); pfTopic(o2);
+      pfTopic(o1); ok(sel() === 1 && pool() === o3, "a second tap takes an objective out"); pfTopic(o3); ok(on(true) && poolFor(PF).length === WRITTEN.length, "taking out the last one goes back to everything");
+      pfTopic(o1); pfDom(dk[0]); ok(sel() === od(dk[0]).length, "a domain adds the rest of its objectives"); pfDom(dk[1]); ok(sel() === od(dk[0]).length + od(dk[1]).length, "two domains can be picked together");
+      PF.type = "drills"; practiceSetup(true); const dd = EXAM.drillDoms.map(String), both = dk.slice(0, 2).filter(d => dd.includes(d)); if (both.length) for (let i = 0; i < 40; i++) ok(both.includes(String(domOf(genQ(PF).obj))), "drills stay inside the picked domains"); PF.type = "mixed";
+      pfDom(dk[0]); ok(sel() === od(dk[1]).length, "a second tap takes a whole domain out");
+      dk.filter(d => d !== dk[1]).forEach(pfDom); ok(on(true) && poolFor(PF).length === WRITTEN.length && drillsFit(PF), "picking every domain is the same as everything");
+      pfAll(); ok(on(true) && sel() === 0, "Everything clears the picks");
+      pfOnly(dk[1]); ok(sel() === od(dk[1]).length && app.innerHTML.includes("<b>" + esc(domName(dk[1])) + "</b>"), "the exam report opens practice with one domain picked"); pfAll(); }
     studyHome(); ok(app.innerHTML.length > 200, "study home");
     objIds.forEach(o => { studyObj(o); ok(app.innerHTML.includes(o), "lesson " + o + " renders"); });
     toggleStudied(objIds[0]); ok(S.studied && S.studied[objIds[0]], "toggle studied");
@@ -195,7 +211,7 @@ function runPage(file) {
       if (labById("phone")) { tryBad("phone", { wifi: "CORP-GUEST (WPA2-Personal)" }, 0); tryBad("phone", { lock: "4-digit PIN" }, 2); }
       // labs appear where you study
       studyObj(EXAM.labs[0].obj); ok(app.innerHTML.includes("startLab("), "study page links its lab");
-      PF.dom = String(domOf(EXAM.labs[0].obj)); PF.obj = ""; practiceSetup(); ok(app.innerHTML.includes("Labs for this selection"), "practice setup lists labs"); PF.dom = "all";
+      pfOnly(domOf(EXAM.labs[0].obj)); ok(app.innerHTML.includes("Labs for this selection"), "practice setup lists labs"); pfAll();
       Object.keys(EXAM.domains).forEach(d => ok(labsForDom(d).length === allLabs().filter(L => [L.obj].concat(L.also).some(o => String(domOf(o)) === d)).length, "labs of domain " + d));
       startRound("obj", EXAM.labs[0].obj); const q0 = R.qs[0]; ans(q0, false); ok(q0.answered && !q0.ok, "wrong answer graded");
       ok(app.innerHTML.includes("Hands-on practice"), "missed question suggests a lab"); quitRound();

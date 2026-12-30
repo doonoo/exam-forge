@@ -8,7 +8,7 @@
 function playHub(){const due=missDueN(),dd=S.dchal.last===dayKey(),ds=dailyStreak(),p=savedMockSummary(),bm=bestExam("mock"),won=Object.keys(DOMS).filter(d=>S.bosses[d]).length,cs=EXAM.cases||[],sims=EXAM.sims.filter(s=>S.simBest[s.id]!=null).length,top=Object.values(S.best).length;
   view(`${pageHead("Practice")}
    <div class="rows">${rowBtn({icon:"bolt",t:"Start today's session",d:`15 questions: ${due?`${Math.min(6,due)} due from Review, then `:""}your weak spots and some new ones`,go:"startRound('smart')",cls:"hot"})}</div>
-   <h2>Questions</h2><div class="rows two">${rowBtn({icon:"practice",t:"Practice questions",d:"Pick a topic and a kind of question",go:"practiceSetup()",m:pct0(seenCount(),WRITTEN.length)+"% seen"})}
+   <h2>Questions</h2><div class="rows two">${rowBtn({icon:"practice",t:"Practice questions",d:"Pick your topics and a kind of question",go:"practiceSetup()",m:pct0(seenCount(),WRITTEN.length)+"% seen"})}
     ${rowBtn({icon:"review",t:"Review",d:"What you missed, on a schedule",go:"reviewHub()",m:due?due+" due":S.miss.length?"none due":"",mc:due?"a":""})}
     ${rowBtn({icon:"cal",t:"Daily Challenge",d:"The same 10 questions for everyone",go:"dailyHub()",m:dd?"done":ds?plural(ds,"day"):"new",mc:dd?"g":""})}
     ${rowBtn({icon:"coach",t:"Coach",d:"A plan for today, up to your exam",go:"coachHome()"})}</div>
@@ -20,18 +20,25 @@ function playHub(){const due=missDueN(),dd=S.dchal.last===dayKey(),ds=dailyStrea
     ${rowBtn({icon:"custom",t:"Custom Game",d:"Your own mix of topics, timers and rules",go:"customSetup()"})}</div>`,{tab:"practice",nav:["playHub"]})}
 
 /* ---------- question practice: topic, kind, how many ---------- */
-let PF={dom:"all",obj:"",drills:true,type:"mixed",n:0};
-/* the patch panel as a picker: one port, one domain or everything */
-function pickPanel(){const whole=PF.dom==="all"&&!PF.obj;return `<div class="pp pick"><button class="pp-all ${whole?"on":""}" aria-pressed="${whole}" onclick="pfTopic('all','')">Everything</button>
-  ${Object.entries(DOMS).map(([d,v])=>{const on=PF.dom===d&&!PF.obj;return `<div class="pp-row ${on?"on":""}"><button class="pp-h" aria-pressed="${on}" onclick="pfTopic('${d}','')"><span>${esc(v[0])}</span><span class="num">${v[1]}% of the exam</span></button><div class="ports">${objsOf(d).map(([o])=>port(o,`pfTopic('all','${o}')`).replace('class="port ',`class="port ${PF.obj===o?"sel ":""}`)).join("")}</div></div>`}).join("")}</div>`}
-function pfTopic(d,o){if(o&&PF.obj===o)o="";PF.dom=d;PF.obj=o;practiceSetup(true)}
+let PF={objs:[],drills:true,type:"mixed",n:0};
+/* the patch panel as a picker: any number of ports and domains. Nothing picked means everything */
+function pickPanel(){const L=PF.objs,whole=!L.length||L.length===OBJS.length,W=wholeDoms(L);return `<div class="pp pick"><button class="pp-all ${whole?"on":""}" aria-pressed="${whole}" onclick="pfAll()">Everything</button>
+  ${Object.entries(DOMS).map(([d,v])=>{const on=W.includes(d);return `<div class="pp-row ${on?"on":""}"><button class="pp-h" aria-pressed="${on}" onclick="pfDom('${d}')"><span>${esc(v[0])}</span><span class="num">${v[1]}% of the exam</span></button><div class="ports">${objsOf(d).map(([o])=>{const s=L.includes(o);return port(o,`pfTopic('${o}')`).replace('class="port ',`aria-pressed="${s}" class="port ${s?"sel ":""}`)}).join("")}</div></div>`}).join("")}</div>`}
+/* a new list each time: a running round keeps the one it started with */
+function pfPick(L){PF.objs=OBJS.map(([o])=>o).filter(o=>L.includes(o));practiceSetup(true)}
+function pfAll(){pfPick([])}
+function pfTopic(o){pfPick(PF.objs.includes(o)?PF.objs.filter(x=>x!==o):PF.objs.concat(o))}
+function pfDom(d){const D=objsOf(d).map(([o])=>o);pfPick(D.every(o=>PF.objs.includes(o))?PF.objs.filter(o=>!D.includes(o)):PF.objs.concat(D))}
+/* open the page with just one domain picked */
+function pfOnly(d){PF.objs=objsOf(d).map(([o])=>o);practiceSetup()}
+function pfName(){const L=PF.objs,W=wholeDoms(L);return !L.length||L.length===OBJS.length?"Every topic":L.length===1?`${L[0]} ${esc(OBJ_T[L[0]])}`:W.length===1&&objsOf(W[0]).length===L.length?esc(domName(W[0])):L.length<5?`Topics ${L.slice(0,-1).join(", ")} and ${L[L.length-1]}`:`${L.length} topics`}
 function practiceSetup(stay){const f=t=>poolFor(Object.assign({},PF,{type:t})).length,fit=drillsFit(PF);if(PF.type==="drills"&&!fit)PF.type="mixed";
-  const n=poolFor(PF).length,sc=seenCount(),labs=(PF.obj?labsFor(PF.obj):PF.dom==="all"?[]:labsForDom(PF.dom)),what=PF.obj?`${PF.obj} ${esc(OBJ_T[PF.obj])}`:PF.dom==="all"?"Every topic":esc(domName(PF.dom));
+  const n=poolFor(PF).length,sc=seenCount(),some=PF.objs.length&&PF.objs.length<OBJS.length,labs=some?allLabs().filter(L=>[L.obj,...L.also].some(o=>PF.objs.includes(o))):[],what=pfName(),DD=drillDomsOf(PF),from=DD&&DD.length&&PF.objs.some(o=>!DD.includes(String(domOf(o))))?` Drills come from ${DD.map(d=>esc(domName(d))).join(" and ")}.`:"";
   const T=[["mixed",fit?"Everything":"All questions"],["unseen",`Unseen only (${f("unseen")})`],["exam",`Exam-style only (${f("exam")})`],["bookmarked",`Saved (${f("bookmarked")})`]].concat(fit?[["written","No quick drills"],["drills","Only quick drills"]]:[]);
   const note={mixed:fit?"Written questions with a few quick drills on ports, terms and tools.":"Written questions.",unseen:"Questions you haven't had yet.",exam:"Exhibits and \"choose two\", the ones that take longer on the real exam.",bookmarked:"The questions you saved with the star.",written:"Written questions only.",drills:"Generated recall drills from the exam's lists. They never run out."}[PF.type];
   view(`${pageHead("Practice questions",`Bank coverage: ${sc} of ${WRITTEN.length} questions seen.`,{back:["Practice","playHub()"]})}${meter(pct0(sc,WRITTEN.length),"thin")}
-   <h2>Topic</h2>${pickPanel()}
-   <h2>Question type</h2>${chipSet(T,v=>PF.type===v,v=>`PF.type='${v}';practiceSetup(true)`)}<p class="note">${note}</p>
+   <h2>Topics</h2><p class="note">Pick as many as you like. Tap a domain's name for all of its topics.</p>${pickPanel()}
+   <h2>Question type</h2>${chipSet(T,v=>PF.type===v,v=>`PF.type='${v}';practiceSetup(true)`)}<p class="note">${note}${["mixed","drills"].includes(PF.type)?from:""}</p>
    <h2>How many</h2>${seg("How many",[[0,"Until I stop"],[10,"10"],[20,"20"],[40,"40"]],PF.n||0,v=>`PF.n=${v};practiceSetup(true)`)}
    ${labs.length?`<h2>Labs for this selection</h2><div class="rows">${labs.slice(0,4).map(L=>rowBtn({icon:"labs",t:esc(plain(L.title)),d:`Objective ${L.obj}`,go:`startLab('${L.id}')`,cls:"slim"})).join("")}</div>`:""}
    <div class="actbar"><span class="hint"><b>${what}</b><br>${PF.type==="drills"?"unlimited drills":plural(n,"question")}</span><button class="btn" onclick="pfStart()" ${n||PF.type==="drills"?"":"disabled"}>Start</button></div>`,{tab:"practice",nav:["practiceSetup"],stay,keys:e=>{if(e.key==="Enter"&&!typing(e))pfStart()}})}

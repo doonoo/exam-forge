@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.0 (2026-12-30) — Pick several topics at once
+
+- **Practice questions:** pick any number of topics together, from any domain. Tap a domain's name to add or remove all of its topics, and **Everything** to clear your picks. In all four exams.
+- Quick drills cover whole domains, so they join in when at least one domain with drills is picked completely.
+- **Android build 40.**
+
 ## 2.0.0 (2026-12-28) — Every mode rebuilt
 
 The whole game is new, in all four exams: one engine, one look, and every mode reworked. Your progress stays: XP, streaks, statistics, stars, trophies, the review pile, a paused mock exam and an open ticket carry over. Only a command-line lab that was left half done inside a paused exam starts over, because its machine is new.

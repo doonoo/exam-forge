@@ -210,12 +210,15 @@ const drillFamilies=(domains,only)=>DRILLS.filter(([k])=>!only||only.includes(k)
 /* what a question asks about: a drill counts as asked whichever way round its term came. used: a set of these */
 const tags=q=>q.card?[q.key,q.card]:[q.key],useQ=(used,q)=>tags(q).forEach(t=>used.add(t));
 function genDrill(domains,used){const F=drillFamilies(domains);if(!F.length)return null;let q=pick(F)();for(let i=0;used&&i<40&&tags(q).some(t=>used.has(t));i++)q=pick(F)();return q}
-/* f: {dom, obj, type: mixed|written|exam|unseen|bookmarked|drills, drillShare}; not: keys already used this session,
+/* f: {objs (any number, none = all), dom, obj, type: mixed|written|exam|unseen|bookmarked|drills, drillShare}; not: keys already used this session,
    skipped until the selection runs out */
-function poolFor(f){return WRITTEN.filter(q=>(!f.dom||f.dom==="all"||domOf(q.obj)==f.dom)&&(!f.obj||q.obj===f.obj)&&(f.type!=="exam"||q.exhibit||Array.isArray(q.c))&&(f.type!=="unseen"||!S.seen[q.key])&&(f.type!=="bookmarked"||!!S.bm[q.key]))}
-const drillsFit=f=>!f.obj&&(!f.dom||f.dom==="all"||EXAM.drillDoms.includes(+f.dom));
+function poolFor(f){return WRITTEN.filter(q=>(!f.dom||f.dom==="all"||domOf(q.obj)==f.dom)&&(!f.obj||q.obj===f.obj)&&(!(f.objs||[]).length||f.objs.includes(q.obj))&&(f.type!=="exam"||q.exhibit||Array.isArray(q.c))&&(f.type!=="unseen"||!S.seen[q.key])&&(f.type!=="bookmarked"||!!S.bm[q.key]))}
+/* the domains quick drills may come from: null for all. Drills cover a domain, so with picked objectives only domains picked as a whole count */
+const wholeDoms=L=>Object.keys(DOMS).filter(d=>objsOf(d).every(([o])=>L.includes(o)));
+const drillDomsOf=f=>f.obj?[]:(f.objs||[]).length&&f.objs.length<OBJS.length?wholeDoms(f.objs).filter(d=>EXAM.drillDoms.includes(+d)):f.dom&&f.dom!=="all"?[String(f.dom)].filter(d=>EXAM.drillDoms.includes(+d)):null;
+const drillsFit=f=>{const D=drillDomsOf(f);return !D||D.length>0};
 function genQ(f={},not){
-  const domains=f.dom&&f.dom!=="all"?[String(f.dom)]:null;
+  const domains=drillDomsOf(f);
   if(f.type==="drills")return drillsFit(f)?genDrill(domains,not):null;
   if(f.drills!==false&&drillsFit(f)&&(!f.type||f.type==="mixed")&&Math.random()<(f.drillShare??.12)){const q=genDrill(domains,not);if(q)return q}
   let pool=poolFor(f);if(not){const rest=pool.filter(q=>!not.has(q.key));if(rest.length||f.type==="unseen")pool=rest}
