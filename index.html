@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exam Forge: free study games for IT certification exams</title>
+<meta name="description" content="Free, open-source, offline study games for IT certification exams. Unofficial; not affiliated with any exam vendor.">
+<meta name="theme-color" content="#0a0f1d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icons/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<style>
+@font-face{font-family:'Space Grotesk';font-weight:400;font-display:swap;src:url(assets/fonts/space-grotesk-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Space Grotesk';font-weight:500;font-display:swap;src:url(assets/fonts/space-grotesk-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Space Grotesk';font-weight:600;font-display:swap;src:url(assets/fonts/space-grotesk-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Space Grotesk';font-weight:700;font-display:swap;src:url(assets/fonts/space-grotesk-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'JetBrains Mono';font-weight:400;font-display:swap;src:url(assets/fonts/jetbrains-mono-latin-400-normal.woff2) format('woff2')}
+/* the same colors and parts as in the games (engine/forge.css). The last game's theme and text size are applied below */
+:root{--bg:#0a0f1d;--panel:#111a2e;--panel2:#17223b;--line:#25334f;--text:#e7ecf5;--muted:#8a98b4;--accent:#3ee6c4;--accent2:#5aa9ff;--amber:#ffb547;--red:#ff6b6b;--green:#3ee68a;--on:#04211b;--shade:rgba(2,5,12,.7);
+  --sans:'Space Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;--mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;--fs:1;color-scheme:dark}
+html.light{--bg:#f3f6fb;--panel:#ffffff;--panel2:#eef2f8;--line:#d3dbe9;--text:#18202f;--muted:#526079;--accent:#077460;--accent2:#2563c4;--amber:#8f5600;--red:#c02b2b;--green:#0f7540;--on:#ffffff;--shade:rgba(24,32,47,.45);color-scheme:light}
+*{box-sizing:border-box;margin:0}
+html{background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{min-height:100dvh;background:var(--bg);color:var(--text);font:400 16px/1.55 var(--sans);-webkit-font-smoothing:antialiased;overflow-wrap:break-word}
+button,textarea{font:inherit;color:inherit}
+button{padding:0;border:0;background:none;text-align:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+a{color:var(--accent2)}
+b,strong,th{font-weight:600}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+h1{font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-.018em}
+h2{margin-top:36px;font-size:19px;line-height:1.3;font-weight:600;letter-spacing:-.008em}
+.num{font-variant-numeric:tabular-nums}
+.i{width:20px;height:20px;flex:none;display:block;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.lead,.note{color:var(--muted)}.lead{margin-top:8px}.note{max-width:72ch;margin-top:4px;font-size:14.5px}
+.hud{display:flex;align-items:center;gap:10px;padding:8px 16px;border-bottom:1px solid var(--line)}
+.hud img{width:36px;height:36px;border-radius:8px}
+.hud b{display:block;font-size:15.5px;font-weight:700;line-height:1.2}
+.hud small{display:block;color:var(--muted);font-size:12.5px;line-height:1.35}
+.hud .btn{margin-left:auto}
+.wrap{max-width:940px;margin:0 auto;padding:22px 16px 40px;zoom:var(--fs)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 18px;border:1.5px solid transparent;border-radius:11px;background:var(--accent);color:var(--on);font-weight:600;line-height:1.2;text-align:center}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--text)}
+.btn.sm{min-height:38px;padding:6px 14px;border-radius:9px;font-size:14.5px}
+
+/* ---------- the rack: one patch panel for each exam, one port for each objective ---------- */
+.rack{container-type:inline-size;display:grid;gap:9px;margin-top:20px}
+.unit{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:13px 14px;padding:14px 16px 15px;border:1px solid var(--line);border-radius:7px;color:inherit;text-decoration:none;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--panel2) 88%,#fff 3%),var(--panel2) 40%,color-mix(in srgb,var(--panel2) 82%,#000));box-shadow:inset 0 1px 0 color-mix(in srgb,var(--text) 9%,transparent),0 6px 18px -10px rgba(0,0,0,.6)}
+html.light .unit{background:linear-gradient(180deg,#fff,var(--panel2))}
+.unit:hover{border-color:var(--accent2)}
+.unit.planned{opacity:.55;pointer-events:none}
+.u-t{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 9px;line-height:1.3}
+.u-t b{font-size:18px;font-weight:700;letter-spacing:-.01em}
+.u-t span{color:var(--muted);font:400 13.5px var(--mono)}
+.jacks,.u-s{grid-column:1/-1}
+.u-s{color:var(--muted);font-size:14.5px;line-height:1.5}
+.u-s b{color:var(--text)}
+.u-s em{display:block;color:var(--amber);font-style:normal}
+.jacks{display:flex;flex-wrap:wrap;gap:9px}
+.jacks>span{flex:1 1 calc(var(--c)*13px);max-width:calc(var(--c)*20px);display:grid;grid-template-rows:auto auto;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px 3px}
+.jk{position:relative;display:block;max-width:17px;aspect-ratio:17/19}
+.jk::before{content:"";position:absolute;inset:0 18% auto;height:16%;border-radius:1px;background:var(--line)}
+.jk::after{content:"";position:absolute;inset:auto 0 0;height:66%;background:color-mix(in srgb,var(--muted) 58%,transparent);
+  -webkit-mask:var(--jack) center/100% 100% no-repeat;mask:var(--jack) center/100% 100% no-repeat;
+  --jack:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 20' preserveAspectRatio='none' fill='none' stroke='%23000' stroke-width='2'%3E%3Cpath d='M1.5 1.5h25v12h-5.5v5H7v-5H1.5z'/%3E%3Cpath d='M9 2v5M14 2v5M19 2v5'/%3E%3C/svg%3E")}
+.jk.g::before{background:var(--green);box-shadow:0 0 7px color-mix(in srgb,var(--green) 60%,transparent)}
+.jk.a::before{background:linear-gradient(90deg,var(--amber) 62%,var(--line) 0)}
+.jk.r::before{background:linear-gradient(90deg,var(--red) 34%,var(--line) 0)}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:12px;color:var(--muted);font-size:13.5px}.key span{display:inline-flex;align-items:center;gap:7px}
+.led{width:16px;height:6px;border-radius:2px;background:var(--line)}
+.led.g{background:var(--green);box-shadow:0 0 8px color-mix(in srgb,var(--green) 55%,transparent)}
+.led.a{background:linear-gradient(90deg,var(--amber) 62%,var(--line) 0)}
+.led.r{background:linear-gradient(90deg,var(--red) 32%,var(--line) 0)}
+@container (min-width:820px){
+  .unit{grid-template-columns:minmax(0,1fr) 340px 104px;gap:3px 24px;padding:15px 34px}
+  .unit::before,.unit::after{content:"";position:absolute;top:50%;left:13px;width:7px;height:17px;border-radius:4px;background:var(--bg);box-shadow:inset 0 1px 2px rgba(0,0,0,.7);transform:translateY(-50%)}
+  .unit::after{left:auto;right:13px}
+  .jacks{grid-column:2;grid-row:1/3}.unit .btn{grid-column:3;grid-row:1/3}.u-s{grid-column:1}}
+
+/* ---------- rows, messages, the restore sheet ---------- */
+.rows{display:grid;gap:1px;margin-top:12px;border:1px solid var(--line);border-radius:14px;background:var(--line);overflow:hidden}
+.rw{display:flex;align-items:center;gap:13px;width:100%;min-height:62px;padding:10px 14px;background:var(--panel);color:inherit;text-decoration:none}
+a.rw:hover,button.rw:hover{background:var(--panel2)}.rw:focus-visible{outline-offset:-3px;border-radius:13px}
+.rw>.i{width:36px;height:36px;padding:8px;border-radius:9px;background:var(--panel2);color:var(--accent2)}
+.rw b{display:block;line-height:1.35}.rw small{display:block;margin-top:1px;color:var(--muted);font-size:14px;line-height:1.4}
+.fold{background:var(--panel)}
+.fold summary{display:flex;align-items:center;gap:10px;min-height:50px;padding:8px 14px 8px 63px;font-weight:500;cursor:pointer;list-style:none}
+.fold summary::-webkit-details-marker{display:none}
+.fold summary::after{content:"";flex:none;width:8px;height:8px;margin:-4px 4px 0 auto;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.fold[open] summary::after{transform:rotate(-135deg);margin-top:4px}
+.fold>div{padding:0 14px 14px}
+textarea{width:100%;min-height:92px;padding:9px 13px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel2);font:13px/1.5 var(--mono);resize:vertical}
+textarea:focus{outline:none;border-color:var(--accent2)}
+textarea+.btn{margin-top:10px}
+.msg{margin-top:10px;color:var(--green);font-size:14.5px;font-weight:500}.msg:empty{display:none}.msg.err{color:var(--red)}
+.foot{margin-top:44px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px;line-height:1.6}.foot p+p{margin-top:6px}
+.modal{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:var(--shade)}
+.sheet{width:100%;max-width:520px;max-height:92dvh;overflow:auto;padding:20px;border-radius:18px 18px 0 0;background:var(--panel);box-shadow:0 -10px 50px rgba(0,0,0,.45);zoom:var(--fs)}
+.sheet h2{margin:0}.sheet p{margin-top:8px;color:var(--muted)}
+.sheet table{width:100%;margin:14px 0 18px;border-collapse:collapse;font-size:15px}
+.sheet td,.sheet th{padding:8px 0;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}.sheet th{color:var(--muted);font-weight:400}
+.sheet :is(td,th):first-child{text-align:left}
+.sheet .bar{display:flex;justify-content:flex-end;gap:10px}
+@media(min-width:620px){.modal{align-items:center;padding:20px}.sheet{border-radius:18px}}
+@media(prefers-reduced-motion:no-preference){.jk::before{animation:link .7s both}.jacks>span+span .jk::before{animation-delay:.12s}.jacks>span:nth-child(n+3) .jk::before{animation-delay:.24s}@keyframes link{0%,35%{background:var(--line);box-shadow:none}55%{opacity:.35}70%{opacity:1}}}
+</style>
+</head>
+<body>
+<header class="hud">
+  <img src="assets/icons/icon-192.png" alt="" width="36" height="36">
+  <div><b>Exam Forge</b><small id="net" role="status">Free study games that work offline</small></div>
+  <button class="btn ghost sm" id="install" type="button" hidden>Install app</button>
+</header>
+<main class="wrap">
+  <h1>Pick an exam</h1>
+  <p class="lead">Each port is one official exam objective. Answer questions to light it up.</p>
+  <div class="rack" id="exams"></div>
+  <p class="key"><span><i class="led g"></i>80% or better</span><span><i class="led a"></i>60 to 79%</span><span><i class="led r"></i>under 60%</span><span><i class="led"></i>not tried</span></p>
+
+  <h2>Your progress</h2>
+  <p class="note">It stays on this device, and nothing is sent anywhere. Keep a copy before you change phones or clear your browser data.</p>
+  <div class="rows">
+    <button class="rw" id="expAll" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg><span><b>Back up all exams</b><small>One file with your progress in every exam</small></span></button>
+    <button class="rw" id="impAll" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 19.5h14"/></svg><span><b>Restore a backup</b><small>Takes the file of all exams or of a single one</small></span></button>
+    <button class="rw" id="undoAll" type="button" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5 4.5 9l4 4M4.5 9H14a5.5 5.5 0 0 1 0 11H9"/></svg><span><b>Undo the last restore</b><small>Brings back what it replaced</small></span></button>
+    <details class="fold"><summary>Paste a backup as text</summary><div><textarea id="allpaste" aria-label="Backup text" placeholder="The whole text of the backup file"></textarea><button class="btn ghost sm" id="impPaste" type="button">Restore this text</button></div></details>
+  </div>
+  <input type="file" id="allfile" accept=".json,application/json" hidden>
+  <p id="allmsg" class="msg" role="status"></p>
+
+  <section id="getapp" hidden>
+  <h2>Get the app</h2>
+  <div class="rows">
+    <a class="rw" href="downloads/exam-forge.apk" download><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="3" width="11" height="18" rx="2"/><path d="M10.5 18h3"/></svg><span><b>Android</b><small>Download the app, open the file and allow your browser to install it when Android asks.</small></span></a>
+    <div class="rw"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="11" rx="1.5"/><path d="M8.5 20h7M12 16v4"/></svg><span><b>iPhone, iPad and computers</b><small>Open this page in your browser and choose Install app or Add to Home Screen.</small></span></div>
+  </div>
+  </section>
+
+  <footer class="foot">
+    <p>Every question is written for this project and mapped to the public exam objectives. No real exam questions and no copied practice tests.</p>
+    <p>Exam Forge is an unofficial, non-commercial study aid. It is not affiliated with, sponsored by or endorsed by CompTIA or any other certification body. CompTIA, Network+ and other certification names are trademarks of their respective owners and are used here only to describe which exam the material helps you prepare for.</p>
+    <p><a href="https://github.com/doonoo/exam-forge" target="_blank" rel="noopener">Free and open source</a>, version <span id="ver">2.1.0</span>. Code: MIT License. Study content: CC BY-SA 4.0. Fonts: SIL Open Font License.</p>
+  </footer>
+</main>
+<div id="pickerModal"></div>
+<script src="exams.js"></script>
+<script>
+(function(){
+  const DAY = 864e5;
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const dayKey = t => { const d = new Date(t || Date.now()); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  const isObj = x => x !== null && typeof x === "object" && !Array.isArray(x);
+  const isCnt = x => Number.isSafeInteger(x) && x >= 0;
+  const hasBadKey = obj => {
+    if (!isObj(obj)) return false;
+    for (const k of Object.keys(obj)) {
+      if (k === "__proto__" || k === "constructor" || k === "prototype") return true;
+      if (isObj(obj[k]) && hasBadKey(obj[k])) return true;
+    }
+    return false;
+  };
+  const validSave = s => {
+    if (!isObj(s) || hasBadKey(s) || s.v !== 1 || !isCnt(s.xp)) return false;
+    if (!isObj(s.daily) || !isCnt(s.daily.streak || 0) || !isCnt(s.daily.best || 0)) return false;
+    if (!isObj(s.dom) || !isObj(s.obj) || !Array.isArray(s.miss) || !Array.isArray(s.exams)) return false;
+    for (const grp of [s.dom, s.obj]) {
+      for (const v of Object.values(grp)) {
+        if (!isObj(v) || !isCnt(v.a) || !isCnt(v.c) || v.c > v.a) return false;
+      }
+    }
+    return true;
+  };
+  const readinessOf = (s, weights) => {
+    if (!weights || !s || !isObj(s.dom)) return null;
+    let w = 0, sum = 0;
+    for (const [d, wt] of Object.entries(weights)) {
+      const x = s.dom[d];
+      if (x && x.a >= 10) { w += wt; sum += (x.c / x.a) * wt; }
+    }
+    if (!w) return null;
+    let pct = Math.round(sum / w * 100);
+    const totA = Object.values(s.dom).reduce((t, x) => t + (x.a || 0), 0);
+    if (totA && s.luck > 0) pct = Math.max(0, pct - Math.round(s.luck / totA * 100));
+    return pct;
+  };
+  const daysLeftOf = dateStr => {
+    const m = String(dateStr || "").match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (!m) return null;
+    const t = new Date(+m[1], +m[2] - 1, +m[3]).getTime();
+    const now = new Date(); now.setHours(0, 0, 0, 0);
+    return Math.round((t - now.getTime()) / DAY);
+  };
+  const hasPausedMock = key => {
+    try {
+      const raw = localStorage.getItem(key + ":mock");
+      if (!raw) return false;
+      const d = JSON.parse(raw);
+      return !!(d && d.v === 1 && Array.isArray(d.qs) && d.qs.length && (d.rem == null || d.rem > 0));
+    } catch (e) { return false; }
+  };
+  /* what a panel says about an exam you have started: [how far you are, what to know today] */
+  const plural = (n, w) => `${n.toLocaleString()} ${w}${n === 1 ? "" : "s"}`;
+  const saveOf = x => { try { return JSON.parse(localStorage.getItem(x.saveKey) || "null"); } catch (e) { return null; } };
+  const about = (x, s) => {
+    const n = Object.values(s.dom || {}).reduce((t, d) => t + (d.a || 0), 0), rp = readinessOf(s, x.weights);
+    const st = s.daily && (s.daily.last === dayKey() || s.daily.last === dayKey(Date.now() - DAY)) ? s.daily.streak : 0;
+    const dl = daysLeftOf(s.examDate), due = (Array.isArray(s.miss) ? s.miss : []).filter(m => m && m.due <= Date.now()).length;
+    return [[rp != null ? `<b>${rp}% ready</b>` : "", `${n.toLocaleString()} answered`, `${(s.xp || 0).toLocaleString()} XP`, st > 1 ? `${st}-day streak` : ""],
+      [hasPausedMock(x.saveKey) ? "Mock exam paused" : "", dl != null && dl >= 0 ? (dl === 0 ? "Exam day" : dl === 1 ? "Exam tomorrow" : `Exam in ${dl} days`) : "", due ? `${plural(due, "question")} due in Review` : ""]].map((l, i) => l.filter(Boolean).join(i ? ". " : ", ") + (i && l.some(Boolean) ? "." : ""));
+  };
+  /* one port for each objective, lit by how many of its questions you got right */
+  const jacks = (x, s) => {
+    const light = o => !o || !o.a ? "" : o.c / o.a >= .8 ? "g" : o.c / o.a >= .6 ? "a" : "r", obj = s && isObj(s.obj) ? s.obj : {};
+    const doms = Object.entries(x.ports || {}).map(([d, n]) => Array.from({ length: n }, (_, i) => light(obj[d + "." + (i + 1)]))), all = doms.flat();
+    return `<span class="jacks" role="img" aria-label="${all.filter(l => l === "g").length} of ${all.length} objectives at 80% or better">${doms.map(d => `<span style="--c:${Math.ceil(d.length / 2)}">${d.map(l => `<i class="jk ${l}"></i>`).join("")}</span>`).join("")}</span>`;
+  };
+  const examsList = () => (window.EXAMS || []).filter(x => x && x.id && x.saveKey);
+  const anyUndo = () => examsList().some(x => { try { return localStorage.getItem(x.saveKey + ":before-restore") != null; } catch (e) { return false; } });
+  const setMsg = (txt, isErr) => {
+    const el = document.getElementById("allmsg");
+    if (!el) return;
+    el.textContent = txt || "";
+    el.className = "msg" + (isErr ? " err" : "");
+  };
+  const renderExams = () => {
+    const box = document.getElementById("exams"), list = (window.EXAMS || []).map(x => [x, x && x.saveKey ? saveOf(x) : null]);
+    const last = Math.max(0, ...list.map(([, s]) => s && s.t || 0));      /* the exam you studied last gets the bright button */
+    if (box) box.innerHTML = list.map(([x, s]) => {
+      const [far, now] = s ? about(x, s) : ["", hasPausedMock(x.saveKey) ? "Mock exam paused." : ""];
+      return `<a class="unit ${x.status === "planned" ? "planned" : ""}" href="${esc(x.path)}">
+         <span class="u-t"><b>${esc(x.title)}</b><span>${esc(x.code)}</span>${x.status === "ready" ? "" : `<span>${esc(x.status)}</span>`}</span>
+         <span class="btn sm ${s && last && s.t === last ? "" : "ghost"}">${s ? "Continue" : "Start"}</span>${jacks(x, s)}
+         <span class="u-s num">${far || esc(x.blurb)}${now ? `<em>${now}</em>` : ""}</span></a>`;
+    }).join("");
+    const undoBtn = document.getElementById("undoAll");
+    if (undoBtn) undoBtn.hidden = !anyUndo();
+  };
+  /* The first visit after an update: the older service worker (up to 1.25.0) answers with its own copy of exams.js and fetches the new one behind it. Ask again until it has arrived. */
+  const newList = n => {
+    if (!n || (window.EXAMS || []).every(x => x.ports)) return;
+    const s = document.createElement("script"); s.src = "exams.js"; s.onload = () => { renderExams(); setTimeout(newList, 300, n - 1); }; document.body.append(s);
+  };
+  const buildAllBackup = () => {
+    const exams = {};
+    for (const x of examsList()) {
+      try {
+        const raw = localStorage.getItem(x.saveKey);
+        if (raw) exams[x.id] = JSON.parse(raw);
+      } catch (e) {}
+    }
+    return { format: "exam-forge-all", version: 1, exportedAt: Date.now(), exams };
+  };
+  const parseAllBackup = input => {
+    const data = JSON.parse(String(input || "").trim());
+    if (!isObj(data)) throw new Error("Backup must be a JSON object.");
+    const byId = {};
+    for (const x of examsList()) { byId[x.id] = x; if (x.examId) byId[x.examId] = x; }
+    if (data.format === "exam-forge-all") {
+      if (data.version !== 1 || !isObj(data.exams)) throw new Error("Unsupported all-exam backup format or version.");
+      const out = {};
+      for (const [id, saveObj] of Object.entries(data.exams)) {
+        const ex = byId[id];
+        if (!ex) throw new Error("Unknown exam ID: " + id);
+        if (!validSave(saveObj)) throw new Error("Invalid progress data for " + ex.title + ".");
+        out[ex.id] = saveObj;
+      }
+      if (!Object.keys(out).length) throw new Error("Backup contains no exam saves.");
+      return out;
+    }
+    if (data.format === "exam-forge") {
+      const ex = byId[data.examId];
+      if (data.version !== 1 || !ex) throw new Error("Unsupported or unknown single-exam backup.");
+      if (!validSave(data.progress)) throw new Error("Invalid progress data for " + ex.title + ".");
+      return { [ex.id]: data.progress };
+    }
+    throw new Error("Not a recognized Exam Forge backup file.");
+  };
+  let pendingBundle = null;
+  const closePickerModal = () => {
+    pendingBundle = null;
+    const m = document.getElementById("pickerModal");
+    if (m) m.innerHTML = "";
+  };
+  const openRestoreModal = bundle => {
+    pendingBundle = bundle;
+    const m = document.getElementById("pickerModal");
+    if (!m) return;
+    const byId = Object.fromEntries(examsList().map(x => [x.id, x]));
+    const rows = Object.entries(bundle).map(([id, next]) => {
+      const ex = byId[id];
+      let curXp = "nothing yet";
+      try { const cur = JSON.parse(localStorage.getItem(ex.saveKey) || "null"); if (cur && isCnt(cur.xp)) curXp = cur.xp.toLocaleString() + " XP"; } catch (e) {}
+      return `<tr><td>${esc(ex.title)}</td><td>${esc(curXp)}</td><td><b>${next.xp.toLocaleString()} XP</b></td></tr>`;
+    }).join("");
+    m.innerHTML = `<div class="modal"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rsth"><h2 id="rsth">Restore ${plural(Object.keys(bundle).length, "exam")}?</h2>
+      <p>The backup replaces what you have now. You can undo it afterwards.</p>
+      <table><tr><th>Exam</th><th>Now</th><th>Backup</th></tr>${rows}</table>
+      <div class="bar"><button class="btn ghost" id="cancelAllBtn" type="button">Cancel</button><button class="btn" id="confirmAllBtn" type="button">Restore</button></div></div></div>`;
+    const okB = document.getElementById("confirmAllBtn");
+    const caB = document.getElementById("cancelAllBtn");
+    if (okB) okB.onclick = confirmAllRestore;
+    if (caB) caB.onclick = closePickerModal;
+  };
+  const confirmAllRestore = () => {
+    if (!pendingBundle) return false;
+    const byId = Object.fromEntries(examsList().map(x => [x.id, x]));
+    const entries = Object.entries(pendingBundle);
+    const prevSnaps = [];
+    const written = [];
+    try {
+      for (const [id, next] of entries) {
+        const key = byId[id].saveKey;
+        const prev = localStorage.getItem(key);
+        const snapKey = key + ":before-restore";
+        prevSnaps.push([key, prev, localStorage.getItem(snapKey)]);
+        if (prev != null) {
+          localStorage.setItem(snapKey, prev);
+          if (localStorage.getItem(snapKey) !== prev) throw new Error("Snapshot failed");
+        } else {
+          localStorage.setItem(snapKey, "");
+        }
+        const ser = JSON.stringify(next);
+        localStorage.setItem(key, ser);
+        written.push(key);
+        if (localStorage.getItem(key) !== ser) throw new Error("Write verification failed");
+        try { localStorage.removeItem(key + ":mock"); } catch (e) {}
+      }
+    } catch (e) {
+      for (const [key, prev, oldSnap] of prevSnaps) {
+        try {
+          if (prev == null) localStorage.removeItem(key);
+          else localStorage.setItem(key, prev);
+          if (oldSnap == null) localStorage.removeItem(key + ":before-restore");
+          else localStorage.setItem(key + ":before-restore", oldSnap);
+        } catch (_) {}
+      }
+      closePickerModal();
+      setMsg("Restore failed due to a storage error. Existing saves are unchanged.", true);
+      return false;
+    }
+    closePickerModal();
+    renderExams();
+    setMsg(`Restored ${plural(entries.length, "exam")}.`);
+    return true;
+  };
+  const undoAllRestore = () => {
+    let n = 0;
+    for (const x of examsList()) {
+      try {
+        const snapKey = x.saveKey + ":before-restore";
+        const snap = localStorage.getItem(snapKey);
+        if (snap == null) continue;
+        if (snap === "") localStorage.removeItem(x.saveKey);
+        else localStorage.setItem(x.saveKey, snap);
+        localStorage.removeItem(snapKey);
+        try { localStorage.removeItem(x.saveKey + ":mock"); } catch (e) {}
+        n++;
+      } catch (e) {}
+    }
+    renderExams();
+    setMsg(n ? `The last restore is undone (${plural(n, "exam")}).` : "There is no restore to undo.", !n);
+    return n;
+  };
+  const exportAll = async () => {
+    const bundle = buildAllBackup();
+    const count = Object.keys(bundle.exams).length;
+    if (!count) { setMsg("There is no progress to back up yet.", true); return; }
+    const name = `exam-forge-all-backup-${dayKey()}.json`, data = JSON.stringify(bundle, null, 2);
+    try {
+      const dl = window.claude && window.claude.use ? await window.claude.use("downloads").catch(() => null) : null;
+      if (dl) { await dl.save({ filename: name, data }); setMsg(`Saved ${name} with ${plural(count, "exam")}.`); return; }
+      const CP = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.Plugins;
+      if (CP && CP.Filesystem) {
+        const w = await CP.Filesystem.writeFile({ path: name, data, directory: "DOCUMENTS", encoding: "utf8", recursive: true }).catch(() => CP.Filesystem.writeFile({ path: name, data, directory: "CACHE", encoding: "utf8" }));
+        setMsg(`Saved ${name} with ${plural(count, "exam")}.`);
+        if (CP.Share && w && w.uri) CP.Share.share({ title: "Exam Forge all-exam backup", files: [w.uri] }).catch(() => {});
+        return;
+      }
+      if (typeof URL !== "undefined" && typeof Blob !== "undefined" && document.createElement) {
+        const url = URL.createObjectURL(new Blob([data], { type: "application/json" }));
+        const a = document.createElement("a"); a.href = url; a.download = name;
+        if (document.body && document.body.appendChild) document.body.appendChild(a);
+        if (a.click) a.click();
+        if (a.remove) a.remove();
+        setTimeout(() => URL.revokeObjectURL && URL.revokeObjectURL(url), 4000);
+        setMsg(`Downloaded ${name} with ${plural(count, "exam")}.`);
+      }
+    } catch (e) { setMsg("The backup couldn't be saved here. Use Backup and restore in the settings of each game instead.", true); }
+  };
+  const handleImportText = txt => {
+    try { openRestoreModal(parseAllBackup(txt)); setMsg(""); }
+    catch (e) { setMsg(e instanceof SyntaxError ? "That is not valid JSON." : e.message, true); }
+  };
+
+  window._efPicker = { buildAllBackup, parseAllBackup, openRestoreModal, confirmAllRestore, undoAllRestore, renderExams, closePickerModal };
+
+  /* the theme and text size of the game you played last */
+  try {
+    const look = JSON.parse(localStorage.getItem("exam-forge:look") || "null"), css = document.documentElement.style;
+    if (isObj(look)) {
+      document.documentElement.classList.toggle("light", look.light === true);
+      for (const [k, v] of Object.entries(look.v || {})) if (/^[a-z]+2?$/.test(k) && /^#[0-9a-f]{6}$/i.test(v)) css.setProperty("--" + k, v);
+      if (look.fs >= .8 && look.fs <= 1.5) css.setProperty("--fs", look.fs);
+    }
+  } catch (e) {}
+
+  renderExams();
+  const expAll = document.getElementById("expAll"); if (expAll) expAll.onclick = exportAll;
+  const impAll = document.getElementById("impAll");
+  const allfile = document.getElementById("allfile");
+  if (impAll && allfile) {
+    impAll.onclick = () => { if (allfile.click) allfile.click(); };
+    allfile.onchange = () => {
+      const f = allfile.files && allfile.files[0]; if (!f || typeof FileReader === "undefined") return;
+      const r = new FileReader(); r.onload = () => handleImportText(r.result); r.readAsText(f); allfile.value = "";
+    };
+  }
+  const impPaste = document.getElementById("impPaste");
+  if (impPaste) impPaste.onclick = () => { const t = document.getElementById("allpaste"); handleImportText(t ? t.value : ""); };
+  const undoAll = document.getElementById("undoAll");
+  if (undoAll) undoAll.onclick = undoAllRestore;
+  if (document.addEventListener) document.addEventListener("keydown", e => { if (e && e.key === "Escape" && pendingBundle) closePickerModal(); });
+
+  const getapp = document.getElementById("getapp");
+  if (!window.Capacitor && getapp) getapp.hidden = false;
+  const net = document.getElementById("net");
+  let stored = false;
+  const showNet = () => { if (net) net.textContent = !navigator.onLine ? "You're offline, and everything still works" : stored ? "Ready for offline use" : "Free study games that work offline"; };
+  if (typeof addEventListener === "function") { addEventListener("online", showNet); addEventListener("offline", showNet); }
+  showNet();
+
+  if ("serviceWorker" in navigator && typeof location !== "undefined" && /^https?:$/.test(location.protocol) && !window.Capacitor) {
+    newList(8); navigator.serviceWorker.addEventListener("controllerchange", () => newList(1));
+    navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(() => {
+      stored = true; showNet();
+    }).catch(() => {});
+  }
+  let deferred = null; const btn = document.getElementById("install");
+  if (typeof addEventListener === "function") {
+    addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; if (btn) btn.hidden = false; });
+    addEventListener("appinstalled", () => { if (btn) btn.hidden = true; });
+  }
+  if (btn) btn.onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice.catch(() => {}); deferred = null; btn.hidden = true; };
+})();
+</script>
+</body>
+</html>
